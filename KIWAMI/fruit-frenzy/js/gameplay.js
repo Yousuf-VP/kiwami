@@ -35,8 +35,10 @@ export function createGameplay({THREE,scene,camera,renderer}){
   if(fruitTextureCache.has(type.name))return fruitTextureCache.get(type.name);
   const canvas=document.createElement("canvas");canvas.width=256;canvas.height=128;
   const ctx=canvas.getContext("2d"),base="#"+type.color.toString(16).padStart(6,"0");
-  const grad=ctx.createLinearGradient(0,0,256,128);grad.addColorStop(0,"#ffffff");grad.addColorStop(.24,base);grad.addColorStop(.72,base);grad.addColorStop(1,"#4a3028");
+  const fruitColor=new THREE.Color(type.color),lit=fruitColor.clone().lerp(new THREE.Color(0xffffff),.18),shade=fruitColor.clone().multiplyScalar(.72);
+  const grad=ctx.createLinearGradient(0,0,256,128);grad.addColorStop(0,lit.getStyle());grad.addColorStop(.38,fruitColor.getStyle());grad.addColorStop(.76,fruitColor.clone().multiplyScalar(.94).getStyle());grad.addColorStop(1,shade.getStyle());
   ctx.fillStyle=grad;ctx.fillRect(0,0,256,128);
+  const highlight=ctx.createRadialGradient(64,30,3,72,38,90);highlight.addColorStop(0,"rgba(255,255,255,.16)");highlight.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=highlight;ctx.fillRect(0,0,256,128);
   for(let i=0;i<520;i++){const x=Math.random()*256,y=Math.random()*128,rad=Math.random()*1.45+.25;ctx.fillStyle=i%3===0?"rgba(255,245,220,.18)":"rgba(35,18,12,.12)";ctx.beginPath();ctx.ellipse(x,y,rad,rad*(.45+Math.random()),0,0,Math.PI*2);ctx.fill()}
   if(type.name==="WATERMELON"){ctx.strokeStyle="rgba(18,82,43,.42)";ctx.lineWidth=5;for(let x=10;x<256;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.quadraticCurveTo(x+18,64,x-3,128);ctx.stroke()}}
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.anisotropy=4;fruitTextureCache.set(type.name,texture);return texture;
@@ -46,11 +48,11 @@ export function createGameplay({THREE,scene,camera,renderer}){
  try{best=Number(localStorage.getItem("ff-classic-best")||0)}catch(_){}
  function makeUI(){
   hud=document.createElement("section");hud.className="game-hud";hud.id="classicHud";
-  hud.innerHTML='<div class="game-hud-top"><div class="hud-stat"><small>SCORE</small><strong id="ffScore">000000</strong></div><div class="hud-stat"><small>BEST</small><strong id="ffBest">000000</strong></div><div class="hud-stat hud-combo-stat"><small>BEST COMBO</small><strong id="ffBestCombo">0</strong></div><button class="game-pause" id="ffPause" aria-label="Pause game">Ⅱ</button></div><div class="game-hud-bottom"><span id="ffCombo">SLICE FRUIT · AVOID BOMBS</span><span id="ffTime">00:00</span></div><div class="game-center-message" id="ffMessage"></div><div class="game-overlay" id="ffOverlay" hidden><div class="game-dialog"><div class="game-dialog-kicker" id="ffDialogKicker">CLASSIC MODE · DOJO</div><h2 id="ffDialogTitle">PAUSED</h2><p id="ffDialogText"></p><div class="game-dialog-actions"><button id="ffResume">RESUME</button><button id="ffRestart">RESTART</button><button id="ffMenu" class="secondary">MAIN MENU</button></div></div></div>';
+  hud.innerHTML='<div class="game-hud-top"><div class="hud-stat"><small>SCORE</small><strong id="ffScore">000000</strong></div><div class="hud-stat"><small>BEST</small><strong id="ffBest">000000</strong></div><div class="hud-stat hud-combo-stat"><small>BEST COMBO</small><strong id="ffBestCombo">0</strong></div><button class="game-pause" id="ffPause" aria-label="Pause game">Ⅱ</button></div><div class="game-hud-bottom"><span id="ffCombo">MOUSE / HAND · SLICE FRUIT · AVOID BOMBS</span><span id="ffTime">00:00</span></div><div class="game-center-message" id="ffMessage"></div><div class="game-overlay" id="ffOverlay" hidden><div class="game-dialog"><div class="game-dialog-kicker" id="ffDialogKicker">CLASSIC MODE · DOJO</div><h2 id="ffDialogTitle">PAUSED</h2><p id="ffDialogText"></p><div class="game-dialog-actions"><button id="ffResume">RESUME</button><button id="ffRestart">RESTART</button><button id="ffMenu" class="secondary">MAIN MENU</button></div></div></div>';
   document.body.appendChild(hud);
   hud.querySelector("#ffPause").addEventListener("click",()=>state==="playing"?pause():state==="paused"?resume():null);
   hud.querySelector("#ffResume").addEventListener("click",resume);hud.querySelector("#ffRestart").addEventListener("click",start);hud.querySelector("#ffMenu").addEventListener("click",returnToMenu);
-  addEventListener("pointermove",e=>{if(state==="playing")setPointer(e.clientX,e.clientY,now())},{passive:true});
+  addEventListener("pointermove",e=>{if(state==="playing"&&e.pointerType==="mouse")setPointer(e.clientX,e.clientY,now())},{passive:true});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&state==="playing")pause();else if(e.key==="Escape"&&state==="paused")resume()});
  }
  function timeText(){const s=Math.floor(elapsed);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
@@ -65,7 +67,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
  function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;blades.forEach(b=>{b.visible=false;b.geometry.dispose();b.geometry=new THREE.BufferGeometry()});bladeTip.visible=false}
  function clearAll(){fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();clearTrail()}
- function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;spawn=.85;lastSlice=0;wave=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
+ function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;spawn=.85;lastSlice=0;wave=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("MOVE MOUSE OR INDEX FINGER · AVOID BOMBS",1600)}
  function pause(){if(state!=="playing")return;state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
  function resume(){if(state!=="paused")return;state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
  function returnToMenu(){state="menu";document.body.classList.remove("is-playing","game-overlay-active");document.body.dataset.playMode="false";hideOverlay();clearAll();updateHud(true)}
@@ -119,10 +121,22 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function scoreFruit(f){const t=now();combo=t-lastSlice<=1500?combo+1:1;lastSlice=t;bestCombo=Math.max(bestCombo,combo);score+=f.points*mult();const n=(waveHits.get(f.waveId)||0)+1;waveHits.set(f.waveId,n);
   if(n>=2){const bonus=[0,0,10,20,40,60][Math.min(5,n)]||60;score+=bonus;cinematicImpact(Math.min(1.35,.72+n*.12));message(n>=5?"PERFECT WAVE  +"+bonus:"WAVE COMBO  +"+bonus,760)}
   else if(f.type==="golden")message("GOLDEN FRUIT  +100",1000);else if(combo>=2)message("COMBO ×"+mult(),650);updateHud(true)}
- function splitFruit(f,p){const material=new THREE.MeshPhysicalMaterial({color:f.type==="golden"?0xffd34e:f.mesh.material.color.clone(),roughness:.3,clearcoat:.7,side:THREE.DoubleSide});
-  for(let s=0;s<2;s++){const geo=new THREE.SphereGeometry(f.radius,24,18,s*Math.PI,Math.PI,0,Math.PI*2),mesh=new THREE.Mesh(geo,material);mesh.position.copy(p);mesh.position.x+=s===0?-.07:.07;mesh.rotation.set(Math.random()*.5,Math.random()*.5,Math.random()*.5);scene.add(mesh);parts.push({mesh,velocity:new THREE.Vector3((s===0?-1:1)*(1.2+Math.random()),1.4+Math.random(),(s===0?-1:1)*.5),spin:(s===0?-1:1)*(2+Math.random()*3),life:.76,max:.76})}}
- function juiceSplash(p,color){const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}),geo=new THREE.SphereGeometry(.05,8,6);
-  for(let i=0;i<20;i++){const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(p);const a=Math.random()*Math.PI*2,v=2.2+Math.random()*5.2,vel=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.1,(Math.random()-.5)*2.2),life=.38+Math.random()*.34;mesh.scale.setScalar(.7+Math.random()*1.4);scene.add(mesh);particles.push({mesh,velocity:vel,life,max:life})}}
+ function splitFruit(f,p){
+  const surfaceMaterial=f.mesh.material.clone();surfaceMaterial.side=THREE.DoubleSide;surfaceMaterial.roughness=.42;surfaceMaterial.clearcoat=.28;
+  const cutMaterial=new THREE.MeshStandardMaterial({color:f.type==="golden"?0xffe8a1:0xffdfc4,roughness:.82,side:THREE.DoubleSide});
+  for(let s=0;s<2;s++){
+   const half=new THREE.Group(),geo=f.mesh.geometry.clone();geo.scale(.56,1,1);
+   const body=new THREE.Mesh(geo,surfaceMaterial);half.add(body);
+   const cutFace=new THREE.Mesh(new THREE.CircleGeometry(f.radius*.76,32),cutMaterial);cutFace.rotation.y=s===0?Math.PI/2:-Math.PI/2;cutFace.position.x=s===0?f.radius*.54:-f.radius*.54;half.add(cutFace);
+   half.position.copy(p);half.rotation.copy(f.mesh.rotation);half.position.x+=(s===0?-.09:.09);
+   scene.add(half);parts.push({mesh:half,velocity:new THREE.Vector3((s===0?-1:1)*(1.2+Math.random()),1.4+Math.random(),(s===0?-1:1)*.5),spin:(s===0?-1:1)*(2+Math.random()*3),life:.82,max:.82});
+  }
+ }
+ function juiceSplash(p,color){
+  const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}),geo=new THREE.SphereGeometry(1,10,8);
+  for(let i=0;i<32;i++){const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(p);const a=Math.random()*Math.PI*2,v=2.5+Math.random()*6.2,life=.42+Math.random()*.38,size=.025+Math.random()*.055;mesh.scale.set(size*(.8+Math.random()),size*(.7+Math.random()*1.8),size*(.8+Math.random()));const velocity=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.4,(Math.random()-.5)*3.2);scene.add(mesh);particles.push({mesh,velocity,life,max:life})}
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,7,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.62,blending:THREE.AdditiveBlending,depthWrite:false}));ring.position.copy(p);ring.rotation.set(Math.random(),Math.random(),Math.random());scene.add(ring);particles.push({mesh:ring,velocity:new THREE.Vector3(0,.35,0),life:.28,max:.28});
+ }
  function slurp(){const t=now();if(t-lastSound<85)return;lastSound=t;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();const c=audio,s=c.currentTime+.005,master=c.createGain();master.gain.setValueAtTime(.0001,s);master.gain.exponentialRampToValueAtTime(.12,s+.025);master.gain.exponentialRampToValueAtTime(.0001,s+.34);master.connect(c.destination);
   const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();osc.type="sawtooth";osc.frequency.setValueAtTime(460+Math.random()*90,s);osc.frequency.exponentialRampToValueAtTime(105+Math.random()*25,s+.3);filter.type="lowpass";filter.frequency.setValueAtTime(1250,s);filter.frequency.exponentialRampToValueAtTime(360,s+.3);gain.gain.setValueAtTime(.0001,s);gain.gain.exponentialRampToValueAtTime(.34,s+.035);gain.gain.exponentialRampToValueAtTime(.0001,s+.32);osc.connect(filter).connect(gain).connect(master);osc.start(s);osc.stop(s+.35);
   const n=Math.floor(c.sampleRate*.28),buf=c.createBuffer(1,n,c.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;f.type="bandpass";f.frequency.setValueAtTime(780,s);f.frequency.exponentialRampToValueAtTime(230,s+.27);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.16,s+.025);g.gain.exponentialRampToValueAtTime(.0001,s+.28);src.connect(f).connect(g).connect(master);src.start(s);src.stop(s+.29);master.gain.setValueAtTime(.0001,s+.36)}catch(_){}}

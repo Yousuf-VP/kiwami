@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cursorProgress"), toast = $("toast");
 let renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
 let trackingActive = false, lastVideoTime = -1, lastInferenceAt = 0, lastHandClickAt = 0, toastTimeout = 0;
-let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0;
+let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0, filteredVelocityX = 0, filteredVelocityY = 0;
 let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
 let fpsFrames = 0, fpsStamp = performance.now();
 const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = 16, GESTURE_CONFIRM_FRAMES = 3;
@@ -163,7 +163,7 @@ function processHandFrames(){
     setCameraMessage("HAND DETECTED","Extend your index finger to move the cursor; show your full open palm to click.");
    }
   }else{
-   cursor.classList.remove("visible","clicking");palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backSince=0;backGestureLatched=false;
+   cursor.classList.remove("visible","clicking");palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backSince=0;backGestureLatched=false;
    if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}
    setSystem("SEARCHING FOR HAND");setCameraMessage("HAND NOT IN VIEW","Move your hand into the camera frame.");setTrackingHUD("lost","NO HAND DETECTED","Camera is live · move hand into frame");
   }
@@ -174,14 +174,26 @@ function processHandFrames(){
 }
 function updateIndexCursor(tip,now){
  const rawX=(1-tip.x)*innerWidth,rawY=tip.y*innerHeight;
- const elapsed=Math.max(1,now-lastRawAt);
- const deltaPx=lastRawX===null?0:Math.hypot(rawX-lastRawX,rawY-lastRawY);
- const speed=deltaPx/elapsed;
- // Suppress sub-pixel landmark shimmer; fast strokes receive almost no smoothing lag.
- const alpha=Math.min(.995,Math.max(.76,.76+speed*.0032));
- if(smoothedX===null){smoothedX=rawX;smoothedY=rawY}
- else if(deltaPx>0.85){smoothedX+=(rawX-smoothedX)*alpha;smoothedY+=(rawY-smoothedY)*alpha}
- lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
+ if(smoothedX===null||lastRawX===null){
+  smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
+  filteredVelocityX=0;filteredVelocityY=0;
+ }else{
+  // One-Euro style adaptive filter: stable at rest, increasingly responsive during fast slices.
+  const dt=Math.min(.05,Math.max(.008,(now-lastRawAt)/1000));
+  const rawVelocityX=(rawX-lastRawX)/dt,rawVelocityY=(rawY-lastRawY)/dt;
+  const derivativeAlpha=1-Math.exp(-2*Math.PI*1.15*dt);
+  filteredVelocityX+=(rawVelocityX-filteredVelocityX)*derivativeAlpha;
+  filteredVelocityY+=(rawVelocityY-filteredVelocityY)*derivativeAlpha;
+  const speed=Math.hypot(filteredVelocityX,filteredVelocityY);
+  const cutoff=2.35+Math.min(15,speed*.022);
+  const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
+  const dx=rawX-smoothedX,dy=rawY-smoothedY;
+  // Ignore tiny sensor shimmer, but let real slow motion accumulate naturally.
+  if(Math.hypot(dx,dy)>.32||speed>18){
+   smoothedX+=dx*alpha;smoothedY+=dy*alpha;
+  }
+  lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
+ }
  moveHandCursor(palmAnchorX!==null&&palmAnchorY!==null?palmAnchorX:smoothedX,palmAnchorX!==null&&palmAnchorY!==null?palmAnchorY:smoothedY);
 }
 function distance3D(a,b){const dx=a.x-b.x,dy=a.y-b.y,dz=(a.z||0)-(b.z||0);return Math.hypot(dx,dy,dz)}
@@ -258,7 +270,7 @@ function triggerHandClick(){
 }
 function stopCamera(){
  trackingActive=false;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
- if(handLandmarker){handLandmarker.close();handLandmarker=null}video.srcObject=null;cursor.classList.remove("visible","dwell","clicking");if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backGestureLatched=false;$("cameraPreview").hidden=true;
+ if(handLandmarker){handLandmarker.close();handLandmarker=null}video.srcObject=null;cursor.classList.remove("visible","dwell","clicking");if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backGestureLatched=false;$("cameraPreview").hidden=true;
  $("cameraButton").disabled=false;$("cameraButton").innerHTML='ENABLE CAMERA <span>↗</span>';$("cameraFps").textContent="-- FPS";setSystem("STANDBY");setCameraMessage("CAMERA NOT CONNECTED","Allow camera access to control the menu.");setTrackingHUD("off","TRACKING OFF","Enable camera to begin");
 }
 function openModal(title,content){$("modalTitle").innerHTML=title;$("modalContent").innerHTML=content;$("modalBackdrop").hidden=false}

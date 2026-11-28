@@ -37,12 +37,18 @@ function createDojoEnvironment(){
    grain.position.set(x+(col%2?.42:-.42),-3.391,z);group.add(grain);
   }
  }
- const rear=new THREE.Mesh(new THREE.PlaneGeometry(27,13),dark);rear.position.set(0,2.8,-8.5);group.add(rear);
- const paperWall=new THREE.Mesh(new THREE.PlaneGeometry(22,8.8),paper);paperWall.position.set(0,2.9,-8.42);group.add(paperWall);
- for(let x=-10;x<=10;x+=2){const post=new THREE.Mesh(new THREE.BoxGeometry(.13,9.5,.18),trim);post.position.set(x,1.7,-8.25);group.add(post)}
- for(let y=-1.2;y<=6;y+=1.8){const rail=new THREE.Mesh(new THREE.BoxGeometry(22,.12,.2),trim);rail.position.set(0,y,-8.2);group.add(rail)}
- const beam=new THREE.Mesh(new THREE.BoxGeometry(25,.34,.42),wood);beam.position.set(0,7.25,-8.1);group.add(beam);
- for(const side of [-1,1]){
+ const wallBacking=new THREE.Mesh(new THREE.PlaneGeometry(27,13),dark);
+  wallBacking.position.set(0,2.8,-8.5);group.add(wallBacking);
+  // Long horizontal timber boards create a continuous dojo wall, not square tiles.
+  const wallBoardGeo=new THREE.BoxGeometry(26.8,1.02,.16);
+  const wallBoardMats=[0x573522,0x65402a,0x70482e,0x5b3826,0x795034,0x62402c].map(color=>new THREE.MeshStandardMaterial({color,roughness:.9}));
+  const seamMat=new THREE.MeshStandardMaterial({color:0x241711,roughness:1});
+  const grainMat=new THREE.MeshStandardMaterial({color:0xb17a4d,roughness:1,transparent:true,opacity:.14});
+  const grainGeo=new THREE.BoxGeometry(18,.012,.012);
+  for(let row=0;row<12;row++){const y=-2.75+row*1.08;const board=new THREE.Mesh(wallBoardGeo,wallBoardMats[row%wallBoardMats.length]);board.position.set(0,y,-8.39);group.add(board);const seam=new THREE.Mesh(new THREE.BoxGeometry(26.85,.035,.018),seamMat);seam.position.set(0,y-.54,-8.29);group.add(seam);for(let line=0;line<3;line++){const grain=new THREE.Mesh(grainGeo,grainMat);grain.position.set((line-1)*1.1,y+(line-1)*.22,-8.285);group.add(grain)}}
+  for(const x of [-13.25,13.25]){const post=new THREE.Mesh(new THREE.BoxGeometry(.24,13.2,.3),trim);post.position.set(x,2.8,-8.18);group.add(post)}
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(27.2,.32,.38),wood);beam.position.set(0,9.25,-8.15);group.add(beam);
+  for(const side of [-1,1]){
   const pillar=new THREE.Mesh(new THREE.BoxGeometry(.42,10,.46),wood);pillar.position.set(side*11.7,1.5,-5.8);group.add(pillar);
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(5.2,8.8),paper);panel.position.set(side*9.1,1.7,-5.9);panel.rotation.y=side*Math.PI*.24;group.add(panel);
   for(let i=0;i<3;i++){const lantern=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.62,.92,.52),glow),cap=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.12,8),dark),base=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.12,8),dark);lantern.add(body);cap.position.y=.53;base.position.y=-.53;lantern.add(cap,base);lantern.position.set(side*(6.8+i*.5),2.35-(i%2)*1.35,-4.8-i*.7);group.add(lantern);const light=new THREE.PointLight(0xff8a48,18,9);light.position.copy(lantern.position);group.add(light)}

@@ -179,7 +179,8 @@ function processHandFrames(){
  requestAnimationFrame(processHandFrames);
 }
 function updateIndexCursor(tip,now){
- const gain=1.28;\n const rawX=Math.max(0,Math.min(innerWidth,innerWidth*.5+((1-tip.x)-.5)*innerWidth*gain)),rawY=Math.max(0,Math.min(innerHeight,innerHeight*.5+(tip.y-.5)*innerHeight*gain));
+ const gain=1.28;
+ const rawX=Math.max(0,Math.min(innerWidth,innerWidth*.5+((1-tip.x)-.5)*innerWidth*gain)),rawY=Math.max(0,Math.min(innerHeight,innerHeight*.5+(tip.y-.5)*innerHeight*gain));
  if(smoothedX===null||lastRawX===null){
   smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
   filteredVelocityX=0;filteredVelocityY=0;
@@ -195,8 +196,9 @@ function updateIndexCursor(tip,now){
   const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
   const dx=rawX-smoothedX,dy=rawY-smoothedY;
   // Ignore tiny sensor shimmer, but let real slow motion accumulate naturally.
-  if(Math.hypot(dx,dy)>.42||speed>14);
+  if(Math.hypot(dx,dy)>.42||speed>14){
    smoothedX+=dx*alpha;smoothedY+=dy*alpha;
+  }
   }
   lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
  }
@@ -305,4 +307,11 @@ function bindInterface(){
  $("settingsButton").addEventListener("click",()=>openModal("SYSTEM <em>SETTINGS</em>",'<div class="guide-row"><b>CAM</b><div><strong>CAMERA PRIVACY</strong><p>Camera access is optional and only starts after you press Enable Camera. Video is processed locally and is not uploaded by this prototype.</p></div></div><div class="guide-row"><b>TIP</b><div><strong>TRACKING ENVIRONMENT</strong><p>Use a well-lit space, keep your hand inside the frame and face your palm toward the camera.</p></div></div>'));
  $("modalClose").addEventListener("click",closeModal);$("modalBackdrop").addEventListener("pointerdown",e=>{if(tutorialActive){e.preventDefault();completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});$("modalBackdrop").addEventListener("click",e=>{if(tutorialActive){completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});addEventListener("keydown",e=>{if(e.key==="Escape"){if(tutorialActive)completeFirstRunTutorial();else closeModal()}});addEventListener("pagehide",stopCamera);
 }
-initScene();bindInterface();
+bindInterface();
+try {
+ initScene();
+} catch(error) {
+ console.error("FRUIT FRENZY graphics startup failed:",error);
+ setSystem("GRAPHICS ERROR");
+ showToast("Graphics could not start. The menu is still available; reload or try another browser.");
+}

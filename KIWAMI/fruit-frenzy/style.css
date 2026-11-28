@@ -186,3 +186,16 @@ body.is-playing.game-overlay-active .hand-cursor{pointer-events:none}
 @keyframes ffTutorialOrbit{to{transform:rotate(360deg)}}
 @media(max-width:680px){.modal-backdrop.is-tutorial .modal-card{padding:22px 18px}.ff-tutorial-screen{min-height:94svh}.ff-tutorial-top{font-size:7px;letter-spacing:.12em}.ff-tutorial-hero{margin:30px 0 22px}.ff-tutorial-hero h3{font-size:clamp(56px,17vw,84px)}.ff-tutorial-lessons{grid-template-columns:1fr;gap:8px}.ff-tutorial-lessons article{min-height:0;padding:13px 15px}.ff-tutorial-lessons article>b{margin-bottom:7px}.ff-tutorial-lessons article p{margin-top:5px;font-size:11px}.ff-tutorial-bottom{flex-wrap:wrap;gap:8px;margin-top:22px;font-size:8px}.ff-tutorial-bottom>span:last-child{width:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){.ff-tutorial-screen:before,.ff-tutorial-hero,.ff-tutorial-lessons,.ff-tutorial-bottom,.ff-tap-pulse{animation:none!important}}
+
+
+/* JUICE IMPACT + LOW-EFFORT, STABLE POINTER POLISH */
+.hand-cursor{transition:opacity .12s ease!important;will-change:transform;backface-visibility:hidden}
+.hand-cursor .cursor-ring{transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease}
+.hand-cursor.visible .cursor-core{animation:cursorCorePulse 1.8s ease-in-out infinite}
+.game-hud-bottom #ffCombo{color:#ffe0a4;text-shadow:0 0 16px rgba(255,174,92,.25)}
+.hud-stat{border-radius:9px;box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.055)}
+.game-pause{border-radius:9px;transition:background .16s,border-color .16s,transform .16s}
+.game-pause:active{transform:scale(.94)}
+.game-dialog{border-radius:16px;box-shadow:0 28px 100px rgba(0,0,0,.65),0 0 42px rgba(255,130,65,.08)}
+.game-dialog-actions button{border-radius:8px}
+@media(max-width:600px){.game-hud-bottom #ffCombo{max-width:76%;line-height:1.5}}

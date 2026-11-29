@@ -33,16 +33,44 @@ export function createGameplay({THREE,scene,camera,renderer}){
  }
  function getFruitTexture(type){
   if(fruitTextureCache.has(type.name))return fruitTextureCache.get(type.name);
-  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=128;
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;
   const ctx=canvas.getContext("2d"),base="#"+type.color.toString(16).padStart(6,"0");
-  const grad=ctx.createLinearGradient(0,0,256,128);grad.addColorStop(0,"#ffffff");grad.addColorStop(.24,base);grad.addColorStop(.72,base);grad.addColorStop(1,"#4a3028");
-  ctx.fillStyle=grad;ctx.fillRect(0,0,256,128);
-  for(let i=0;i<520;i++){const x=Math.random()*256,y=Math.random()*128,rad=Math.random()*1.45+.25;ctx.fillStyle=i%3===0?"rgba(255,245,220,.18)":"rgba(35,18,12,.12)";ctx.beginPath();ctx.ellipse(x,y,rad,rad*(.45+Math.random()),0,0,Math.PI*2);ctx.fill()}
-  if(type.name==="WATERMELON"){ctx.strokeStyle="rgba(18,82,43,.42)";ctx.lineWidth=5;for(let x=10;x<256;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.quadraticCurveTo(x+18,64,x-3,128);ctx.stroke()}}
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.anisotropy=4;fruitTextureCache.set(type.name,texture);return texture;
+  const shade=ctx.createLinearGradient(0,0,0,256);
+  shade.addColorStop(0,"rgba(255,255,255,.22)");
+  shade.addColorStop(.22,"rgba(255,255,255,.08)");
+  shade.addColorStop(.58,"rgba(35,18,12,.025)");
+  shade.addColorStop(1,"rgba(20,10,8,.28)");
+  ctx.fillStyle=base;ctx.fillRect(0,0,512,256);
+  ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
+  const glow=ctx.createRadialGradient(112,48,8,210,112,310);
+  glow.addColorStop(0,"rgba(255,255,235,.24)");glow.addColorStop(.42,"rgba(255,255,255,.07)");glow.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,512,256);
+  // Fine natural surface variation, layered rather than a generic high-contrast gradient.
+  for(let i=0;i<2100;i++){
+   const x=Math.random()*512,y=Math.random()*256,r=.25+Math.random()*1.35;
+   ctx.fillStyle=i%4===0?"rgba(255,246,220,.16)":"rgba(35,20,12,.085)";
+   ctx.beginPath();ctx.ellipse(x,y,r,r*(.45+Math.random()*.75),Math.random()*.8,0,Math.PI*2);ctx.fill();
+  }
+  if(type.name==="ORANGE"){
+   for(let i=0;i<1900;i++){const x=Math.random()*512,y=Math.random()*256,r=.35+Math.random()*1.15;ctx.fillStyle=i%3===0?"rgba(255,226,145,.28)":"rgba(105,48,12,.13)";ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+  }else if(type.name==="APPLE"){
+   for(let i=0;i<170;i++){const x=Math.random()*512,y=Math.random()*256;ctx.fillStyle="rgba(255,235,190,.24)";ctx.beginPath();ctx.ellipse(x,y,1.1,2.1,Math.random(),0,Math.PI*2);ctx.fill()}
+   ctx.strokeStyle="rgba(110,25,24,.12)";ctx.lineWidth=2;
+   for(let x=18;x<512;x+=42){ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x-12,80,x+15,170,x+2,256);ctx.stroke()}
+  }else if(type.name==="STRAWBERRY"){
+   for(let i=0;i<95;i++){const x=Math.random()*512,y=Math.random()*256;ctx.save();ctx.translate(x,y);ctx.rotate(-.25);ctx.fillStyle="rgba(255,226,142,.92)";ctx.beginPath();ctx.ellipse(0,0,2.1,3.8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="rgba(120,50,25,.24)";ctx.beginPath();ctx.ellipse(.6,.8,.7,1.4,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+  }else if(type.name==="WATERMELON"){
+   for(let x=-24;x<560;x+=38){ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+24,65,x-18,175,x+8,256);ctx.strokeStyle="rgba(12,78,39,.48)";ctx.lineWidth=10;ctx.stroke();ctx.beginPath();ctx.moveTo(x+7,0);ctx.bezierCurveTo(x+30,70,x-9,180,x+17,256);ctx.strokeStyle="rgba(174,219,116,.22)";ctx.lineWidth=3;ctx.stroke()}
+  }else if(type.name==="KIWI"){
+   for(let i=0;i<380;i++){const x=Math.random()*512,y=Math.random()*256;ctx.strokeStyle=i%2?"rgba(45,28,16,.2)":"rgba(232,207,151,.22)";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+1.5,y-2.5);ctx.stroke()}
+  }else if(type.name==="PLUM"){
+   const bloom=ctx.createRadialGradient(250,115,18,250,115,235);bloom.addColorStop(0,"rgba(226,210,255,.12)");bloom.addColorStop(.7,"rgba(226,210,255,.045)");bloom.addColorStop(1,"rgba(226,210,255,0)");ctx.fillStyle=bloom;ctx.fillRect(0,0,512,256);
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.anisotropy=8;texture.needsUpdate=true;fruitTextureCache.set(type.name,texture);return texture;
  }
 
- let state="menu",score=0,best=0,combo=0,bestCombo=0,sliced=0,elapsed=0,spawn=0,lastSlice=0,wave=0,lastPointer=null,lastPointerAt=0,audio=null,lastSound=0,hud,msgTimer=0,impactTimer=0;
+ let state="menu",score=0,best=0,combo=0,bestCombo=0,sliced=0,elapsed=0,lastSlice=0,wave=0,lastPointer=null,lastPointerAt=0,audio=null,lastSound=0,hud,msgTimer=0,impactTimer=0;
+ let waveQueue=[],waveSpawnClock=0,waveActive=false,waveIntermission=0;
  try{best=Number(localStorage.getItem("ff-classic-best")||0)}catch(_){}
  function makeUI(){
   hud=document.createElement("section");hud.className="game-hud";hud.id="classicHud";
@@ -64,18 +92,25 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function overlay(kicker,title,text,resume){hud.querySelector("#ffDialogKicker").textContent=kicker;hud.querySelector("#ffDialogTitle").textContent=title;hud.querySelector("#ffDialogText").textContent=text;hud.querySelector("#ffResume").hidden=!resume;hud.querySelector("#ffOverlay").hidden=false}
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
  function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;blades.forEach(b=>{b.visible=false;b.geometry.dispose();b.geometry=new THREE.BufferGeometry()});bladeTip.visible=false}
- function clearAll(){fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();clearTrail()}
- function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;spawn=.85;lastSlice=0;wave=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
+ function clearAll(){fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
+ function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
  function pause(){if(state!=="playing")return;state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
  function resume(){if(state!=="paused")return;state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
  function returnToMenu(){state="menu";document.body.classList.remove("is-playing","game-overlay-active");document.body.dataset.playMode="false";hideOverlay();clearAll();updateHud(true)}
- function endGame(reason){if(state!=="playing")return;cinematicImpact(1.35);state="gameover";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();if(score>best){best=score;try{localStorage.setItem("ff-classic-best",String(best))}catch(_){}}
+ function endGame(reason){if(state!=="playing")return;waveQueue.length=0;waveActive=false;cinematicImpact(1.35);state="gameover";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();if(score>best){best=score;try{localStorage.setItem("ff-classic-best",String(best))}catch(_){}}
   updateHud(true);overlay("RUN COMPLETE · "+timeText(),"GAME OVER",reason+" Final score: "+score+" · Fruits sliced: "+sliced+" · Best combo: "+bestCombo+".",false)}
  function spawnWave(){
-  if(state!=="playing")return;const waveId=++wave,diff=Math.min(1,elapsed/135),count=4+Math.floor(Math.random()*3)+Math.floor(diff*2);
+  if(state!=="playing"||waveActive)return;
+  const waveId=++wave,diff=Math.min(1,elapsed/135),count=4+Math.floor(Math.random()*3)+Math.floor(diff*2);
   const bomb=Math.random()<.27+diff*.18,gold=!bomb&&Math.random()<.035,width=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(6,camera.position.z-.25)*camera.aspect;
-  Array.from({length:count},(_,i)=>(Math.random()-.5)*width*1.35).forEach((x,i)=>setTimeout(()=>{if(state!=="playing")return;if(bomb&&i===count-1)createBomb(x,waveId);else createFruit(x,waveId,gold&&i===Math.floor(count/2))},i*(.075+Math.random()*.085)*1000));
+  waveQueue.length=0;waveSpawnClock=0;waveActive=true;
+  let at=0;
+  for(let i=0;i<count;i++){
+   at+=i===0?0:.13+Math.random()*.12;
+   waveQueue.push({at,x:(Math.random()-.5)*width*1.35,bomb:bomb&&i===count-1,golden:gold&&i===Math.floor(count/2),waveId});
+  }
   for(const k of waveHits.keys())if(k<wave-8)waveHits.delete(k);
+  message("WAVE "+String(wave).padStart(2,"0"),900);
  }
  function createFruit(x,waveId,golden=false){
   const type=golden?{name:"GOLDEN FRUIT",color:0xffd34e,leaf:0x8b9b42,radius:.5,points:100}:fruitTypes[Math.floor(Math.random()*fruitTypes.length)],r=type.radius*(.91+Math.random()*.18);
@@ -148,11 +183,33 @@ export function createGameplay({THREE,scene,camera,renderer}){
   mats[0].opacity=.32*fade;mats[1].opacity=.46*fade;mats[2].opacity=.62*fade;mats[3].opacity=.82*fade;mats[4].opacity=fade;
   const tip=trail[trail.length-1].point;bladeTip.position.copy(tip);bladeTip.scale.setScalar(.72+Math.sin(t*.025)*.18);bladeTip.material.opacity=.95*fade;
  }
- function update(dt){if(state==="playing"){elapsed+=dt;spawn-=dt;if(spawn<=0){spawnWave();spawn=Math.max(.52,1.38-elapsed*.0057)}
-  for(let i=fruits.length-1;i>=0;i--){const f=fruits[i];f.velocity.y-=8.6*dt;f.mesh.position.addScaledVector(f.velocity,dt);if(f.angularVelocity){f.mesh.rotation.x+=dt*f.angularVelocity.x;f.mesh.rotation.y+=dt*f.angularVelocity.y;f.mesh.rotation.z+=dt*f.angularVelocity.z}if(f.mesh.position.y< -7.8&&f.velocity.y<0){fruits.splice(i,1);scene.remove(f.mesh)}}
-  updateBlade();updateHud()}
+ function update(dt){
+  if(state==="playing"){
+   elapsed+=dt;
+   if(waveActive&&waveQueue.length){
+    waveSpawnClock+=dt;
+    while(waveQueue.length&&waveQueue[0].at<=waveSpawnClock){
+     const item=waveQueue.shift();
+     if(item.bomb)createBomb(item.x,item.waveId);else createFruit(item.x,item.waveId,item.golden);
+    }
+   }
+   for(let i=fruits.length-1;i>=0;i--){
+    const f=fruits[i];f.velocity.y-=8.6*dt;f.mesh.position.addScaledVector(f.velocity,dt);
+    if(f.angularVelocity){f.mesh.rotation.x+=dt*f.angularVelocity.x;f.mesh.rotation.y+=dt*f.angularVelocity.y;f.mesh.rotation.z+=dt*f.angularVelocity.z}
+    if(f.mesh.position.y< -7.8&&f.velocity.y<0){fruits.splice(i,1);scene.remove(f.mesh)}
+   }
+   if(waveActive&&waveQueue.length===0&&!fruits.some(f=>f.waveId===wave)){
+    waveActive=false;waveIntermission=1.15;message("WAVE CLEAR",950);
+   }
+   if(!waveActive){
+    waveIntermission-=dt;
+    if(waveIntermission<=0)spawnWave();
+   }
+   updateBlade();updateHud();
+  }
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.velocity.y-=8.2*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*p.spin;p.mesh.rotation.z+=dt*p.spin*.6;p.mesh.scale.setScalar(Math.max(.01,p.life/p.max));if(p.life<=0){scene.remove(p.mesh);parts.splice(i,1)}}
-  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=5.5*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=5.5*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
+ }
  makeUI();updateHud(true);
  return {start,pause,resume,returnToMenu,update,setPointer,isPlaying:()=>state==="playing",isSessionActive:()=>["playing","paused","gameover"].includes(state),get state(){return state},get score(){return score}};
 }

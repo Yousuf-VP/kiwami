@@ -96,7 +96,7 @@ function mapLandmark(p,depth,basis){
 }
 
 function makeCapsule(radius=.04){
- const geometry=new THREE.CapsuleGeometry(1,1,5,12);
+ const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);
  const mesh=new THREE.Mesh(geometry,handMaterial);
  mesh.castShadow=true;
  mesh.receiveShadow=true;
@@ -109,8 +109,8 @@ function placeCapsule(mesh,a,b,radius){
  mesh.visible=true;
  mesh.position.copy(a).add(b).multiplyScalar(.5);
  mesh.quaternion.setFromUnitVectors(up,delta.normalize());
- // CapsuleGeometry has a total unscaled height of three units.
- mesh.scale.set(radius,(length+radius*2)/3,radius);
+ // The tapered cylinder meets the rounded landmark joints at both ends.
+ mesh.scale.set(radius,length,radius);
 }
 function makePalmGeometry(){
  const geometry=new THREE.BufferGeometry();

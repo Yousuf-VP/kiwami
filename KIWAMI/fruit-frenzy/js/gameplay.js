@@ -145,16 +145,14 @@ export function createGameplay({THREE,scene,camera,renderer}){
   if(!lastPointer){lastPointer=p.clone();lastPointerAt=t;return}
   const from=lastPointer.clone(),distance=Math.hypot(p.x-from.x,p.y-from.y);
   const worldPerPixel=(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(6,camera.position.z-.25))/innerHeight;
-  const movementGate=Math.max(.00075,worldPerPixel*.2);
+  // Ignore sub-pixel landmark jitter; retain real movement as one clean sample.
+  const movementGate=Math.max(.0012,worldPerPixel*.78);
   if(distance<movementGate)return;
-  // Dense, time-correct samples let the visual ribbon bend smoothly instead
-  // of forming visibly straight segments between sparse camera frames.
-  const steps=Math.min(40,Math.max(1,Math.ceil(distance/.014))),fromTime=lastPointerAt||t;
-  for(let i=1;i<=steps;i++){
-   const point=from.clone().lerp(p,i/steps);
-   trail.push({point,time:fromTime+(t-fromTime)*(i/steps)});
-   if(trail.length>144)trail.shift();
-  }
+  // Store measured fingertip samples only. The render path is smoothed as one
+  // continuous curve below; pre-interpolating straight segments made corners
+  // look like little geometric facets.
+  trail.push({point:p.clone(),time:t});
+  if(trail.length>48)trail.shift();
   cutAlong(from,p);
   lastPointer=p.clone();lastPointerAt=t;
  }
@@ -193,36 +191,40 @@ export function createGameplay({THREE,scene,camera,renderer}){
   }
   burst(p,0xffb34e,58);
  }
- function smoothTrailCorners(input){
-  // Corner-cutting rounds abrupt changes in direction before spline fitting.
-  // Keep both ends fixed so the visible blade remains attached to the newest
-  // fingertip position and the fading tail does not drift.
-  if(input.length<4)return input;
-  let points=input;
+ function smoothControlPoints(input){
+  if(input.length<=2)return input.map(p=>p.clone());
+  // Two gentle low-pass passes suppress landmark jitter while preserving the
+  // overall hand-drawn path. Endpoints remain exact for fingertip accuracy.
+  let points=input.map(p=>p.clone());
   for(let pass=0;pass<2;pass++){
-   const rounded=[points[0]];
-   for(let i=0;i<points.length-1;i++){
-    const a=points[i],b=points[i+1];
-    rounded.push(a.clone().lerp(b,.22),a.clone().lerp(b,.78));
+   const next=[points[0].clone()];
+   for(let i=1;i<points.length-1;i++){
+    const before=points[i-1],current=points[i],after=points[i+1];
+    next.push(before.clone().multiplyScalar(.18)
+      .add(current.clone().multiplyScalar(.64))
+      .add(after.clone().multiplyScalar(.18)));
    }
-   rounded.push(points[points.length-1]);
-   points=rounded;
+   next.push(points[points.length-1].clone());
+   points=next;
   }
   return points;
  }
  function taperedSlashGeometry(points,width){
-  // Round sharp hand-direction changes first, then fit a centripetal spline.
-  // This creates flowing turns without random wobble or spline overshoot.
-  const rounded=smoothTrailCorners(points);
-  const curve=rounded.length>2?new THREE.CatmullRomCurve3(rounded,false,"centripetal",.22):new THREE.LineCurve3(rounded[0],rounded[rounded.length-1]);
-  const count=Math.max(48,Math.min(280,rounded.length*10)),sampled=curve.getSpacedPoints(count),positions=[],uvs=[],indices=[];
-  let previousNormal=null;
+  // One centripetal spline through the filtered hand path. Dense curve sampling
+  // creates a single continuous free-form ribbon instead of visible segments.
+  const controls=smoothControlPoints(points);
+  const curve=controls.length>2
+   ?new THREE.CatmullRomCurve3(controls,false,"centripetal",.5)
+   :new THREE.LineCurve3(controls[0],controls[controls.length-1]);
+  const count=Math.max(64,Math.min(320,controls.length*24));
+  const sampled=curve.getSpacedPoints(count),positions=[],uvs=[],indices=[];
   for(let i=0;i<sampled.length;i++){
    const p=sampled[i],prev=sampled[Math.max(0,i-1)],next=sampled[Math.min(sampled.length-1,i+1)];
-   let dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
-   if(previousNormal&&nx*previousNormal.x+ny*previousNormal.y<0){nx=-nx;ny=-ny}
-   previousNormal={x:nx,y:ny};
-   const t=i/(sampled.length-1),envelope=Math.pow(Math.sin(Math.PI*t),.72),half=width*(.025+.975*envelope);
+   const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1;
+   const nx=-dy/len,ny=dx/len;
+   const t=i/(sampled.length-1);
+   const envelope=Math.pow(Math.sin(Math.PI*t),.72);
+   const half=width*(.018+.982*envelope);
    positions.push(p.x+nx*half,p.y+ny*half,p.z+.012,p.x-nx*half,p.y-ny*half,p.z+.012);
    uvs.push(0,t,1,t);
    if(i<sampled.length-1){const q=i*2,r=q+1,s=q+2,v=q+3;indices.push(q,r,s,r,v,s)}

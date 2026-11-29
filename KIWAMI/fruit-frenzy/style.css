@@ -186,3 +186,8 @@ body.is-playing.game-overlay-active .hand-cursor{pointer-events:none}
 @keyframes ffTutorialOrbit{to{transform:rotate(360deg)}}
 @media(max-width:680px){.modal-backdrop.is-tutorial .modal-card{padding:22px 18px}.ff-tutorial-screen{min-height:94svh}.ff-tutorial-top{font-size:7px;letter-spacing:.12em}.ff-tutorial-hero{margin:30px 0 22px}.ff-tutorial-hero h3{font-size:clamp(56px,17vw,84px)}.ff-tutorial-lessons{grid-template-columns:1fr;gap:8px}.ff-tutorial-lessons article{min-height:0;padding:13px 15px}.ff-tutorial-lessons article>b{margin-bottom:7px}.ff-tutorial-lessons article p{margin-top:5px;font-size:11px}.ff-tutorial-bottom{flex-wrap:wrap;gap:8px;margin-top:22px;font-size:8px}.ff-tutorial-bottom>span:last-child{width:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){.ff-tutorial-screen:before,.ff-tutorial-hero,.ff-tutorial-lessons,.ff-tutorial-bottom,.ff-tap-pulse{animation:none!important}}
+
+
+/* Always-visible dojo ambience fallback if WebGL cannot initialize. */
+.scene-host{background:radial-gradient(ellipse at 50% 36%,rgba(125,65,42,.22),transparent 48%),radial-gradient(ellipse at 50% 100%,rgba(255,117,53,.12),transparent 58%),linear-gradient(180deg,#171016 0%,#0c0b10 62%,#08080c 100%)}
+.scene-host::before{content:"";position:absolute;inset:18% 0 0;opacity:.18;background:repeating-linear-gradient(180deg,transparent 0 54px,rgba(192,129,83,.18) 55px 57px,transparent 58px 86px),repeating-linear-gradient(90deg,transparent 0 22%,rgba(180,112,69,.08) 22.1% 22.3%,transparent 22.4% 44%);mask-image:linear-gradient(180deg,transparent,#000 24%,#000 80%,transparent);pointer-events:none}

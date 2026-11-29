@@ -5,6 +5,7 @@ const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cu
 let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
 let trackingActive = false, lastVideoTime = -1, lastInferenceAt = 0, lastHandClickAt = 0, toastTimeout = 0;
 let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0, filteredVelocityX = 0, filteredVelocityY = 0;
+let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,cursorAnimationFrame=0,cursorLastFrame=0,cursorLastHitTest=0;
 let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
 let fpsFrames = 0, fpsStamp = performance.now();
 const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = 16, GESTURE_CONFIRM_FRAMES = 3;
@@ -169,7 +170,7 @@ function processHandFrames(){
     setCameraMessage("HAND DETECTED","Extend your index finger to move the cursor; show your full open palm to click.");
    }
   }else{
-   cursor.classList.remove("visible","clicking");palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backSince=0;backGestureLatched=false;
+   resetHandCursor();palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backSince=0;backGestureLatched=false;
    if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}
    setSystem("SEARCHING FOR HAND");setCameraMessage("HAND NOT IN VIEW","Move your hand into the camera frame.");setTrackingHUD("lost","NO HAND DETECTED","Camera is live · move hand into frame");
   }
@@ -184,16 +185,11 @@ function updateIndexCursor(tip,now){
  const rawY=Math.max(0,Math.min(innerHeight,innerHeight*.5+(tip.y-.5)*innerHeight*gain));
  if(smoothedX===null||lastRawX===null){
   smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
-  filteredVelocityX=0;filteredVelocityY=0;
  }else{
   const dt=Math.min(.05,Math.max(.008,(now-lastRawAt)/1000));
-  const rawVelocityX=(rawX-lastRawX)/dt,rawVelocityY=(rawY-lastRawY)/dt;
-  const derivativeAlpha=1-Math.exp(-2*Math.PI*1.15*dt);
-  filteredVelocityX+=(rawVelocityX-filteredVelocityX)*derivativeAlpha;
-  filteredVelocityY+=(rawVelocityY-filteredVelocityY)*derivativeAlpha;
-  const speed=Math.hypot(filteredVelocityX,filteredVelocityY);
-  // Responsive One-Euro-style filtering: stable at rest, close to raw motion while moving.
-  const cutoff=6.5+Math.min(20,speed*.035);
+  const speed=Math.hypot(rawX-lastRawX,rawY-lastRawY)/dt;
+  // High cutoff preserves fingertip accuracy; display interpolation handles visual smoothness.
+  const cutoff=18+Math.min(24,speed*.045);
   const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
   smoothedX+=(rawX-smoothedX)*alpha;
   smoothedY+=(rawY-smoothedY)*alpha;
@@ -247,17 +243,45 @@ function triggerMenuBack(){
  showToast("NO PREVIOUS MENU");
 }
 function moveHandCursor(x,y){
- const showCursor=gameplay?.state!=="playing";
- cursor.classList.toggle("visible",showCursor);cursor.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
- if(!showCursor){if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}return}
- const underPointer=document.elementFromPoint(x,y);
- const candidate=underPointer?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
- const target=candidate&&!candidate.disabled&&candidate.getAttribute("aria-disabled")!=="true"?candidate:null;
- if(target!==hoveredTarget){
-  if(hoveredTarget)hoveredTarget.classList.remove("hand-hover");
-  hoveredTarget=target;
-  if(hoveredTarget)hoveredTarget.classList.add("hand-hover");
+ cursorTargetX=x;cursorTargetY=y;
+ if(cursorVisualX===null||cursorVisualY===null){cursorVisualX=x;cursorVisualY=y}
+ if(!cursorAnimationFrame){cursorLastFrame=performance.now();cursorAnimationFrame=requestAnimationFrame(animateHandCursor)}
+}
+function animateHandCursor(now){
+ cursorAnimationFrame=0;
+ if(cursorTargetX===null||cursorTargetY===null||!trackingActive){
+  cursor.classList.remove("visible");
+  return;
  }
+ const dt=Math.min(.05,Math.max(.001,(now-cursorLastFrame)/1000));cursorLastFrame=now;
+ const showCursor=gameplay?.state!=="playing";
+ cursor.classList.toggle("visible",showCursor);
+ // Render independently at display refresh rate; detection only updates the target.
+ // A short time constant keeps the visual path fluid without visibly trailing the fingertip.
+ const alpha=1-Math.exp(-dt*42);
+ cursorVisualX+=(cursorTargetX-cursorVisualX)*alpha;
+ cursorVisualY+=(cursorTargetY-cursorVisualY)*alpha;
+ cursor.style.transform=`translate3d(${cursorVisualX}px,${cursorVisualY}px,0) translate(-50%,-50%)`;
+ if(showCursor&&now-cursorLastHitTest>=50){
+  cursorLastHitTest=now;
+  const underPointer=document.elementFromPoint(cursorVisualX,cursorVisualY);
+  const candidate=underPointer?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
+  const target=candidate&&!candidate.disabled&&candidate.getAttribute("aria-disabled")!=="true"?candidate:null;
+  if(target!==hoveredTarget){
+   if(hoveredTarget)hoveredTarget.classList.remove("hand-hover");
+   hoveredTarget=target;
+   if(hoveredTarget)hoveredTarget.classList.add("hand-hover");
+  }
+ }else if(!showCursor&&hoveredTarget){
+  hoveredTarget.classList.remove("hand-hover");hoveredTarget=null;
+ }
+ cursorAnimationFrame=requestAnimationFrame(animateHandCursor);
+}
+function resetHandCursor(){
+ cursorTargetX=null;cursorTargetY=null;cursorVisualX=null;cursorVisualY=null;cursorLastFrame=0;cursorLastHitTest=0;
+ if(cursorAnimationFrame){cancelAnimationFrame(cursorAnimationFrame);cursorAnimationFrame=0}
+ cursor.classList.remove("visible","clicking","dwell");
+ if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}
 }
 function triggerHandClick(){
  if(gameplay?.state==="playing")return;
@@ -277,7 +301,7 @@ function triggerHandClick(){
 }
 function stopCamera(){
  trackingActive=false;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
- if(handLandmarker){handLandmarker.close();handLandmarker=null}video.srcObject=null;cursor.classList.remove("visible","dwell","clicking");if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backGestureLatched=false;$("cameraPreview").hidden=true;
+ if(handLandmarker){handLandmarker.close();handLandmarker=null}video.srcObject=null;resetHandCursor();smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backGestureLatched=false;$("cameraPreview").hidden=true;
  $("cameraButton").disabled=false;$("cameraButton").innerHTML='ENABLE CAMERA <span>↗</span>';$("cameraFps").textContent="-- FPS";setSystem("STANDBY");setCameraMessage("CAMERA NOT CONNECTED","Allow camera access to control the menu.");setTrackingHUD("off","TRACKING OFF","Enable camera to begin");
 }
 function openModal(title,content){$("modalTitle").innerHTML=title;$("modalContent").innerHTML=content;$("modalBackdrop").hidden=false}

@@ -8,14 +8,16 @@ export function createGameplay({THREE,scene,camera,renderer}){
   fragmentShader:`varying vec2 vUv;uniform float uOpacity;uniform float uPulse;
    void main(){
     float across=abs(vUv.x-.5)*2.0;
-    float edgeGlow=1.0-smoothstep(.38,1.0,across);
-    float hotCore=1.0-smoothstep(.015,.28,across);
-    float lengthFade=pow(max(0.0,sin(3.14159265*vUv.y)),.34);
-    float shimmer=.94+.06*sin(vUv.y*34.0-uPulse*2.2);
-    vec3 gold=mix(vec3(1.0,.39,.055),vec3(1.0,.91,.56),hotCore);
-    gold+=vec3(.22,.12,.025)*edgeGlow;
-    float alpha=edgeGlow*lengthFade*uOpacity*shimmer;
-    gl_FragColor=vec4(gold*(.92+hotCore*.85),alpha);
+    // A defined blade edge with only a narrow antialiased feather, not a radial ray.
+    float edge=smoothstep(1.0,.84,across);
+    float core=1.0-smoothstep(.02,.34,across);
+    float body=1.0-smoothstep(.58,.9,across);
+    float tip=pow(max(0.0,sin(3.14159265*vUv.y)),.92);
+    float shimmer=.985+.015*sin(vUv.y*22.0-uPulse*1.6);
+    vec3 gold=mix(vec3(1.0,.43,.08),vec3(1.0,.94,.66),core);
+    gold=mix(gold,vec3(1.0,.72,.25),body*.22);
+    float alpha=edge*tip*uOpacity*shimmer;
+    gl_FragColor=vec4(gold*(.88+core*.55),alpha);
    }`,
   transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
  });
@@ -181,8 +183,8 @@ export function createGameplay({THREE,scene,camera,renderer}){
    const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
    const t=i/(sampled.length-1);
    // A soft, elastic body with rounded ends; width stays consistent through bends.
-   const envelope=Math.pow(Math.sin(Math.PI*t),.28);
-   const half=width*(.055+.945*envelope);
+   const envelope=Math.pow(Math.sin(Math.PI*t),.92);
+   const half=width*(.018+.982*envelope);
    positions.push(p.x+nx*half,p.y+ny*half,p.z+.012,p.x-nx*half,p.y-ny*half,p.z+.012);
    uvs.push(0,t,1,t);
    if(i<sampled.length-1){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,b,c,b,d,c)}
@@ -193,7 +195,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  const t=now(),life=350;
+  const t=now(),life=315;
   while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;
   blade.visible=show;if(!show)return;
@@ -201,9 +203,9 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const recent=trail.slice(-10);
   let speed=0;
   if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,recent[recent.length-1].time-recent[0].time)}
-  const width=.125+Math.min(.055,speed*.00125);
+  const width=.105+Math.min(.045,speed*.00105);
   const old=blade.geometry;blade.geometry=taperedSlashGeometry(pts,width);old.dispose();
-  bladeMaterial.uniforms.uOpacity.value=.98*fade;
+  bladeMaterial.uniforms.uOpacity.value=.92*fade;
   bladeMaterial.uniforms.uPulse.value=t*.001;
  }
  function update(dt){

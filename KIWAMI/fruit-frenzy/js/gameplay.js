@@ -145,15 +145,15 @@ export function createGameplay({THREE,scene,camera,renderer}){
   if(!lastPointer){lastPointer=p.clone();lastPointerAt=t;return}
   const from=lastPointer.clone(),distance=Math.hypot(p.x-from.x,p.y-from.y);
   const worldPerPixel=(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(6,camera.position.z-.25))/innerHeight;
-  const movementGate=Math.max(.0015,worldPerPixel*.38);
+  const movementGate=Math.max(.00075,worldPerPixel*.2);
   if(distance<movementGate)return;
-  // Sample the actual fingertip path using its real elapsed time; no synthetic
-  // direction, random offset, or delayed point burst is introduced.
-  const steps=Math.min(24,Math.max(1,Math.ceil(distance/.028))),fromTime=lastPointerAt||t;
+  // Dense, time-correct samples let the visual ribbon bend smoothly instead
+  // of forming visibly straight segments between sparse camera frames.
+  const steps=Math.min(40,Math.max(1,Math.ceil(distance/.014))),fromTime=lastPointerAt||t;
   for(let i=1;i<=steps;i++){
    const point=from.clone().lerp(p,i/steps);
    trail.push({point,time:fromTime+(t-fromTime)*(i/steps)});
-   if(trail.length>96)trail.shift();
+   if(trail.length>144)trail.shift();
   }
   cutAlong(from,p);
   lastPointer=p.clone();lastPointerAt=t;
@@ -194,16 +194,26 @@ export function createGameplay({THREE,scene,camera,renderer}){
   burst(p,0xffb34e,58);
  }
  function taperedSlashGeometry(points,width){
-  const curve=points.length>2?new THREE.CatmullRomCurve3(points,false,"centripetal",.12):new THREE.LineCurve3(points[0],points[points.length-1]);
-  const count=Math.max(28,Math.min(150,points.length*9)),sampled=curve.getPoints(count),positions=[],uvs=[],indices=[];
+  // Centripetal Catmull-Rom keeps the ribbon flowing through real hand motion
+  // without the loops and overshoot that can appear in aggressive splines.
+  const curve=points.length>2?new THREE.CatmullRomCurve3(points,false,"centripetal",.18):new THREE.LineCurve3(points[0],points[points.length-1]);
+  const count=Math.max(40,Math.min(240,points.length*12)),sampled=curve.getSpacedPoints(count),positions=[],uvs=[],indices=[];
   let previousNormal=null;
   for(let i=0;i<sampled.length;i++){
    const p=sampled[i],prev=sampled[Math.max(0,i-1)],next=sampled[Math.min(sampled.length-1,i+1)];
    let dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
    if(previousNormal&&nx*previousNormal.x+ny*previousNormal.y<0){nx=-nx;ny=-ny}
    previousNormal={x:nx,y:ny};
-   const t=i/(sampled.length-1),envelope=Math.pow(Math.sin(Math.PI*t),.92),half=width*(.018+.982*envelope);
-   positions.push(p.x+nx*half,p.y+ny*half,p.z+.012,p.x-nx*half,p.y-ny*half,p.z+.012);
+   const before=sampled[Math.max(0,i-1)],after=sampled[Math.min(sampled.length-1,i+1)];
+   const ax=p.x-before.x,ay=p.y-before.y,bx=after.x-p.x,by=after.y-p.y;
+   const al=Math.hypot(ax,ay)||1,bl=Math.hypot(bx,by)||1;
+   const signedBend=(ax*by-ay*bx)/(al*bl);
+   // A restrained, curvature-driven flex gives the golden ribbon a supple
+   // follow-through while keeping its centerline close to the tracked path.
+   const flex=Math.max(-.032,Math.min(.032,signedBend*.045))*Math.sin(Math.PI*i/(sampled.length-1));
+   const cx=p.x+nx*flex,cy=p.y+ny*flex;
+   const t=i/(sampled.length-1),envelope=Math.pow(Math.sin(Math.PI*t),.64),half=width*(.025+.975*envelope);
+   positions.push(cx+nx*half,cy+ny*half,p.z+.012,cx-nx*half,cy-ny*half,p.z+.012);
    uvs.push(0,t,1,t);
    if(i<sampled.length-1){const q=i*2,r=q+1,s=q+2,v=q+3;indices.push(q,r,s,r,v,s)}
   }
@@ -213,7 +223,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  const t=now(),life=315;
+  const t=now(),life=410;
   while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;
   blade.visible=show;if(!show)return;

@@ -29,7 +29,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  ].map(([name,color,leaf,radius,points])=>({name,color,leaf,radius,points}));
 
 
- const toonGradient=(()=>{const data=new Uint8Array([55,42,77,255,130,105,139,255,255,255,255,255]);const tex=new THREE.DataTexture(data,1,3,THREE.RGBAFormat);tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;return tex})();
+ const toonGradient=(()=>{const data=new Uint8Array([34,25,28,255,126,91,72,255,255,255,255,255]);const tex=new THREE.DataTexture(data,1,3,THREE.RGBAFormat);tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;return tex})();
  const fruitGeometryCache=new Map(),fruitTextureCache=new Map();
  function fruitProfile(name){
   if(name==="APPLE")return [[.025,-1],[.16,-.94],[.32,-.78],[.46,-.48],[.51,-.12],[.48,.22],[.35,.52],[.16,.78],[.035,.82],[.09,.9],[.12,.96],[.02,1]];
@@ -134,17 +134,17 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const type=golden?{name:"GOLDEN FRUIT",color:0xffd34e,leaf:0x8b9b42,radius:.5,points:100}:fruitTypes[Math.floor(Math.random()*fruitTypes.length)],r=type.radius*(.91+Math.random()*.18);
   const mat=new THREE.MeshToonMaterial({color:0xffffff,map:golden?null:getFruitTexture(type),gradientMap:toonGradient,emissive:golden?0x9a6500:0,emissiveMap:null,emissiveIntensity:golden?.42:0});
   const mesh=new THREE.Mesh(getFruitGeometry(type,r),mat);mesh.position.set(x,-5.35,.25);mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-  const outline=new THREE.Mesh(getFruitGeometry(type,r*1.055),new THREE.MeshBasicMaterial({color:0x30203e,side:THREE.BackSide}));outline.renderOrder=-1;mesh.add(outline);
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.16,7),new THREE.MeshToonMaterial({color:0x63412b,gradientMap:toonGradient}));stem.position.y=r*.9;mesh.add(stem);
-  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,10,7),new THREE.MeshToonMaterial({color:type.leaf,gradientMap:toonGradient}));leaf.scale.set(1.4,.25,.7);leaf.position.set(.12,r*.94,0);leaf.rotation.z=-.45;mesh.add(leaf);
+  const outline=new THREE.Mesh(getFruitGeometry(type,r*1.075),new THREE.MeshBasicMaterial({color:0x090707,side:THREE.BackSide}));outline.renderOrder=-1;mesh.add(outline);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.16,16),new THREE.MeshToonMaterial({color:0x63412b,gradientMap:toonGradient}));stem.position.y=r*.9;mesh.add(stem);
+  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,20,14),new THREE.MeshToonMaterial({color:type.leaf,gradientMap:toonGradient}));leaf.scale.set(1.4,.25,.7);leaf.position.set(.12,r*.94,0);leaf.rotation.z=-.45;mesh.add(leaf);
   if(golden){const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.18,.025,8,36),new THREE.MeshBasicMaterial({color:0xffd34e,transparent:true,opacity:.8,blending:THREE.AdditiveBlending}));ring.rotation.x=Math.PI/2;mesh.add(ring)}
   scene.add(mesh);fruits.push({mesh,type:golden?"golden":"fruit",radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.5,12.2+Math.random()*2.4+Math.min(4.8,elapsed*.024),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
  }
  function createBomb(x,waveId){
-  const group=new THREE.Group(),outline=new THREE.Mesh(new THREE.SphereGeometry(.52,20,16),new THREE.MeshBasicMaterial({color:0x211a34,side:THREE.BackSide})),body=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),new THREE.MeshToonMaterial({color:0x4a405c,gradientMap:toonGradient}));outline.renderOrder=-1;group.add(outline,body);
-  const band=new THREE.Mesh(new THREE.TorusGeometry(.49,.045,8,36),new THREE.MeshToonMaterial({color:0xff7144,gradientMap:toonGradient,emissive:0x7a1c0c,emissiveIntensity:1.25}));band.rotation.x=Math.PI/2;group.add(band);
-  const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.2,8),new THREE.MeshToonMaterial({color:0xc6a27c,gradientMap:toonGradient}));fuse.position.set(.08,.48,0);fuse.rotation.z=-.45;group.add(fuse);
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshToonMaterial({color:0xffc45b,gradientMap:toonGradient,emissive:0x9a4300,emissiveIntensity:.55}));spark.position.set(.13,.59,0);group.add(spark);
+  const group=new THREE.Group(),outline=new THREE.Mesh(new THREE.SphereGeometry(.55,36,28),new THREE.MeshBasicMaterial({color:0x211a34,side:THREE.BackSide})),body=new THREE.Mesh(new THREE.SphereGeometry(.48,36,28),new THREE.MeshToonMaterial({color:0x4a405c,gradientMap:toonGradient}));outline.renderOrder=-1;group.add(outline,body);
+  const band=new THREE.Mesh(new THREE.TorusGeometry(.49,.045,16,64),new THREE.MeshToonMaterial({color:0xff7144,gradientMap:toonGradient,emissive:0x7a1c0c,emissiveIntensity:1.25}));band.rotation.x=Math.PI/2;group.add(band);
+  const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.2,16),new THREE.MeshToonMaterial({color:0xc6a27c,gradientMap:toonGradient}));fuse.position.set(.08,.48,0);fuse.rotation.z=-.45;group.add(fuse);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),new THREE.MeshToonMaterial({color:0xffc45b,gradientMap:toonGradient,emissive:0x9a4300,emissiveIntensity:.55}));spark.position.set(.13,.59,0);group.add(spark);
   group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);fruits.push({mesh:group,type:"bomb",radius:.55,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.2,12+Math.random()*2.2+Math.min(4.2,elapsed*.022),0),angularVelocity:new THREE.Vector3((Math.random()-.5)*3.8,(Math.random()-.5)*3.8,(Math.random()-.5)*3.8)});
  }
  function screenToWorld(x,y){ndc.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(plane,hitPoint)?hitPoint.clone():null}

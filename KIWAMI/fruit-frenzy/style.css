@@ -504,3 +504,77 @@ body.is-playing .game-dialog-actions button.secondary{
 @media(max-width:700px), (pointer:coarse){
  .scene-host::after{inset:4px;border-width:3px;border-radius:13px;box-shadow:inset 0 0 0 1px rgba(255,226,177,.7),0 3px 0 rgba(31,16,22,.58)}
 }
+
+
+/* FRUIT FRENZY — compact, no-scroll mobile layouts */
+@media(max-width:700px) and (orientation:portrait){
+ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+ body{height:100dvh;min-height:0}
+ .topbar{height:52px!important;padding:0 12px!important;gap:8px}
+ .studio-mark{font-size:10px!important;gap:8px}
+ .mark-symbol{width:27px;height:27px;font-size:15px}
+ .studio-mark i{font-size:6px}
+ .back-link{padding:7px 9px!important;font-size:7px!important;white-space:nowrap}
+ .game-shell{
+  width:100%;height:calc(100dvh - 52px);min-height:0;
+  padding:clamp(8px,1.8dvh,16px) 12px 8px!important;
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(7px,1.2dvh,12px);
+  overflow:hidden;
+ }
+ .hero-copy{padding:0!important;align-self:center}
+ body:not(.is-playing) .eyebrow{font-size:8px;letter-spacing:.1em;gap:6px}
+ body:not(.is-playing) .eyebrow>span{width:12px}
+ body:not(.is-playing) h1{font-size:clamp(42px,10.5vw,62px);line-height:.78;margin:7px 0 5px}
+ body:not(.is-playing) h1 em{margin-top:4px}
+ body:not(.is-playing) h1 sup{font-size:8px;margin-left:5px}
+ body:not(.is-playing) .hero-description{font-size:12px;margin:5px 0 0}
+ body:not(.is-playing) .hero-meta{margin-top:7px;gap:6px;font-size:6px;letter-spacing:.05em}
+ body:not(.is-playing) .menu-panel{
+  width:100%;max-width:none;min-width:0;justify-self:stretch;align-self:stretch;
+  min-height:0;padding:clamp(10px,1.8dvh,16px)!important;border-radius:17px;
+  display:flex;flex-direction:column;justify-content:center;overflow:hidden;
+ }
+ body:not(.is-playing) .panel-kicker{font-size:9px;margin-bottom:8px}
+ body:not(.is-playing) .menu-action{min-height:clamp(43px,7.2dvh,55px);margin-bottom:5px;padding:0 10px;gap:9px;border-radius:11px}
+ body:not(.is-playing) .action-icon{width:29px;height:29px;flex-basis:29px;border-radius:9px;font-size:13px}
+ body:not(.is-playing) .menu-action strong{font-size:10px}
+ body:not(.is-playing) .menu-action small{font-size:7px;margin-top:2px}
+ body:not(.is-playing) .action-arrow{font-size:15px}
+ body:not(.is-playing) .panel-divider{margin:8px 0}
+ body:not(.is-playing) .camera-connect{flex-direction:row;align-items:center;gap:7px}
+ body:not(.is-playing) .camera-label{font-size:7px}
+ body:not(.is-playing) .camera-copy strong{font-size:8px}
+ body:not(.is-playing) .camera-copy small{font-size:7px;line-height:1.2}
+ body:not(.is-playing) .camera-button{width:auto;min-height:38px;padding:8px 9px;font-size:7px;white-space:nowrap}
+ body:not(.is-playing) .panel-foot{display:flex;justify-content:space-between;gap:6px;font-size:6px;line-height:1.2;margin-top:7px}
+ .status-strip{margin:0!important;padding:7px 8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px;align-items:center}
+ .status-strip>div{min-width:0}
+ .status-label{font-size:6px}
+ .status-strip strong{font-size:8px}
+ .status-strip .phase-note{grid-column:1/-1;width:auto;margin:0;font-size:7px}
+ body:not(.is-playing) .tracking-hud{top:58px;right:8px;left:auto;bottom:auto;min-width:0;max-width:155px;padding:7px 9px;transform:scale(.82);transform-origin:top right}
+ body:not(.is-playing) .camera-preview{right:8px;bottom:8px;width:94px}
+ .modal-card{max-height:calc(100dvh - 20px);overflow:auto}
+}
+@media(max-width:700px) and (orientation:landscape){
+ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+ body{height:100dvh;min-height:0}
+ .topbar{height:44px!important;padding:0 12px!important}
+ .game-shell{height:calc(100dvh - 44px);min-height:0;padding:8px 16px!important;grid-template-columns:minmax(0,1fr) minmax(250px,.9fr);grid-template-rows:minmax(0,1fr) auto;gap:8px 18px;overflow:hidden}
+ .hero-copy{padding:0;align-self:center}
+ body:not(.is-playing) h1{font-size:clamp(38px,8vw,60px);margin:6px 0}
+ body:not(.is-playing) .hero-description{font-size:11px}
+ body:not(.is-playing) .hero-meta{margin-top:6px;font-size:5px}
+ body:not(.is-playing) .menu-panel{padding:9px 12px;align-self:center}
+ body:not(.is-playing) .panel-kicker{margin-bottom:5px}
+ body:not(.is-playing) .menu-action{min-height:37px;margin-bottom:3px}
+ body:not(.is-playing) .action-icon{width:25px;height:25px;flex-basis:25px}
+ body:not(.is-playing) .panel-divider{margin:5px 0}
+ body:not(.is-playing) .camera-copy small{display:none}
+ body:not(.is-playing) .camera-button{padding:6px 8px;font-size:6px}
+ body:not(.is-playing) .panel-foot{display:none}
+ .status-strip{grid-column:1/-1;margin:0!important;padding:4px 8px;display:flex;gap:12px}
+ .status-strip .phase-note{width:auto;margin-left:auto}
+ body:not(.is-playing) .tracking-hud{top:48px;right:8px;min-width:0;padding:6px 8px;transform:scale(.78);transform-origin:top right}
+}

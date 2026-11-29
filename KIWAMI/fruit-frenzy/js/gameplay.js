@@ -196,7 +196,11 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function sliceFruit(i){
   const f=fruits.splice(i,1)[0],p=f.mesh.position.clone();scene.remove(f.mesh);
   if(f.type==="bomb"){bombDetonation(p);cinematicImpact(1.8);endGame("BOMB SLICED · THE RUN ENDS.");return}
-  const color=f.type==="golden"?0xffd34e:f.mesh.material.color.getHex();scoreFruit(f);splitFruit(f,p);burst(p,color,f.type==="golden"?42:28);juiceSplash(p,color);cinematicImpact(f.type==="golden"?1.25:.7);slurp();
+  // Fruit base materials are white because their colour lives in the texture.
+  // Read the source fruit palette for the juice and impact particles instead.
+  const fruitData=fruitTypes.find(t=>t.name===f.mesh.userData.fruitName);
+  const color=f.type==="golden"?0xffd34e:(fruitData?.color??0xff9a42);
+  scoreFruit(f);splitFruit(f,p);burst(p,color,f.type==="golden"?42:28);juiceSplash(p,color);cinematicImpact(f.type==="golden"?1.25:.7);slurp();
  }
  function cutAlong(a,b){if(state!=="playing")return;for(let i=fruits.length-1;i>=0;i--){if(segDist(fruits[i].mesh.position.x,fruits[i].mesh.position.y,a.x,a.y,b.x,b.y)<=fruits[i].radius*.92)sliceFruit(i);if(state!=="playing")return}}
  function cutWithRemainingTrail(){
@@ -225,33 +229,64 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function splitFruit(f,p){
   const type=fruitTypes.find(t=>t.name===f.mesh.userData.fruitName)||fruitTypes[0],r=f.radius;
   const flesh={APPLE:0xf6c6a0,ORANGE:0xffd28a,KIWI:0xc6d96c,PLUM:0xf0b5cf,WATERMELON:0xff8e9b,STRAWBERRY:0xffb1a5};
-  const surface=new THREE.MeshPhysicalMaterial({color:0xffffff,map:f.mesh.material.map||null,roughness:.32,clearcoat:.38,side:THREE.DoubleSide});
-  const cutMat=new THREE.MeshPhysicalMaterial({color:f.type==="golden"?0xffe6a0:(flesh[type.name]||0xf6c6a0),roughness:.58,clearcoat:.08,side:THREE.DoubleSide});
+  // Keep the original fruit texture and its colour maps on both halves.
+  // DoubleSide plus a small fruit-coloured emissive term prevents dark faces
+  // when a half rotates and its cut surface faces away from the dojo lights.
+  const original=f.mesh.material;
+  const surface=new THREE.MeshPhysicalMaterial({
+   color:0xffffff,
+   map:original.map||null,
+   bumpMap:original.bumpMap||null,
+   roughnessMap:original.roughnessMap||null,
+   roughness:.34,metalness:0,clearcoat:.42,clearcoatRoughness:.2,
+   emissive:new THREE.Color(type.color).multiplyScalar(.12),
+   emissiveIntensity:.42,side:THREE.DoubleSide
+  });
+  const cutMat=new THREE.MeshPhysicalMaterial({
+   color:f.type==="golden"?0xffe6a0:(flesh[type.name]||0xf6c6a0),
+   roughness:.52,clearcoat:.12,side:THREE.DoubleSide,
+   emissive:f.type==="golden"?0x5b3600:0x241008,emissiveIntensity:.12
+  });
   const capGeo=createCutFace(type,r);
   for(let side=0;side<2;side++){
-   const shell=createFruitHalfGeometry(type,r,side),mesh=new THREE.Mesh(shell,surface.clone());
-   const outline=new THREE.Mesh(shell,new THREE.MeshBasicMaterial({color:0x090707,side:THREE.BackSide}));outline.scale.setScalar(1.035);mesh.add(outline);
-   const cap=new THREE.Mesh(capGeo,cutMat);cap.position.z=side===0?.002:-.002;mesh.add(cap);
-   mesh.position.copy(p);mesh.rotation.copy(f.mesh.rotation);mesh.position.x+=(side===0?-.09:.09);scene.add(mesh);
+   const shell=createFruitHalfGeometry(type,r,side);
+   shell.computeVertexNormals();
+   const mesh=new THREE.Mesh(shell,surface.clone());
+   // Do not reuse a back-face silhouette over the open split shell: it can
+   // occlude the textured half and make the sliced fruit appear black.
+   const cap=new THREE.Mesh(capGeo,cutMat.clone());
+   cap.position.z=side===0?.006:-.006;
+   if(side===1)cap.rotation.y=Math.PI;
+   mesh.add(cap);
+   mesh.position.copy(p);mesh.rotation.copy(f.mesh.rotation);
+   mesh.position.x+=(side===0?-.09:.09);
+   scene.add(mesh);
    parts.push({mesh,velocity:new THREE.Vector3((side===0?-1:1)*(2+Math.random()*1.1),1.8+Math.random()*1.2,(side===0?1:-1)*(.7+Math.random()*.4)),spin:(side===0?-1:1)*(3+Math.random()*3),life:.92,max:.92});
   }
- }function juiceSplash(p,color){
-  const geo=new THREE.SphereGeometry(.045,10,8);
-  const mat=new THREE.MeshPhysicalMaterial({color,roughness:.16,metalness:0,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:.96});
-  // A dense outward burst plus heavier elongated droplets that fall like real juice.
-  for(let i=0;i<34;i++){
-   const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(p);
-   const a=Math.random()*Math.PI*2,v=2.4+Math.random()*6.2;
-   const vel=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.8,(Math.random()-.5)*2.6);
-   const life=.42+Math.random()*.48,stretch=[.72+Math.random()*.5,1.15+Math.random()*1.25,.72+Math.random()*.5];
-   mesh.scale.set(...stretch);scene.add(mesh);particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:8.8});
+ }
+ function juiceSplash(p,color){
+  const makeDropMaterial=()=>new THREE.MeshPhysicalMaterial({
+   color,roughness:.12,metalness:0,clearcoat:1,clearcoatRoughness:.06,
+   transparent:true,opacity:.98,depthWrite:false
+  });
+  const geo=new THREE.SphereGeometry(.052,14,10);
+  // Bright, glossy droplets use the real fruit colour and independent opacity.
+  // Independent materials prevent one droplet fading every other droplet.
+  for(let i=0;i<38;i++){
+   const mesh=new THREE.Mesh(geo,makeDropMaterial());mesh.position.copy(p);
+   const a=Math.random()*Math.PI*2,v=2.6+Math.random()*5.6;
+   const vel=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.9,(Math.random()-.5)*2.4);
+   const life=.58+Math.random()*.38,stretch=[.82+Math.random()*.45,1.15+Math.random()*1.15,.82+Math.random()*.45];
+   mesh.scale.set(...stretch);scene.add(mesh);
+   particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:8.2});
   }
-  // Longer liquid beads hang briefly, then pour downward from the cut.
-  for(let i=0;i<12;i++){
-   const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(p);
-   const vel=new THREE.Vector3((Math.random()-.5)*2.1,.35+Math.random()*1.65,(Math.random()-.5)*1.2);
-   const life=.72+Math.random()*.48,stretch=[.62,1.9+Math.random()*1.4,.62];
-   mesh.scale.set(...stretch);scene.add(mesh);particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:10.5});
+  // Heavier elongated beads visibly pour down from the cut.
+  for(let i=0;i<14;i++){
+   const mesh=new THREE.Mesh(geo,makeDropMaterial());mesh.position.copy(p);
+   const vel=new THREE.Vector3((Math.random()-.5)*1.8,.45+Math.random()*1.3,(Math.random()-.5)*1.1);
+   const duration=.9+Math.random()*.42,stretch=[.72,2.0+Math.random()*1.3,.72];
+   mesh.scale.set(...stretch);scene.add(mesh);
+   particles.push({mesh,velocity:vel,life:duration,max:duration,stretch,gravity:9.4});
   }
  }
  function slurp(){const t=now();if(t-lastSound<85)return;lastSound=t;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();const c=audio,s=c.currentTime+.005,master=c.createGain();master.gain.setValueAtTime(.0001,s);master.gain.exponentialRampToValueAtTime(.12,s+.025);master.gain.exponentialRampToValueAtTime(.0001,s+.34);master.connect(c.destination);
@@ -279,11 +314,16 @@ export function createGameplay({THREE,scene,camera,renderer}){
   burst(p,0xffb34e,82);
  }
  function taperedSlashGeometry(points,width){
-  // Build directly from tracked fingertip samples. Avoid spline overshoot,
-  // which can make the visible blade drift away from the real hand path.
-  const sampled=points.filter((p,i)=>i===0||p.distanceToSquared(points[i-1])>1e-8);
-  if(sampled.length<2)return new THREE.BufferGeometry();
-  const positions=[],uvs=[],indices=[];
+  // A centripetal Catmull-Rom ribbon restores the flexible, flowing curve.
+  // It passes through the tracked samples and avoids the large overshoot of
+  // uniform splines, while dense sampling removes visible straight facets.
+  const clean=points.filter((p,i)=>i===0||p.distanceToSquared(points[i-1])>1e-8);
+  if(clean.length<2)return new THREE.BufferGeometry();
+  const curve=clean.length>2
+   ?new THREE.CatmullRomCurve3(clean,false,"centripetal",.38)
+   :new THREE.LineCurve3(clean[0],clean[1]);
+  const count=Math.max(64,Math.min(280,clean.length*12));
+  const sampled=curve.getPoints(count),positions=[],uvs=[],indices=[];
   for(let i=0;i<sampled.length;i++){
    const p=sampled[i],prev=sampled[Math.max(0,i-1)],next=sampled[Math.min(sampled.length-1,i+1)];
    const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1;
@@ -299,7 +339,6 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  // Longer lifetime slows the pullback; the ribbon remains slim on every screen.
   const t=now(),life=touchLayout?470:340;
   while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;

@@ -192,15 +192,16 @@ function updateIndexCursor(tip,now){
   filteredVelocityX+=(rawVelocityX-filteredVelocityX)*derivativeAlpha;
   filteredVelocityY+=(rawVelocityY-filteredVelocityY)*derivativeAlpha;
   const speed=Math.hypot(filteredVelocityX,filteredVelocityY);
-  const cutoff=3.05+Math.min(17,speed*.026);
+  // Responsive One-Euro-style filtering: stable at rest, close to raw motion while moving.
+  const cutoff=6.5+Math.min(20,speed*.035);
   const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
-  const dx=rawX-smoothedX,dy=rawY-smoothedY;
-  if(Math.hypot(dx,dy)>.42||speed>14){
-   smoothedX+=dx*alpha;smoothedY+=dy*alpha;
-  }
+  smoothedX+=(rawX-smoothedX)*alpha;
+  smoothedY+=(rawY-smoothedY)*alpha;
   lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
  }
- moveHandCursor(palmAnchorX!==null&&palmAnchorY!==null?palmAnchorX:smoothedX,palmAnchorX!==null&&palmAnchorY!==null?palmAnchorY:smoothedY);
+ const x=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorX:smoothedX;
+ const y=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorY:smoothedY;
+ moveHandCursor(x,y);
 }
 function distance3D(a,b){const dx=a.x-b.x,dy=a.y-b.y,dz=(a.z||0)-(b.z||0);return Math.hypot(dx,dy,dz)}
 function fingerExtended(points,tip,pip){return distance3D(points[0],points[tip])>distance3D(points[0],points[pip])*1.12}
@@ -247,7 +248,7 @@ function triggerMenuBack(){
 }
 function moveHandCursor(x,y){
  const showCursor=gameplay?.state!=="playing";
- cursor.classList.toggle("visible",showCursor);cursor.style.left=x+"px";cursor.style.top=y+"px";
+ cursor.classList.toggle("visible",showCursor);cursor.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
  if(!showCursor){if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}return}
  const underPointer=document.elementFromPoint(x,y);
  const candidate=underPointer?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");

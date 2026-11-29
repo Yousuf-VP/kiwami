@@ -1,16 +1,8 @@
 export function createGameplay({THREE,scene,camera,renderer}){
  const now=()=>performance.now(),particleGeo=new THREE.SphereGeometry(.04,8,6);
  const fruits=[],parts=[],particles=[],trail=[],waveHits=new Map();
- const mats=[
-  new THREE.MeshBasicMaterial({color:0x8b160f,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}),
-  new THREE.MeshBasicMaterial({color:0xff3b20,transparent:true,opacity:.36,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}),
-  new THREE.MeshBasicMaterial({color:0xff8b32,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}),
-  new THREE.MeshBasicMaterial({color:0xffd36a,transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}),
-  new THREE.MeshBasicMaterial({color:0xfff9e9,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false})
- ];
- const blades=mats.map((mat,i)=>{const mesh=new THREE.Mesh(new THREE.BufferGeometry(),mat);mesh.frustumCulled=false;mesh.renderOrder=30+i;scene.add(mesh);return mesh});
- const bladeTip=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),new THREE.MeshBasicMaterial({color:0xfff1c9,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));
- bladeTip.renderOrder=36;bladeTip.visible=false;scene.add(bladeTip);
+ const bladeMaterial=new THREE.MeshBasicMaterial({color:0xffc84a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide});
+ const blade=new THREE.Mesh(new THREE.BufferGeometry(),bladeMaterial);blade.frustumCulled=false;blade.renderOrder=30;blade.visible=false;scene.add(blade);
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-.25),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitPoint=new THREE.Vector3();
  const fruitTypes=[
   ["APPLE",0xe83c43,0x58b85a,.52,10],["ORANGE",0xff9b28,0x5bb34e,.48,10],["KIWI",0x8bc34a,0x3d8e48,.5,15],
@@ -91,7 +83,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function cinematicImpact(power=1){if(!hud)return;hud.style.setProperty("--impact-power",String(Math.max(.35,Math.min(1.4,power))));hud.classList.remove("slice-impact");void hud.offsetWidth;hud.classList.add("slice-impact");clearTimeout(impactTimer);impactTimer=setTimeout(()=>hud.classList.remove("slice-impact"),260)}
  function overlay(kicker,title,text,resume){hud.querySelector("#ffDialogKicker").textContent=kicker;hud.querySelector("#ffDialogTitle").textContent=title;hud.querySelector("#ffDialogText").textContent=text;hud.querySelector("#ffResume").hidden=!resume;hud.querySelector("#ffOverlay").hidden=false}
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
- function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;blades.forEach(b=>{b.visible=false;b.geometry.dispose();b.geometry=new THREE.BufferGeometry()});bladeTip.visible=false}
+ function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;blade.visible=false;blade.geometry.dispose();blade.geometry=new THREE.BufferGeometry()}
  function clearAll(){fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
  function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
  function pause(){if(state!=="playing")return;state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
@@ -162,26 +154,35 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();osc.type="sawtooth";osc.frequency.setValueAtTime(460+Math.random()*90,s);osc.frequency.exponentialRampToValueAtTime(105+Math.random()*25,s+.3);filter.type="lowpass";filter.frequency.setValueAtTime(1250,s);filter.frequency.exponentialRampToValueAtTime(360,s+.3);gain.gain.setValueAtTime(.0001,s);gain.gain.exponentialRampToValueAtTime(.34,s+.035);gain.gain.exponentialRampToValueAtTime(.0001,s+.32);osc.connect(filter).connect(gain).connect(master);osc.start(s);osc.stop(s+.35);
   const n=Math.floor(c.sampleRate*.28),buf=c.createBuffer(1,n,c.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;f.type="bandpass";f.frequency.setValueAtTime(780,s);f.frequency.exponentialRampToValueAtTime(230,s+.27);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.16,s+.025);g.gain.exponentialRampToValueAtTime(.0001,s+.28);src.connect(f).connect(g).connect(master);src.start(s);src.stop(s+.29);master.gain.setValueAtTime(.0001,s+.36)}catch(_){}}
  function burst(p,color,count){const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});for(let i=0;i<count;i++){const mesh=new THREE.Mesh(particleGeo,mat);mesh.position.copy(p);const vel=new THREE.Vector3((Math.random()-.5)*7,Math.random()*6,(Math.random()-.5)*2);scene.add(mesh);particles.push({mesh,velocity:vel,life:.45+Math.random()*.4,max:.85})}}
- function taperedSlashGeometry(points,width,zOffset){
-  const curve=points.length>2?new THREE.CatmullRomCurve3(points,false,"centripetal",.42):new THREE.LineCurve3(points[0],points[points.length-1]);
-  const count=Math.max(18,Math.min(96,points.length*6)),sampled=curve.getPoints(count),positions=[],indices=[];
+ function taperedSlashGeometry(points,width){
+  const curve=points.length>2?new THREE.CatmullRomCurve3(points,false,"centripetal",.18):new THREE.LineCurve3(points[0],points[points.length-1]);
+  const count=Math.max(22,Math.min(110,points.length*7)),sampled=curve.getPoints(count),positions=[],indices=[];
   for(let i=0;i<sampled.length;i++){
    const p=sampled[i],prev=sampled[Math.max(0,i-1)],next=sampled[Math.min(sampled.length-1,i+1)];
    const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
-   const t=i/(sampled.length-1),taper=Math.pow(Math.sin(Math.PI*t),.62),half=width*(.012+.988*taper);
-   positions.push(p.x+nx*half,p.y+ny*half,p.z+zOffset,p.x-nx*half,p.y-ny*half,p.z+zOffset);
+   const t=i/(sampled.length-1);
+   // Soft, rounded taper with a fuller flexible middle rather than a needle-like slash.
+   const envelope=Math.pow(Math.sin(Math.PI*t),.42);
+   const half=width*(.12+.88*envelope);
+   positions.push(p.x+nx*half,p.y+ny*half,p.z+.006,p.x-nx*half,p.y-ny*half,p.z+.006);
    if(i<sampled.length-1){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,b,c,b,d,c)}
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
- function updateBlade(){const t=now();while(trail.length&&t-trail[0].time>235)trail.shift();
+ function updateBlade(){
+  const t=now(),life=285;
+  while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;
-  blades.forEach(b=>b.visible=show);bladeTip.visible=show;if(!show)return;
-  const age=Math.max(0,t-trail[trail.length-1].time),fade=Math.pow(Math.max(0,1-age/235),1.35);
-  const widths=[.34,.255,.17,.105,.046],z=[-.052,-.038,-.024,-.01,.006];
-  blades.forEach((blade,i)=>{const old=blade.geometry;blade.geometry=taperedSlashGeometry(pts,widths[i],z[i]);old.dispose()});
-  mats[0].opacity=.32*fade;mats[1].opacity=.46*fade;mats[2].opacity=.62*fade;mats[3].opacity=.82*fade;mats[4].opacity=fade;
-  const tip=trail[trail.length-1].point;bladeTip.position.copy(tip);bladeTip.scale.setScalar(.72+Math.sin(t*.025)*.18);bladeTip.material.opacity=.95*fade;
+  blade.visible=show;if(!show)return;
+  const age=Math.max(0,t-trail[trail.length-1].time),fade=Math.pow(Math.max(0,1-age/life),.8);
+  const recent=trail.slice(-8);
+  let speed=0;
+  if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,(recent[recent.length-1].time-recent[0].time))}
+  const width=.105+Math.min(.035,speed*.0009);
+  const old=blade.geometry;blade.geometry=taperedSlashGeometry(pts,width);old.dispose();
+  bladeMaterial.opacity=.86*fade;
+  const pulse=.5+.5*Math.sin(t*.009);
+  bladeMaterial.color.setRGB(1,.68+.12*pulse,.22+.08*pulse);
  }
  function update(dt){
   if(state==="playing"){

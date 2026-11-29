@@ -284,7 +284,6 @@ export function createGameplay({THREE,scene,camera,renderer}){
   for(let i=0;i<14;i++){
    const mesh=new THREE.Mesh(geo,makeDropMaterial());mesh.position.copy(p);
    const vel=new THREE.Vector3((Math.random()-.5)*1.8,.45+Math.random()*1.3,(Math.random()-.5)*1.1);
-   const life:.9;
    const duration=.9+Math.random()*.42,stretch=[.72,2.0+Math.random()*1.3,.72];
    mesh.scale.set(...stretch);scene.add(mesh);
    particles.push({mesh,velocity:vel,life:duration,max:duration,stretch,gravity:9.4});

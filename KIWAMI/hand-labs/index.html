@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070a10">
+  <meta name="description" content="HAND-LABS — an interactive 3D physics experience powered by two-hand tracking.">
+  <title>HAND-LABS — KIWAMI STUDIOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","@dimforge/rapier3d-compat":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm"}}
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <div id="viewport" aria-label="Interactive 3D physics playground"></div>
+  <div class="scene-vignette"></div>
+  <header class="topbar">
+    <a class="studio-mark" href="../index.html" aria-label="Back to KIWAMI home"><span class="mark-symbol">K</span><span>KIWAMI <i>STUDIOS</i></span></a>
+    <div class="product-name"><span class="live-dot"></span> INTERACTIVE EXPERIENCE <b>/ 003</b></div>
+    <a class="back-link" href="../index.html">EXIT EXPERIENCE ↗</a>
+  </header>
+  <main class="workspace">
+    <aside class="side-panel library-panel">
+      <div class="panel-heading"><span>OBJECT LIBRARY</span><small>SPAWN</small></div>
+      <p class="panel-description">Choose an object and place it into your playground.</p>
+      <div class="object-grid">
+        <button class="object-button selected" data-spawn="box"><span class="object-icon box-icon"></span><b>CRATE</b></button>
+        <button class="object-button" data-spawn="sphere"><span class="object-icon sphere-icon"></span><b>SPHERE</b></button>
+        <button class="object-button" data-spawn="ball"><span class="object-icon ball-icon"></span><b>BOUNCY</b></button>
+        <button class="object-button" data-spawn="plank"><span class="object-icon plank-icon"></span><b>PLANK</b></button>
+      </div>
+      <div class="panel-rule"></div>
+      <div class="panel-heading"><span>HAND INPUT</span><small id="trackingBadge">OFFLINE</small></div>
+      <div class="hand-status"><span class="hand-status-dot" id="leftDot"></span><div><b>LEFT HAND</b><small id="leftStatus">Waiting for camera</small></div></div>
+      <div class="hand-status"><span class="hand-status-dot" id="rightDot"></span><div><b>RIGHT HAND</b><small id="rightStatus">Waiting for camera</small></div></div>
+      <button class="camera-action" id="cameraToggle">ENABLE TWO-HAND TRACKING <span>↗</span></button>
+      <p class="privacy-note">Camera frames are processed locally in your browser. No video is uploaded.</p>
+    </aside>
+    <section class="center-stage">
+      <div class="scene-label"><span>LIVE SIMULATION</span><i></i><span>OPEN PLAYGROUND</span></div>
+      <div class="center-hint" id="centerHint"><strong>YOUR WORLD IS READY.</strong><span>Enable your camera, then pinch an object with either hand.</span></div>
+      <div class="bottom-controls">
+        <button id="resetScene">↺ RESET SCENE</button>
+        <button id="pausePhysics">Ⅱ PAUSE PHYSICS</button>
+        <span class="fps-readout" id="fpsReadout">-- FPS</span>
+      </div>
+    </section>
+    <aside class="side-panel inspector-panel">
+      <div class="panel-heading"><span>EXPERIMENT INSPECTOR</span><small id="objectCount">00 OBJECTS</small></div>
+      <div class="inspector-empty" id="inspectorEmpty"><div class="inspector-cross">＋</div><b>NOTHING SELECTED</b><p>Pinch an object to grab it. Select an object to inspect its physical properties.</p></div>
+      <div id="inspectorContent" hidden>
+        <div class="selected-object"><span class="selected-object-icon">◆</span><div><b id="selectedName">CRATE</b><small>RIGID BODY · ACTIVE</small></div></div>
+        <label class="property-label" for="massRange">MASS <output id="massValue">1.0 kg</output></label>
+        <input id="massRange" type="range" min="0.2" max="8" step="0.2" value="1">
+        <label class="property-label" for="bounceRange">BOUNCINESS <output id="bounceValue">0.35</output></label>
+        <input id="bounceRange" type="range" min="0" max="1" step="0.05" value="0.35">
+        <button class="delete-action" id="deleteObject">DELETE SELECTED OBJECT</button>
+      </div>
+      <div class="panel-rule"></div>
+      <div class="panel-heading"><span>GESTURE GUIDE</span><small>LIVE</small></div>
+      <div class="gesture-row"><span class="gesture-symbol">🤏</span><div><b>PINCH</b><small>Grab / release objects</small></div></div>
+      <div class="gesture-row"><span class="gesture-symbol">✋</span><div><b>OPEN PALM</b><small>Push nearby objects</small></div></div>
+      <div class="gesture-row"><span class="gesture-symbol">↔</span><div><b>TWO HANDS</b><small>Move and stretch selected objects</small></div></div>
+      <div class="panel-rule"></div>
+      <div class="simulation-footer"><span>PHYSICS ENGINE</span><b>RAPIER 3D</b><span>RENDERER</span><b>THREE.JS / WEBGL</b></div>
+    </aside>
+  </main>
+  <div class="camera-preview" id="cameraPreview" hidden><video id="cameraVideo" playsinline muted></video><div class="preview-label"><span class="live-dot"></span> LOCAL CAMERA PREVIEW</div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

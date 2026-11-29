@@ -186,10 +186,11 @@ function updateIndexCursor(tip,now){
  if(smoothedX===null||lastRawX===null){
   smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
  }else{
-  const dt=Math.min(.05,Math.max(.008,(now-lastRawAt)/1000));
+  const dt=Math.min(.05,Math.max(.001,(now-lastRawAt)/1000));
   const speed=Math.hypot(rawX-lastRawX,rawY-lastRawY)/dt;
-  // High cutoff preserves fingertip accuracy; display interpolation handles visual smoothness.
-  const cutoff=18+Math.min(24,speed*.045);
+  // Keep landmark filtering responsive; the render loop adds only a short visual blend.
+  // A higher base cutoff prevents slow fingertip motion from feeling sticky.
+  const cutoff=34+Math.min(38,speed*.07);
   const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
   smoothedX+=(rawX-smoothedX)*alpha;
   smoothedY+=(rawY-smoothedY)*alpha;
@@ -256,9 +257,9 @@ function animateHandCursor(now){
  const dt=Math.min(.05,Math.max(.001,(now-cursorLastFrame)/1000));cursorLastFrame=now;
  const showCursor=gameplay?.state!=="playing";
  cursor.classList.toggle("visible",showCursor);
- // Render independently at display refresh rate; detection only updates the target.
- // A short time constant keeps the visual path fluid without visibly trailing the fingertip.
- const alpha=1-Math.exp(-dt*42);
+ // Render independently at display refresh rate with a very short blend.
+ // Most smoothing happens in the adaptive landmark filter; avoid double-filter lag.
+ const alpha=1-Math.exp(-dt*90);
  cursorVisualX+=(cursorTargetX-cursorVisualX)*alpha;
  cursorVisualY+=(cursorTargetY-cursorVisualY)*alpha;
  cursor.style.transform=`translate3d(${cursorVisualX}px,${cursorVisualY}px,0) translate(-50%,-50%)`;

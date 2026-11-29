@@ -403,3 +403,63 @@ body:not(.is-playing) .camera-preview{border:3px solid #ffe8bd;border-radius:16p
 @media(prefers-reduced-motion:reduce){
  body:not(.is-playing) .hero-copy,body:not(.is-playing) .menu-panel,body:not(.is-playing) .menu-action{animation:none!important}
 }
+
+/* =========================================
+   FRUIT FRENZY — CARTOON NINJA WORLD
+========================================= */
+:root{--bg:#151936;--orange:#ff765c}
+.scene-host{background:radial-gradient(ellipse at 72% 24%,rgba(255,219,171,.2),transparent 24%),linear-gradient(180deg,#22244f 0%,#33305e 48%,#17172f 100%)}
+.scene-vignette{
+ background:radial-gradient(ellipse at 68% 30%,rgba(255,211,159,.07),transparent 38%),
+ linear-gradient(90deg,rgba(17,18,46,.5),transparent 64%),
+ linear-gradient(180deg,rgba(18,19,48,.04),rgba(16,14,37,.3));
+}
+.grain{opacity:.025}
+body:not(.is-playing) .scene-vignette{
+ background:radial-gradient(ellipse at 68% 28%,rgba(255,221,171,.08),transparent 40%),
+ linear-gradient(90deg,rgba(24,22,58,.48),rgba(20,17,48,.08) 74%),
+ linear-gradient(180deg,rgba(19,18,49,.06),rgba(18,14,38,.35));
+}
+body:not(.is-playing) .menu-panel{
+ border-color:#fff0cf;background:linear-gradient(155deg,rgba(255,242,208,.97),rgba(255,216,166,.96));
+ box-shadow:0 8px 0 #9d4b55,0 15px 0 rgba(25,18,47,.7),0 28px 65px #09061bb8,inset 0 3px 0 #fff9e8;
+}
+body:not(.is-playing) .menu-panel:before{background:#e95761}
+body:not(.is-playing) .menu-panel:after{background:#ffd05e;color:#49305b}
+body:not(.is-playing) .primary-action{background:linear-gradient(180deg,#ff9664,#ef5963);border-color:#bd4655;box-shadow:0 5px 0 #a63c54,inset 0 2px 0 #ffc39b,0 7px 18px #9f493b32}
+body:not(.is-playing) .primary-action:hover,body:not(.is-playing) .primary-action.hand-hover{background:linear-gradient(180deg,#ffad72,#fa6b70)}
+/* Cartoon HUD: ink outlines, pill corners and bold dojo colours. */
+body.is-playing .hud-stat{
+ border:2px solid #ffe4ad;border-radius:16px;
+ background:linear-gradient(155deg,rgba(52,43,83,.94),rgba(28,25,58,.94));
+ box-shadow:0 4px 0 #15132e,0 8px 22px #08071c66,inset 0 2px 0 #ffffff22;
+}
+body.is-playing .hud-stat small{color:#f6d9b1;font-family:"Fredoka",sans-serif;font-weight:700}
+body.is-playing .hud-stat strong{color:#fff7dd;font-family:"Fredoka",sans-serif;text-shadow:0 2px 0 #41345c}
+body.is-playing .hud-combo-stat strong{color:#ffcf64;text-shadow:0 0 14px #ffc85a88}
+body.is-playing .game-hud-bottom span{
+ border:2px solid #f6d8a5;border-radius:999px;background:#28244be8;
+ color:#fff0cf;font-family:"Fredoka",sans-serif;box-shadow:0 3px 0 #15132e;
+}
+body.is-playing .game-center-message{
+ color:#fff0c9;font-family:"Fredoka",sans-serif;font-weight:700;
+ text-shadow:0 3px 0 #5c345d,0 0 22px #ff9b65;
+}
+body.is-playing .game-pause{
+ border:2px solid #ffe4ad;border-radius:13px;background:#e85c68;color:#fff7df;
+ box-shadow:0 4px 0 #9e3d59;font-family:"Fredoka",sans-serif;
+}
+body.is-playing .game-dialog{
+ border:3px solid #ffe6b5;border-radius:25px;
+ background:linear-gradient(155deg,#39305e,#201b43);
+ box-shadow:0 8px 0 #13112e,0 22px 70px #050511bb;
+}
+body.is-playing .game-dialog h2{font-family:"Fredoka",sans-serif;color:#fff3d7;letter-spacing:-.02em}
+body.is-playing .game-dialog p{color:#e4d5c6}
+body.is-playing .game-dialog-actions button{border:2px solid #ffe6b5;border-radius:14px;background:linear-gradient(180deg,#ffbd61,#f06a62);color:#39264c;box-shadow:0 4px 0 #a84359;font-family:"Fredoka",sans-serif;font-weight:700}
+body.is-playing .game-dialog-actions button.secondary{background:#4c416f;color:#fff1d2;box-shadow:0 4px 0 #201b43}
+@media(max-width:600px){
+ body.is-playing .hud-stat{border-radius:12px;padding:7px 5px}
+ body.is-playing .game-hud-bottom span{border-radius:12px}
+ body.is-playing .game-dialog{border-radius:18px}
+}

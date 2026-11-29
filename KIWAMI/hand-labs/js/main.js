@@ -81,13 +81,16 @@ function estimateHandDepth(landmarks){
  const dx=landmarks[5].x-landmarks[17].x;
  const dy=landmarks[5].y-landmarks[17].y;
  const palmWidth=Math.max(.035,Math.hypot(dx,dy));
- return clamp((.17/palmWidth)*12,8.5,14.5);
+ // Reverse the apparent-size response: a larger real hand image (closer to
+ // the webcam) maps farther into the virtual scene, preventing near-camera growth.
+ return clamp((palmWidth/.17)*12,8.5,14.5);
 }
 function mapLandmark(p,depth,basis){
  const localDepth=clamp(depth+p.z*9.5,7.8,15.2);
  const halfHeight=localDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const halfWidth=halfHeight*camera.aspect;
- const x=(.5-p.x)*2*halfWidth;
+ // Match the mirrored selfie preview so virtual motion follows the user's view.
+ const x=(p.x-.5)*2*halfWidth;
  const y=(.5-p.y)*2*halfHeight;
  return camera.position.clone()
   .addScaledVector(basis.forward,localDepth)
@@ -152,6 +155,9 @@ function makeHand(label){
  const palmGeometry=makePalmGeometry();
  const palm=new THREE.Mesh(palmGeometry,handMaterial);
  palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
+ // Smooth palm volume sits over the tracked landmark structure as a continuous hand mesh.
+ const palmShell=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),handAccentMaterial);
+ palmShell.castShadow=true;palmShell.receiveShadow=true;group.add(palmShell);
 
  const bones=[];
  for(const chain of fingerChains){
@@ -169,7 +175,7 @@ function makeHand(label){
  const forearm=makeCapsule(.105);group.add(forearm);
  scene.add(group);
  return {
-  label,group,palm,palmGeometry,bones,joints,forearm,
+  label,group,palm,palmGeometry,palmShell,bones,joints,forearm,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   palmCenter:v3(0,0,0),interactionPoint:v3(0,0,0),
@@ -189,8 +195,21 @@ function drawHand(hand,landmarks,now){
  for(let i=0;i<21;i++){
   hand.rawPoints[i].copy(raw[i]);
   hand.points[i].lerp(raw[i],smoothAlpha);
-  hand.joints[i].position.copy(hand.points[i]);
  }
+
+ // Keep the full tracked hand and forearm above the physical floor plane.
+ const preliminaryWrist=hand.points[0];
+ const preliminaryPalm=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
+ const preliminaryArm=preliminaryPalm.clone().sub(preliminaryWrist).normalize();
+ const preliminaryForearmEnd=preliminaryWrist.clone().addScaledVector(preliminaryArm,-.95);
+ let lowestY=preliminaryForearmEnd.y;
+ for(const point of hand.points)lowestY=Math.min(lowestY,point.y);
+ const floorClearance=.16;
+ if(lowestY<floorClearance){
+  const lift=floorClearance-lowestY;
+  for(const point of hand.points)point.y+=lift;
+ }
+ for(let i=0;i<21;i++)hand.joints[i].position.copy(hand.points[i]);
  for(const bone of hand.bones)placeCapsule(bone.mesh,hand.points[bone.a],hand.points[bone.b],bone.radius);
  updatePalmGeometry(hand,hand.points);
 
@@ -199,6 +218,18 @@ function drawHand(hand,landmarks,now){
  const armDirection=palmCenter.clone().sub(wrist).normalize();
  const forearmEnd=wrist.clone().addScaledVector(armDirection,-.95);
  placeCapsule(hand.forearm,forearmEnd,wrist,.105);
+
+ // Fit a softly rounded dorsal palm mesh to the palm landmarks.
+ const across=hand.points[5].clone().sub(hand.points[17]);
+ const along=hand.points[9].clone().sub(hand.points[0]);
+ const palmNormal=new THREE.Vector3().crossVectors(across,along).normalize();
+ if(palmNormal.lengthSq()<.1)palmNormal.set(0,0,1);
+ const palmBasis=new THREE.Matrix4().makeBasis(across.clone().normalize(),along.clone().normalize(),palmNormal);
+ hand.palmShell.position.copy(palmCenter);
+ hand.palmShell.quaternion.setFromRotationMatrix(palmBasis);
+ const palmWidth=Math.max(.16,across.length());
+ const palmLength=Math.max(.2,along.length());
+ hand.palmShell.scale.set(palmWidth*.57,palmLength*.53,.105);
 
  const oldCenter=hand.palmCenter.clone();
  hand.palmCenter.copy(palmCenter);
@@ -384,7 +415,9 @@ function detectHands(){
  const seen=new Set();
  for(let i=0;i<result.landmarks.length;i++){
   const category=result.handedness[i]?.[0]?.categoryName;
-  const label=category==="Left"||category==="Right"?category:null;
+  // MediaPipe handedness assumes a mirrored selfie input; camera frames here
+  // are processed unmirrored, so swap the anatomical labels for the UI.
+  const label=category==="Left"?"Right":category==="Right"?"Left":null;
   if(!label)continue;
   seen.add(label);
   updateHandGesture(label,result.landmarks[i],now);

@@ -311,3 +311,95 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent;touch-action:ma
  .game-hud-bottom{font-size:7px}
  .game-dialog{max-height:calc(100svh - 16px);overflow:auto}
 }
+
+
+/* =========================================
+   FRUIT FRENZY — PLAYFUL CARTOON MENU
+   Menu-only art direction; gameplay HUD untouched.
+========================================= */
+@media (prefers-reduced-motion:no-preference){
+ body:not(.is-playing) .hero-copy{animation:ffCartoonPop .7s cubic-bezier(.18,.9,.25,1) both}
+ body:not(.is-playing) .menu-panel{animation:ffCartoonPop .72s .1s cubic-bezier(.18,.9,.25,1) both}
+ body:not(.is-playing) .menu-action{animation:ffButtonBounce .55s both;animation-delay:calc(var(--menu-order,0)*.07s)}
+ body:not(.is-playing) .menu-action:nth-of-type(2){--menu-order:1}
+ body:not(.is-playing) .menu-action:nth-of-type(3){--menu-order:2}
+ body:not(.is-playing) .menu-action:nth-of-type(4){--menu-order:3}
+}
+body:not(.is-playing) .scene-vignette{
+ background:radial-gradient(ellipse at 68% 38%,rgba(255,191,91,.08),transparent 44%),linear-gradient(90deg,rgba(18,10,19,.62),rgba(13,9,17,.12) 72%),linear-gradient(180deg,rgba(10,8,16,.08),rgba(10,8,16,.44));
+}
+body:not(.is-playing) .grain{opacity:.035}
+body:not(.is-playing) .topbar{height:72px;border:0;background:rgba(38,19,24,.34);backdrop-filter:blur(12px)}
+body:not(.is-playing) .studio-mark{font-family:"Fredoka",sans-serif;font-size:15px;letter-spacing:.08em}
+body:not(.is-playing) .mark-symbol{border:3px solid #fff1c7;border-radius:12px;transform:rotate(-8deg);background:#ff7548;color:#fff;font-family:"Fredoka",sans-serif;box-shadow:0 4px 0 #9f3f35,0 7px 18px #0005}
+body:not(.is-playing) .topbar-center{color:#ffe4ad;font-family:"Fredoka",sans-serif;font-size:11px;letter-spacing:.12em}
+body:not(.is-playing) .live-dot{background:#a8ef78;box-shadow:0 0 0 4px #a8ef7828,0 0 14px #a8ef78}
+body:not(.is-playing) .back-link{padding:10px 15px;border:2px solid #ffe3a6;border-radius:999px;background:#40222c;color:#fff0ce;font-family:"Fredoka",sans-serif;font-size:10px;letter-spacing:.08em;box-shadow:0 4px 0 #1e111a;transition:transform .18s,background .18s}
+body:not(.is-playing) .back-link:hover{transform:translateY(-2px);background:#65313a}
+body:not(.is-playing) .eyebrow{color:#ffe5b2;font-family:"Fredoka",sans-serif;font-size:12px;letter-spacing:.13em}
+body:not(.is-playing) .eyebrow>span{height:7px;width:7px;border-radius:50%;background:#ffe06b;box-shadow:0 0 0 4px #ffe06b30,0 0 15px #ffe06b}
+body:not(.is-playing) h1{font-family:"Fredoka",sans-serif;font-size:clamp(76px,10vw,142px);font-weight:700;line-height:.77;letter-spacing:-.055em;color:#fff8df;-webkit-text-stroke:1px rgba(92,39,39,.35);text-shadow:0 5px 0 #8c3b3c,0 9px 0 #512a35,0 14px 24px #130b16,0 0 42px #ffb34a22}
+body:not(.is-playing) h1 em{display:inline-block;margin-top:9px;color:#ffbd4c;-webkit-text-stroke:1px #8f3c31;text-shadow:0 4px 0 #b64b35,0 8px 0 #632e35,0 12px 24px #140b16;transform:rotate(-2deg)}
+body:not(.is-playing) h1 sup{font-family:"Fredoka",sans-serif;color:#fff0bf;text-shadow:none;-webkit-text-stroke:0}
+body:not(.is-playing) .hero-description{color:#fff0d2;font-family:"Baloo 2",sans-serif;font-size:clamp(17px,1.8vw,23px);font-weight:600;text-shadow:0 3px 12px #160c16}
+body:not(.is-playing) .hero-meta{color:#f2d5b4;font-family:"Fredoka",sans-serif;font-size:10px;letter-spacing:.1em}
+body:not(.is-playing) .hero-meta b{width:6px;height:6px;background:#ffcf56;box-shadow:0 0 9px #ffcf56}
+body:not(.is-playing) .menu-panel{
+ position:relative;padding:25px;border:3px solid #fff0c8;border-radius:25px;
+ background:linear-gradient(155deg,rgba(255,239,194,.97),rgba(255,211,151,.96));
+ box-shadow:0 8px 0 #8e463b,0 15px 0 rgba(37,16,25,.72),0 28px 65px #09060bb8,inset 0 3px 0 #fff9e8;
+ backdrop-filter:blur(10px);color:#542d34;
+}
+body:not(.is-playing) .menu-panel:before{content:"";position:absolute;left:22px;right:22px;top:-9px;height:13px;border:2px solid #fff0c8;border-radius:10px 10px 4px 4px;background:#f58a54;z-index:-1;transform:rotate(-1deg)}
+body:not(.is-playing) .menu-panel:after{content:"✦";position:absolute;right:-17px;top:-24px;width:43px;height:43px;display:grid;place-items:center;border:3px solid #fff2c8;border-radius:50%;background:#ffcb55;color:#8d4538;font-size:23px;box-shadow:0 4px 0 #9c4b3b;transform:rotate(12deg)}
+body:not(.is-playing) .panel-kicker{color:#98534a;font-family:"Fredoka",sans-serif;font-size:12px;letter-spacing:.13em}
+body:not(.is-playing) .panel-kicker span{color:#b87a62}
+body:not(.is-playing) .menu-action{
+ min-height:70px;margin-bottom:10px;padding:0 15px;gap:13px;border:2px solid #e5a16f;border-radius:16px;
+ background:linear-gradient(180deg,#fff9e9,#ffe8c8);color:#65363b;
+ box-shadow:0 4px 0 #d08b63,inset 0 2px 0 #fff;
+ transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s,filter .16s;
+}
+body:not(.is-playing) .menu-action:hover,body:not(.is-playing) .menu-action.hand-hover{transform:translateY(-3px) rotate(-.5deg);border-color:#d9784c;background:linear-gradient(180deg,#fff4d8,#ffd7a5);box-shadow:0 7px 0 #bd704f,0 10px 22px #8b453b30;filter:saturate(1.08)}
+body:not(.is-playing) .primary-action{border-color:#a94c3c;background:linear-gradient(180deg,#ff9b53,#f36a48);color:#fff9e6;box-shadow:0 5px 0 #a9433b,inset 0 2px 0 #ffc68c,0 7px 18px #9f493b32}
+body:not(.is-playing) .primary-action:hover,body:not(.is-playing) .primary-action.hand-hover{background:linear-gradient(180deg,#ffb25f,#fa7950);box-shadow:0 8px 0 #a9433b,0 12px 24px #9f493b44}
+body:not(.is-playing) .action-icon{width:40px;height:40px;flex:0 0 40px;border:2px solid #e7a16f;border-radius:13px;background:#fff2d9;color:#d65c42;font-size:17px;box-shadow:0 3px 0 #dca276}
+body:not(.is-playing) .primary-action .action-icon{border-color:#ffd39c;background:#ffcf83;color:#a94737;box-shadow:0 3px 0 #c75b42}
+body:not(.is-playing) .menu-action strong{font-family:"Fredoka",sans-serif;font-size:15px;letter-spacing:.07em}
+body:not(.is-playing) .menu-action small{color:#a16c5d;font-family:"Baloo 2",sans-serif;font-size:11px;font-weight:700;letter-spacing:.04em}
+body:not(.is-playing) .primary-action small{color:#ffe4bd}
+body:not(.is-playing) .action-arrow{color:#a64d3d;font-size:20px}
+body:not(.is-playing) .primary-action .action-arrow{color:#fff0c9}
+body:not(.is-playing) .panel-divider{margin:18px 0;border-top:2px dashed #d9a477;background:none}
+body:not(.is-playing) .camera-label{color:#a66d59;font-family:"Fredoka",sans-serif;font-size:10px;letter-spacing:.12em}
+body:not(.is-playing) .camera-copy strong{color:#683a3c;font-family:"Fredoka",sans-serif;font-size:12px;letter-spacing:.04em}
+body:not(.is-playing) .camera-copy small{color:#956d5c;font-family:"Baloo 2",sans-serif;font-size:11px;font-weight:600}
+body:not(.is-playing) .camera-button{padding:12px 14px;border:2px solid #9f493e;border-radius:13px;background:#6b3540;color:#fff0d0;font-family:"Fredoka",sans-serif;font-size:10px;letter-spacing:.06em;box-shadow:0 4px 0 #3e202b;transition:transform .16s,box-shadow .16s}
+body:not(.is-playing) .camera-button:hover,body:not(.is-playing) .camera-button.hand-hover{transform:translateY(-2px);background:#85434a;box-shadow:0 6px 0 #3e202b}
+body:not(.is-playing) .panel-foot{color:#a77c66;font-family:"Fredoka",sans-serif;font-size:8px;letter-spacing:.06em}
+body:not(.is-playing) .status-strip{border-color:#ffe5bd88}
+body:not(.is-playing) .status-label{color:#d9b99a;font-family:"Fredoka",sans-serif;font-size:9px}
+body:not(.is-playing) .status-strip strong{color:#fff0d5;font-family:"Fredoka",sans-serif;font-size:12px}
+body:not(.is-playing) .phase-note{color:#e6c7a6;font-family:"Fredoka",sans-serif;font-size:10px}
+body:not(.is-playing) .tracking-hud{border:2px solid #ffe5b8;border-radius:16px;background:#472a34eF;box-shadow:0 5px 0 #1e111a,0 12px 30px #0007}
+body:not(.is-playing) .tracking-hud strong{font-family:"Fredoka",sans-serif;font-size:11px;letter-spacing:.06em}
+body:not(.is-playing) .tracking-hud small{color:#f2d8bd;font-family:"Baloo 2",sans-serif;font-size:11px}
+body:not(.is-playing) .camera-preview{border:3px solid #ffe8bd;border-radius:16px;box-shadow:0 5px 0 #8e463b,0 12px 30px #0008}
+@keyframes ffCartoonPop{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ffButtonBounce{0%{opacity:0;transform:translateY(10px) scale(.96)}70%{opacity:1;transform:translateY(-2px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:900px){
+ body:not(.is-playing) h1{font-size:clamp(70px,15vw,112px)}
+ body:not(.is-playing) .menu-panel{max-width:500px}
+}
+@media(max-width:600px){
+ body:not(.is-playing) .topbar{height:60px}
+ body:not(.is-playing) h1{font-size:clamp(64px,17vw,94px)}
+ body:not(.is-playing) .menu-panel{padding:20px 16px;border-radius:21px}
+ body:not(.is-playing) .menu-panel:after{right:-8px;top:-20px;width:35px;height:35px;font-size:18px}
+ body:not(.is-playing) .menu-action{min-height:64px;border-radius:14px}
+ body:not(.is-playing) .camera-button{min-height:48px}
+ body:not(.is-playing) .panel-foot{font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.is-playing) .hero-copy,body:not(.is-playing) .menu-panel,body:not(.is-playing) .menu-action{animation:none!important}
+}

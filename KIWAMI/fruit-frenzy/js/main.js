@@ -1,10 +1,8 @@
-import * as THREE from "three";
 import { createGameplay } from "./gameplay.js";
-import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $ = (id) => document.getElementById(id);
 const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cursorProgress"), toast = $("toast");
-let renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
+let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
 let trackingActive = false, lastVideoTime = -1, lastInferenceAt = 0, lastHandClickAt = 0, toastTimeout = 0;
 let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0, filteredVelocityX = 0, filteredVelocityY = 0;
 let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
@@ -60,7 +58,8 @@ function createDojoEnvironment(){
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(positions,3));group.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xff9aa8,size:.055,transparent:true,opacity:.65,depthWrite:false})));
  group.visible=false;scene.add(group);return group;
 }
-function initScene(){
+async function initScene(){
+ THREE=await import("three");
  const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x09090d);scene.fog=new THREE.FogExp2(0x09090d,.035);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);
@@ -101,6 +100,7 @@ async function enableCamera(){
   cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
   video.srcObject=cameraStream;await video.play();$("cameraPreview").hidden=false;
   setCameraMessage("LOADING HAND TRACKER","Preparing the local hand-detection model.");setTrackingHUD("searching","LOADING TRACKER","Starting hand detection…");
+  const {FilesetResolver,HandLandmarker}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
   const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   const modelAssetPath="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
   try {
@@ -179,23 +179,23 @@ function processHandFrames(){
  requestAnimationFrame(processHandFrames);
 }
 function updateIndexCursor(tip,now){
- const rawX=(1-tip.x)*innerWidth,rawY=tip.y*innerHeight;
+ const gain=1.28;
+ const rawX=Math.max(0,Math.min(innerWidth,innerWidth*.5+((1-tip.x)-.5)*innerWidth*gain));
+ const rawY=Math.max(0,Math.min(innerHeight,innerHeight*.5+(tip.y-.5)*innerHeight*gain));
  if(smoothedX===null||lastRawX===null){
   smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
   filteredVelocityX=0;filteredVelocityY=0;
  }else{
-  // One-Euro style adaptive filter: stable at rest, increasingly responsive during fast slices.
   const dt=Math.min(.05,Math.max(.008,(now-lastRawAt)/1000));
   const rawVelocityX=(rawX-lastRawX)/dt,rawVelocityY=(rawY-lastRawY)/dt;
   const derivativeAlpha=1-Math.exp(-2*Math.PI*1.15*dt);
   filteredVelocityX+=(rawVelocityX-filteredVelocityX)*derivativeAlpha;
   filteredVelocityY+=(rawVelocityY-filteredVelocityY)*derivativeAlpha;
   const speed=Math.hypot(filteredVelocityX,filteredVelocityY);
-  const cutoff=2.35+Math.min(15,speed*.022);
+  const cutoff=3.05+Math.min(17,speed*.026);
   const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
   const dx=rawX-smoothedX,dy=rawY-smoothedY;
-  // Ignore tiny sensor shimmer, but let real slow motion accumulate naturally.
-  if(Math.hypot(dx,dy)>.32||speed>18){
+  if(Math.hypot(dx,dy)>.42||speed>14){
    smoothedX+=dx*alpha;smoothedY+=dy*alpha;
   }
   lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
@@ -305,4 +305,11 @@ function bindInterface(){
  $("settingsButton").addEventListener("click",()=>openModal("SYSTEM <em>SETTINGS</em>",'<div class="guide-row"><b>CAM</b><div><strong>CAMERA PRIVACY</strong><p>Camera access is optional and only starts after you press Enable Camera. Video is processed locally and is not uploaded by this prototype.</p></div></div><div class="guide-row"><b>TIP</b><div><strong>TRACKING ENVIRONMENT</strong><p>Use a well-lit space, keep your hand inside the frame and face your palm toward the camera.</p></div></div>'));
  $("modalClose").addEventListener("click",closeModal);$("modalBackdrop").addEventListener("pointerdown",e=>{if(tutorialActive){e.preventDefault();completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});$("modalBackdrop").addEventListener("click",e=>{if(tutorialActive){completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});addEventListener("keydown",e=>{if(e.key==="Escape"){if(tutorialActive)completeFirstRunTutorial();else closeModal()}});addEventListener("pagehide",stopCamera);
 }
-initScene();bindInterface();
+bindInterface();
+try {
+ await initScene();
+} catch(error) {
+ console.error("FRUIT FRENZY graphics startup failed:",error);
+ setSystem("GRAPHICS ERROR");
+ showToast("Graphics could not start. The menu is still available; reload or try another browser.");
+}

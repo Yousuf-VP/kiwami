@@ -333,7 +333,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const recent=trail.slice(-12);
   let speed=0;
   if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,recent[recent.length-1].time-recent[0].time)}
-  const width=(touchLayout ? .155 : .12)+Math.min(touchLayout?.055:.045,speed*.0011);
+  const width=(touchLayout ? .155 : .12)+Math.min(touchLayout ? .055 : .045,speed*.0011);
   const oldOutline=bladeOutline.geometry;
   bladeOutline.geometry=taperedSlashGeometry(pts,width*1.78);
   oldOutline.dispose();

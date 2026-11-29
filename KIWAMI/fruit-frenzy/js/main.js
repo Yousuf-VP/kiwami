@@ -180,9 +180,10 @@ function processHandFrames(){
  requestAnimationFrame(processHandFrames);
 }
 function updateIndexCursor(tip,now){
- const gain=1.28;
- const rawX=Math.max(0,Math.min(innerWidth,innerWidth*.5+((1-tip.x)-.5)*innerWidth*gain));
- const rawY=Math.max(0,Math.min(innerHeight,innerHeight*.5+(tip.y-.5)*innerHeight*gain));
+ // Map the mirrored index fingertip directly to the viewport. Extra gain
+ // makes the blade drift away from the physical finger, especially at edges.
+ const rawX=Math.max(0,Math.min(innerWidth,(1-tip.x)*innerWidth));
+ const rawY=Math.max(0,Math.min(innerHeight,tip.y*innerHeight));
  if(smoothedX===null||lastRawX===null){
   smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
  }else{

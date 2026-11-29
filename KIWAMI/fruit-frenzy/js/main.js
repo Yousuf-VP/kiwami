@@ -18,100 +18,65 @@ function setTrackingHUD(state,title,detail){
  hud.dataset.state=state;$("trackingTitle").textContent=title;$("trackingDetail").textContent=detail;
 }
 
+function addInkOutline(root,scale=1.035){
+ const meshes=[];root.traverse(o=>{if(o.isMesh&&!o.userData.inkOutline)meshes.push(o)});
+ for(const mesh of meshes){
+  if(mesh.material?.transparent&&mesh.material.opacity<.2)continue;
+  const outline=new THREE.Mesh(mesh.geometry,new THREE.MeshBasicMaterial({color:0x100a09,side:THREE.BackSide,depthWrite:true,toneMapped:false}));
+  outline.name="inkOutline";outline.userData.inkOutline=true;outline.scale.setScalar(scale);outline.renderOrder=(mesh.renderOrder||0)-1;mesh.add(outline);
+ }
+}
 function createDojoEnvironment(){
- const group=new THREE.Group();
- const toon=(color)=>new THREE.MeshToonMaterial({color});
- const wood=toon(0x9a4d3d),dark=toon(0x241d3e),red=toon(0xe64d55),gold=toon(0xffc85a);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,24),new THREE.MeshToonMaterial({color:0x49334b}));
- floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.48,-2);group.add(floor);
- // Wide illustrated floorboards with bold ink-like seams.
- const boardGeo=new THREE.BoxGeometry(2.95,.055,1.65);
- const boardMats=[0x66445a,0x735069,0x80566a,0x5d4056].map(toon);
- const seamMat=new THREE.MeshBasicMaterial({color:0x30233e});
- for(let row=0;row<14;row++)for(let col=0;col<11;col++){
-  const board=new THREE.Mesh(boardGeo,boardMats[(row*3+col)%boardMats.length]);
-  board.position.set(-14.8+col*3+(row%2)*1.5,-3.43,-12+row*1.7);group.add(board);
-  const seam=new THREE.Mesh(new THREE.BoxGeometry(2.98,.012,.025),seamMat);
-  seam.position.set(board.position.x,-3.397,board.position.z+.81);group.add(seam);
+ const group=new THREE.Group(),toon=c=>new THREE.MeshToonMaterial({color:c});
+ const wood=toon(0xb9784e),woodLight=toon(0xd49a65),woodDark=toon(0x704332),red=toon(0xd94b45),gold=toon(0xf6bd55),bamboo=toon(0x548b57),leaf=toon(0x80b96a);
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(32,15),toon(0xd7a875));wall.position.set(0,3,-10.8);group.add(wall);
+ for(const x of [-14,-9,-4,1,6,11,16]){const p=new THREE.Mesh(new THREE.BoxGeometry(.32,13,.48),woodDark);p.position.set(x,2.8,-10.15);group.add(p)}
+ for(const y of [-3.1,2.9,8.8]){const b=new THREE.Mesh(new THREE.BoxGeometry(32,.38,.5),woodDark);b.position.set(0,y,-10.1);group.add(b)}
+ for(let col=0;col<8;col++){
+  const x=-13.2+col*3.75,panel=new THREE.Mesh(new THREE.PlaneGeometry(3.25,5.45),toon(0xf3d9a8));panel.position.set(x,2.85,-10.35);group.add(panel);
+  for(let y=0;y<4;y++){const r=new THREE.Mesh(new THREE.BoxGeometry(3.25,.075,.08),woodDark);r.position.set(x,.35+y*1.65,-10.22);group.add(r)}
+  const stile=new THREE.Mesh(new THREE.BoxGeometry(.075,5.45,.08),woodDark);stile.position.set(x,2.85,-10.22);group.add(stile);
  }
- // Layered indigo mountain silhouettes frame the moonlit horizon.
- function mountain(points,z,color){
-  const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);
-  for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);
-  shape.lineTo(points[points.length-1][0],-5);shape.lineTo(points[0][0],-5);shape.closePath();
-  const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
-  mesh.position.z=z;group.add(mesh);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,27),toon(0x986044));floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.52,-1);group.add(floor);
+ for(let row=0;row<18;row++)for(let col=0;col<4;col++){
+  const plank=new THREE.Mesh(new THREE.BoxGeometry(8.35,.075,1.48),[wood,woodLight,woodDark][(row+col*2)%3]);plank.position.set(-12.5+col*8.4,-3.43,-12.5+row*1.48+(col%2)*.12);group.add(plank);
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(8.3,.018,.035),toon(0x3b251e));seam.position.set(plank.position.x,-3.385,plank.position.z+.72);group.add(seam);
  }
- mountain([[-16,-1],[-12,2],[-9,.2],[-5,3],[-1,.3],[3,2.4],[7,.1],[11,2.7],[16,-.2]],-10.2,0x29264f);
- mountain([[-16,-1],[-12,1],[-8,-.3],[-4,1.6],[0,-.1],[4,1.5],[8,-.4],[12,1.4],[16,-.5]],-9.7,0x39305f);
- // Oversized moon and a soft halo, placed high to keep the play lane clear.
- const halo=new THREE.Mesh(new THREE.CircleGeometry(3.15,64),new THREE.MeshBasicMaterial({color:0x8da9ff,transparent:true,opacity:.12,depthWrite:false}));
- halo.position.set(4.8,3.1,-9.05);group.add(halo);
- const moon=new THREE.Mesh(new THREE.CircleGeometry(2.35,64),new THREE.MeshBasicMaterial({color:0xffe7bb}));
- moon.position.set(4.8,3.1,-8.98);group.add(moon);
- const moonShade=new THREE.Mesh(new THREE.CircleGeometry(2.15,64),new THREE.MeshBasicMaterial({color:0xffd9a3}));
- moonShade.position.set(5.18,3.25,-8.94);group.add(moonShade);
- // Iconic red torii gate behind the fruit lane.
- const postGeo=new THREE.BoxGeometry(.48,8.2,.58),beamGeo=new THREE.BoxGeometry(12.4,.62,.78);
- for(const x of [-5.6,5.6]){
-  const post=new THREE.Mesh(postGeo,red);post.position.set(x,.55,-7.65);group.add(post);
-  const foot=new THREE.Mesh(new THREE.BoxGeometry(.9,.28,.9),dark);foot.position.set(x,-3.42,-7.65);group.add(foot);
- }
- const crossbeam=new THREE.Mesh(beamGeo,red);crossbeam.position.set(0,4.2,-7.65);group.add(crossbeam);
- const cap=new THREE.Mesh(new THREE.BoxGeometry(13.5,.28,.92),gold);cap.position.set(0,4.65,-7.65);group.add(cap);
- const lowerBeam=new THREE.Mesh(new THREE.BoxGeometry(10.8,.24,.62),dark);lowerBeam.position.set(0,3.42,-7.62);group.add(lowerBeam);
- // Bamboo clusters at the edges, with graphic leaf silhouettes.
- const bambooMat=toon(0x4f9a79),leafMat=toon(0x8dcf8a);
- for(const side of [-1,1])for(let i=0;i<5;i++){
-  const x=side*(8.3+i*.62),height=5.2+(i%3)*1.15,z=-5.8-(i%2)*1.1;
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,height,7),bambooMat);
-  stem.position.set(x,-.85+height/2,z);group.add(stem);
-  for(let n=0;n<5;n++){
-   const y=-.8+n*height/5;
-   const node=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,5,12),gold);
-   node.position.set(x,y,z);node.rotation.x=Math.PI/2;group.add(node);
-   for(const dir of [-1,1]){
-    const leaf=new THREE.Mesh(new THREE.ConeGeometry(.16,.95,5),leafMat);
-    leaf.position.set(x+dir*.38,y+.22,z);leaf.rotation.z=dir===1?-1.05:1.05;leaf.rotation.x=.35;group.add(leaf);
-   }
+ const stage=new THREE.Mesh(new THREE.BoxGeometry(24,.28,10),woodDark);stage.position.set(0,-3.28,-3.1);group.add(stage);
+ const mat=new THREE.Mesh(new THREE.BoxGeometry(23.8,.12,9.8),toon(0xb77b50));mat.position.set(0,-3.08,-3.1);group.add(mat);
+ for(const x of [-6.1,6.1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.58,8.2,.72),red);p.position.set(x,.65,-8.2);group.add(p)}
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(14,.72,.95),red);lintel.position.set(0,4.25,-8.2);group.add(lintel);
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(15.2,.32,1.12),woodDark);cap.position.set(0,4.78,-8.2);group.add(cap);
+ const crest=new THREE.Mesh(new THREE.CircleGeometry(.9,48),gold);crest.position.set(0,2.15,-7.68);group.add(crest);
+ const core=new THREE.Mesh(new THREE.CircleGeometry(.58,48),red);core.position.set(0,2.15,-7.62);group.add(core);
+ for(const side of [-1,1])for(let i=0;i<4;i++){
+  const x=side*(8.3+i*.72),h=5.3+(i%3)*.8,z=-5.5-(i%2)*.6,stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,h,16),bamboo);stem.position.set(x,-.7+h/2,z);group.add(stem);
+  for(let n=0;n<4;n++){const y=-.65+n*h/4,node=new THREE.Mesh(new THREE.TorusGeometry(.14,.035,8,24),gold);node.position.set(x,y,z);node.rotation.x=Math.PI/2;group.add(node);
+   for(const dir of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.24,20,14),leaf);l.scale.set(1.8,.28,.55);l.position.set(x+dir*.42,y+.24,z);l.rotation.z=dir*-.65;group.add(l)}
   }
  }
- // Warm paper lanterns and hanging ninja-clan banners.
  for(const side of [-1,1]){
-  const lantern=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),new THREE.MeshToonMaterial({color:0xffa64d}));
-  body.scale.set(.82,1.25,.72);lantern.add(body);
-  const cap1=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.12,8),dark);cap1.position.y=.52;lantern.add(cap1);
-  const cap2=cap1.clone();cap2.position.y=-.52;lantern.add(cap2);
-  lantern.position.set(side*7.1,2.35,-4.7);group.add(lantern);
-  const light=new THREE.PointLight(0xffa34d,8,7);light.position.copy(lantern.position);group.add(light);
-  const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.6),new THREE.MeshToonMaterial({color:0x34274f,side:THREE.DoubleSide}));
-  banner.position.set(side*4.1,2.0,-7.15);banner.rotation.y=side*.08;group.add(banner);
-  const emblem=new THREE.Mesh(new THREE.CircleGeometry(.48,6),new THREE.MeshBasicMaterial({color:0xffcf69}));
-  emblem.position.set(side*4.1,2.35,-7.1);group.add(emblem);
+  const lantern=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(.42,32,24),toon(0xffb75e));body.scale.set(.9,1.28,.82);lantern.add(body);
+  for(const y of [-.5,.5]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.13,20),woodDark);c.position.y=y;lantern.add(c)}
+  const ribs=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,8,40),red);ribs.scale.set(1,1.22,1);lantern.add(ribs);lantern.position.set(side*7.2,2.3,-5.2);group.add(lantern);
+  const light=new THREE.PointLight(0xffb45d,5,8);light.position.copy(lantern.position);group.add(light);
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.65,3.4),toon(0x9f303b));banner.position.set(side*4.1,2,-8.7);group.add(banner);
+  const badge=new THREE.Mesh(new THREE.CircleGeometry(.46,32),gold);badge.position.set(side*4.1,2.18,-8.62);group.add(badge);
  }
- // A soft field of sakura petals across the scene.
- const count=170,positions=new Float32Array(count*3);
- for(let i=0;i<count;i++){
-  positions[i*3]=(Math.random()-.5)*25;
-  positions[i*3+1]=Math.random()*10-2.5;
-  positions[i*3+2]=-Math.random()*11-2;
- }
- const petalGeo=new THREE.BufferGeometry();petalGeo.setAttribute("position",new THREE.BufferAttribute(positions,3));
- const petals=new THREE.Points(petalGeo,new THREE.PointsMaterial({color:0xffb4d0,size:.095,transparent:true,opacity:.82,depthWrite:false}));
- petals.name="sakuraDrift";group.add(petals);
- group.visible=false;scene.add(group);return group;
+ const count=90,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*26;positions[i*3+1]=Math.random()*9-2;positions[i*3+2]=-Math.random()*9-2}
+ const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(positions,3));const petals=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffc1c8,size:.075,transparent:true,opacity:.72,depthWrite:false}));petals.name="sakuraDrift";group.add(petals);
+ addInkOutline(group,1.018);group.visible=false;scene.add(group);return group;
 }
 async function initScene(){
  THREE=await import("three");
- const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x171a3d);scene.fog=new THREE.FogExp2(0x29264f,.018);
+ const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0xe6b77f);scene.fog=new THREE.FogExp2(0xb9825d,.012);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.4));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);
- scene.add(new THREE.AmbientLight(0xbac7ff,1.7));
- const key=new THREE.PointLight(0xffb66d,78,28);key.position.set(-4,4,5);scene.add(key);
- const rim=new THREE.PointLight(0x829cff,85,30);rim.position.set(5,2,-3);scene.add(rim);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(13,96),new THREE.MeshStandardMaterial({color:0x111018,roughness:.82,metalness:.18}));floor.rotation.x=-Math.PI/2;floor.position.y=-3.5;scene.add(floor);dojoEnvironment=createDojoEnvironment();
- for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(3.8+i*1.5,.012,8,140),new THREE.MeshBasicMaterial({color:0xff7138,transparent:true,opacity:.25}));ring.position.set(1.8,-.5+i*.08,-4-i*.3);ring.rotation.x=Math.PI*.5;ring.rotation.z=i*.18;scene.add(ring)}
+ scene.add(new THREE.AmbientLight(0xffe0b8,2.0));
+ const key=new THREE.PointLight(0xffd08a,62,30);key.position.set(-4,5,5);scene.add(key);
+ const rim=new THREE.PointLight(0xff8c62,34,24);rim.position.set(5,2,-3);scene.add(rim);
+ dojoEnvironment=createDojoEnvironment();
+
  const specs=[
  {color:0xe84343,scale:[.78,.82,.78],pos:[3.6,1.45,-1.8],leaf:0x5dba63},
  {color:0xffb52e,scale:[.65,.92,.65],pos:[5.2,-.8,-3.4],leaf:0x4d9d4f},
@@ -121,10 +86,10 @@ async function initScene(){
  ];
  specs.forEach((s,i)=>{
   const group=new THREE.Group();
-  const fruit=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),new THREE.MeshPhysicalMaterial({color:s.color,roughness:.27,metalness:.02,clearcoat:.7,clearcoatRoughness:.18}));fruit.scale.set(...s.scale);group.add(fruit);
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.24,8),new THREE.MeshStandardMaterial({color:0x5d3924,roughness:.8}));stem.position.y=s.scale[1]*.92;group.add(stem);
-  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.19,18,12),new THREE.MeshStandardMaterial({color:s.leaf,roughness:.55}));leaf.scale.set(1.35,.28,.7);leaf.position.set(.17,s.scale[1]+.1,0);leaf.rotation.z=-.35;group.add(leaf);
-  group.position.set(...s.pos);group.rotation.set(i*.3,i*.7,i*.2);group.userData.phase=i*1.7;group.userData.baseY=s.pos[1];scene.add(group);floatingObjects.push(group);
+  const fruit=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.MeshToonMaterial({color:s.color}));fruit.scale.set(...s.scale);group.add(fruit);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.24,16),new THREE.MeshToonMaterial({color:0x5d3924}));stem.position.y=s.scale[1]*.92;group.add(stem);
+  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.19,24,18),new THREE.MeshToonMaterial({color:s.leaf}));leaf.scale.set(1.35,.28,.7);leaf.position.set(.17,s.scale[1]+.1,0);leaf.rotation.z=-.35;group.add(leaf);
+  group.position.set(...s.pos);group.rotation.set(i*.3,i*.7,i*.2);group.userData.phase=i*1.7;group.userData.baseY=s.pos[1];addInkOutline(group,1.045);scene.add(group);floatingObjects.push(group);
  });
  const count=240,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*24;positions[i*3+1]=(Math.random()-.5)*13;positions[i*3+2]=-Math.random()*18-2}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));scene.add(new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffb27b,size:.025,transparent:true,opacity:.62})));

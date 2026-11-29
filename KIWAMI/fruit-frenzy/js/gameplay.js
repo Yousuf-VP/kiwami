@@ -134,14 +134,14 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const type=golden?{name:"GOLDEN FRUIT",color:0xffd34e,leaf:0x8b9b42,radius:.5,points:100}:fruitTypes[Math.floor(Math.random()*fruitTypes.length)],r=type.radius*(.91+Math.random()*.18);
   const mat=new THREE.MeshToonMaterial({color:0xffffff,map:golden?null:getFruitTexture(type),gradientMap:toonGradient,emissive:golden?0x9a6500:0,emissiveMap:null,emissiveIntensity:golden?.42:0});
   const mesh=new THREE.Mesh(getFruitGeometry(type,r),mat);mesh.position.set(x,-5.35,.25);mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-  const outline=new THREE.Mesh(getFruitGeometry(type,r*1.055),new THREE.MeshBasicMaterial({color:0x30203e,side:THREE.BackSide}));outline.renderOrder=1;mesh.add(outline);
+  const outline=new THREE.Mesh(getFruitGeometry(type,r*1.055),new THREE.MeshBasicMaterial({color:0x30203e,side:THREE.BackSide}));outline.renderOrder=-1;mesh.add(outline);
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.16,7),new THREE.MeshToonMaterial({color:0x63412b,gradientMap:toonGradient}));stem.position.y=r*.9;mesh.add(stem);
   const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,10,7),new THREE.MeshToonMaterial({color:type.leaf,gradientMap:toonGradient}));leaf.scale.set(1.4,.25,.7);leaf.position.set(.12,r*.94,0);leaf.rotation.z=-.45;mesh.add(leaf);
   if(golden){const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.18,.025,8,36),new THREE.MeshBasicMaterial({color:0xffd34e,transparent:true,opacity:.8,blending:THREE.AdditiveBlending}));ring.rotation.x=Math.PI/2;mesh.add(ring)}
   scene.add(mesh);fruits.push({mesh,type:golden?"golden":"fruit",radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.5,12.2+Math.random()*2.4+Math.min(4.8,elapsed*.024),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
  }
  function createBomb(x,waveId){
-  const group=new THREE.Group(),outline=new THREE.Mesh(new THREE.SphereGeometry(.52,20,16),new THREE.MeshBasicMaterial({color:0x211a34,side:THREE.BackSide})),body=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),new THREE.MeshToonMaterial({color:0x4a405c,gradientMap:toonGradient}));outline.renderOrder=1;group.add(outline,body);
+  const group=new THREE.Group(),outline=new THREE.Mesh(new THREE.SphereGeometry(.52,20,16),new THREE.MeshBasicMaterial({color:0x211a34,side:THREE.BackSide})),body=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),new THREE.MeshToonMaterial({color:0x4a405c,gradientMap:toonGradient}));outline.renderOrder=-1;group.add(outline,body);
   const band=new THREE.Mesh(new THREE.TorusGeometry(.49,.045,8,36),new THREE.MeshToonMaterial({color:0xff7144,gradientMap:toonGradient,emissive:0x7a1c0c,emissiveIntensity:1.25}));band.rotation.x=Math.PI/2;group.add(band);
   const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.2,8),new THREE.MeshToonMaterial({color:0xc6a27c,gradientMap:toonGradient}));fuse.position.set(.08,.48,0);fuse.rotation.z=-.45;group.add(fuse);
   const spark=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshToonMaterial({color:0xffc45b,gradientMap:toonGradient,emissive:0x9a4300,emissiveIntensity:.55}));spark.position.set(.13,.59,0);group.add(spark);

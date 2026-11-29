@@ -24,8 +24,8 @@ export function createGameplay({THREE,scene,camera,renderer}){
  const blade=new THREE.Mesh(new THREE.BufferGeometry(),bladeMaterial);blade.frustumCulled=false;blade.renderOrder=30;blade.visible=false;scene.add(blade);
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-.25),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitPoint=new THREE.Vector3();
  const fruitTypes=[
-  ["APPLE",0xe83c43,0x58b85a,.52,10],["ORANGE",0xff9b28,0x5bb34e,.48,10],["KIWI",0x8bc34a,0x3d8e48,.5,15],
-  ["PLUM",0x9b63cf,0x5c9e54,.46,15],["WATERMELON",0x2eae68,0x23824f,.58,20],["STRAWBERRY",0xf05262,0x3d9b55,.4,15]
+  ["APPLE",0xc51f35,0x347a35,.52,10],["ORANGE",0xe96b16,0x397f35,.48,10],["KIWI",0x668f24,0x286d39,.5,15],
+  ["PLUM",0x682b9c,0x397343,.46,15],["WATERMELON",0x087c48,0x165c35,.58,20],["STRAWBERRY",0xc91d3b,0x286e3d,.4,15]
  ].map(([name,color,leaf,radius,points])=>({name,color,leaf,radius,points}));
 
 
@@ -135,16 +135,16 @@ export function createGameplay({THREE,scene,camera,renderer}){
   updateHud(true);overlay("RUN COMPLETE · "+timeText(),"GAME OVER",reason+" Final score: "+score+" · Fruits sliced: "+sliced+" · Best combo: "+bestCombo+".",false)}
  function spawnWave(){
   if(state!=="playing"||waveActive)return;
-  const waveId=++wave,diff=Math.min(1,elapsed/90);
-  const count=6+Math.floor(Math.random()*3)+Math.floor(diff*2);
-  const bombChance=.42+diff*.28,bombCount=Math.random()<bombChance?(count>=7&&diff>.2&&Math.random()<.38?2:1):0;
+  const waveId=++wave,diff=Math.min(1,elapsed/65);
+  const count=8+Math.floor(Math.random()*4)+Math.floor(diff*3);
+  const bombChance=.62+diff*.30,bombCount=Math.random()<bombChance?1+(count>=8&&Math.random()<(.28+diff*.42)?1:0)+(count>=10&&diff>.55&&Math.random()<.22?1:0):0;
   const bombSlots=new Set();
   while(bombSlots.size<bombCount)bombSlots.add(Math.floor(Math.random()*count));
   const gold=bombCount===0&&Math.random()<.025,width=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(6,camera.position.z-.25)*camera.aspect;
   waveQueue.length=0;waveSpawnClock=0;waveActive=true;
   let at=0;
   for(let i=0;i<count;i++){
-   at+=i===0?0:.075+Math.random()*.075;
+   at+=i===0?0:.045+Math.random()*.065;
    waveQueue.push({at,x:(Math.random()-.5)*width*1.35,bomb:bombSlots.has(i),golden:gold&&i===Math.floor(count/2),waveId});
   }
   for(const k of waveHits.keys())if(k<wave-8)waveHits.delete(k);
@@ -158,7 +158,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const stem=inkOutline(new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.16,16),new THREE.MeshToonMaterial({color:0x63412b,gradientMap:toonGradient})),1.22);stem.position.y=r*.9;mesh.add(stem);
   const leaf=inkOutline(new THREE.Mesh(new THREE.SphereGeometry(.12,20,14),new THREE.MeshToonMaterial({color:type.leaf,gradientMap:toonGradient})),1.14);leaf.scale.set(1.4,.25,.7);leaf.position.set(.12,r*.94,0);leaf.rotation.z=-.45;mesh.add(leaf);
   if(golden){const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.18,.025,8,36),new THREE.MeshBasicMaterial({color:0xffd34e,transparent:true,opacity:.8,blending:THREE.AdditiveBlending}));ring.rotation.x=Math.PI/2;mesh.add(ring)}
-  scene.add(mesh);fruits.push({mesh,type:golden?"golden":"fruit",radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.5,12.2+Math.random()*2.4+Math.min(4.8,elapsed*.024),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
+  scene.add(mesh);fruits.push({mesh,type:golden?"golden":"fruit",radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*3.1,14.4+Math.random()*3.2+Math.min(7.5,elapsed*.038),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
  }
  function createBomb(x,waveId){
   const group=new THREE.Group(),bodyGeo=new THREE.SphereGeometry(.48,48,36);
@@ -169,7 +169,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const band=new THREE.Mesh(new THREE.TorusGeometry(.49,.045,16,64),new THREE.MeshToonMaterial({color:0xff7144,gradientMap:toonGradient,emissive:0x7a1c0c,emissiveIntensity:1.25}));band.rotation.x=Math.PI/2;group.add(inkOutline(band,1.13));
   const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.028,.038,.28,14),new THREE.MeshPhysicalMaterial({color:0xe0b77d,roughness:.55}));fuse.position.set(.08,.68,0);fuse.rotation.z=-.42;group.add(inkOutline(fuse,1.2));
   const spark=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),new THREE.MeshToonMaterial({color:0xffc45b,gradientMap:toonGradient,emissive:0x9a4300,emissiveIntensity:.55}));spark.position.set(.16,.83,0);group.add(inkOutline(spark,1.18));
-  group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);fruits.push({mesh:group,type:"bomb",radius:.55,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.2,12+Math.random()*2.2+Math.min(4.2,elapsed*.022),0),angularVelocity:new THREE.Vector3((Math.random()-.5)*3.8,(Math.random()-.5)*3.8,(Math.random()-.5)*3.8)});
+  group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);fruits.push({mesh:group,type:"bomb",radius:.55,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.8,14.2+Math.random()*3+Math.min(7,elapsed*.034),0),angularVelocity:new THREE.Vector3((Math.random()-.5)*3.8,(Math.random()-.5)*3.8,(Math.random()-.5)*3.8)});
  }
  function screenToWorld(x,y){ndc.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(plane,hitPoint)?hitPoint.clone():null}
  function setPointer(x,y,t=now()){if(state!=="playing")return;const p=screenToWorld(x,y);if(!p)return;
@@ -197,7 +197,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function cutWithRemainingTrail(){
   if(state!=="playing"||trail.length<2)return;
   for(let i=fruits.length-1;i>=0;i--){const p=fruits[i].mesh.position;let touched=false;
-   for(let j=1;j<trail.length;j++){const a=trail[j-1].point,b=trail[j].point;if(segDist(p.x,p.y,a.x,a.y,b.x,b.y)<=fruits[i].radius*.9){touched=true;break}}
+   for(let j=1;j<trail.length;j++){const a=trail[j-1].point,b=trail[j].point;if(segDist(p.x,p.y,a.x,a.y,b.x,b.y)<=fruits[i].radius*1.04){touched=true;break}}
    if(touched)sliceFruit(i);if(state!=="playing")return;
   }
  }
@@ -230,8 +230,25 @@ export function createGameplay({THREE,scene,camera,renderer}){
    mesh.position.copy(p);mesh.rotation.copy(f.mesh.rotation);mesh.position.x+=(side===0?-.09:.09);scene.add(mesh);
    parts.push({mesh,velocity:new THREE.Vector3((side===0?-1:1)*(2+Math.random()*1.1),1.8+Math.random()*1.2,(side===0?1:-1)*(.7+Math.random()*.4)),spin:(side===0?-1:1)*(3+Math.random()*3),life:.92,max:.92});
   }
- }function juiceSplash(p,color){const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}),geo=new THREE.SphereGeometry(.05,8,6);
-  for(let i=0;i<20;i++){const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(p);const a=Math.random()*Math.PI*2,v=2.2+Math.random()*5.2,vel=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.1,(Math.random()-.5)*2.2),life=.38+Math.random()*.34;mesh.scale.setScalar(.7+Math.random()*1.4);scene.add(mesh);particles.push({mesh,velocity:vel,life,max:life})}}
+ }function juiceSplash(p,color){
+  const geo=new THREE.SphereGeometry(.045,10,8);
+  const mat=new THREE.MeshPhysicalMaterial({color,roughness:.16,metalness:0,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:.96});
+  // A dense outward burst plus heavier elongated droplets that fall like real juice.
+  for(let i=0;i<34;i++){
+   const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(p);
+   const a=Math.random()*Math.PI*2,v=2.4+Math.random()*6.2;
+   const vel=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.8,(Math.random()-.5)*2.6);
+   const life=.42+Math.random()*.48,stretch=[.72+Math.random()*.5,1.15+Math.random()*1.25,.72+Math.random()*.5];
+   mesh.scale.set(...stretch);scene.add(mesh);particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:8.8});
+  }
+  // Longer liquid beads hang briefly, then pour downward from the cut.
+  for(let i=0;i<12;i++){
+   const mesh=new THREE.Mesh(geo,mat);mesh.position.copy(p);
+   const vel=new THREE.Vector3((Math.random()-.5)*2.1,.35+Math.random()*1.65,(Math.random()-.5)*1.2);
+   const life=.72+Math.random()*.48,stretch=[.62,.1.9+Math.random()*1.4,.62];
+   mesh.scale.set(...stretch);scene.add(mesh);particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:10.5});
+  }
+ }
  function slurp(){const t=now();if(t-lastSound<85)return;lastSound=t;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();const c=audio,s=c.currentTime+.005,master=c.createGain();master.gain.setValueAtTime(.0001,s);master.gain.exponentialRampToValueAtTime(.12,s+.025);master.gain.exponentialRampToValueAtTime(.0001,s+.34);master.connect(c.destination);
   const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();osc.type="sawtooth";osc.frequency.setValueAtTime(460+Math.random()*90,s);osc.frequency.exponentialRampToValueAtTime(105+Math.random()*25,s+.3);filter.type="lowpass";filter.frequency.setValueAtTime(1250,s);filter.frequency.exponentialRampToValueAtTime(360,s+.3);gain.gain.setValueAtTime(.0001,s);gain.gain.exponentialRampToValueAtTime(.34,s+.035);gain.gain.exponentialRampToValueAtTime(.0001,s+.32);osc.connect(filter).connect(gain).connect(master);osc.start(s);osc.stop(s+.35);
   const n=Math.floor(c.sampleRate*.28),buf=c.createBuffer(1,n,c.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;f.type="bandpass";f.frequency.setValueAtTime(780,s);f.frequency.exponentialRampToValueAtTime(230,s+.27);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.16,s+.025);g.gain.exponentialRampToValueAtTime(.0001,s+.28);src.connect(f).connect(g).connect(master);src.start(s);src.stop(s+.29);master.gain.setValueAtTime(.0001,s+.36)}catch(_){}}
@@ -300,7 +317,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  const t=now(),life=190;
+  const t=now(),life=145;
   while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;
   blade.visible=show;if(!show)return;
@@ -324,21 +341,21 @@ export function createGameplay({THREE,scene,camera,renderer}){
     }
    }
    for(let i=fruits.length-1;i>=0;i--){
-    const f=fruits[i];f.velocity.y-=9.2*dt;f.mesh.position.addScaledVector(f.velocity,dt);
+    const f=fruits[i];f.velocity.y-=10.6*dt;f.mesh.position.addScaledVector(f.velocity,dt);
     if(f.angularVelocity){f.mesh.rotation.x+=dt*f.angularVelocity.x;f.mesh.rotation.y+=dt*f.angularVelocity.y;f.mesh.rotation.z+=dt*f.angularVelocity.z}
     if(f.mesh.position.y< -7.8&&f.velocity.y<0){fruits.splice(i,1);scene.remove(f.mesh)}
    }
    if(waveActive&&waveQueue.length===0&&!fruits.some(f=>f.waveId===wave)){
-    waveActive=false;waveIntermission=.55;message("WAVE CLEAR",700);
+    waveActive=false;waveIntermission=.32;message("WAVE CLEAR",520);
    }
    if(!waveActive){
     waveIntermission-=dt;
     if(waveIntermission<=0)spawnWave();
    }
-   cutWithRemainingTrail();updateBlade();updateHud();
+   updateBlade();cutWithRemainingTrail();updateHud();
   }
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.velocity.y-=8.2*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*p.spin;p.mesh.rotation.z+=dt*p.spin*.6;p.mesh.scale.setScalar(Math.max(.01,p.life/p.max));if(p.life<=0){scene.remove(p.mesh);parts.splice(i,1)}}
-  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=5.5*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=(p.gravity||5.5)*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}else if(p.stretch){const fade=Math.max(.08,p.life/p.max);p.mesh.scale.set(p.stretch[0]*fade,p.stretch[1]*fade,p.stretch[2]*fade)}}
  }
  makeUI();updateHud(true);
  return {start,pause,resume,returnToMenu,update,setPointer,isPlaying:()=>state==="playing",isSessionActive:()=>["playing","paused","gameover"].includes(state),get state(){return state},get score(){return score}};

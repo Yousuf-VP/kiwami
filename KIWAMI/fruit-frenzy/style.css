@@ -463,3 +463,9 @@ body.is-playing .game-dialog-actions button.secondary{background:#4c416f;color:#
  body.is-playing .game-hud-bottom span{border-radius:12px}
  body.is-playing .game-dialog{border-radius:18px}
 }
+
+/* FRUIT FRENZY — warm inked dojo, no cosmic backdrop */
+.scene-host{background:linear-gradient(180deg,#e7b77d 0%,#c9895e 48%,#754c3e 100%)}
+.scene-host::before{opacity:.14;background:repeating-linear-gradient(90deg,transparent 0 8%,rgba(57,29,23,.16) 8.1% 8.35%,transparent 8.45% 16%),repeating-linear-gradient(180deg,transparent 0 52px,rgba(65,35,28,.12) 53px 55px,transparent 56px 88px)}
+.scene-vignette,body:not(.is-playing) .scene-vignette{background:linear-gradient(90deg,rgba(48,25,23,.34),transparent 62%),linear-gradient(180deg,rgba(255,211,157,.04),rgba(36,18,20,.28))}
+.grain{opacity:.018}

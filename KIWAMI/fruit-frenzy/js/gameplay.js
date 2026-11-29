@@ -8,16 +8,18 @@ export function createGameplay({THREE,scene,camera,renderer}){
   fragmentShader:`varying vec2 vUv;uniform float uOpacity;uniform float uPulse;
    void main(){
     float across=abs(vUv.x-.5)*2.0;
-    float edge=1.0-smoothstep(.88,1.0,across);
-    float core=1.0-smoothstep(.015,.20,across);
-    float body=1.0-smoothstep(.62,.88,across);
-    float tail=smoothstep(.0,.18,vUv.y);
-    vec3 gold=mix(vec3(.78,.32,.045),vec3(1.0,.72,.22),body);
-    gold=mix(gold,vec3(1.0,.97,.78),core);
-    float alpha=edge*tail*uOpacity;
-    gl_FragColor=vec4(gold,alpha);
+    float edge=1.0-smoothstep(.84,1.0,across);
+    float core=1.0-smoothstep(.02,.34,across);
+    float body=1.0-smoothstep(.58,.9,across);
+    float tip=pow(max(0.0,sin(3.14159265*vUv.y)),.92);
+    float shimmer=.985+.015*sin(vUv.y*22.0-uPulse*1.6);
+    vec3 gold=mix(vec3(1.0,.43,.08),vec3(1.0,.94,.66),core);
+    gold=mix(gold,vec3(1.0,.72,.25),body*.22);
+    float alpha=edge*tip*uOpacity*shimmer;
+    gl_FragColor=vec4(gold*(.88+core*.55),alpha);
+
    }`,
-  transparent:true,blending:THREE.NormalBlending,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
+  transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
  });
  const blade=new THREE.Mesh(new THREE.BufferGeometry(),bladeMaterial);blade.frustumCulled=false;blade.renderOrder=30;blade.visible=false;scene.add(blade);
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-.25),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitPoint=new THREE.Vector3();
@@ -143,15 +145,15 @@ export function createGameplay({THREE,scene,camera,renderer}){
   if(!lastPointer){lastPointer=p.clone();lastPointerAt=t;return}
   const from=lastPointer.clone(),distance=Math.hypot(p.x-from.x,p.y-from.y);
   const worldPerPixel=(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(6,camera.position.z-.25))/innerHeight;
-  const movementGate=Math.max(.0011,worldPerPixel*.28);
+  const movementGate=Math.max(.0015,worldPerPixel*.38);
   if(distance<movementGate)return;
   // Sample the actual fingertip path using its real elapsed time; no synthetic
   // direction, random offset, or delayed point burst is introduced.
-  const steps=Math.min(18,Math.max(1,Math.ceil(distance/.035))),fromTime=lastPointerAt||t;
+  const steps=Math.min(24,Math.max(1,Math.ceil(distance/.028))),fromTime=lastPointerAt||t;
   for(let i=1;i<=steps;i++){
    const point=from.clone().lerp(p,i/steps);
    trail.push({point,time:fromTime+(t-fromTime)*(i/steps)});
-   if(trail.length>56)trail.shift();
+   if(trail.length>96)trail.shift();
   }
   cutAlong(from,p);
   lastPointer=p.clone();lastPointerAt=t;
@@ -192,30 +194,18 @@ export function createGameplay({THREE,scene,camera,renderer}){
   burst(p,0xffb34e,58);
  }
  function taperedSlashGeometry(points,width){
-  // Smooth only the sampled fingertip path. Unlike a free spline, this cannot
-  // overshoot the hand path or curl into loops when the finger changes direction.
-  let sampled=points.map(p=>p.clone());
-  for(let pass=0;pass<2&&sampled.length>3;pass++){
-   const smooth=[sampled[0]];
-   for(let i=1;i<sampled.length-1;i++){
-    smooth.push(sampled[i-1].clone().multiplyScalar(.16).addScaledVector(sampled[i],.68).addScaledVector(sampled[i+1],.16));
-   }
-   smooth.push(sampled[sampled.length-1]);sampled=smooth;
-  }
-  const positions=[],uvs=[],indices=[];
+  const curve=points.length>2?new THREE.CatmullRomCurve3(points,false,"centripetal",.12):new THREE.LineCurve3(points[0],points[points.length-1]);
+  const count=Math.max(28,Math.min(150,points.length*9)),sampled=curve.getPoints(count),positions=[],uvs=[],indices=[];
   let previousNormal=null;
   for(let i=0;i<sampled.length;i++){
    const p=sampled[i],prev=sampled[Math.max(0,i-1)],next=sampled[Math.min(sampled.length-1,i+1)];
-   let dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy);
-   if(len<1e-5&&previousNormal){dx=previousNormal.y;dy=-previousNormal.x;len=1}
-   if(len<1e-5){dx=1;dy=0;len=1}
-   let nx=-dy/len,ny=dx/len;
+   let dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
    if(previousNormal&&nx*previousNormal.x+ny*previousNormal.y<0){nx=-nx;ny=-ny}
    previousNormal={x:nx,y:ny};
-   const t=i/(sampled.length-1),taper=Math.min(1,t*7,(1-t)*7),half=width*Math.max(0,taper);
-   positions.push(p.x+nx*half,p.y+ny*half,p.z+.018,p.x-nx*half,p.y-ny*half,p.z+.018);
+   const t=i/(sampled.length-1),envelope=Math.pow(Math.sin(Math.PI*t),.92),half=width*(.018+.982*envelope);
+   positions.push(p.x+nx*half,p.y+ny*half,p.z+.012,p.x-nx*half,p.y-ny*half,p.z+.012);
    uvs.push(0,t,1,t);
-   if(i<sampled.length-1){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,b,c,b,d,c)}
+   if(i<sampled.length-1){const q=i*2,r=q+1,s=q+2,v=q+3;indices.push(q,r,s,r,v,s)}
   }
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
@@ -223,15 +213,18 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  const t=now(),life=185;
+  const t=now(),life=315;
   while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;
   blade.visible=show;if(!show)return;
-  const age=Math.max(0,t-trail[trail.length-1].time),fade=Math.pow(Math.max(0,1-age/life),.85);
-  const width=.062;
+  const age=Math.max(0,t-trail[trail.length-1].time),fade=Math.pow(Math.max(0,1-age/life),.72);
+  const recent=trail.slice(-10);
+  let speed=0;
+  if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,recent[recent.length-1].time-recent[0].time)}
+  const width=.105+Math.min(.045,speed*.00105);
   const old=blade.geometry;blade.geometry=taperedSlashGeometry(pts,width);old.dispose();
-  bladeMaterial.uniforms.uOpacity.value=.96*fade;
-  bladeMaterial.uniforms.uPulse.value=0;
+  bladeMaterial.uniforms.uOpacity.value=.92*fade;
+  bladeMaterial.uniforms.uPulse.value=t*.001;
  }
  function update(dt){
   if(state==="playing"){

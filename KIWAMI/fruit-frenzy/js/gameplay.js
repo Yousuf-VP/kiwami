@@ -13,18 +13,14 @@ export function createGameplay({THREE,scene,camera,renderer}){
     float body=1.0-smoothstep(.58,.9,across);
     float tip=pow(max(0.0,sin(3.14159265*vUv.y)),.92);
     float shimmer=.985+.015*sin(vUv.y*22.0-uPulse*1.6);
-    vec3 gold=mix(vec3(1.0,.43,.08),vec3(1.0,.94,.66),core);
-    gold=mix(gold,vec3(1.0,.72,.25),body*.22);
+    vec3 gold=mix(vec3(1.0,.49,.10),vec3(1.0,.79,.38),core);
+    gold=mix(gold,vec3(1.0,.63,.19),body*.24);
     float alpha=edge*tip*uOpacity*shimmer;
     gl_FragColor=vec4(gold*(.88+core*.55),alpha);
 
    }`,
   transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
  });
- // A dark ink silhouette sits beneath the gold ribbon so it stays readable
- // against bright dojo floors and on small, low-contrast mobile displays.
- const bladeOutlineMaterial=new THREE.MeshBasicMaterial({color:0x211019,transparent:true,opacity:.98,depthWrite:false,depthTest:false,side:THREE.DoubleSide,toneMapped:false});
- const bladeOutline=new THREE.Mesh(new THREE.BufferGeometry(),bladeOutlineMaterial);bladeOutline.frustumCulled=false;bladeOutline.renderOrder=29;bladeOutline.visible=false;scene.add(bladeOutline);
  const blade=new THREE.Mesh(new THREE.BufferGeometry(),bladeMaterial);blade.frustumCulled=false;blade.renderOrder=30;blade.visible=false;scene.add(blade);
  const touchLayout=window.matchMedia("(max-width: 700px)").matches||navigator.maxTouchPoints>0;
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-.25),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitPoint=new THREE.Vector3();
@@ -187,10 +183,14 @@ export function createGameplay({THREE,scene,camera,renderer}){
   // Store measured fingertip samples only. The render path is smoothed as one
   // continuous curve below; pre-interpolating straight segments made corners
   // look like little geometric facets.
-  trail.push({point:p.clone(),time:t});
+  // Light temporal filtering removes isolated landmark spikes without
+  // making the blade noticeably lag behind the fingertip.
+  const alpha=distance>worldPerPixel*5?.9:.78;
+  const tracked=from.clone().lerp(p,alpha);
+  trail.push({point:tracked.clone(),time:t});
   if(trail.length>64)trail.shift();
-  cutAlong(from,p);
-  lastPointer=p.clone();lastPointerAt=t;
+  cutAlong(from,tracked);
+  lastPointer=tracked.clone();lastPointerAt=t;
  }
  function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0;return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
  function sliceFruit(i){
@@ -278,40 +278,17 @@ export function createGameplay({THREE,scene,camera,renderer}){
   }
   burst(p,0xffb34e,82);
  }
- function smoothControlPoints(input){
-  if(input.length<=2)return input.map(p=>p.clone());
-  // Two gentle low-pass passes suppress landmark jitter while preserving the
-  // overall hand-drawn path. Endpoints remain exact for fingertip accuracy.
-  let points=input.map(p=>p.clone());
-  for(let pass=0;pass<2;pass++){
-   const next=[points[0].clone()];
-   for(let i=1;i<points.length-1;i++){
-    const before=points[i-1],current=points[i],after=points[i+1];
-    next.push(before.clone().multiplyScalar(.18)
-      .add(current.clone().multiplyScalar(.64))
-      .add(after.clone().multiplyScalar(.18)));
-   }
-   next.push(points[points.length-1].clone());
-   points=next;
-  }
-  return points;
- }
  function taperedSlashGeometry(points,width){
-  // One centripetal spline through the filtered hand path. Dense curve sampling
-  // creates a single continuous free-form ribbon instead of visible segments.
-  const controls=smoothControlPoints(points);
-  const curve=controls.length>2
-   ?new THREE.CatmullRomCurve3(controls,false,"centripetal",.5)
-   :new THREE.LineCurve3(controls[0],controls[controls.length-1]);
-  const count=Math.max(64,Math.min(320,controls.length*24));
-  const sampled=curve.getSpacedPoints(count),positions=[],uvs=[],indices=[];
+  // Build directly from tracked fingertip samples. Avoid spline overshoot,
+  // which can make the visible blade drift away from the real hand path.
+  const sampled=points.filter((p,i)=>i===0||p.distanceToSquared(points[i-1])>1e-8);
+  if(sampled.length<2)return new THREE.BufferGeometry();
+  const positions=[],uvs=[],indices=[];
   for(let i=0;i<sampled.length;i++){
    const p=sampled[i],prev=sampled[Math.max(0,i-1)],next=sampled[Math.min(sampled.length-1,i+1)];
    const dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1;
-   const nx=-dy/len,ny=dx/len;
-   const t=i/(sampled.length-1);
-   const envelope=Math.pow(Math.sin(Math.PI*t),.72);
-   const half=width*(.018+.982*envelope);
+   const nx=-dy/len,ny=dx/len,t=i/(sampled.length-1);
+   const envelope=Math.pow(Math.sin(Math.PI*t),.72),half=width*(.025+.975*envelope);
    positions.push(p.x+nx*half,p.y+ny*half,p.z+.012,p.x-nx*half,p.y-ny*half,p.z+.012);
    uvs.push(0,t,1,t);
    if(i<sampled.length-1){const q=i*2,r=q+1,s=q+2,v=q+3;indices.push(q,r,s,r,v,s)}
@@ -322,25 +299,21 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  // Mobile hand tracking samples arrive less frequently, so retain a longer
-  // visible ribbon there while keeping a quick, clean retract on desktop.
-  const t=now(),life=touchLayout?320:220;
+  // Longer lifetime slows the pullback; the ribbon remains slim on every screen.
+  const t=now(),life=touchLayout?470:340;
   while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;
-  blade.visible=show;bladeOutline.visible=show;if(!show)return;
+  blade.visible=show;if(!show)return;
   const age=Math.max(0,t-trail[trail.length-1].time);
-  const fade=Math.pow(Math.max(0,1-age/life),touchLayout ? .82 : 1.05);
+  const fade=Math.pow(Math.max(0,1-age/life),touchLayout ? .9 : 1.0);
   const recent=trail.slice(-12);
   let speed=0;
   if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,recent[recent.length-1].time-recent[0].time)}
-  const width=(touchLayout ? .155 : .12)+Math.min(touchLayout ? .055 : .045,speed*.0011);
-  const oldOutline=bladeOutline.geometry;
-  bladeOutline.geometry=taperedSlashGeometry(pts,width*1.78);
-  oldOutline.dispose();
+  const width=(touchLayout ? .072 : .064)+Math.min(.014,speed*.00022);
   const old=blade.geometry;
   blade.geometry=taperedSlashGeometry(pts,width);
   old.dispose();
-  bladeMaterial.uniforms.uOpacity.value=.99*fade;
+  bladeMaterial.uniforms.uOpacity.value=.98*fade;
   bladeMaterial.uniforms.uPulse.value=t*.001;
  }
  function update(dt){

@@ -179,23 +179,23 @@ function processHandFrames(){
  requestAnimationFrame(processHandFrames);
 }
 function updateIndexCursor(tip,now){
- const rawX=(1-tip.x)*innerWidth,rawY=tip.y*innerHeight;
+ const gain=1.28;
+ const rawX=Math.max(0,Math.min(innerWidth,innerWidth*.5+((1-tip.x)-.5)*innerWidth*gain));
+ const rawY=Math.max(0,Math.min(innerHeight,innerHeight*.5+(tip.y-.5)*innerHeight*gain));
  if(smoothedX===null||lastRawX===null){
   smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
   filteredVelocityX=0;filteredVelocityY=0;
  }else{
-  // One-Euro style adaptive filter: stable at rest, increasingly responsive during fast slices.
   const dt=Math.min(.05,Math.max(.008,(now-lastRawAt)/1000));
   const rawVelocityX=(rawX-lastRawX)/dt,rawVelocityY=(rawY-lastRawY)/dt;
   const derivativeAlpha=1-Math.exp(-2*Math.PI*1.15*dt);
   filteredVelocityX+=(rawVelocityX-filteredVelocityX)*derivativeAlpha;
   filteredVelocityY+=(rawVelocityY-filteredVelocityY)*derivativeAlpha;
   const speed=Math.hypot(filteredVelocityX,filteredVelocityY);
-  const cutoff=2.35+Math.min(15,speed*.022);
+  const cutoff=3.05+Math.min(17,speed*.026);
   const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
   const dx=rawX-smoothedX,dy=rawY-smoothedY;
-  // Ignore tiny sensor shimmer, but let real slow motion accumulate naturally.
-  if(Math.hypot(dx,dy)>.32||speed>18){
+  if(Math.hypot(dx,dy)>.42||speed>14){
    smoothedX+=dx*alpha;smoothedY+=dy*alpha;
   }
   lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
@@ -307,7 +307,7 @@ function bindInterface(){
 }
 bindInterface();
 try {
- await await initScene();
+ await initScene();
 } catch(error) {
  console.error("FRUIT FRENZY graphics startup failed:",error);
  setSystem("GRAPHICS ERROR");

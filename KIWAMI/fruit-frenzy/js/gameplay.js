@@ -21,7 +21,12 @@ export function createGameplay({THREE,scene,camera,renderer}){
    }`,
   transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
  });
+ // A dark ink silhouette sits beneath the gold ribbon so it stays readable
+ // against bright dojo floors and on small, low-contrast mobile displays.
+ const bladeOutlineMaterial=new THREE.MeshBasicMaterial({color:0x211019,transparent:true,opacity:.98,depthWrite:false,depthTest:false,side:THREE.DoubleSide,toneMapped:false});
+ const bladeOutline=new THREE.Mesh(new THREE.BufferGeometry(),bladeOutlineMaterial);bladeOutline.frustumCulled=false;bladeOutline.renderOrder=29;bladeOutline.visible=false;scene.add(bladeOutline);
  const blade=new THREE.Mesh(new THREE.BufferGeometry(),bladeMaterial);blade.frustumCulled=false;blade.renderOrder=30;blade.visible=false;scene.add(blade);
+ const touchLayout=window.matchMedia("(max-width: 700px)").matches||navigator.maxTouchPoints>0;
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-.25),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitPoint=new THREE.Vector3();
  const fruitTypes=[
   ["APPLE",0xc51f35,0x347a35,.52,10],["ORANGE",0xe96b16,0x397f35,.48,10],["KIWI",0x668f24,0x286d39,.5,15],
@@ -317,17 +322,25 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  const t=now(),life=145;
+  // Mobile hand tracking samples arrive less frequently, so retain a longer
+  // visible ribbon there while keeping a quick, clean retract on desktop.
+  const t=now(),life=touchLayout?320:220;
   while(trail.length&&t-trail[0].time>life)trail.shift();
   const pts=trail.map(x=>x.point),show=pts.length>1;
-  blade.visible=show;if(!show)return;
-  const age=Math.max(0,t-trail[trail.length-1].time),fade=Math.pow(Math.max(0,1-age/life),1.15);
-  const recent=trail.slice(-10);
+  blade.visible=show;bladeOutline.visible=show;if(!show)return;
+  const age=Math.max(0,t-trail[trail.length-1].time);
+  const fade=Math.pow(Math.max(0,1-age/life),touchLayout ? .82 : 1.05);
+  const recent=trail.slice(-12);
   let speed=0;
   if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,recent[recent.length-1].time-recent[0].time)}
-  const width=.105+Math.min(.045,speed*.00105);
-  const old=blade.geometry;blade.geometry=taperedSlashGeometry(pts,width);old.dispose();
-  bladeMaterial.uniforms.uOpacity.value=.92*fade;
+  const width=(touchLayout ? .155 : .12)+Math.min(touchLayout ? .055 : .045,speed*.0011);
+  const oldOutline=bladeOutline.geometry;
+  bladeOutline.geometry=taperedSlashGeometry(pts,width*1.78);
+  oldOutline.dispose();
+  const old=blade.geometry;
+  blade.geometry=taperedSlashGeometry(pts,width);
+  old.dispose();
+  bladeMaterial.uniforms.uOpacity.value=.99*fade;
   bladeMaterial.uniforms.uPulse.value=t*.001;
  }
  function update(dt){

@@ -193,27 +193,37 @@ export function createGameplay({THREE,scene,camera,renderer}){
   }
   burst(p,0xffb34e,58);
  }
+ function smoothTrailCorners(input){
+  // Corner-cutting rounds abrupt changes in direction before spline fitting.
+  // Keep both ends fixed so the visible blade remains attached to the newest
+  // fingertip position and the fading tail does not drift.
+  if(input.length<4)return input;
+  let points=input;
+  for(let pass=0;pass<2;pass++){
+   const rounded=[points[0]];
+   for(let i=0;i<points.length-1;i++){
+    const a=points[i],b=points[i+1];
+    rounded.push(a.clone().lerp(b,.22),a.clone().lerp(b,.78));
+   }
+   rounded.push(points[points.length-1]);
+   points=rounded;
+  }
+  return points;
+ }
  function taperedSlashGeometry(points,width){
-  // Centripetal Catmull-Rom keeps the ribbon flowing through real hand motion
-  // without the loops and overshoot that can appear in aggressive splines.
-  const curve=points.length>2?new THREE.CatmullRomCurve3(points,false,"centripetal",.18):new THREE.LineCurve3(points[0],points[points.length-1]);
-  const count=Math.max(40,Math.min(240,points.length*12)),sampled=curve.getSpacedPoints(count),positions=[],uvs=[],indices=[];
+  // Round sharp hand-direction changes first, then fit a centripetal spline.
+  // This creates flowing turns without random wobble or spline overshoot.
+  const rounded=smoothTrailCorners(points);
+  const curve=rounded.length>2?new THREE.CatmullRomCurve3(rounded,false,"centripetal",.22):new THREE.LineCurve3(rounded[0],rounded[rounded.length-1]);
+  const count=Math.max(48,Math.min(280,rounded.length*10)),sampled=curve.getSpacedPoints(count),positions=[],uvs=[],indices=[];
   let previousNormal=null;
   for(let i=0;i<sampled.length;i++){
    const p=sampled[i],prev=sampled[Math.max(0,i-1)],next=sampled[Math.min(sampled.length-1,i+1)];
    let dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
    if(previousNormal&&nx*previousNormal.x+ny*previousNormal.y<0){nx=-nx;ny=-ny}
    previousNormal={x:nx,y:ny};
-   const before=sampled[Math.max(0,i-1)],after=sampled[Math.min(sampled.length-1,i+1)];
-   const ax=p.x-before.x,ay=p.y-before.y,bx=after.x-p.x,by=after.y-p.y;
-   const al=Math.hypot(ax,ay)||1,bl=Math.hypot(bx,by)||1;
-   const signedBend=(ax*by-ay*bx)/(al*bl);
-   // A restrained, curvature-driven flex gives the golden ribbon a supple
-   // follow-through while keeping its centerline close to the tracked path.
-   const flex=Math.max(-.032,Math.min(.032,signedBend*.045))*Math.sin(Math.PI*i/(sampled.length-1));
-   const cx=p.x+nx*flex,cy=p.y+ny*flex;
-   const t=i/(sampled.length-1),envelope=Math.pow(Math.sin(Math.PI*t),.64),half=width*(.025+.975*envelope);
-   positions.push(cx+nx*half,cy+ny*half,p.z+.012,cx-nx*half,cy-ny*half,p.z+.012);
+   const t=i/(sampled.length-1),envelope=Math.pow(Math.sin(Math.PI*t),.72),half=width*(.025+.975*envelope);
+   positions.push(p.x+nx*half,p.y+ny*half,p.z+.012,p.x-nx*half,p.y-ny*half,p.z+.012);
    uvs.push(0,t,1,t);
    if(i<sampled.length-1){const q=i*2,r=q+1,s=q+2,v=q+3;indices.push(q,r,s,r,v,s)}
   }

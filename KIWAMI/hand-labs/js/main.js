@@ -39,7 +39,6 @@ const chains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
 // Stylized VR skeleton: satin titanium-grey bones with darker articulated joint hardware.
 const skin=new THREE.MeshStandardMaterial({color:0xb8c1c9,roughness:.48,metalness:.34});
 const jointMat=new THREE.MeshStandardMaterial({color:0x596775,roughness:.38,metalness:.62});
-const accentMat=new THREE.MeshStandardMaterial({color:0xd8e0e6,roughness:.34,metalness:.42});
 const nailMat=new THREE.MeshStandardMaterial({color:0x8795a1,roughness:.42,metalness:.35});
 
 function cameraPoint(p, depth=5.4){
@@ -67,7 +66,7 @@ function makeBoneMesh(radius){
  }
  for(let ring=0;ring<profile.length-1;ring++)for(let i=0;i<radial;i++){
   const a=ring*radial+i,b=ring*radial+(i+1)%radial,c=(ring+1)*radial+(i+1)%radial,d=(ring+1)*radial+i;
-  indices.push(a,b,d,b,c,d);
+  indices.push(a,d,b,b,d,c);
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
@@ -104,7 +103,6 @@ function makeHand(label){
  const forearm=[makeBoneMesh(.092),makeBoneMesh(.082)];
  forearm.forEach(b=>group.add(b));
  const wristHub=makeJointMesh(.105);group.add(wristHub);
- const wristBlend=new THREE.Group();group.add(wristBlend);
  const proxies=[];
  const palmBody=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
  const palmCollider=world.createCollider(RAPIER.ColliderDesc.ball(.31).setFriction(.9).setRestitution(.02),palmBody);
@@ -114,7 +112,7 @@ function makeHand(label){
   const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
   proxies.push({body,collider});
  }
- return{label,group,palmBones,carpalJoints,fingers,forearm,wristHub,wristBlend,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
+ return{label,group,palmBones,carpalJoints,fingers,forearm,wristHub,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
 }
 function setProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
@@ -173,9 +171,6 @@ function updateHand(label,landmarks,now){
  poseBone(hand.forearm[1],radiusEnd,radiusStart);
  hand.wristHub.position.copy(wrist);
  hand.wristHub.scale.set(.9,1.05,.9);
- hand.wristBlend.position.copy(wrist).addScaledVector(forearmAxis,.13);
- hand.wristBlend.quaternion.setFromUnitVectors(up,forearmAxis);
- hand.wristBlend.scale.set(.72,.9,.72);
  const palmProxy=hand.proxies[0];
  palmProxy.body.setNextKinematicTranslation({x:center.x,y:center.y,z:center.z});
  const palmRot=new THREE.Quaternion().setFromUnitVectors(v(0,0,1),new THREE.Vector3().crossVectors(across,along).normalize());

@@ -35,42 +35,7 @@ let serial=0, selected=null, frameCount=0, fpsAt=performance.now();
 const up=new THREE.Vector3(0,1,0), v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const chains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
-const fingerRadii=[[.064,.056,.048],[.059,.053,.046],[.061,.055,.047],[.058,.052,.045],[.054,.048,.042]];
-const palmBoundary=[0,1,2,5,9,13,17];
-const fingerRingCount=25,fingerRadialCount=14;
-function createFingerSurface(){
- const geometry=new THREE.BufferGeometry();
- const positions=new Float32Array(fingerRingCount*fingerRadialCount*3),indices=[];
- for(let ring=0;ring<fingerRingCount-1;ring++)for(let side=0;side<fingerRadialCount;side++){
-  const a=ring*fingerRadialCount+side,b=ring*fingerRadialCount+(side+1)%fingerRadialCount;
-  const c=(ring+1)*fingerRadialCount+(side+1)%fingerRadialCount,d=(ring+1)*fingerRadialCount+side;
-  indices.push(a,d,b,b,d,c);
- }
- geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
- geometry.setIndex(indices);return geometry;
-}
-function updateFingerSurface(finger,points,radii,normal){
- const curve=new THREE.CatmullRomCurve3(points,false,"centripetal",.22);
- const positions=finger.geometry.attributes.position;
- for(let ring=0;ring<fingerRingCount;ring++){
-  const t=ring/(fingerRingCount-1),center=curve.getPointAt(t),tangent=curve.getTangentAt(t).normalize();
-  const side=new THREE.Vector3().crossVectors(tangent,normal).normalize();
-  const depthAxis=new THREE.Vector3().crossVectors(tangent,side).normalize();
-  const scaled=t*3,segment=Math.min(2,Math.floor(scaled)),blend=THREE.MathUtils.smoothstep(scaled-segment,0,1);
-  let radius=THREE.MathUtils.lerp(radii[segment],radii[segment+1],blend);
-  const jointBulge=1+.075*Math.exp(-Math.pow((t-1/3)/.05,2))+.065*Math.exp(-Math.pow((t-2/3)/.05,2))-.028*Math.exp(-Math.pow((t-.27)/.022,2))-.025*Math.exp(-Math.pow((t-.39)/.022,2))-.026*Math.exp(-Math.pow((t-.61)/.022,2))-.023*Math.exp(-Math.pow((t-.73)/.022,2));
-  const tipTaper=1-.24*THREE.MathUtils.smoothstep(t,.88,1);
-  radius*=jointBulge*tipTaper;
-  for(let j=0;j<fingerRadialCount;j++){
-   const angle=j/fingerRadialCount*Math.PI*2;
-   const point=center.clone()
-    .addScaledVector(side,Math.cos(angle)*radius)
-    .addScaledVector(depthAxis,Math.sin(angle)*radius*.94);
-   positions.setXYZ(ring*fingerRadialCount+j,point.x,point.y,point.z);
-  }
- }
- positions.needsUpdate=true;finger.geometry.computeVertexNormals();finger.geometry.computeBoundingSphere();
-}
+
 // Soft, matte graphite-grey materials for a natural human-hand appearance.
 const skin=new THREE.MeshStandardMaterial({color:0x92999f,roughness:.82,metalness:0,side:THREE.DoubleSide});
 const nailMat=new THREE.MeshStandardMaterial({color:0xb8bec3,roughness:.68,metalness:0});
@@ -88,8 +53,12 @@ function cameraPoint(p, depth=5.4){
  return camera.position.clone().addScaledVector(forward,depth+z).addScaledVector(right,x).addScaledVector(cameraUp,y);
 }
 function makeBoneMesh(radius){
- const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,12),skin);
- mesh.castShadow=true; scene.add(mesh); return mesh;
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.78,radius,1,14),skin);
+ mesh.castShadow=true; mesh.receiveShadow=true; return mesh;
+}
+function makeJointMesh(radius){
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),skin);
+ mesh.scale.setScalar(radius); mesh.castShadow=true; mesh.receiveShadow=true; return mesh;
 }
 function poseBone(mesh,a,b,r){
  const d=b.clone().sub(a),len=d.length();
@@ -101,24 +70,15 @@ function poseBone(mesh,a,b,r){
 function makeHand(label){
  const group=new THREE.Group();scene.add(group);
  // A shallow, solid palm shell follows the actual palm boundary; it stops at the finger roots.
- const palmGeometry=new THREE.BufferGeometry(),count=palmBoundary.length;
- const positions=new Float32Array((count*2+2)*3),indices=[];
- const centerFront=count*2,centerBack=centerFront+1;
- for(let i=0;i<count;i++){
-  const next=(i+1)%count;
-  indices.push(centerFront,i,next,centerBack,count+next,count+i);
-  indices.push(i,count+i,count+next,i,count+next,next);
- }
- palmGeometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
- palmGeometry.setIndex(indices);
- const palm=new THREE.Mesh(palmGeometry,skin);palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- // Each finger is one continuous sculpted surface, not separate sticks and joint beads.
+ // VR-style skeletal hand: visible metacarpals, phalanges and anatomical joints.
+ const palmBones=chains.map((chain,fi)=>{const bone=makeBoneMesh(fi===0?.072:.066);group.add(bone);return bone});
+ const carpalJoints=[makeJointMesh(.09),makeJointMesh(.085),makeJointMesh(.08)];
+ carpalJoints.forEach(j=>group.add(j));
  const fingers=chains.map((chain,fi)=>{
-  const geometry=createFingerSurface();
-  const mesh=new THREE.Mesh(geometry,skin);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-  const nailGeometry=new THREE.SphereGeometry(1,18,12);
-  const nail=new THREE.Mesh(nailGeometry,nailMat);nail.castShadow=true;group.add(nail);
-  return{mesh,geometry,nail,fi};
+  const radii=fi===0?[.052,.047,.041]:[.047,.041,.036];
+  const bones=chain.slice(0,3).map((_,si)=>{const bone=makeBoneMesh(radii[si]);group.add(bone);return bone});
+  const joints=chain.map((_,ji)=>{const joint=makeJointMesh(ji===0?.073:ji===3?.047:.056);group.add(joint);return joint});
+  return{bones,joints,fi};
  });
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.155,.205,1,32,1),skin);
  arm.castShadow=true;group.add(arm);
@@ -132,7 +92,7 @@ function makeHand(label){
   const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
   proxies.push({body,collider});
  }
- return{label,group,palm,palmGeometry,fingers,arm,wristBlend,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
+ return{label,group,palmBones,carpalJoints,fingers,arm,wristBlend,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
 }
 function setProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
@@ -160,31 +120,19 @@ function updateHand(label,landmarks,now){
  const yAxis=along.clone().addScaledVector(xAxis,-along.dot(xAxis)).normalize();
  const normal=new THREE.Vector3().crossVectors(xAxis,yAxis).normalize();
  const handFrame=new THREE.Matrix4().makeBasis(xAxis,yAxis,normal);
- // Fill a shallow 3D shell from wrist and metacarpal landmarks, without covering the digits.
- const boundary=palmBoundary.map(i=>p[i]);
- const palmMid=boundary.reduce((sum,point)=>sum.add(point),v(0,0,0)).multiplyScalar(1/boundary.length);
- const front=normal.clone().multiplyScalar(.055),back=normal.clone().multiplyScalar(-.055);
- const attr=hand.palmGeometry.attributes.position,count=boundary.length;
- for(let i=0;i<count;i++){
-  const point=boundary[i];
-  attr.setXYZ(i,point.x+front.x,point.y+front.y,point.z+front.z);
-  attr.setXYZ(count+i,point.x+back.x,point.y+back.y,point.z+back.z);
- }
- attr.setXYZ(count*2,palmMid.x+front.x,palmMid.y+front.y,palmMid.z+front.z);
- attr.setXYZ(count*2+1,palmMid.x+back.x,palmMid.y+back.y,palmMid.z+back.z);
- attr.needsUpdate=true;hand.palmGeometry.computeVertexNormals();hand.palmGeometry.computeBoundingSphere();
+ // Build a visible carpal cluster and fan five metacarpals into the knuckles.
+ const palmMid=p[0].clone().lerp(p[9],.38);
+ hand.carpalJoints[0].position.copy(palmMid);
+ hand.carpalJoints[1].position.copy(p[0]).lerp(p[5],.42);
+ hand.carpalJoints[2].position.copy(p[0]).lerp(p[17],.42);
+ poseBone(hand.palmBones[0],palmMid,p[2]);
+ for(let f=1;f<5;f++)poseBone(hand.palmBones[f],palmMid,p[chains[f][0]]);
  hand.palmNormal.copy(normal);
- // Continuous curved fingers with small anatomical swell at the flexion creases.
+ // Each phalanx is a separate articulated bone with a visible joint at every landmark.
  for(let f=0;f<5;f++){
   const chain=chains[f],finger=hand.fingers[f];
-  const fingerPoints=chain.map(index=>p[index]);
-  updateFingerSurface(finger,fingerPoints,fingerRadii[f],normal);
-  const tip=fingerPoints[3],joint=fingerPoints[2],direction=tip.clone().sub(joint).normalize();
-  const side=new THREE.Vector3().crossVectors(direction,normal).normalize();
-  const nailFrame=new THREE.Matrix4().makeBasis(side,direction,normal);
-  finger.nail.position.copy(joint).lerp(tip,.62).addScaledVector(normal,fingerRadii[f][2]*.88);
-  finger.nail.quaternion.setFromRotationMatrix(nailFrame);
-  finger.nail.scale.set(fingerRadii[f][2]*.48,fingerRadii[f][2]*.82,.009);
+  for(let si=0;si<3;si++)poseBone(finger.bones[si],p[chain[si]],p[chain[si+1]]);
+  for(let ji=0;ji<4;ji++)finger.joints[ji].position.copy(p[chain[ji]]);
  }
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let si=0;si<3;si++){

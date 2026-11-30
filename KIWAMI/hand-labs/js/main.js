@@ -96,8 +96,11 @@ function mapLandmark(p,depth,basis){
  const halfWidth=halfHeight*camera.aspect;
  // Match the mirrored selfie preview so virtual motion follows the user's view.
  // The camera preview is mirrored with scaleX(-1), so mirror the 3D view too.
- const x=(.5-p.x)*2*halfWidth;
- const y=(.5-p.y)*2*halfHeight;
+ // Webcam optics and the virtual camera have different fields of view.
+ // Calibrate the tracked silhouette to a believable ~human hand scale.
+ const handScale=.34;
+ const x=(.5-p.x)*2*halfWidth*handScale;
+ const y=(.5-p.y)*2*halfHeight*handScale;
  return camera.position.clone()
   .addScaledVector(basis.forward,localDepth)
   .addScaledVector(basis.right,x)

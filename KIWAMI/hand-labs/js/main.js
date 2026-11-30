@@ -104,13 +104,28 @@ function mapLandmark(p,depth,basis){
 }
 
 function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- // The wrist stays anchored to its webcam position, but the rest of the hand
- // is reconstructed from MediaPipe's 3D anatomical landmarks. This lets the
- // palm roll and the fingers extend into the scene instead of remaining flat
- // on a camera-facing plane.
- const anchor=mapLandmark(imageLandmarks[0],depth,basis);
+ // First-person hand placement:
+ // - wrists live near the player's lower foreground, not on the far scene plane
+ // - MediaPipe's finger-length axis is rotated into scene-forward
+ // - palm width stays horizontal; palm thickness/roll remains a small vertical cue
+ // This deliberately creates the "reach through the screen" VR interaction pose.
+ const firstPersonDepth=5.4;
+ const wristImage={
+  x:imageLandmarks[0].x,
+  y:clamp(.78+(imageLandmarks[0].y-.5)*.16,.68,.90)
+ };
+ const anchor=mapLandmark(wristImage,firstPersonDepth,basis);
+
  if(!worldLandmarks||worldLandmarks.length!==21){
-  return imageLandmarks.map(point=>mapLandmark(point,depth,basis));
+  // Fallback keeps a forward-reaching hand silhouette if 3D landmarks are absent.
+  const fallback=imageLandmarks.map(point=>{
+   const adjusted={x:point.x,y:clamp(.78+(point.y-.5)*.16,.68,.90)};
+   const p=mapLandmark(adjusted,firstPersonDepth,basis);
+   const forwardReach=(imageLandmarks[0].y-point.y)*2.2;
+   p.addScaledVector(basis.forward,forwardReach);
+   return p;
+  });
+  return fallback;
  }
 
  const wrist=worldLandmarks[0];
@@ -123,9 +138,8 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
   imageLandmarks[5].x-imageLandmarks[17].x,
   imageLandmarks[5].y-imageLandmarks[17].y
  ));
- const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
+ const halfHeight=firstPersonDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.40;
- // One uniform scale preserves anatomical proportions in all three axes.
  const worldScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18);
 
  return worldLandmarks.map(point=>{
@@ -134,8 +148,8 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
   const dz=point.z-wrist.z;
   return anchor.clone()
    .addScaledVector(basis.right,-dx*worldScale)
-   .addScaledVector(basis.cameraUp,-dy*worldScale)
-   .addScaledVector(basis.forward,dz*worldScale);
+   .addScaledVector(basis.forward,dy*worldScale)
+   .addScaledVector(basis.cameraUp,dz*worldScale);
  });
 }
 function makeCapsule(radius=.04){

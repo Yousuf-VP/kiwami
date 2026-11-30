@@ -125,7 +125,7 @@ function updateHand(label,landmarks,now){
  hand.carpalJoints[0].position.copy(palmMid);
  hand.carpalJoints[1].position.copy(p[0]).lerp(p[5],.42);
  hand.carpalJoints[2].position.copy(p[0]).lerp(p[17],.42);
- poseBone(hand.palmBones[0],palmMid,p[2]);
+ poseBone(hand.palmBones[0],palmMid,p[chains[0][0]]);
  for(let f=1;f<5;f++)poseBone(hand.palmBones[f],palmMid,p[chains[f][0]]);
  hand.palmNormal.copy(normal);
  // Each phalanx is a separate articulated bone with a visible joint at every landmark.

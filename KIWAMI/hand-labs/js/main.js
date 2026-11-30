@@ -115,67 +115,32 @@ function placeCapsule(mesh,a,b,radius){
  // The tapered cylinder meets the rounded landmark joints at both ends.
  mesh.scale.set(radius,length,radius);
 }
-function makePalmGeometry(){
- const geometry=new THREE.BufferGeometry();
- const count=palmBoundary.length;
- const positions=new Float32Array((count*2+2)*3);
- const indices=[];
- const centerFront=count*2,centerBack=centerFront+1;
- for(let i=0;i<count;i++){
-  const next=(i+1)%count;
-  indices.push(centerFront,i,next);
-  indices.push(centerBack,count+next,count+i);
-  indices.push(i,count+i,count+next,i,count+next,next);
- }
- geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
- geometry.setIndex(indices);
- return geometry;
-}
-function updatePalmGeometry(hand,points){
- const count=palmBoundary.length;
- const boundary=palmBoundary.map(i=>points[i]);
- const center=boundary.reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/count);
- const normal=new THREE.Vector3().crossVectors(boundary[1].clone().sub(boundary[0]),boundary[2].clone().sub(boundary[0])).normalize();
- if(normal.lengthSq()<.1)normal.set(0,0,1);
- const frontOffset=normal.clone().multiplyScalar(.045);
- const backOffset=normal.clone().multiplyScalar(-.045);
- const attr=hand.palmGeometry.attributes.position;
- for(let i=0;i<count;i++){
-  attr.setXYZ(i,boundary[i].x+frontOffset.x,boundary[i].y+frontOffset.y,boundary[i].z+frontOffset.z);
-  attr.setXYZ(count+i,boundary[i].x+backOffset.x,boundary[i].y+backOffset.y,boundary[i].z+backOffset.z);
- }
- attr.setXYZ(count*2,center.x+frontOffset.x,center.y+frontOffset.y,center.z+frontOffset.z);
- attr.setXYZ(count*2+1,center.x+backOffset.x,center.y+backOffset.y,center.z+backOffset.z);
- attr.needsUpdate=true;
- hand.palmGeometry.computeVertexNormals();
- hand.palmGeometry.computeBoundingSphere();
-}
 function makeHand(label){
  const group=new THREE.Group();
- const palmGeometry=makePalmGeometry();
- const palm=new THREE.Mesh(palmGeometry,handMaterial);
- palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- // Smooth palm volume sits over the tracked landmark structure as a continuous hand mesh.
- const palmShell=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),handAccentMaterial);
- palmShell.castShadow=true;palmShell.receiveShadow=true;group.add(palmShell);
 
+ // Landmark-driven skeleton: thin connected bones and small joint markers.
+ // The palm is a wireframe-like bone fan, not a filled or bulky hand mesh.
  const bones=[];
  for(const chain of fingerChains){
   for(let i=0;i<chain.length-1;i++){
-   const bone=makeCapsule(i===0?.052:.038);
-   group.add(bone);bones.push({mesh:bone,a:chain[i],b:chain[i+1],radius:i===0?.052:.038});
+   const radius=i===0?.024:.018;
+   const bone=makeCapsule(radius);
+   group.add(bone);bones.push({mesh:bone,a:chain[i],b:chain[i+1],radius});
   }
  }
- const thumbBase=makeCapsule(.043);group.add(thumbBase);
- bones.push({mesh:thumbBase,a:0,b:1,radius:.043});
- const joints=Array.from({length:21},(_,i)=>{
-  const joint=new THREE.Mesh(new THREE.SphereGeometry(i===0?.055:.038,16,12),handMaterial);
-  joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
+ const palmLinks=[[0,5],[0,9],[0,13],[0,17],[5,9],[9,13],[13,17],[5,13]];
+ const palmBones=palmLinks.map(([a,b])=>{
+  const mesh=makeCapsule(.021);group.add(mesh);return{mesh,a,b,radius:.021};
  });
- const forearm=makeCapsule(.105);group.add(forearm);
+ const joints=Array.from({length:21},(_,i)=>{
+  const radius=i===0?.032:( [4,8,12,16,20].includes(i)?.027:.022 );
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),handMaterial);
+  joint.castShadow=true;group.add(joint);return joint;
+ });
+ const forearm=makeCapsule(.052);group.add(forearm);
  scene.add(group);
  return {
-  label,group,palm,palmGeometry,palmShell,bones,joints,forearm,
+  label,group,bones,palmBones,joints,forearm,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   palmCenter:v3(0,0,0),interactionPoint:v3(0,0,0),
@@ -189,10 +154,10 @@ function drawHand(hand,landmarks,now){
  const normalizedPalmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const targetDepth=estimateHandDepth(landmarks);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
- const depthAlpha=1-Math.exp(-dt/.12);
+ const depthAlpha=1-Math.exp(-dt/.055);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
  const raw=landmarks.map(p=>mapLandmark(p,hand.depth,basis));
- const smoothAlpha=hand.lastTime?1-Math.exp(-dt/.055):1;
+ const smoothAlpha=hand.lastTime?1-Math.exp(-dt/.022):1;
  for(let i=0;i<21;i++){
   hand.rawPoints[i].copy(raw[i]);
   hand.points[i].lerp(raw[i],smoothAlpha);
@@ -212,7 +177,7 @@ function drawHand(hand,landmarks,now){
  }
  for(let i=0;i<21;i++)hand.joints[i].position.copy(hand.points[i]);
  for(const bone of hand.bones)placeCapsule(bone.mesh,hand.points[bone.a],hand.points[bone.b],bone.radius);
- updatePalmGeometry(hand,hand.points);
+ for(const bone of hand.palmBones)placeCapsule(bone.mesh,hand.points[bone.a],hand.points[bone.b],bone.radius);
 
  const wrist=hand.points[0];
  const palmCenter=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
@@ -220,23 +185,11 @@ function drawHand(hand,landmarks,now){
  const forearmEnd=wrist.clone().addScaledVector(armDirection,-.95);
  placeCapsule(hand.forearm,forearmEnd,wrist,.105);
 
- // Fit a softly rounded dorsal palm mesh to the palm landmarks.
- const across=hand.points[5].clone().sub(hand.points[17]);
- const along=hand.points[9].clone().sub(hand.points[0]);
- const palmNormal=new THREE.Vector3().crossVectors(across,along).normalize();
- if(palmNormal.lengthSq()<.1)palmNormal.set(0,0,1);
- const palmBasis=new THREE.Matrix4().makeBasis(across.clone().normalize(),along.clone().normalize(),palmNormal);
- hand.palmShell.position.copy(palmCenter);
- hand.palmShell.quaternion.setFromRotationMatrix(palmBasis);
- const palmWidth=Math.max(.16,across.length());
- const palmLength=Math.max(.2,along.length());
- hand.palmShell.scale.set(palmWidth*.57,palmLength*.53,.105);
-
  const oldCenter=hand.palmCenter.clone();
  hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){
   const measured=palmCenter.sub(oldCenter).multiplyScalar(1/dt);
-  hand.velocity.lerp(measured,.28);
+  hand.velocity.lerp(measured,.5);
   hand.velocity.clampLength(0,9);
  }
  hand.interactionPoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
@@ -401,7 +354,7 @@ async function enableCamera(){
     runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.62,minHandPresenceConfidence:.58,minTrackingConfidence:.62
    });
   }
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:60}}});
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}});
   const video=$("cameraVideo");
   video.srcObject=stream;
   await video.play();

@@ -113,12 +113,21 @@ function mapHandLandmarks(hand,imageLandmarks,worldLandmarks,depth,basis){
   y:clamp(.82+(imageLandmarks[0].y-.5)*.10,.76,.90)
  };
  const anchor=mapLandmark(wristImage,firstPersonDepth,basis);
+ const imageFallback=()=>imageLandmarks.map(point=>{
+  const adjusted={x:point.x,y:clamp(.82+(point.y-.5)*.10,.76,.90)};
+  return mapLandmark(adjusted,firstPersonDepth,basis);
+ });
 
- if(!worldLandmarks||worldLandmarks.length!==21){
-  return imageLandmarks.map(point=>{
-   const adjusted={x:point.x,y:clamp(.82+(point.y-.5)*.10,.76,.90)};
-   return mapLandmark(adjusted,firstPersonDepth,basis);
-  });
+ if(!worldLandmarks||worldLandmarks.length!==21||worldLandmarks.some(point=>
+  !Number.isFinite(point.x)||!Number.isFinite(point.y)||!Number.isFinite(point.z)
+ )){
+  hand.referenceCorrection=null;
+  return imageFallback();
+ }
+
+ /* previous fallback removed */
+ if(false){
+  return imageFallback();
  }
 
  const wrist=worldLandmarks[0];
@@ -146,6 +155,12 @@ function mapHandLandmarks(hand,imageLandmarks,worldLandmarks,depth,basis){
    .addScaledVector(basis.cameraUp,-dy*worldScale)
    .addScaledVector(basis.forward,dz*worldScale);
  });
+ // Reject implausible 3D frames instead of projecting joints outside the view.
+ if(vectors.some(vector=>!Number.isFinite(vector.x)||!Number.isFinite(vector.y)||
+  !Number.isFinite(vector.z)||vector.length()>2.4)){
+  hand.referenceCorrection=null;
+  return imageFallback();
+ }
 
  if(!hand.referenceCorrection){
   const across=vectors[5].clone().sub(vectors[17]).normalize();
@@ -451,7 +466,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0)}
+ if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.referenceCorrection=null;hand.velocity.set(0,0,0)}
  const held=grabs[label];
  if(held)held.body.setLinvel({x:0,y:0,z:0},true);
  grabs[label]=null;

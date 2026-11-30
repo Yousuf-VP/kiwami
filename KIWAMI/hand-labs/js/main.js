@@ -62,20 +62,33 @@ function poseBone(mesh,a,b,r){
  mesh.geometry.parameters; // geometry is shared-size; radius baked into geometry
 }
 function makeHand(label){
- const group=new THREE.Group(); scene.add(group);
- const palm=new THREE.Mesh(new THREE.SphereGeometry(.01,24,18),skin); group.add(palm);
+ const group=new THREE.Group();scene.add(group);
+ const palmMat=new THREE.MeshStandardMaterial({color:0xb9c4cf,roughness:.48,metalness:.015});
+ const fingerMat=new THREE.MeshStandardMaterial({color:0xc4ced8,roughness:.43,metalness:.01});
+ const jointMat=new THREE.MeshStandardMaterial({color:0xd0d8e0,roughness:.42});
+ const detailMat=new THREE.MeshStandardMaterial({color:0x8998a8,roughness:.55,metalness:.08});
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),palmMat);
+ palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
+ const thenar=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),fingerMat);
+ thenar.scale.set(.11,.19,.105);group.add(thenar);
+ const hypothenar=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),fingerMat);
+ hypothenar.scale.set(.10,.17,.09);group.add(hypothenar);
  const bones=chains.map((chain,fi)=>chain.slice(1).map((_,si)=>{
-  const radius=fi===0?.055:(si===0?.052:.043);
-  const mesh=makeBoneMesh(radius); group.add(mesh); return mesh;
+  const radii=fi===0?[.052,.045,.039]:si===0?[.054,.047,.041]:[.047,.041,.035];
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radii[si]*.88,radii[si],1,16,1),fingerMat);
+  mesh.castShadow=true;group.add(mesh);return mesh;
  }));
  const joints=Array.from({length:21},(_,i)=>{
-  const m=new THREE.Mesh(new THREE.SphereGeometry(i===0?.061:.039,16,12),jointMat);
-  group.add(m); return m;
+  const radius=i===0?.071:([4,8,12,16,20].includes(i)?.044:.039);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),jointMat);
+  m.scale.setScalar(radius);m.castShadow=true;group.add(m);return m;
  });
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.17,1,16),skin); group.add(arm);
- const nails=[4,8,12,16,20].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),nailMat);m.scale.set(.035,.06,.012);group.add(m);return m});
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.125,.18,1,24,1),palmMat);
+ arm.castShadow=true;group.add(arm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.178,.16,.12,24),detailMat);
+ cuff.castShadow=true;group.add(cuff);
+ const nails=[4,8,12,16,20].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),new THREE.MeshStandardMaterial({color:0xe2e8ef,roughness:.32}));m.scale.set(.027,.047,.012);group.add(m);return m});
  const proxies=[];
- // A kinematic palm and individual finger capsules push dynamic objects.
  const palmBody=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
  const palmCollider=world.createCollider(RAPIER.ColliderDesc.ball(.31).setFriction(.9).setRestitution(.02),palmBody);
  proxies.push({body:palmBody,collider:palmCollider});
@@ -85,7 +98,7 @@ function makeHand(label){
   const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
   proxies.push({body,collider});
  }
- return {label,group,palm,bones,joints,arm,nails,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0)};
+ return {label,group,palm,thenar,hypothenar,bones,joints,arm,cuff,nails,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0)};
 }
 function setProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
@@ -107,24 +120,34 @@ function updateHand(label,landmarks,now){
  pts.forEach((p,i)=>{if(hand.lastSeen)hand.points[i].lerp(p,.72);else hand.points[i].copy(p)});
  const p=hand.points;
  const center=p[0].clone().add(p[5]).add(p[9]).add(p[13]).add(p[17]).multiplyScalar(.2);
- hand.palm.position.copy(center);
  const across=p[5].clone().sub(p[17]);
  const along=p[9].clone().sub(p[0]);
- hand.palm.scale.set(Math.max(.22,across.length()*.72),.10,Math.max(.28,along.length()*.78));
- hand.palm.quaternion.setFromUnitVectors(v(0,0,1),new THREE.Vector3().crossVectors(across,along).normalize());
+ const xAxis=across.clone().normalize();
+ const yAxis=along.clone().addScaledVector(xAxis,-along.dot(xAxis)).normalize();
+ const normal=new THREE.Vector3().crossVectors(xAxis,yAxis).normalize();
+ const handFrame=new THREE.Matrix4().makeBasis(xAxis,yAxis,normal);
+ hand.palm.position.copy(center);
+ hand.palm.quaternion.setFromRotationMatrix(handFrame);
+ hand.palm.scale.set(Math.max(.22,across.length()*.58),Math.max(.25,along.length()*.47),.105);
+ hand.thenar.position.copy(center).addScaledVector(xAxis,-across.length()*.20).addScaledVector(yAxis,-along.length()*.08);
+ hand.thenar.quaternion.copy(hand.palm.quaternion);
+ hand.hypothenar.position.copy(center).addScaledVector(xAxis,across.length()*.20).addScaledVector(yAxis,-along.length()*.10);
+ hand.hypothenar.quaternion.copy(hand.palm.quaternion);
  p.forEach((point,i)=>hand.joints[i].position.copy(point));
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let s=0;s<3;s++){
   const a=p[chains[f][s]],b=p[chains[f][s+1]];
-  const mesh=hand.bones[f][s];
-  poseBone(mesh,a,b,1);
+  poseBone(hand.bones[f][s],a,b,1);
   setProxy(hand.proxies[proxyIndex++],a,b);
  }
  const wrist=p[0],base=palmCenter;
- const armEnd=wrist.clone().add(wrist.clone().sub(base).normalize().multiplyScalar(.95));
+ const armEnd=wrist.clone().add(wrist.clone().sub(base).normalize().multiplyScalar(.92));
+ const armVector=wrist.clone().sub(armEnd);
  hand.arm.position.copy(wrist).add(armEnd).multiplyScalar(.5);
- hand.arm.quaternion.setFromUnitVectors(up,wrist.clone().sub(armEnd).normalize());
- hand.arm.scale.y=wrist.distanceTo(armEnd);
+ hand.arm.quaternion.setFromUnitVectors(up,armVector.clone().normalize());
+ hand.arm.scale.y=armVector.length();
+ hand.cuff.position.copy(wrist).addScaledVector(armEnd.clone().sub(wrist).normalize(),.10);
+ hand.cuff.quaternion.copy(hand.arm.quaternion);
  for(let i=0;i<5;i++){
   const tip=p[[4,8,12,16,20][i]],prev=p[[3,7,11,15,19][i]];
   hand.nails[i].position.copy(tip).lerp(prev,.22);

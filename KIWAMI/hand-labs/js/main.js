@@ -4,8 +4,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
 const $ = id => document.getElementById(id), viewport = $("viewport");
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x111b2a);
-scene.fog = new THREE.Fog(0x111b2a, 24, 78);
+scene.background = new THREE.Color(0xcbd1d8);
+scene.fog = new THREE.Fog(0xcbd1d8, 34, 100);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 140);
 camera.position.set(0, 5.2, 13.5);
 camera.lookAt(0, 2.1, 0);
@@ -20,25 +20,25 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 viewport.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd7edff, 0x283344, 2.05));
-const keyLight = new THREE.DirectionalLight(0xfff3df, 3.2);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7b8794, 1.75));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
 keyLight.position.set(-7, 13, 8);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1536, 1536);
 scene.add(keyLight);
-const rimLight = new THREE.PointLight(0x55dfff, 85, 35);
+const rimLight = new THREE.PointLight(0xc6dcf4, 38, 35);
 rimLight.position.set(7, 7, -7);
 scene.add(rimLight);
-const warmLight = new THREE.PointLight(0xffa66b, 35, 24);
+const warmLight = new THREE.PointLight(0xffffff, 14, 24);
 warmLight.position.set(-8, 4, 3);
 scene.add(warmLight);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(100,100), new THREE.MeshStandardMaterial({color:0x344252,roughness:.88,metalness:.08}));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(100,100), new THREE.MeshStandardMaterial({color:0xb9c1ca,roughness:.92,metalness:0}));
 floor.rotation.x = -Math.PI/2;
 floor.position.y = -.16;
 floor.receiveShadow = true;
 scene.add(floor);
-const grid = new THREE.GridHelper(100,100,0x68859b,0x43576b);
+const grid = new THREE.GridHelper(100,100,0x8995a2,0xaeb7c0);
 grid.position.y = -.145;
 scene.add(grid);
 for(let i=-4;i<=4;i++){
@@ -61,11 +61,15 @@ const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(v,a,b)=>THREE.MathUtils.clamp(v,a,b);
 const fingerChains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
 const palmBoundary=[0,1,2,5,9,13,17];
-const handMaterial=new THREE.MeshStandardMaterial({
- color:0xb8c0c8,roughness:.48,metalness:.08,side:THREE.DoubleSide
+// HAND-LABS 2.0 — neutral VR-style hand materials.
+// A restrained matte-grey finish keeps the hands readable without looking metallic.
+const handMaterial=new THREE.MeshPhysicalMaterial({
+ color:0xc5cbd1,roughness:.62,metalness:0,clearcoat:.12,clearcoatRoughness:.72,
+ side:THREE.DoubleSide
 });
-const handAccentMaterial=new THREE.MeshStandardMaterial({
- color:0x9faab5,roughness:.52,metalness:.06,side:THREE.DoubleSide
+const handAccentMaterial=new THREE.MeshPhysicalMaterial({
+ color:0xb4bcc5,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.8,
+ side:THREE.DoubleSide
 });
 
 function cameraBasis(){
@@ -212,14 +216,14 @@ function makeHand(label){
  const fingerTubes=fingerChains.map((chain,index)=>{
   const mesh=new THREE.Mesh(makeFingerTubeGeometry(),handMaterial);
   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-  return{chain,mesh,baseRadius:index===0?.073:.082,tipRadius:index===0?.046:.052};
+  return{chain,mesh,baseRadius:index===0?.068:.074,tipRadius:index===0?.041:.045};
  });
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.052:([4,8,12,16,20].includes(i)?.045:.038);
+  const radius=i===0?.056:([4,8,12,16,20].includes(i)?.043:.036);
   const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
- const nailMaterial=new THREE.MeshStandardMaterial({color:0xd7c5b8,roughness:.38,metalness:0});
+ const nailMaterial=new THREE.MeshStandardMaterial({color:0xb8c0c8,roughness:.72,metalness:0});
  const nails=[4,8,12,16,20].map(()=>{
   const nail=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),nailMaterial);
   nail.scale.set(.047,.075,.012);nail.castShadow=true;group.add(nail);return nail;

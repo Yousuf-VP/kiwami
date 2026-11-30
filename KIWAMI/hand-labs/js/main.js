@@ -66,24 +66,39 @@ function makeHand(label){
  // Unified matte silicone/clay-like surface, matching the supplied VR hand reference.
  const handMat=new THREE.MeshStandardMaterial({color:0xb8c0c8,roughness:.82,metalness:0});
  const detailMat=new THREE.MeshStandardMaterial({color:0xaeb8c2,roughness:.86,metalness:0});
- const palm=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),handMat);
+ // Anatomical palm silhouette: broad metacarpal area, tapered wrist,
+ // softly curved finger roots and a shaped thumb web. Extruded and bevelled
+ // so the palm has real volume instead of reading as a sphere.
+ const palmShape=new THREE.Shape();
+ palmShape.moveTo(-.70,-.92);
+ palmShape.quadraticCurveTo(-.98,-.76,-.96,-.36);
+ palmShape.quadraticCurveTo(-.94,.10,-.86,.56);
+ palmShape.quadraticCurveTo(-.80,.91,-.52,.98);
+ palmShape.quadraticCurveTo(-.30,.91,-.28,.72);
+ palmShape.quadraticCurveTo(-.08,.98,.10,.99);
+ palmShape.quadraticCurveTo(.30,1.02,.37,.78);
+ palmShape.quadraticCurveTo(.58,.97,.76,.82);
+ palmShape.quadraticCurveTo(.98,.70,.91,.42);
+ palmShape.quadraticCurveTo(.86,-.10,.75,-.48);
+ palmShape.quadraticCurveTo(.66,-.76,.40,-.84);
+ palmShape.quadraticCurveTo(.16,-.90,0,-1);
+ palmShape.quadraticCurveTo(-.38,-1.08,-.70,-.92);
+ const palmGeometry=new THREE.ExtrudeGeometry(palmShape,{depth:.22,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.075,bevelThickness:.055,curveSegments:12});
+ palmGeometry.translate(0,0,-.11);
+ const palm=new THREE.Mesh(palmGeometry,handMat);
  palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- const heel=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),handMat);
- group.add(heel);
+ // A restrained thenar contour defines the thumb mound without a round blob.
  const thenar=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),handMat);
- group.add(thenar);
- const hypothenar=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),handMat);
- group.add(hypothenar);
- // Each phalanx is an overlapping rounded volume, not an exposed cylinder.
- // Matching materials and overlap create a continuous soft VR-hand silhouette.
+ thenar.castShadow=true;group.add(thenar);
  const bones=chains.map((chain,fi)=>chain.slice(1).map((_,si)=>{
-  const radii=fi===0?[.066,.057,.049]:si===0?[.061,.052,.044]:[.054,.046,.039];
-  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),handMat);
+  const radii=fi===0?[.060,.052,.045]:si===0?[.057,.049,.041]:[.050,.043,.036];
+  const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(1,1,5,16),handMat);
   mesh.userData.radius=radii[si];mesh.castShadow=true;group.add(mesh);return mesh;
  }));
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.075:([4,8,12,16,20].includes(i)?.047:.046);
-  const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),handMat);
+  const isKnuckle=[1,2,5,6,9,10,13,14,17,18].includes(i);
+  const radius=i===0?.055:([4,8,12,16,20].includes(i)?.034:isKnuckle?.030:.001);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),handMat);
   m.scale.setScalar(radius);m.castShadow=true;group.add(m);return m;
  });
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.155,.205,1,32,1),handMat);
@@ -102,7 +117,7 @@ function makeHand(label){
   const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
   proxies.push({body,collider});
  }
- return {label,group,palm,heel,thenar,hypothenar,bones,joints,arm,wristBlend,cuff,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0)};
+ return {label,group,palm,thenar,bones,joints,arm,wristBlend,cuff,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0)};
 }
 function setProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
@@ -134,16 +149,10 @@ function updateHand(label,landmarks,now){
  hand.palm.quaternion.setFromRotationMatrix(handFrame);
  const palmWidth=Math.max(.32,across.length()*.72);
  const palmLength=Math.max(.38,along.length()*.56);
- hand.palm.scale.set(palmWidth,palmLength,.19);
- hand.heel.position.copy(center).addScaledVector(yAxis,-palmLength*.68);
- hand.heel.quaternion.copy(hand.palm.quaternion);
- hand.heel.scale.set(palmWidth*.68,palmLength*.43,.17);
- hand.thenar.position.copy(center).addScaledVector(xAxis,-palmWidth*.53).addScaledVector(yAxis,-palmLength*.12);
+ hand.palm.scale.set(palmWidth,palmLength,1);
+ hand.thenar.position.copy(center).addScaledVector(xAxis,-palmWidth*.48).addScaledVector(yAxis,-palmLength*.22);
  hand.thenar.quaternion.copy(hand.palm.quaternion);
- hand.thenar.scale.set(palmWidth*.38,palmLength*.38,.18);
- hand.hypothenar.position.copy(center).addScaledVector(xAxis,palmWidth*.48).addScaledVector(yAxis,-palmLength*.16);
- hand.hypothenar.quaternion.copy(hand.palm.quaternion);
- hand.hypothenar.scale.set(palmWidth*.34,palmLength*.34,.16);
+ hand.thenar.scale.set(palmWidth*.25,palmLength*.28,.105);
  p.forEach((point,i)=>hand.joints[i].position.copy(point));
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let s=0;s<3;s++){
@@ -152,7 +161,7 @@ function updateHand(label,landmarks,now){
   mesh.position.copy(a).add(b).multiplyScalar(.5);
   mesh.quaternion.setFromUnitVectors(up,d.clone().normalize());
   const r=mesh.userData.radius;
-  mesh.scale.set(r,Math.max(.035,len*.64),r);
+  mesh.scale.set(r,Math.max(.035,len*.34),r);
   setProxy(hand.proxies[proxyIndex++],a,b);
  }
  const wrist=p[0],base=palmCenter;

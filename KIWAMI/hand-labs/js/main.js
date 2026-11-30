@@ -106,7 +106,7 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  const normalizedPalmWidth=Math.max(.035,Math.hypot(imageLandmarks[5].x-imageLandmarks[17].x,imageLandmarks[5].y-imageLandmarks[17].y));
  const halfWidth=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect;
  const projectedPalmWidth=normalizedPalmWidth*2*halfWidth;
- const worldScale=clamp(projectedPalmWidth/palmWidthWorld,2,32);
+ const worldScale=clamp(projectedPalmWidth/palmWidthWorld,2,60);
  return worldLandmarks.map(p=>wrist.clone()
   .addScaledVector(basis.right,(p.x-wristWorld.x)*worldScale)
   .addScaledVector(basis.cameraUp,(p.y-wristWorld.y)*worldScale)

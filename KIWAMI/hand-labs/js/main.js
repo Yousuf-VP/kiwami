@@ -2,613 +2,259 @@ import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
-const $ = id => document.getElementById(id), viewport = $("viewport");
+const $ = id => document.getElementById(id);
+const viewport = $("viewport");
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcbd1d8);
-scene.fog = new THREE.Fog(0xcbd1d8, 34, 100);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 140);
-camera.position.set(0, 5.2, 13.5);
+scene.background = new THREE.Color(0xcbd5df);
+scene.fog = new THREE.Fog(0xcbd5df, 28, 75);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 100);
+camera.position.set(0, 4.8, 12.5);
 camera.lookAt(0, 2.1, 0);
-
-const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-// Keep webcam tracking responsive on integrated graphics; contact shadows are
-// deliberately omitted from this real-time hand-tracking viewport.
-renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.08;
 viewport.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7b8794, 1.75));
-const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-keyLight.position.set(-7, 13, 8);
-keyLight.castShadow = false;
-keyLight.shadow.mapSize.set(1536, 1536);
-scene.add(keyLight);
-const rimLight = new THREE.PointLight(0xc6dcf4, 38, 35);
-rimLight.position.set(7, 7, -7);
-scene.add(rimLight);
-const warmLight = new THREE.PointLight(0xffffff, 14, 24);
-warmLight.position.set(-8, 4, 3);
-scene.add(warmLight);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8292a4,2));
+const sun = new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(-5,10,7); scene.add(sun);
+const rim = new THREE.PointLight(0xb9e8ff,32,30);
+rim.position.set(5,7,-5); scene.add(rim);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(100,100), new THREE.MeshStandardMaterial({color:0xb9c1ca,roughness:.92,metalness:0}));
-floor.rotation.x = -Math.PI/2;
-floor.position.y = -.16;
-floor.receiveShadow = true;
-scene.add(floor);
-const grid = new THREE.GridHelper(100,100,0x8995a2,0xaeb7c0);
-grid.position.y = -.145;
-scene.add(grid);
-for(let i=-4;i<=4;i++){
- const p=new THREE.Mesh(new THREE.BoxGeometry(.16,3.5,.16),new THREE.MeshStandardMaterial({color:0x536779,metalness:.58,roughness:.34}));
- p.position.set(i*4,1.6,-12);p.castShadow=true;scene.add(p);
-}
-for(let i=-3;i<=3;i++){
- const beam=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,15),new THREE.MeshStandardMaterial({color:0x536779,metalness:.45,roughness:.4}));
- beam.position.set(i*5,3.5,-5);scene.add(beam);
-}
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0xb9c5d0,roughness:.95}));
+floorMesh.rotation.x=-Math.PI/2; floorMesh.position.y=0; scene.add(floorMesh);
+const grid = new THREE.GridHelper(100,100,0x8798a8,0xaebbc8);
+grid.position.y=.006; scene.add(grid);
 
-let world, handLandmarker, stream=null, lastVideoTime=-1, paused=false;
-let fpsWindow=performance.now(), frameCount=0, selected=null, serial=0;
-const objects=[];
-const hands={Left:null,Right:null};
-const grabs={Left:null,Right:null,Mouse:null};
-const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
-const up=new THREE.Vector3(0,1,0);
-const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
-const clamp=(v,a,b)=>THREE.MathUtils.clamp(v,a,b);
-const fingerChains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
-const palmBoundary=[0,1,2,5,9,13,17];
-// HAND-LABS 2.0 — neutral VR-style hand materials.
-// A restrained matte-grey finish keeps the hands readable without looking metallic.
-const handMaterial=new THREE.MeshPhysicalMaterial({
- color:0xc5cbd1,roughness:.62,metalness:0,clearcoat:.12,clearcoatRoughness:.72,
- side:THREE.DoubleSide
-});
-const handAccentMaterial=new THREE.MeshPhysicalMaterial({
- color:0xb4bcc5,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.8,
- side:THREE.DoubleSide
-});
+let world, landmarker, stream=null, lastVideoTime=-1, paused=false;
+const objects=[], hands={Left:null,Right:null}, grabs={Left:null,Right:null,Mouse:null};
+let serial=0, selected=null, frameCount=0, fpsAt=performance.now();
+const up=new THREE.Vector3(0,1,0), v=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const chains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+const skin=new THREE.MeshStandardMaterial({color:0xb9c2cb,roughness:.7,metalness:0});
+const jointMat=new THREE.MeshStandardMaterial({color:0xcbd2d9,roughness:.62});
+const nailMat=new THREE.MeshStandardMaterial({color:0xdce2e8,roughness:.65});
 
-function cameraBasis(){
+function cameraPoint(p, depth=5.4){
+ const hh=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+ const hw=hh*camera.aspect;
  const forward=camera.getWorldDirection(new THREE.Vector3()).normalize();
  const right=new THREE.Vector3().crossVectors(forward,camera.up).normalize();
  const cameraUp=new THREE.Vector3().crossVectors(right,forward).normalize();
- return {forward,right,cameraUp};
+ // Landmark X is mirrored to match the mirrored local webcam preview.
+ const x=(.5-p.x)*2*hw*.82;
+ const y=(.5-p.y)*2*hh*.82;
+ return camera.position.clone().addScaledVector(forward,depth).addScaledVector(right,x).addScaledVector(cameraUp,y);
 }
-
-// Estimate camera-to-hand distance from apparent palm width. MediaPipe's Z
-// supplies local finger depth; neither is treated as true sensor depth.
-function estimateHandDepth(landmarks){
- const dx=landmarks[5].x-landmarks[17].x;
- const dy=landmarks[5].y-landmarks[17].y;
- const palmWidth=Math.max(.035,Math.hypot(dx,dy));
- // Use palm size only as a gentle depth cue. A normal webcam has no true
- // depth sensor, so large depth jumps make the virtual hand lunge at the view.
- // Keep it inside a shallow interaction volume instead.
- return clamp(12.2-(palmWidth-.17)*2.2,11.2,13.0);
+function makeBoneMesh(radius){
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,12),skin);
+ mesh.castShadow=true; scene.add(mesh); return mesh;
 }
-function mapLandmark(p,depth,basis){
- const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
- const halfWidth=halfHeight*camera.aspect;
- const handScale=.40;
- const x=(.5-p.x)*2*halfWidth*handScale;
- const y=(.5-p.y)*2*halfHeight*handScale;
- return camera.position.clone()
-  .addScaledVector(basis.forward,depth)
-  .addScaledVector(basis.right,x)
-  .addScaledVector(basis.cameraUp,y);
-}
-
-function mapHandLandmarks(hand,imageLandmarks,worldLandmarks,depth,basis){
- // Both wrists live in the first-person foreground. Each hand gets its own
- // one-time anatomical calibration so the left and right palms are not forced
- // through the same webcam-facing orientation.
- const firstPersonDepth=5.4;
- const wristImage={
-  x:imageLandmarks[0].x,
-  y:clamp(.82+(imageLandmarks[0].y-.5)*.10,.76,.90)
- };
- const anchor=mapLandmark(wristImage,firstPersonDepth,basis);
- const imageFallback=()=>imageLandmarks.map(point=>{
-  const adjusted={x:point.x,y:clamp(.82+(point.y-.5)*.10,.76,.90)};
-  return mapLandmark(adjusted,firstPersonDepth,basis);
- });
-
- if(!worldLandmarks||worldLandmarks.length!==21||worldLandmarks.some(point=>
-  !Number.isFinite(point.x)||!Number.isFinite(point.y)||!Number.isFinite(point.z)
- )){
-  hand.referenceCorrection=null;
-  return imageFallback();
- }
-
- const wrist=worldLandmarks[0];
- const worldPalmWidth=Math.max(.025,Math.hypot(
-  worldLandmarks[5].x-worldLandmarks[17].x,
-  worldLandmarks[5].y-worldLandmarks[17].y,
-  worldLandmarks[5].z-worldLandmarks[17].z
- ));
- const imagePalmWidth=Math.max(.035,Math.hypot(
-  imageLandmarks[5].x-imageLandmarks[17].x,
-  imageLandmarks[5].y-imageLandmarks[17].y
- ));
- const halfHeight=firstPersonDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
- const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.40;
- const worldScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18);
-
- // Convert MediaPipe's camera-relative 3D vectors into the scene coordinate
- // frame first. Then calibrate this hand independently to a palm-forward
- // first-person neutral pose. The calibration is held constant afterwards,
- // so subsequent wrist rolls and fist rotations remain visible.
- const vectors=worldLandmarks.map(point=>{
-  const dx=point.x-wrist.x,dy=point.y-wrist.y,dz=point.z-wrist.z;
-  return new THREE.Vector3()
-   .addScaledVector(basis.right,-dx*worldScale)
-   .addScaledVector(basis.cameraUp,-dy*worldScale)
-   .addScaledVector(basis.forward,dz*worldScale);
- });
- // Reject implausible 3D frames instead of projecting joints outside the view.
- if(vectors.some(vector=>!Number.isFinite(vector.x)||!Number.isFinite(vector.y)||
-  !Number.isFinite(vector.z)||vector.length()>2.4)){
-  hand.referenceCorrection=null;
-  return imageFallback();
- }
-
- if(!hand.referenceCorrection){
-  const across=vectors[5].clone().sub(vectors[17]).normalize();
-  const along=vectors[9].clone().sub(vectors[0]);
-  along.addScaledVector(across,-along.dot(across)).normalize();
-  let normal=new THREE.Vector3().crossVectors(across,along).normalize();
-
-  if(across.lengthSq()<.5||along.lengthSq()<.5||normal.lengthSq()<.5){
-   // Degenerate first frame: retain the tracked 3D pose without calibration.
-   hand.referenceCorrection=new THREE.Quaternion();
-  }else{
-   // Keep the palm normal aimed into the play space. Flipping the across
-   // axis together with the normal preserves a right-handed anatomical frame.
-   if(normal.dot(basis.forward.clone().negate())<0){
-    across.negate();
-    normal.negate();
-   }
-   const sourceFrame=new THREE.Matrix4().makeBasis(across,along,normal);
-   // updatePalmGeometry derives its visible normal as along × across,
-   // so the anatomical frame's third axis is opposite camera-forward.
-   const targetAcross=basis.right.clone();
-   const targetAlong=basis.cameraUp.clone();
-   const targetNormal=basis.forward.clone().negate();
-   const targetFrame=new THREE.Matrix4().makeBasis(targetAcross,targetAlong,targetNormal);
-   const sourceRotation=new THREE.Quaternion().setFromRotationMatrix(sourceFrame);
-   const targetRotation=new THREE.Quaternion().setFromRotationMatrix(targetFrame);
-   hand.referenceCorrection.copy(targetRotation).multiply(sourceRotation.invert()).normalize();
-  }
- }
-
- return vectors.map(vector=>{
-  vector.applyQuaternion(hand.referenceCorrection);
-  return anchor.clone().add(vector);
- });
-}
-function makeCapsule(radius=.04){
- const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);
- const mesh=new THREE.Mesh(geometry,handMaterial);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- mesh.userData.radius=radius;
- return mesh;
-}
-function placeCapsule(mesh,a,b,radius){
- const delta=b.clone().sub(a),length=delta.length();
- if(length<.0001){mesh.visible=false;return}
- mesh.visible=true;
+function poseBone(mesh,a,b,r){
+ const d=b.clone().sub(a),len=d.length();
  mesh.position.copy(a).add(b).multiplyScalar(.5);
- mesh.quaternion.setFromUnitVectors(up,delta.normalize());
- // The tapered cylinder meets the rounded landmark joints at both ends.
- mesh.scale.set(radius,length,radius);
+ mesh.quaternion.setFromUnitVectors(up,d.normalize());
+ mesh.scale.set(1,len,1);
+ mesh.geometry.parameters; // geometry is shared-size; radius baked into geometry
 }
-function makePalmGeometry(){
- const geometry=new THREE.BufferGeometry();
- const count=palmBoundary.length;
- const positions=new Float32Array((count*2+2)*3);
- const indices=[];
- const centerFront=count*2,centerBack=centerFront+1;
- for(let i=0;i<count;i++){
-  const next=(i+1)%count;
-  indices.push(centerFront,i,next);
-  indices.push(centerBack,count+next,count+i);
-  indices.push(i,count+i,count+next,i,count+next,next);
- }
- geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
- geometry.setIndex(indices);
- return geometry;
-}
-function updatePalmGeometry(hand,points){
- const count=palmBoundary.length;
- const boundary=palmBoundary.map(i=>points[i]);
- const center=boundary.reduce((a,p)=>a.add(p.clone()),new THREE.Vector3()).multiplyScalar(1/count);
- const across=points[5].clone().sub(points[17]);
- const along=points[9].clone().sub(points[0]);
- // The palm's visible/front surface must face away from the webcam and
- // into the playground. This winding order gives the palm normal the
- // scene-facing direction for the current camera-space landmark mapping.
- const normal=new THREE.Vector3().crossVectors(along,across).normalize();
- if(normal.lengthSq()<.1)normal.set(0,0,1);
- const frontOffset=normal.clone().multiplyScalar(.055);
- const backOffset=normal.clone().multiplyScalar(-.055);
- const attr=hand.palmGeometry.attributes.position;
- for(let i=0;i<count;i++){
-  attr.setXYZ(i,boundary[i].x+frontOffset.x,boundary[i].y+frontOffset.y,boundary[i].z+frontOffset.z);
-  attr.setXYZ(count+i,boundary[i].x+backOffset.x,boundary[i].y+backOffset.y,boundary[i].z+backOffset.z);
- }
- attr.setXYZ(count*2,center.x+frontOffset.x,center.y+frontOffset.y,center.z+frontOffset.z);
- attr.setXYZ(count*2+1,center.x+backOffset.x,center.y+backOffset.y,center.z+backOffset.z);
- attr.needsUpdate=true;
- hand.palmGeometry.computeVertexNormals();
- hand.palmGeometry.computeBoundingSphere();
- hand.palmNormal.copy(normal);
-}
-
 function makeHand(label){
- const group=new THREE.Group();
- const palmGeometry=makePalmGeometry();
- const palm=new THREE.Mesh(palmGeometry,handMaterial);
- palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- // Each phalanx is a separate rounded bone segment. This keeps fingers
- // articulated at their joints instead of turning them into flexible tubes.
- const fingerBones=fingerChains.map((chain,index)=>({
-  chain,
-  segments:chain.slice(1).map((_,segmentIndex)=>{
-   const radius=index===0?.052:(segmentIndex===0?.061:.049);
-   const mesh=makeCapsule(radius);
-   group.add(mesh);
-   return{mesh,radius};
-  })
+ const group=new THREE.Group(); scene.add(group);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(.01,24,18),skin); group.add(palm);
+ const bones=chains.map((chain,fi)=>chain.slice(1).map((_,si)=>{
+  const radius=fi===0?.055:(si===0?.052:.043);
+  const mesh=makeBoneMesh(radius); group.add(mesh); return mesh;
  }));
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.056:([4,8,12,16,20].includes(i)?.043:.036);
-  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
-  joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
+  const m=new THREE.Mesh(new THREE.SphereGeometry(i===0?.061:.039,16,12),jointMat);
+  group.add(m); return m;
  });
- const nailMaterial=new THREE.MeshStandardMaterial({color:0xb8c0c8,roughness:.72,metalness:0});
- const nails=[4,8,12,16,20].map(()=>{
-  const nail=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),nailMaterial);
-  nail.scale.set(.047,.075,.012);nail.castShadow=true;group.add(nail);return nail;
- });
- const forearm=makeCapsule(.105);group.add(forearm);scene.add(group);
- return {
-  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,
-  points:Array.from({length:21},()=>v3(0,0,0)),
-  rawPoints:Array.from({length:21},()=>v3(0,0,0)),
-  filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
-  palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
-  referenceCorrection:null,
-  velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,
-  pinchMetric:1,pinching:false,open:false,visible:false
- };
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.17,1,16),skin); group.add(arm);
+ const nails=[4,8,12,16,20].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),nailMat);m.scale.set(.035,.06,.012);group.add(m);return m});
+ const proxies=[];
+ // A kinematic palm and individual finger capsules push dynamic objects.
+ const palmBody=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+ const palmCollider=world.createCollider(RAPIER.ColliderDesc.ball(.31).setFriction(.9).setRestitution(.02),palmBody);
+ proxies.push({body:palmBody,collider:palmCollider});
+ for(let f=0;f<5;f++)for(let s=0;s<3;s++){
+  const radius=f===0?.052:.043;
+  const body=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+  const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
+  proxies.push({body,collider});
+ }
+ return {label,group,palm,bones,joints,arm,nails,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0)};
 }
-function drawHand(hand,imageLandmarks,worldLandmarks,now){
- const basis=cameraBasis();
- const targetDepth=estimateHandDepth(imageLandmarks);
- const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
- const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
- hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
- const raw=mapHandLandmarks(hand,imageLandmarks,worldLandmarks,hand.depth,basis);
- for(let i=0;i<21;i++){
-  const state=hand.filterStates[i];
-  if(!hand.lastTime){hand.points[i].copy(raw[i]);state.derivative.set(0,0,0)}
-  else{
-   const rawVelocity=raw[i].clone().sub(hand.rawPoints[i]).multiplyScalar(1/dt);
-   state.derivative.lerp(rawVelocity,1-Math.exp(-dt*2*Math.PI*1.25));
-   const cutoff=1.0+Math.min(5,state.derivative.length())*.12;
-   hand.points[i].lerp(raw[i],1-Math.exp(-dt*2*Math.PI*cutoff));
-  }
-  hand.rawPoints[i].copy(raw[i]);
+function setProxy(proxy,a,b){
+ const mid=a.clone().add(b).multiplyScalar(.5);
+ const direction=b.clone().sub(a);
+ const rotation=new THREE.Quaternion().setFromUnitVectors(up,direction.clone().normalize());
+ proxy.body.setNextKinematicTranslation({x:mid.x,y:mid.y,z:mid.z});
+ proxy.body.setNextKinematicRotation({x:rotation.x,y:rotation.y,z:rotation.z,w:rotation.w});
+}
+function updateHand(label,landmarks,now){
+ const hand=hands[label]||(hands[label]=makeHand(label));
+ const pts=landmarks.map(p=>cameraPoint(p));
+ // Keep every hand collision shape above the physical floor.
+ let minY=Infinity; for(const p of pts)minY=Math.min(minY,p.y);
+ if(minY<.22){const lift=.22-minY;pts.forEach(p=>p.y+=lift)}
+ const dt=hand.lastSeen?clamp((now-hand.lastSeen)/1000,.008,.08):1/30;
+ const palmCenter=pts[0].clone().add(pts[5]).add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.2);
+ if(hand.lastSeen){const measured=palmCenter.clone().sub(hand.previousPalm).multiplyScalar(1/dt);hand.velocity.lerp(measured,.45).clampLength(0,6)}
+ hand.previousPalm.copy(palmCenter);
+ pts.forEach((p,i)=>{if(hand.lastSeen)hand.points[i].lerp(p,.72);else hand.points[i].copy(p)});
+ const p=hand.points;
+ const center=p[0].clone().add(p[5]).add(p[9]).add(p[13]).add(p[17]).multiplyScalar(.2);
+ hand.palm.position.copy(center);
+ const across=p[5].clone().sub(p[17]);
+ const along=p[9].clone().sub(p[0]);
+ hand.palm.scale.set(Math.max(.22,across.length()*.72),.10,Math.max(.28,along.length()*.78));
+ hand.palm.quaternion.setFromUnitVectors(v(0,0,1),new THREE.Vector3().crossVectors(across,along).normalize());
+ p.forEach((point,i)=>hand.joints[i].position.copy(point));
+ let proxyIndex=1;
+ for(let f=0;f<5;f++)for(let s=0;s<3;s++){
+  const a=p[chains[f][s]],b=p[chains[f][s+1]];
+  const mesh=hand.bones[f][s];
+  poseBone(mesh,a,b,1);
+  setProxy(hand.proxies[proxyIndex++],a,b);
  }
- if(hand.pinching){
-  const midpoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
-  hand.points[4].lerp(midpoint,.88);hand.points[8].lerp(midpoint,.88);
- }
- const wrist=hand.points[0];
- const palmCenter=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
- const armDirection=palmCenter.clone().sub(wrist).normalize();
- const forearmEnd=wrist.clone().addScaledVector(armDirection,-.95);
- let lowestY=forearmEnd.y;
- for(const point of hand.points)lowestY=Math.min(lowestY,point.y);
- if(lowestY<.16){
-  const lift=.16-lowestY;
-  for(const point of hand.points)point.y+=lift;
- }
- for(let i=0;i<21;i++)hand.joints[i].position.copy(hand.points[i]);
- for(const finger of hand.fingerBones){
-  for(let i=0;i<finger.segments.length;i++){
-   const segment=finger.segments[i];
-   placeCapsule(segment.mesh,hand.points[finger.chain[i]],hand.points[finger.chain[i+1]],segment.radius);
-  }
- }
- updatePalmGeometry(hand,hand.points);
+ const wrist=p[0],base=palmCenter;
+ const armEnd=wrist.clone().add(wrist.clone().sub(base).normalize().multiplyScalar(.95));
+ hand.arm.position.copy(wrist).add(armEnd).multiplyScalar(.5);
+ hand.arm.quaternion.setFromUnitVectors(up,wrist.clone().sub(armEnd).normalize());
+ hand.arm.scale.y=wrist.distanceTo(armEnd);
  for(let i=0;i<5;i++){
-  const tipIndex=[4,8,12,16,20][i],previousIndex=[3,7,11,15,19][i];
-  const tip=hand.points[tipIndex],direction=tip.clone().sub(hand.points[previousIndex]).normalize();
-  const axisX=new THREE.Vector3().crossVectors(direction,hand.palmNormal).normalize();
-  if(axisX.lengthSq()<.1)axisX.set(1,0,0);
-  const nail=hand.nails[i];
-  nail.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axisX,direction,hand.palmNormal));
-  nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(hand.palmNormal,.043);
+  const tip=p[[4,8,12,16,20][i]],prev=p[[3,7,11,15,19][i]];
+  hand.nails[i].position.copy(tip).lerp(prev,.22);
  }
- placeCapsule(hand.forearm,forearmEnd,wrist,.105);
- const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
- if(hand.lastTime){
-  const measured=palmCenter.sub(oldCenter).multiplyScalar(1/dt);
-  hand.velocity.lerp(measured,.42);hand.velocity.clampLength(0,7);
- }
- hand.interactionPoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
- hand.group.position.set(0,0,0);hand.group.scale.setScalar(1);
- hand.lastTime=now;hand.lastSeenAt=now;hand.visible=true;hand.group.visible=true;
+ const palmProxy=hand.proxies[0];
+ palmProxy.body.setNextKinematicTranslation({x:center.x,y:center.y,z:center.z});
+ const palmRot=new THREE.Quaternion().setFromUnitVectors(v(0,0,1),new THREE.Vector3().crossVectors(across,along).normalize());
+ palmProxy.body.setNextKinematicRotation({x:palmRot.x,y:palmRot.y,z:palmRot.z,w:palmRot.w});
+ hand.interaction.copy(p[4]).add(p[8]).multiplyScalar(.5);
+ hand.lastSeen=now; hand.visible=true; hand.group.visible=true;
+ return hand;
 }
-
-function setStatus(label,message,active){
- $(label==="Left"?"leftStatus":"rightStatus").textContent=message;
- $(label==="Left"?"leftDot":"rightDot").classList.toggle("active",active);
+function hideHand(label){
+ const h=hands[label]; if(h){h.visible=false;h.group.visible=false;h.lastSeen=0;h.velocity.set(0,0,0)}
+ if(grabs[label]){grabs[label].body.setLinvel({x:0,y:0,z:0},true);grabs[label]=null}
+ setStatus(label,"Not detected",false);
 }
-function selectObject(item){
- selected=item;
- $("inspectorEmpty").hidden=!!item;
- $("inspectorContent").hidden=!item;
- if(!item)return;
- $("selectedName").textContent=item.type.toUpperCase()+" #"+item.id;
- $("massRange").value=item.mass;
- $("massValue").textContent=item.mass.toFixed(1)+" kg";
- $("bounceRange").value=item.bounce;
- $("bounceValue").textContent=item.bounce.toFixed(2);
-}
-function countObjects(){$("objectCount").textContent=String(objects.length).padStart(2,"0")+" OBJECTS"}
-function buildGeometry(type){
- let geometry,material,half;
- if(type==="sphere"||type==="ball"){
-  geometry=new THREE.SphereGeometry(.48,32,24);
-  material=new THREE.MeshStandardMaterial({color:type==="ball"?0x4b8fff:0xa4cbdc,roughness:type==="ball"?.24:.42,metalness:.16});
-  half=[.48,.48,.48];
- }else if(type==="plank"){
-  geometry=new THREE.BoxGeometry(1.8,.22,.38);
-  material=new THREE.MeshStandardMaterial({color:0xb18b67,roughness:.62});
-  half=[.9,.11,.19];
- }else{
-  geometry=new THREE.BoxGeometry(1,1,1);
-  material=new THREE.MeshStandardMaterial({color:0x819bad,roughness:.5,metalness:.2});
-  half=[.5,.5,.5];
- }
- return{geometry,material,half};
+function setStatus(label,msg,active){$(label==="Left"?"leftStatus":"rightStatus").textContent=msg;$(label==="Left"?"leftDot":"rightDot").classList.toggle("active",active)}
+function buildShape(type){
+ if(type==="sphere"||type==="ball")return{g:new THREE.SphereGeometry(.48,28,20),m:new THREE.MeshStandardMaterial({color:type==="ball"?0x4d91ff:0xa7cbdc,roughness:.36}),half:[.48,.48,.48]};
+ if(type==="plank")return{g:new THREE.BoxGeometry(1.8,.22,.38),m:new THREE.MeshStandardMaterial({color:0xb18b67,roughness:.65}),half:[.9,.11,.19]};
+ return{g:new THREE.BoxGeometry(1,1,1),m:new THREE.MeshStandardMaterial({color:0x819bad,roughness:.5,metalness:.12}),half:[.5,.5,.5]};
 }
 function spawn(type="box",position){
  if(!world)return;
- const{geometry,material,half}=buildGeometry(type);
- const mesh=new THREE.Mesh(geometry,material);
- const p=position||v3((Math.random()-.5)*4,4.2+Math.random()*1.8,(Math.random()-.5)*2);
- mesh.position.copy(p);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
- const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setLinearDamping(.12).setAngularDamping(.16));
- const desc=(type==="sphere"||type==="ball"?RAPIER.ColliderDesc.ball(.48):RAPIER.ColliderDesc.cuboid(...half))
-  .setMass(1).setRestitution(type==="ball"?.82:.35).setFriction(.72);
+ const {g,m,half}=buildShape(type),mesh=new THREE.Mesh(g,m);
+ const p=position||v((Math.random()-.5)*4,3+Math.random()*2,(Math.random()-.5)*1.5);
+ mesh.position.copy(p);scene.add(mesh);
+ const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setLinearDamping(.08).setAngularDamping(.12));
+ const desc=(type==="sphere"||type==="ball"?RAPIER.ColliderDesc.ball(.48):RAPIER.ColliderDesc.cuboid(...half)).setMass(1).setFriction(.82).setRestitution(type==="ball"?.78:.18);
  const collider=world.createCollider(desc,body);
- const item={id:++serial,type,mesh,body,collider,geometry,material,mass:1,bounce:type==="ball"?.82:.35};
+ const item={id:++serial,type,mesh,body,collider,g,m,mass:1,bounce:type==="ball"?.78:.18};
  objects.push(item);selectObject(item);countObjects();return item;
 }
-function nearest(point,max=1.8){
- let result=null,best=max;
- for(const item of objects){
-  const d=item.mesh.position.distanceTo(point);
-  if(d<best){best=d;result=item}
- }
- return result;
+function selectObject(item){
+ selected=item;$("inspectorEmpty").hidden=!!item;$("inspectorContent").hidden=!item;if(!item)return;
+ $("selectedName").textContent=item.type.toUpperCase()+" #"+item.id;
+ $("massRange").value=item.mass;$("massValue").textContent=item.mass.toFixed(1)+" kg";
+ $("bounceRange").value=item.bounce;$("bounceValue").textContent=item.bounce.toFixed(2);
 }
-function updateHandGesture(label,landmarks,worldLandmarks,now){
- const hand=hands[label]||(hands[label]=makeHand(label));
- const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
- const pinchDistance=Math.hypot(landmarks[4].x-landmarks[8].x,landmarks[4].y-landmarks[8].y);
- const rawMetric=pinchDistance/palmWidth,wasPinching=hand.pinching;
- hand.pinchMetric=THREE.MathUtils.lerp(hand.pinchMetric,rawMetric,.48);
- hand.pinching=wasPinching?hand.pinchMetric<.52:hand.pinchMetric<.37;
- drawHand(hand,landmarks,worldLandmarks,now);
+function countObjects(){$("objectCount").textContent=String(objects.length).padStart(2,"0")+" OBJECTS"}
+function nearest(point,max=1.2){let found=null,best=max;for(const item of objects){const d=item.mesh.position.distanceTo(point);if(d<best){found=item;best=d}}return found}
+function gestures(label,landmarks,now){
+ const h=updateHand(label,landmarks,now);
+ const palmWidth=Math.max(.03,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
+ const pinch=Math.hypot(landmarks[4].x-landmarks[8].x,landmarks[4].y-landmarks[8].y)/palmWidth;
+ const was=h.pinching;h.pinching=was?pinch<.55:pinch<.38;
  const extended=[8,12,16,20].filter((tip,i)=>landmarks[tip].y<landmarks[[6,10,14,18][i]].y-.025).length;
- hand.open=extended>=3;
- if(hand.pinching&&!wasPinching){
-  // Grab is driven by the pinch point and proximity, never by palm-facing
-  // direction. Users can pick things up with a relaxed, natural wrist pose.
-  const target=nearest(hand.interactionPoint,2.25);
-  if(target){grabs[label]=target;selectObject(target)}
- }
- if(!hand.pinching&&wasPinching&&grabs[label]){
-  const held=grabs[label];
-  held.body.setLinvel({x:hand.velocity.x*.78,y:hand.velocity.y*.78,z:hand.velocity.z*.78},true);
-  grabs[label]=null;
- }
- setStatus(label,hand.pinching?(grabs[label]?"Pinching · holding":"Pinch detected"):hand.open?"Open palm · push":"Tracking active",true);
+ h.open=extended>=3;
+ if(h.pinching&&!was){const item=nearest(h.interaction,1.65);if(item){grabs[label]=item;selectObject(item)}}
+ if(!h.pinching&&was&&grabs[label]){const item=grabs[label];item.body.setLinvel({x:h.velocity.x*.75,y:h.velocity.y*.75,z:h.velocity.z*.75},true);grabs[label]=null}
+ setStatus(label,h.pinching?(grabs[label]?"Pinching · holding":"Pinch detected"):h.open?"Open palm · push":"Tracking active",true);
 }
-
-function updateHeldObjects(){
- const processed=new Set();
- for(const label of ["Left","Right"]){
-  const item=grabs[label],hand=hands[label];
-  if(!item||!hand?.visible||processed.has(item))continue;
-  processed.add(item);
-  const otherLabel=label==="Left"?"Right":"Left";
-  const other=hands[otherLabel];
-  const bothHolding=grabs[otherLabel]===item&&other?.visible;
-  let target;
-  if(bothHolding){
-   target=hand.interactionPoint.clone().add(other.interactionPoint).multiplyScalar(.5);
-   // Both hands share one target calculation; object scale and collider stay consistent.
-  }else target=hand.interactionPoint.clone();
-  // Keep the held object just beyond the fingertips rather than inside the palm.
-  target.addScaledVector(cameraBasis().forward,.22);
-  item.body.setTranslation({x:target.x,y:target.y,z:target.z},true);
+function updateGrabbed(){
+ for(const label of ["Left","Right"]){const item=grabs[label],h=hands[label];if(!item||!h?.visible)continue;
+  const target=h.interaction.clone().add(v(0,0,-.2));
+  item.body.setTranslation({x:target.x,y:Math.max(.5,target.y),z:target.z},true);
   item.body.setLinvel({x:0,y:0,z:0},true);
-  item.body.setAngvel({x:0,y:0,z:0},true);
- }
- for(const label of ["Left","Right"]){
-  const hand=hands[label];
-  if(!hand?.visible||!hand.open||hand.pinching)continue;
-  for(const item of objects){
-   const offset=item.mesh.position.clone().sub(hand.palmCenter);
-   const distance=offset.length();
-   if(distance<1.25&&distance>.01){
-    const impulse=offset.normalize().multiplyScalar((1.25-distance)*.13);
-    item.body.applyImpulse({x:impulse.x,y:impulse.y+.018,z:impulse.z},true);
-   }
-  }
  }
 }
-function hideHand(label){
- const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.referenceCorrection=null;hand.velocity.set(0,0,0)}
- const held=grabs[label];
- if(held)held.body.setLinvel({x:0,y:0,z:0},true);
- grabs[label]=null;
- setStatus(label,"Not detected",false);
-}
-async function initPhysics(){
- await RAPIER.init();
- world=new RAPIER.World({x:0,y:-9.81,z:0});
- const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.16,0));
- world.createCollider(RAPIER.ColliderDesc.cuboid(50,.16,50).setFriction(.92),floorBody);
- spawn("box",v3(-1.15,2.1,0));
- spawn("sphere",v3(1.1,3.05,0));
- spawn("plank",v3(0,4.1,-1));
- selectObject(null);
-}
-async function enableCamera(){
- if(!navigator.mediaDevices?.getUserMedia){toast("Camera access unavailable. Use a supported browser over HTTPS.");return}
- $("cameraToggle").disabled=true;
- $("cameraToggle").textContent="STARTING TRACKING…";
+async function initCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){toast("Camera requires HTTPS and a supported browser.");return}
+ $("cameraToggle").disabled=true;$("cameraToggle").textContent="STARTING CAMERA…";
  try{
-  if(!handLandmarker){
+  if(!landmarker){
    const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-   handLandmarker=await HandLandmarker.createFromOptions(vision,{
-    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
-    runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.62,minHandPresenceConfidence:.58,minTrackingConfidence:.62
-   });
+   const options={baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.5,minTrackingConfidence:.5};
+   try{landmarker=await HandLandmarker.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:"GPU"}})}
+   catch{landmarker=await HandLandmarker.createFromOptions(vision,options)}
   }
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
-  const video=$("cameraVideo");
-  video.srcObject=stream;
-  await video.play();
-  $("cameraPreview").hidden=false;
-  $("cameraToggle").textContent="DISABLE CAMERA";
-  $("trackingBadge").textContent="SEARCHING";
-  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move one hand at a time to calibrate depth. Pinch to grab and release to throw.</span>";
-  toast("Camera ready. Independent 3D hand tracking enabled.");
- }catch(error){
-  console.error("HAND-LABS camera:",error);
-  toast(error.name==="NotAllowedError"?"Camera permission was denied.":"Could not start tracking. Check camera access and connection.");
-  $("cameraToggle").textContent="ENABLE TWO-HAND TRACKING";
- }finally{$("cameraToggle").disabled=false}
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+  const video=$("cameraVideo");video.srcObject=stream;await video.play();
+  $("cameraPreview").hidden=false;$("cameraToggle").textContent="DISABLE CAMERA";$("trackingBadge").textContent="SEARCHING";
+  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move your hands into view. Pinch objects to grab and release to throw.</span>";
+  toast("Camera ready. Show one or both hands.");
+ }catch(error){console.error(error);toast("Camera/model could not start. Check permission and connection.");$("cameraToggle").textContent="ENABLE TWO-HAND TRACKING"}
+ finally{$("cameraToggle").disabled=false}
 }
 function disableCamera(){
- if(stream)stream.getTracks().forEach(track=>track.stop());
- stream=null;$("cameraVideo").srcObject=null;$("cameraPreview").hidden=true;
- $("cameraToggle").textContent="ENABLE TWO-HAND TRACKING";
- $("trackingBadge").textContent="OFFLINE";
- hideHand("Left");hideHand("Right");
- $("centerHint").style.opacity="1";
- toast("Camera disconnected. Mouse controls remain available.");
+ stream?.getTracks().forEach(t=>t.stop());stream=null;$("cameraVideo").srcObject=null;$("cameraPreview").hidden=true;
+ $("cameraToggle").textContent="ENABLE TWO-HAND TRACKING";$("trackingBadge").textContent="OFFLINE";
+ hideHand("Left");hideHand("Right");$("centerHint").style.opacity="1";toast("Camera disconnected.");
 }
-function detectHands(){
+function detect(){
  const video=$("cameraVideo");
- if(!stream||!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
- lastVideoTime=video.currentTime;
- const now=performance.now(),result=handLandmarker.detectForVideo(video,now),seen=new Set();
+ if(!stream||!landmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
+ lastVideoTime=video.currentTime;const now=performance.now();
+ const result=landmarker.detectForVideo(video,now),seen=new Set();
  for(let i=0;i<result.landmarks.length;i++){
-  const category=result.handedness[i]?.[0]?.categoryName;
-  const label=category==="Left"?"Right":category==="Right"?"Left":null;
-  if(!label)continue;
-  seen.add(label);
-  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now);
+  const side=result.handedness[i]?.[0]?.categoryName;
+  const label=side==="Left"?"Right":side==="Right"?"Left":null;if(!label)continue;
+  seen.add(label);gestures(label,result.landmarks[i],now);
  }
- for(const label of ["Left","Right"]){
-  if(seen.has(label))continue;
-  const hand=hands[label];
-  if(hand?.visible&&now-hand.lastSeenAt<180){setStatus(label,"Reacquiring…",true);continue}
-  hideHand(label);
- }
- updateHeldObjects();
- $("centerHint").style.opacity=seen.size?"0":"1";
- $("trackingBadge").textContent=seen.size+"/2 ACTIVE";
- if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Full 3D finger articulation is active for both hands. Pinch the same object with both hands to move it together.</span>";
+ for(const label of ["Left","Right"]){if(!seen.has(label)){const h=hands[label];if(h?.visible&&now-h.lastSeen<180)continue;hideHand(label)}}
+ $("trackingBadge").textContent=seen.size+"/2 ACTIVE";$("centerHint").style.opacity=seen.size?"0":"1";
+ updateGrabbed();
 }
-
-function toast(message){
- const el=$("toast");el.textContent=message;el.classList.add("show");
- clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600);
-}
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600)}
 function removeObject(item){
- const i=objects.indexOf(item);if(i>=0)objects.splice(i,1);
- world.removeRigidBody(item.body);scene.remove(item.mesh);item.geometry.dispose();item.material.dispose();
- for(const key of ["Left","Right","Mouse"])if(grabs[key]===item)grabs[key]=null;
- if(selected===item)selectObject(null);
- countObjects();
+ const i=objects.indexOf(item);if(i>=0)objects.splice(i,1);world.removeRigidBody(item.body);scene.remove(item.mesh);item.g.dispose();item.m.dispose();
+ for(const k of ["Left","Right","Mouse"])if(grabs[k]===item)grabs[k]=null;
+ if(selected===item)selectObject(null);countObjects();
 }
-
-document.querySelectorAll("[data-spawn]").forEach(btn=>btn.addEventListener("click",()=>{
- document.querySelectorAll("[data-spawn]").forEach(b=>b.classList.remove("selected"));
- btn.classList.add("selected");spawn(btn.dataset.spawn);toast(btn.dataset.spawn.toUpperCase()+" added");
-}));
-$("cameraToggle").addEventListener("click",()=>stream?disableCamera():enableCamera());
-$("resetScene").addEventListener("click",()=>{
- for(const item of [...objects])removeObject(item);
- spawn("box",v3(-1.15,2.1,0));spawn("sphere",v3(1.1,3.05,0));spawn("plank",v3(0,4.1,-1));
- selectObject(null);toast("Playground reset.");
-});
-$("pausePhysics").addEventListener("click",()=>{
- paused=!paused;$("pausePhysics").textContent=paused?"▶ RESUME PHYSICS":"Ⅱ PAUSE PHYSICS";
-});
-$("deleteObject").addEventListener("click",()=>{if(selected){removeObject(selected);toast("Selected object deleted.")}});
-$("massRange").addEventListener("input",e=>{
- if(!selected)return;selected.mass=Number(e.target.value);selected.collider.setMass(selected.mass);
- $("massValue").textContent=selected.mass.toFixed(1)+" kg";
-});
-$("bounceRange").addEventListener("input",e=>{
- if(!selected)return;selected.bounce=Number(e.target.value);selected.collider.setRestitution(selected.bounce);
- $("bounceValue").textContent=selected.bounce.toFixed(2);
-});
-renderer.domElement.addEventListener("pointerdown",e=>{
- pointer.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
- raycaster.setFromCamera(pointer,camera);
- const hits=raycaster.intersectObjects(objects.map(o=>o.mesh),false);
- if(!hits.length)return;
- const item=objects.find(o=>o.mesh===hits[0].object);
- selectObject(item);grabs.Mouse=item;
- item.body.setTranslation({x:hits[0].point.x,y:hits[0].point.y,z:hits[0].point.z},true);
-});
-renderer.domElement.addEventListener("pointermove",e=>{
- const item=grabs.Mouse;if(!item)return;
- pointer.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
- raycaster.setFromCamera(pointer,camera);
- const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),point=new THREE.Vector3();
- if(raycaster.ray.intersectPlane(plane,point))item.body.setTranslation({x:point.x,y:Math.max(.55,point.y),z:0},true);
-});
+function rayPick(e){
+ const pointer=new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1),ray=new THREE.Raycaster();
+ ray.setFromCamera(pointer,camera);return ray.intersectObjects(objects.map(o=>o.mesh),false)[0];
+}
+document.querySelectorAll("[data-spawn]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-spawn]").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");spawn(btn.dataset.spawn)}));
+$("cameraToggle").addEventListener("click",()=>stream?disableCamera():initCamera());
+$("resetScene").addEventListener("click",()=>{for(const o of [...objects])removeObject(o);spawn("box",v(-1.1,2,0));spawn("sphere",v(1.1,2.8,0));spawn("plank",v(0,3.7,-1));selectObject(null)});
+$("pausePhysics").addEventListener("click",()=>{paused=!paused;$("pausePhysics").textContent=paused?"▶ RESUME PHYSICS":"Ⅱ PAUSE PHYSICS"});
+$("deleteObject").addEventListener("click",()=>{if(selected)removeObject(selected)});
+$("massRange").addEventListener("input",e=>{if(!selected)return;selected.mass=Number(e.target.value);selected.collider.setMass(selected.mass);$("massValue").textContent=selected.mass.toFixed(1)+" kg"});
+$("bounceRange").addEventListener("input",e=>{if(!selected)return;selected.bounce=Number(e.target.value);selected.collider.setRestitution(selected.bounce);$("bounceValue").textContent=selected.bounce.toFixed(2)});
+renderer.domElement.addEventListener("pointerdown",e=>{const hit=rayPick(e);if(!hit)return;const item=objects.find(o=>o.mesh===hit.object);selectObject(item);grabs.Mouse=item;item.body.setTranslation({x:hit.point.x,y:Math.max(.5,hit.point.y),z:hit.point.z},true)});
+renderer.domElement.addEventListener("pointermove",e=>{if(!grabs.Mouse)return;const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1),camera);const plane=new THREE.Plane(new THREE.Vector3(0,0,1),0),p=new THREE.Vector3();if(ray.ray.intersectPlane(plane,p))grabs.Mouse.body.setTranslation({x:p.x,y:Math.max(.5,p.y),z:0},true)});
 addEventListener("pointerup",()=>{grabs.Mouse=null});
-
-function animate(now){
+async function boot(){
+ await RAPIER.init();world=new RAPIER.World({x:0,y:-9.81,z:0});
+ const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.12,0));
+ world.createCollider(RAPIER.ColliderDesc.cuboid(50,.12,50).setFriction(.95),floorBody);
+ spawn("box",v(-1.1,2,0));spawn("sphere",v(1.1,2.8,0));spawn("plank",v(0,3.7,-1));selectObject(null);
  requestAnimationFrame(animate);
- frameCount++;
- if(now-fpsWindow>600){
-  $("fpsReadout").textContent=Math.round(frameCount*1000/(now-fpsWindow))+" FPS";
-  frameCount=0;fpsWindow=now;
- }
- detectHands();
- if(world&&!paused){
-  world.timestep=1/60;world.step();
-  for(const item of objects){
-   const p=item.body.translation(),q=item.body.rotation();
-   item.mesh.position.set(p.x,p.y,p.z);item.mesh.quaternion.set(q.x,q.y,q.z,q.w);
-  }
- }
+}
+function animate(now){
+ requestAnimationFrame(animate);frameCount++;
+ if(now-fpsAt>700){$("fpsReadout").textContent=Math.round(frameCount*1000/(now-fpsAt))+" FPS";frameCount=0;fpsAt=now}
+ detect();
+ if(world&&!paused){world.timestep=1/60;world.step();for(const item of objects){const p=item.body.translation(),q=item.body.rotation();item.mesh.position.set(p.x,p.y,p.z);item.mesh.quaternion.set(q.x,q.y,q.z,q.w)}}
  renderer.render(scene,camera);
 }
-addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
-});
-await initPhysics();
-requestAnimationFrame(animate);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+boot().catch(error=>{console.error("HAND-LABS boot failed",error);toast("3D physics failed to initialize. Reload the experience.")});

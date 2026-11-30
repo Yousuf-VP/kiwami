@@ -4,12 +4,27 @@
 
   <url>
        <loc>https://kiwami-realm.vercel.app/</loc>
-       <lastmod>2026-11-06T13:29:58+00:00</lastmod>
+       <lastmod>2026-11-30T15:46:06+00:00</lastmod>
        <priority>1.0000</priority>
   </url>
   <url>
        <loc>https://kiwami-realm.vercel.app/shoot-streak/index.html</loc>
-       <lastmod>2026-11-06T13:29:58+00:00</lastmod>
+       <lastmod>2026-11-30T15:46:06+00:00</lastmod>
        <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://kiwami-realm.vercel.app/fruit-frenzy/index.html</loc>
+       <lastmod>2026-11-30T15:46:06+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://kiwami-realm.vercel.app/hand-labs/index.html</loc>
+       <lastmod>2026-11-30T15:46:06+00:00</lastmod>
+       <priority>0.8000</priority>
+  </url>
+  <url>
+       <loc>https://kiwami-realm.vercel.app/index.html</loc>
+       <lastmod>2026-11-30T15:46:06+00:00</lastmod>
+       <priority>0.6400</priority>
   </url>
 </urlset>

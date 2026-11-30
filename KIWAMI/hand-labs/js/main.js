@@ -86,33 +86,54 @@ function estimateHandDepth(landmarks){
  const dx=landmarks[5].x-landmarks[17].x;
  const dy=landmarks[5].y-landmarks[17].y;
  const palmWidth=Math.max(.035,Math.hypot(dx,dy));
- // NORMAL depth: a larger palm image means the real hand is closer,
- // so the virtual hand moves toward the virtual camera (smaller depth).
- return clamp((.17/palmWidth)*12,8.5,14.5);
+ // Use palm size only as a gentle depth cue. A normal webcam has no true
+ // depth sensor, so large depth jumps make the virtual hand lunge at the view.
+ // Keep it inside a shallow interaction volume instead.
+ return clamp(12.2-(palmWidth-.17)*2.2,11.2,13.0);
 }
 function mapLandmark(p,depth,basis){
- const localDepth=clamp(depth+p.z*9.5,7.8,15.2);
- const halfHeight=localDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
+ const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const halfWidth=halfHeight*camera.aspect;
- // Match the mirrored selfie preview so virtual motion follows the user's view.
- // The camera preview is mirrored with scaleX(-1), so mirror the 3D view too.
- // Webcam optics and the virtual camera have different fields of view.
- // Calibrate the tracked silhouette to a believable ~human hand scale.
  const handScale=.34;
  const x=(.5-p.x)*2*halfWidth*handScale;
  const y=(.5-p.y)*2*halfHeight*handScale;
  return camera.position.clone()
-  .addScaledVector(basis.forward,localDepth)
+  .addScaledVector(basis.forward,depth)
   .addScaledVector(basis.right,x)
   .addScaledVector(basis.cameraUp,y);
 }
 
 function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- // Use image-space X/Y for the visible hand silhouette. MediaPipe world
- // landmarks can have a different handedness/origin convention; mixing those
- // axes with camera-space coordinates was flipping and stretching the mesh.
- // Image-space Z still supplies a modest local depth cue, not metric depth.
- return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
+ const wristImage=imageLandmarks[0];
+ const anchor=mapLandmark(wristImage,depth,basis);
+ if(!worldLandmarks||worldLandmarks.length!==21){
+  return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
+ }
+ // Anchor the hand to stable webcam X/Y, but use MediaPipe's local 3D
+ // landmark shape for articulation and palm rotation. This lets the palm turn
+ // naturally with the user's wrist instead of always facing the camera.
+ const wristWorld=worldLandmarks[0];
+ const worldPalmWidth=Math.max(.025,Math.hypot(
+  worldLandmarks[5].x-worldLandmarks[17].x,
+  worldLandmarks[5].y-worldLandmarks[17].y,
+  worldLandmarks[5].z-worldLandmarks[17].z
+ ));
+ const imagePalmWidth=Math.max(.035,Math.hypot(
+  imageLandmarks[5].x-imageLandmarks[17].x,
+  imageLandmarks[5].y-imageLandmarks[17].y
+ ));
+ const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
+ const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.34;
+ const worldScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18);
+ return worldLandmarks.map(point=>{
+  const dx=point.x-wristWorld.x;
+  const dy=point.y-wristWorld.y;
+  const dz=point.z-wristWorld.z;
+  return anchor.clone()
+   .addScaledVector(basis.right,-dx*worldScale)
+   .addScaledVector(basis.cameraUp,dy*worldScale)
+   .addScaledVector(basis.forward,dz*worldScale);
+ });
 }
 function makeCapsule(radius=.04){
  const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);
@@ -332,7 +353,9 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  const extended=[8,12,16,20].filter((tip,i)=>landmarks[tip].y<landmarks[[6,10,14,18][i]].y-.025).length;
  hand.open=extended>=3;
  if(hand.pinching&&!wasPinching){
-  const target=nearest(hand.interactionPoint);
+  // Grab is driven by the pinch point and proximity, never by palm-facing
+  // direction. Users can pick things up with a relaxed, natural wrist pose.
+  const target=nearest(hand.interactionPoint,2.25);
   if(target){grabs[label]=target;selectObject(target)}
  }
  if(!hand.pinching&&wasPinching&&grabs[label]){
@@ -357,7 +380,8 @@ function updateHeldObjects(){
    target=hand.interactionPoint.clone().add(other.interactionPoint).multiplyScalar(.5);
    // Both hands share one target calculation; object scale and collider stay consistent.
   }else target=hand.interactionPoint.clone();
-  target.z+=.12;
+  // Keep the held object just beyond the fingertips rather than inside the palm.
+  target.addScaledVector(cameraBasis().forward,.22);
   item.body.setTranslation({x:target.x,y:target.y,z:target.z},true);
   item.body.setLinvel({x:0,y:0,z:0},true);
   item.body.setAngvel({x:0,y:0,z:0},true);

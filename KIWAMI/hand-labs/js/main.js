@@ -11,10 +11,11 @@ camera.position.set(0, 5.2, 13.5);
 camera.lookAt(0, 2.1, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Keep webcam tracking responsive on integrated graphics; contact shadows are
+// deliberately omitted from this real-time hand-tracking viewport.
+renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -23,7 +24,7 @@ viewport.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x7b8794, 1.75));
 const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
 keyLight.position.set(-7, 13, 8);
-keyLight.castShadow = true;
+keyLight.castShadow = false;
 keyLight.shadow.mapSize.set(1536, 1536);
 scene.add(keyLight);
 const rimLight = new THREE.PointLight(0xc6dcf4, 38, 35);
@@ -94,7 +95,8 @@ function mapLandmark(p,depth,basis){
  const halfHeight=localDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const halfWidth=halfHeight*camera.aspect;
  // Match the mirrored selfie preview so virtual motion follows the user's view.
- const x=(p.x-.5)*2*halfWidth;
+ // The camera preview is mirrored with scaleX(-1), so mirror the 3D view too.
+ const x=(.5-p.x)*2*halfWidth;
  const y=(.5-p.y)*2*halfHeight;
  return camera.position.clone()
   .addScaledVector(basis.forward,localDepth)
@@ -103,18 +105,11 @@ function mapLandmark(p,depth,basis){
 }
 
 function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- const wrist=mapLandmark(imageLandmarks[0],depth,basis);
- if(!worldLandmarks||worldLandmarks.length!==21)return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
- const wristWorld=worldLandmarks[0];
- const palmWidthWorld=Math.max(.025,Math.hypot(worldLandmarks[5].x-worldLandmarks[17].x,worldLandmarks[5].y-worldLandmarks[17].y,worldLandmarks[5].z-worldLandmarks[17].z));
- const normalizedPalmWidth=Math.max(.035,Math.hypot(imageLandmarks[5].x-imageLandmarks[17].x,imageLandmarks[5].y-imageLandmarks[17].y));
- const halfWidth=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect;
- const projectedPalmWidth=normalizedPalmWidth*2*halfWidth;
- const worldScale=clamp(projectedPalmWidth/palmWidthWorld,2,60);
- return worldLandmarks.map(p=>wrist.clone()
-  .addScaledVector(basis.right,(p.x-wristWorld.x)*worldScale)
-  .addScaledVector(basis.cameraUp,(p.y-wristWorld.y)*worldScale)
-  .addScaledVector(basis.forward,-(p.z-wristWorld.z)*worldScale));
+ // Use image-space X/Y for the visible hand silhouette. MediaPipe world
+ // landmarks can have a different handedness/origin convention; mixing those
+ // axes with camera-space coordinates was flipping and stretching the mesh.
+ // Image-space Z still supplies a modest local depth cue, not metric depth.
+ return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
 }
 function makeCapsule(radius=.04){
  const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);
@@ -171,53 +166,23 @@ function updatePalmGeometry(hand,points){
  hand.palmGeometry.computeBoundingSphere();
  hand.palmNormal.copy(normal);
 }
-function makeFingerTubeGeometry(tubular=14,radial=10){
- const geometry=new THREE.BufferGeometry();
- const positions=new Float32Array((tubular+1)*(radial+1)*3);
- const indices=[];
- for(let i=0;i<tubular;i++){
-  for(let j=0;j<radial;j++){
-   const a=i*(radial+1)+j,b=a+radial+1;
-   indices.push(a,b,a+1,b,b+1,a+1);
-  }
- }
- geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
- geometry.setIndex(indices);
- geometry.userData={tubular,radial};
- return geometry;
-}
-function updateFingerTube(finger,points){
- const {tubular,radial}=finger.mesh.geometry.userData;
- const curve=new THREE.CatmullRomCurve3(points,false,"centripetal");
- const frames=curve.computeFrenetFrames(tubular,false);
- const attr=finger.mesh.geometry.attributes.position;
- for(let i=0;i<=tubular;i++){
-  const t=i/tubular,center=curve.getPointAt(t);
-  const radius=THREE.MathUtils.lerp(finger.baseRadius,finger.tipRadius,t)+Math.sin(Math.PI*t)*.006;
-  for(let j=0;j<=radial;j++){
-   const angle=j/radial*Math.PI*2;
-   const normal=frames.normals[i].clone().multiplyScalar(Math.cos(angle)).addScaledVector(frames.binormals[i],Math.sin(angle));
-   const p=center.clone().addScaledVector(normal,radius);
-   attr.setXYZ(i*(radial+1)+j,p.x,p.y,p.z);
-  }
- }
- attr.needsUpdate=true;
- finger.mesh.geometry.computeVertexNormals();
- finger.mesh.geometry.computeBoundingSphere();
-}
 
 function makeHand(label){
  const group=new THREE.Group();
  const palmGeometry=makePalmGeometry();
  const palm=new THREE.Mesh(palmGeometry,handMaterial);
  palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- const palmShell=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),handAccentMaterial);
- palmShell.castShadow=true;palmShell.receiveShadow=true;group.add(palmShell);
- const fingerTubes=fingerChains.map((chain,index)=>{
-  const mesh=new THREE.Mesh(makeFingerTubeGeometry(),handMaterial);
-  mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-  return{chain,mesh,baseRadius:index===0?.068:.074,tipRadius:index===0?.041:.045};
- });
+ // Each phalanx is a separate rounded bone segment. This keeps fingers
+ // articulated at their joints instead of turning them into flexible tubes.
+ const fingerBones=fingerChains.map((chain,index)=>({
+  chain,
+  segments:chain.slice(1).map((_,segmentIndex)=>{
+   const radius=index===0?.052:(segmentIndex===0?.061:.049);
+   const mesh=makeCapsule(radius);
+   group.add(mesh);
+   return{mesh,radius};
+  })
+ }));
  const joints=Array.from({length:21},(_,i)=>{
   const radius=i===0?.056:([4,8,12,16,20].includes(i)?.043:.036);
   const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
@@ -230,7 +195,7 @@ function makeHand(label){
  });
  const forearm=makeCapsule(.105);group.add(forearm);scene.add(group);
  return {
-  label,group,palm,palmGeometry,palmShell,fingerTubes,joints,nails,forearm,
+  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
@@ -272,13 +237,13 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now){
   for(const point of hand.points)point.y+=lift;
  }
  for(let i=0;i<21;i++)hand.joints[i].position.copy(hand.points[i]);
- for(const finger of hand.fingerTubes)updateFingerTube(finger,finger.chain.map(index=>hand.points[index]));
+ for(const finger of hand.fingerBones){
+  for(let i=0;i<finger.segments.length;i++){
+   const segment=finger.segments[i];
+   placeCapsule(segment.mesh,hand.points[finger.chain[i]],hand.points[finger.chain[i+1]],segment.radius);
+  }
+ }
  updatePalmGeometry(hand,hand.points);
- const across=hand.points[5].clone().sub(hand.points[17]);
- const along=hand.points[9].clone().sub(hand.points[0]);
- hand.palmShell.position.copy(palmCenter);
- hand.palmShell.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across.clone().normalize(),along.clone().normalize(),hand.palmNormal));
- hand.palmShell.scale.set(Math.max(.16,across.length())*.54,Math.max(.2,along.length())*.48,.085);
  for(let i=0;i<5;i++){
   const tipIndex=[4,8,12,16,20][i],previousIndex=[3,7,11,15,19][i];
   const tip=hand.points[tipIndex],direction=tip.clone().sub(hand.points[previousIndex]).normalize();
@@ -556,7 +521,7 @@ function animate(now){
 }
 addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 });
 await initPhysics();
 requestAnimationFrame(animate);

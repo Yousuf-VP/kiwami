@@ -186,6 +186,7 @@ function makeHand(label){
 
 function drawHand(hand,landmarks,now){
  const basis=cameraBasis();
+ const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const targetDepth=estimateHandDepth(landmarks);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
  const depthAlpha=1-Math.exp(-dt/.12);

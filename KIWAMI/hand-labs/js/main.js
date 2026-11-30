@@ -35,8 +35,42 @@ let serial=0, selected=null, frameCount=0, fpsAt=performance.now();
 const up=new THREE.Vector3(0,1,0), v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const chains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
-const fingerRadii=[[.061,.054,.047],[.056,.050,.043],[.056,.050,.043],[.056,.050,.043],[.056,.050,.043]];
+const fingerRadii=[[.064,.056,.048],[.059,.053,.046],[.061,.055,.047],[.058,.052,.045],[.054,.048,.042]];
 const palmBoundary=[0,1,2,5,9,13,17];
+const fingerRingCount=25,fingerRadialCount=14;
+function createFingerSurface(){
+ const geometry=new THREE.BufferGeometry();
+ const positions=new Float32Array(fingerRingCount*fingerRadialCount*3),indices=[];
+ for(let ring=0;ring<fingerRingCount-1;ring++)for(let side=0;side<fingerRadialCount;side++){
+  const a=ring*fingerRadialCount+side,b=ring*fingerRadialCount+(side+1)%fingerRadialCount;
+  const c=(ring+1)*fingerRadialCount+(side+1)%fingerRadialCount,d=(ring+1)*fingerRadialCount+side;
+  indices.push(a,d,b,b,d,c);
+ }
+ geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ geometry.setIndex(indices);return geometry;
+}
+function updateFingerSurface(finger,points,radii,normal){
+ const curve=new THREE.CatmullRomCurve3(points,false,"centripetal",.22);
+ const positions=finger.geometry.attributes.position;
+ for(let ring=0;ring<fingerRingCount;ring++){
+  const t=ring/(fingerRingCount-1),center=curve.getPointAt(t),tangent=curve.getTangentAt(t).normalize();
+  const side=new THREE.Vector3().crossVectors(tangent,normal).normalize();
+  const depthAxis=new THREE.Vector3().crossVectors(tangent,side).normalize();
+  const scaled=t*3,segment=Math.min(2,Math.floor(scaled)),blend=THREE.MathUtils.smoothstep(scaled-segment,0,1);
+  let radius=THREE.MathUtils.lerp(radii[segment],radii[segment+1],blend);
+  const jointBulge=1+.075*Math.exp(-Math.pow((t-1/3)/.05,2))+.065*Math.exp(-Math.pow((t-2/3)/.05,2))-.028*Math.exp(-Math.pow((t-.27)/.022,2))-.025*Math.exp(-Math.pow((t-.39)/.022,2))-.026*Math.exp(-Math.pow((t-.61)/.022,2))-.023*Math.exp(-Math.pow((t-.73)/.022,2));
+  const tipTaper=1-.24*THREE.MathUtils.smoothstep(t,.88,1);
+  radius*=jointBulge*tipTaper;
+  for(let j=0;j<fingerRadialCount;j++){
+   const angle=j/fingerRadialCount*Math.PI*2;
+   const point=center.clone()
+    .addScaledVector(side,Math.cos(angle)*radius)
+    .addScaledVector(depthAxis,Math.sin(angle)*radius*.94);
+   positions.setXYZ(ring*fingerRadialCount+j,point.x,point.y,point.z);
+  }
+ }
+ positions.needsUpdate=true;finger.geometry.computeVertexNormals();finger.geometry.computeBoundingSphere();
+}
 // Soft, matte graphite-grey materials for a natural human-hand appearance.
 const skin=new THREE.MeshStandardMaterial({color:0x92999f,roughness:.82,metalness:0,side:THREE.DoubleSide});
 const nailMat=new THREE.MeshStandardMaterial({color:0xb8bec3,roughness:.68,metalness:0});
@@ -78,24 +112,13 @@ function makeHand(label){
  palmGeometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
  palmGeometry.setIndex(indices);
  const palm=new THREE.Mesh(palmGeometry,skin);palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- // Five smoothly articulated fingers with soft knuckles and understated grey nails.
- const bones=chains.map((chain,fi)=>chain.slice(1).map((_,si)=>{
-  const radius=fingerRadii[fi][si];
-  const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(1,1,6,18),skin);
-  mesh.userData.radius=radius;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-  let nail=null;
-  if(si===2){
-   nail=new THREE.Mesh(new THREE.CapsuleGeometry(1,.45,5,14),nailMat);
-   nail.castShadow=true;group.add(nail);
-  }
-  return{mesh,nail};
- }));
- // Rounded knuckle volumes blend the finger segments into a continuous human silhouette.
- const jointIndices=new Set([2,3,6,7,10,11,14,15,18,19]);
- const joints=Array.from({length:21},(_,i)=>{
-  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),skin);
-  mesh.visible=jointIndices.has(i);mesh.castShadow=true;mesh.receiveShadow=true;
-  group.add(mesh);return mesh;
+ // Each finger is one continuous sculpted surface, not separate sticks and joint beads.
+ const fingers=chains.map((chain,fi)=>{
+  const geometry=createFingerSurface();
+  const mesh=new THREE.Mesh(geometry,skin);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+  const nailGeometry=new THREE.SphereGeometry(1,18,12);
+  const nail=new THREE.Mesh(nailGeometry,nailMat);nail.castShadow=true;group.add(nail);
+  return{mesh,geometry,nail,fi};
  });
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.155,.205,1,32,1),skin);
  arm.castShadow=true;group.add(arm);
@@ -109,7 +132,7 @@ function makeHand(label){
   const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
   proxies.push({body,collider});
  }
- return{label,group,palm,palmGeometry,bones,joints,arm,wristBlend,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
+ return{label,group,palm,palmGeometry,fingers,arm,wristBlend,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
 }
 function setProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
@@ -151,26 +174,21 @@ function updateHand(label,landmarks,now){
  attr.setXYZ(count*2+1,palmMid.x+back.x,palmMid.y+back.y,palmMid.z+back.z);
  attr.needsUpdate=true;hand.palmGeometry.computeVertexNormals();hand.palmGeometry.computeBoundingSphere();
  hand.palmNormal.copy(normal);
- p.forEach((point,i)=>{
-  const knuckle=hand.joints[i];if(!knuckle.visible)return;
-  const fingerIndex=chains.findIndex(chain=>chain.includes(i));
-  if(fingerIndex<0)return;
-  const radius=fingerRadii[fingerIndex][Math.min(2,Math.max(0,chains[fingerIndex].indexOf(i)-1))];
-  knuckle.position.copy(point);
-  knuckle.scale.setScalar(radius*.98);
- });
+ // Continuous curved fingers with small anatomical swell at the flexion creases.
+ for(let f=0;f<5;f++){
+  const chain=chains[f],finger=hand.fingers[f];
+  const fingerPoints=chain.map(index=>p[index]);
+  updateFingerSurface(finger,fingerPoints,fingerRadii[f],normal);
+  const tip=fingerPoints[3],joint=fingerPoints[2],direction=tip.clone().sub(joint).normalize();
+  const side=new THREE.Vector3().crossVectors(direction,normal).normalize();
+  const nailFrame=new THREE.Matrix4().makeBasis(side,direction,normal);
+  finger.nail.position.copy(joint).lerp(tip,.62).addScaledVector(normal,fingerRadii[f][2]*.88);
+  finger.nail.quaternion.setFromRotationMatrix(nailFrame);
+  finger.nail.scale.set(fingerRadii[f][2]*.48,fingerRadii[f][2]*.82,.009);
+ }
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let si=0;si<3;si++){
-  const a=p[chains[f][si]],b=p[chains[f][si+1]],d=b.clone().sub(a),len=d.length();
-  const part=hand.bones[f][si],mesh=part.mesh,r=mesh.userData.radius;
-  mesh.position.copy(a).add(b).multiplyScalar(.5);
-  mesh.quaternion.setFromUnitVectors(up,d.clone().normalize());
-  mesh.scale.set(r,Math.max(.035,len*.34),r);
-  if(part.nail){
-   part.nail.position.copy(a).addScaledVector(d,.68).addScaledVector(normal,r*.82);
-   part.nail.quaternion.copy(mesh.quaternion);
-   part.nail.scale.set(r*.34,Math.max(.018,len*.105),.008);
-  }
+  const a=p[chains[f][si]],b=p[chains[f][si+1]];
   setProxy(hand.proxies[proxyIndex++],a,b);
  }
  const wrist=p[0],base=palmCenter;
@@ -181,7 +199,7 @@ function updateHand(label,landmarks,now){
  hand.arm.scale.y=armVector.length();
  hand.wristBlend.position.copy(wrist).addScaledVector(armEnd.clone().sub(wrist).normalize(),.12);
  hand.wristBlend.quaternion.copy(hand.arm.quaternion);
- hand.wristBlend.scale.set(.155,.17,.155);
+ hand.wristBlend.scale.set(.125,.17,.13);
  const palmProxy=hand.proxies[0];
  palmProxy.body.setNextKinematicTranslation({x:center.x,y:center.y,z:center.z});
  const palmRot=new THREE.Quaternion().setFromUnitVectors(v(0,0,1),new THREE.Vector3().crossVectors(across,along).normalize());

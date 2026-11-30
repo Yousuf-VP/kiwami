@@ -104,8 +104,8 @@ function mapLandmark(p,depth,basis){
 }
 
 function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- // First-person VR pose: wrists sit low in the view, forearms trail off-screen,
- // fingers point upward, and each palm faces out into the play space.
+ // Shared first-person anchor for both hands. The tracked wrist follows the
+ // camera image, while the anatomical 3D vectors retain wrist roll and tilt.
  const firstPersonDepth=5.4;
  const wristImage={
   x:imageLandmarks[0].x,
@@ -114,7 +114,7 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  const anchor=mapLandmark(wristImage,firstPersonDepth,basis);
 
  if(!worldLandmarks||worldLandmarks.length!==21){
-  // Image-space fallback keeps the same wrists-low / fingers-up silhouette.
+  // Preserve a usable tracked pose when MediaPipe world landmarks are absent.
   return imageLandmarks.map(point=>{
    const adjusted={x:point.x,y:clamp(.82+(point.y-.5)*.10,.76,.90)};
    return mapLandmark(adjusted,firstPersonDepth,basis);
@@ -122,19 +122,6 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  }
 
  const wrist=worldLandmarks[0];
- const along=new THREE.Vector3(
-  worldLandmarks[9].x-wrist.x,
-  worldLandmarks[9].y-wrist.y,
-  worldLandmarks[9].z-wrist.z
- ).normalize();
- const across=new THREE.Vector3(
-  worldLandmarks[5].x-worldLandmarks[17].x,
-  worldLandmarks[5].y-worldLandmarks[17].y,
-  worldLandmarks[5].z-worldLandmarks[17].z
- );
- across.addScaledVector(along,-across.dot(along)).normalize();
- const normal=new THREE.Vector3().crossVectors(across,along).normalize();
-
  const worldPalmWidth=Math.max(.025,Math.hypot(
   worldLandmarks[5].x-worldLandmarks[17].x,
   worldLandmarks[5].y-worldLandmarks[17].y,
@@ -147,22 +134,18 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  const halfHeight=firstPersonDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.40;
  const worldScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18);
- // The thumb side of each palm points inward toward the centre of the view.
- const inwardSign=imageLandmarks[0].x>.5?1:-1;
 
+ // IMPORTANT: use one fixed coordinate transform, not a freshly fitted palm
+ // frame. A fixed transform preserves every frame-to-frame change in the
+ // tracked 3D vectors, including wrist roll, palm tilt and fist rotation.
  return worldLandmarks.map(point=>{
-  const relative=new THREE.Vector3(
-   point.x-wrist.x,
-   point.y-wrist.y,
-   point.z-wrist.z
-  );
-  const side=relative.dot(across)*inwardSign;
-  const height=relative.dot(along);
-  const depthOffset=relative.dot(normal);
+  const dx=point.x-wrist.x;
+  const dy=point.y-wrist.y;
+  const dz=point.z-wrist.z;
   return anchor.clone()
-   .addScaledVector(basis.right,side*worldScale)
-   .addScaledVector(basis.cameraUp,height*worldScale)
-   .addScaledVector(basis.forward,depthOffset*worldScale);
+   .addScaledVector(basis.right,-dx*worldScale)
+   .addScaledVector(basis.cameraUp,-dy*worldScale)
+   .addScaledVector(basis.forward,dz*worldScale);
  });
 }
 function makeCapsule(radius=.04){

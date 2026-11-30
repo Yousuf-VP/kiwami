@@ -159,14 +159,16 @@ function mapHandLandmarks(hand,imageLandmarks,worldLandmarks,depth,basis){
   }else{
    // Keep the palm normal aimed into the play space. Flipping the across
    // axis together with the normal preserves a right-handed anatomical frame.
-   if(normal.dot(basis.forward)<0){
+   if(normal.dot(basis.forward.clone().negate())<0){
     across.negate();
     normal.negate();
    }
    const sourceFrame=new THREE.Matrix4().makeBasis(across,along,normal);
-   const targetAcross=basis.right.clone().negate();
+   // updatePalmGeometry derives its visible normal as along × across,
+   // so the anatomical frame's third axis is opposite camera-forward.
+   const targetAcross=basis.right.clone();
    const targetAlong=basis.cameraUp.clone();
-   const targetNormal=basis.forward.clone();
+   const targetNormal=basis.forward.clone().negate();
    const targetFrame=new THREE.Matrix4().makeBasis(targetAcross,targetAlong,targetNormal);
    const sourceRotation=new THREE.Quaternion().setFromRotationMatrix(sourceFrame);
    const targetRotation=new THREE.Quaternion().setFromRotationMatrix(targetFrame);

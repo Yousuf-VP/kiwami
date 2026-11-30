@@ -60,7 +60,7 @@ const up=new THREE.Vector3(0,1,0);
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(v,a,b)=>THREE.MathUtils.clamp(v,a,b);
 const fingerChains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
-const palmBoundary=[0,5,9,13,17];
+const palmBoundary=[0,1,2,5,9,13,17];
 const handMaterial=new THREE.MeshStandardMaterial({
  color:0xb8c0c8,roughness:.48,metalness:.08,side:THREE.DoubleSide
 });
@@ -98,6 +98,20 @@ function mapLandmark(p,depth,basis){
   .addScaledVector(basis.cameraUp,y);
 }
 
+function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
+ const wrist=mapLandmark(imageLandmarks[0],depth,basis);
+ if(!worldLandmarks||worldLandmarks.length!==21)return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
+ const wristWorld=worldLandmarks[0];
+ const palmWidthWorld=Math.max(.025,Math.hypot(worldLandmarks[5].x-worldLandmarks[17].x,worldLandmarks[5].y-worldLandmarks[17].y,worldLandmarks[5].z-worldLandmarks[17].z));
+ const normalizedPalmWidth=Math.max(.035,Math.hypot(imageLandmarks[5].x-imageLandmarks[17].x,imageLandmarks[5].y-imageLandmarks[17].y));
+ const halfWidth=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect;
+ const projectedPalmWidth=normalizedPalmWidth*2*halfWidth;
+ const worldScale=clamp(projectedPalmWidth/palmWidthWorld,2,60);
+ return worldLandmarks.map(p=>wrist.clone()
+  .addScaledVector(basis.right,(p.x-wristWorld.x)*worldScale)
+  .addScaledVector(basis.cameraUp,(p.y-wristWorld.y)*worldScale)
+  .addScaledVector(basis.forward,-(p.z-wristWorld.z)*worldScale));
+}
 function makeCapsule(radius=.04){
  const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);
  const mesh=new THREE.Mesh(geometry,handMaterial);
@@ -135,10 +149,12 @@ function updatePalmGeometry(hand,points){
  const count=palmBoundary.length;
  const boundary=palmBoundary.map(i=>points[i]);
  const center=boundary.reduce((a,p)=>a.add(p.clone()),new THREE.Vector3()).multiplyScalar(1/count);
- const normal=new THREE.Vector3().crossVectors(boundary[1].clone().sub(boundary[0]),boundary[2].clone().sub(boundary[0])).normalize();
+ const across=points[5].clone().sub(points[17]);
+ const along=points[9].clone().sub(points[0]);
+ const normal=new THREE.Vector3().crossVectors(across,along).normalize();
  if(normal.lengthSq()<.1)normal.set(0,0,1);
- const frontOffset=normal.clone().multiplyScalar(.045);
- const backOffset=normal.clone().multiplyScalar(-.045);
+ const frontOffset=normal.clone().multiplyScalar(.055);
+ const backOffset=normal.clone().multiplyScalar(-.055);
  const attr=hand.palmGeometry.attributes.position;
  for(let i=0;i<count;i++){
   attr.setXYZ(i,boundary[i].x+frontOffset.x,boundary[i].y+frontOffset.y,boundary[i].z+frontOffset.z);
@@ -149,135 +165,134 @@ function updatePalmGeometry(hand,points){
  attr.needsUpdate=true;
  hand.palmGeometry.computeVertexNormals();
  hand.palmGeometry.computeBoundingSphere();
+ hand.palmNormal.copy(normal);
 }
+function makeFingerTubeGeometry(tubular=14,radial=10){
+ const geometry=new THREE.BufferGeometry();
+ const positions=new Float32Array((tubular+1)*(radial+1)*3);
+ const indices=[];
+ for(let i=0;i<tubular;i++){
+  for(let j=0;j<radial;j++){
+   const a=i*(radial+1)+j,b=a+radial+1;
+   indices.push(a,b,a+1,b,b+1,a+1);
+  }
+ }
+ geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ geometry.setIndex(indices);
+ geometry.userData={tubular,radial};
+ return geometry;
+}
+function updateFingerTube(finger,points){
+ const {tubular,radial}=finger.mesh.geometry.userData;
+ const curve=new THREE.CatmullRomCurve3(points,false,"centripetal");
+ const frames=curve.computeFrenetFrames(tubular,false);
+ const attr=finger.mesh.geometry.attributes.position;
+ for(let i=0;i<=tubular;i++){
+  const t=i/tubular,center=curve.getPointAt(t);
+  const radius=THREE.MathUtils.lerp(finger.baseRadius,finger.tipRadius,t)+Math.sin(Math.PI*t)*.006;
+  for(let j=0;j<=radial;j++){
+   const angle=j/radial*Math.PI*2;
+   const normal=frames.normals[i].clone().multiplyScalar(Math.cos(angle)).addScaledVector(frames.binormals[i],Math.sin(angle));
+   const p=center.clone().addScaledVector(normal,radius);
+   attr.setXYZ(i*(radial+1)+j,p.x,p.y,p.z);
+  }
+ }
+ attr.needsUpdate=true;
+ finger.mesh.geometry.computeVertexNormals();
+ finger.mesh.geometry.computeBoundingSphere();
+}
+
 function makeHand(label){
  const group=new THREE.Group();
  const palmGeometry=makePalmGeometry();
  const palm=new THREE.Mesh(palmGeometry,handMaterial);
  palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- // A softly rounded dorsal shell restores the complete VR-style hand silhouette.
  const palmShell=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),handAccentMaterial);
  palmShell.castShadow=true;palmShell.receiveShadow=true;group.add(palmShell);
-
- const bones=[];
- for(const chain of fingerChains){
-  for(let i=0;i<chain.length-1;i++){
-   const radius=i===0?.052:.038;
-   const bone=makeCapsule(radius);
-   group.add(bone);bones.push({mesh:bone,a:chain[i],b:chain[i+1],radius});
-  }
- }
- const thumbBase=makeCapsule(.043);group.add(thumbBase);
- bones.push({mesh:thumbBase,a:0,b:1,radius:.043});
+ const fingerTubes=fingerChains.map((chain,index)=>{
+  const mesh=new THREE.Mesh(makeFingerTubeGeometry(),handMaterial);
+  mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+  return{chain,mesh,baseRadius:index===0?.073:.082,tipRadius:index===0?.046:.052};
+ });
  const joints=Array.from({length:21},(_,i)=>{
-  const joint=new THREE.Mesh(new THREE.SphereGeometry(i===0?.055:.038,16,12),handMaterial);
+  const radius=i===0?.052:([4,8,12,16,20].includes(i)?.045:.038);
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
- const forearm=makeCapsule(.105);group.add(forearm);
- scene.add(group);
+ const nailMaterial=new THREE.MeshStandardMaterial({color:0xd7c5b8,roughness:.38,metalness:0});
+ const nails=[4,8,12,16,20].map(()=>{
+  const nail=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),nailMaterial);
+  nail.scale.set(.047,.075,.012);nail.castShadow=true;group.add(nail);return nail;
+ });
+ const forearm=makeCapsule(.105);group.add(forearm);scene.add(group);
  return {
-  label,group,palm,palmGeometry,palmShell,bones,joints,forearm,
+  label,group,palm,palmGeometry,palmShell,fingerTubes,joints,nails,forearm,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
-  palmCenter:v3(0,0,0),interactionPoint:v3(0,0,0),
-  velocity:v3(0,0,0),depth:11.5,lastTime:0,
+  palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
+  velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,
   pinchMetric:1,pinching:false,open:false,visible:false
  };
 }
-function drawHand(hand,landmarks,now){
+function drawHand(hand,imageLandmarks,worldLandmarks,now){
  const basis=cameraBasis();
- const normalizedPalmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
- const targetDepth=estimateHandDepth(landmarks);
+ const targetDepth=estimateHandDepth(imageLandmarks);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
- const depthAlpha=1-Math.exp(-dt*2*Math.PI*1.05);
+ const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
- const raw=landmarks.map(p=>mapLandmark(p,hand.depth,basis));
+ const raw=mapHandLandmarks(imageLandmarks,worldLandmarks,hand.depth,basis);
  for(let i=0;i<21;i++){
   const state=hand.filterStates[i];
-  if(!hand.lastTime){
-   hand.points[i].copy(raw[i]);
-   state.derivative.set(0,0,0);
-  }else{
+  if(!hand.lastTime){hand.points[i].copy(raw[i]);state.derivative.set(0,0,0)}
+  else{
    const rawVelocity=raw[i].clone().sub(hand.rawPoints[i]).multiplyScalar(1/dt);
-   const derivativeAlpha=1-Math.exp(-dt*2*Math.PI*1.0);
-   state.derivative.lerp(rawVelocity,derivativeAlpha);
-   const cutoff=1.35+.045*state.derivative.length();
-   const pointAlpha=1-Math.exp(-dt*2*Math.PI*cutoff);
-   hand.points[i].lerp(raw[i],pointAlpha);
+   state.derivative.lerp(rawVelocity,1-Math.exp(-dt*2*Math.PI*1.25));
+   const cutoff=1.0+Math.min(5,state.derivative.length())*.12;
+   hand.points[i].lerp(raw[i],1-Math.exp(-dt*2*Math.PI*cutoff));
   }
   hand.rawPoints[i].copy(raw[i]);
  }
- // During a recognized pinch, make the two virtual fingertips meet exactly.
- // The distal bone segments and tip joints share this midpoint.
  if(hand.pinching){
-  const tipMidpoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
-  hand.points[4].copy(tipMidpoint);
-  hand.points[8].copy(tipMidpoint);
+  const midpoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
+  hand.points[4].lerp(midpoint,.88);hand.points[8].lerp(midpoint,.88);
  }
-
- // Keep the full tracked hand and forearm above the physical floor plane.
- const preliminaryWrist=hand.points[0];
- const preliminaryPalm=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
- const preliminaryArm=preliminaryPalm.clone().sub(preliminaryWrist).normalize();
- const preliminaryForearmEnd=preliminaryWrist.clone().addScaledVector(preliminaryArm,-.95);
- let lowestY=preliminaryForearmEnd.y;
- for(const point of hand.points)lowestY=Math.min(lowestY,point.y);
- const floorClearance=.16;
- if(lowestY<floorClearance){
-  const lift=floorClearance-lowestY;
-  for(const point of hand.points)point.y+=lift;
- }
- for(let i=0;i<21;i++)hand.joints[i].position.copy(hand.points[i]);
- for(const bone of hand.bones)placeCapsule(bone.mesh,hand.points[bone.a],hand.points[bone.b],bone.radius);
- updatePalmGeometry(hand,hand.points);
-
  const wrist=hand.points[0];
  const palmCenter=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
  const armDirection=palmCenter.clone().sub(wrist).normalize();
  const forearmEnd=wrist.clone().addScaledVector(armDirection,-.95);
- placeCapsule(hand.forearm,forearmEnd,wrist,.105);
-
- // Fit a softly rounded palm volume to the tracked palm landmarks.
+ let lowestY=forearmEnd.y;
+ for(const point of hand.points)lowestY=Math.min(lowestY,point.y);
+ if(lowestY<.16){
+  const lift=.16-lowestY;
+  for(const point of hand.points)point.y+=lift;
+ }
+ for(let i=0;i<21;i++)hand.joints[i].position.copy(hand.points[i]);
+ for(const finger of hand.fingerTubes)updateFingerTube(finger,finger.chain.map(index=>hand.points[index]));
+ updatePalmGeometry(hand,hand.points);
  const across=hand.points[5].clone().sub(hand.points[17]);
  const along=hand.points[9].clone().sub(hand.points[0]);
- const palmNormal=new THREE.Vector3().crossVectors(across,along).normalize();
- if(palmNormal.lengthSq()<.1)palmNormal.set(0,0,1);
- const palmBasis=new THREE.Matrix4().makeBasis(across.clone().normalize(),along.clone().normalize(),palmNormal);
  hand.palmShell.position.copy(palmCenter);
- hand.palmShell.quaternion.setFromRotationMatrix(palmBasis);
- const palmWidth=Math.max(.16,across.length());
- const palmLength=Math.max(.2,along.length());
- hand.palmShell.scale.set(palmWidth*.57,palmLength*.53,.105);
-
- const oldCenter=hand.palmCenter.clone();
- hand.palmCenter.copy(palmCenter);
+ hand.palmShell.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across.clone().normalize(),along.clone().normalize(),hand.palmNormal));
+ hand.palmShell.scale.set(Math.max(.16,across.length())*.54,Math.max(.2,along.length())*.48,.085);
+ for(let i=0;i<5;i++){
+  const tipIndex=[4,8,12,16,20][i],previousIndex=[3,7,11,15,19][i];
+  const tip=hand.points[tipIndex],direction=tip.clone().sub(hand.points[previousIndex]).normalize();
+  const axisX=new THREE.Vector3().crossVectors(direction,hand.palmNormal).normalize();
+  if(axisX.lengthSq()<.1)axisX.set(1,0,0);
+  const nail=hand.nails[i];
+  nail.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axisX,direction,hand.palmNormal));
+  nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(hand.palmNormal,.043);
+ }
+ placeCapsule(hand.forearm,forearmEnd,wrist,.105);
+ const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){
   const measured=palmCenter.sub(oldCenter).multiplyScalar(1/dt);
-  hand.velocity.lerp(measured,.5);
-  hand.velocity.clampLength(0,9);
+  hand.velocity.lerp(measured,.42);hand.velocity.clampLength(0,7);
  }
  hand.interactionPoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
-
- // NORMAL size response: a larger real hand image (closer to camera)
- // produces a larger virtual hand; a smaller image produces a smaller hand.
- const visualScale=clamp(Math.pow(normalizedPalmWidth/.17,1.35),.55,1.55);
- hand.group.scale.setScalar(visualScale);
- hand.group.position.copy(palmCenter).multiplyScalar(1-visualScale);
- // Preserve floor clearance after scaling the complete hand around its palm.
- let scaledLowest=Infinity;
- for(const point of hand.points){
-  const y=palmCenter.y+(point.y-palmCenter.y)*visualScale;
-  scaledLowest=Math.min(scaledLowest,y);
- }
- const scaledForearmEndY=palmCenter.y+(forearmEnd.y-palmCenter.y)*visualScale;
- scaledLowest=Math.min(scaledLowest,scaledForearmEndY);
- if(scaledLowest<floorClearance)hand.group.position.y+=floorClearance-scaledLowest;
- hand.interactionPoint.multiplyScalar(visualScale).add(hand.group.position);
-
- hand.lastTime=now;
- hand.visible=true;
- hand.group.visible=true;
+ hand.group.position.set(0,0,0);hand.group.scale.setScalar(1);
+ hand.lastTime=now;hand.lastSeenAt=now;hand.visible=true;hand.group.visible=true;
 }
 
 function setStatus(label,message,active){
@@ -334,29 +349,28 @@ function nearest(point,max=1.8){
  }
  return result;
 }
-function updateHandGesture(label,landmarks,now){
+function updateHandGesture(label,landmarks,worldLandmarks,now){
  const hand=hands[label]||(hands[label]=makeHand(label));
  const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const pinchDistance=Math.hypot(landmarks[4].x-landmarks[8].x,landmarks[4].y-landmarks[8].y);
- const rawMetric=pinchDistance/palmWidth;
- const wasPinching=hand.pinching;
- hand.pinchMetric=THREE.MathUtils.lerp(hand.pinchMetric,rawMetric,.65);
- const pinch=wasPinching?hand.pinchMetric<.54:hand.pinchMetric<.39;
- hand.pinching=pinch;
- drawHand(hand,landmarks,now);
+ const rawMetric=pinchDistance/palmWidth,wasPinching=hand.pinching;
+ hand.pinchMetric=THREE.MathUtils.lerp(hand.pinchMetric,rawMetric,.48);
+ hand.pinching=wasPinching?hand.pinchMetric<.52:hand.pinchMetric<.37;
+ drawHand(hand,landmarks,worldLandmarks,now);
  const extended=[8,12,16,20].filter((tip,i)=>landmarks[tip].y<landmarks[[6,10,14,18][i]].y-.025).length;
  hand.open=extended>=3;
- if(pinch&&!wasPinching){
+ if(hand.pinching&&!wasPinching){
   const target=nearest(hand.interactionPoint);
   if(target){grabs[label]=target;selectObject(target)}
  }
- if(!pinch&&wasPinching&&grabs[label]){
+ if(!hand.pinching&&wasPinching&&grabs[label]){
   const held=grabs[label];
   held.body.setLinvel({x:hand.velocity.x*.78,y:hand.velocity.y*.78,z:hand.velocity.z*.78},true);
   grabs[label]=null;
  }
- setStatus(label,pinch?(grabs[label]?"Pinching · holding":"Pinch detected"):hand.open?"Open palm · push":"Tracking active",true);
+ setStatus(label,hand.pinching?(grabs[label]?"Pinching · holding":"Pinch detected"):hand.open?"Open palm · push":"Tracking active",true);
 }
+
 function updateHeldObjects(){
  const processed=new Set();
  for(const label of ["Left","Right"]){
@@ -419,7 +433,7 @@ async function enableCamera(){
     runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.62,minHandPresenceConfidence:.58,minTrackingConfidence:.62
    });
   }
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}});
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
   const video=$("cameraVideo");
   video.srcObject=stream;
   await video.play();
@@ -447,26 +461,26 @@ function detectHands(){
  const video=$("cameraVideo");
  if(!stream||!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
  lastVideoTime=video.currentTime;
- const now=performance.now();
- const result=handLandmarker.detectForVideo(video,now);
- const seen=new Set();
+ const now=performance.now(),result=handLandmarker.detectForVideo(video,now),seen=new Set();
  for(let i=0;i<result.landmarks.length;i++){
   const category=result.handedness[i]?.[0]?.categoryName;
-  // MediaPipe handedness assumes a mirrored selfie input; camera frames here
-  // are processed unmirrored, so swap the anatomical labels for the UI.
   const label=category==="Left"?"Right":category==="Right"?"Left":null;
   if(!label)continue;
   seen.add(label);
-  updateHandGesture(label,result.landmarks[i],now);
+  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now);
  }
- for(const label of ["Left","Right"])if(!seen.has(label))hideHand(label);
+ for(const label of ["Left","Right"]){
+  if(seen.has(label))continue;
+  const hand=hands[label];
+  if(hand?.visible&&now-hand.lastSeenAt<180){setStatus(label,"Reacquiring…",true);continue}
+  hideHand(label);
+ }
  updateHeldObjects();
  $("centerHint").style.opacity=seen.size?"0":"1";
  $("trackingBadge").textContent=seen.size+"/2 ACTIVE";
- if(seen.size===2){
-  $("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Hands have independent 3D positions. Pinch the same object with both hands to move it together.</span>";
- }
+ if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Full 3D finger articulation is active for both hands. Pinch the same object with both hands to move it together.</span>";
 }
+
 function toast(message){
  const el=$("toast");el.textContent=message;el.classList.add("show");
  clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2600);

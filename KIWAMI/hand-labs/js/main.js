@@ -186,7 +186,7 @@ function makeHand(label){
 
 function drawHand(hand,landmarks,now){
  const basis=cameraBasis();
- const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
+ const normalizedPalmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const targetDepth=estimateHandDepth(landmarks);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
  const depthAlpha=1-Math.exp(-dt/.12);
@@ -244,7 +244,7 @@ function drawHand(hand,landmarks,now){
  // A larger palm in the webcam means the real hand is closer. The depth
  // estimate moves it farther; this inverse scale also makes the virtual hand
  // visibly smaller instead of preserving its on-screen size.
- const visualScale=clamp(Math.pow(.17/palmWidth,2),.42,1.45);
+ const visualScale=clamp(Math.pow(.17/normalizedPalmWidth,2),.42,1.45);
  hand.group.scale.setScalar(visualScale);
  hand.group.position.copy(palmCenter).multiplyScalar(1-visualScale);
  // Preserve floor clearance after scaling the complete hand around its palm.

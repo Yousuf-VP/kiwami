@@ -143,6 +143,7 @@ function makeHand(label){
   label,group,bones,palmBones,joints,forearm,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
+  filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),interactionPoint:v3(0,0,0),
   velocity:v3(0,0,0),depth:11.5,lastTime:0,
   pinchMetric:1,pinching:false,open:false,visible:false
@@ -154,13 +155,30 @@ function drawHand(hand,landmarks,now){
  const normalizedPalmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const targetDepth=estimateHandDepth(landmarks);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
- const depthAlpha=1-Math.exp(-dt/.055);
+ const depthAlpha=1-Math.exp(-dt*2*Math.PI*1.05);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
  const raw=landmarks.map(p=>mapLandmark(p,hand.depth,basis));
- const smoothAlpha=hand.lastTime?1-Math.exp(-dt/.022):1;
  for(let i=0;i<21;i++){
+  const state=hand.filterStates[i];
+  if(!hand.lastTime){
+   hand.points[i].copy(raw[i]);
+   state.derivative.set(0,0,0);
+  }else{
+   const rawVelocity=raw[i].clone().sub(hand.rawPoints[i]).multiplyScalar(1/dt);
+   const derivativeAlpha=1-Math.exp(-dt*2*Math.PI*1.0);
+   state.derivative.lerp(rawVelocity,derivativeAlpha);
+   const cutoff=1.35+.045*state.derivative.length();
+   const pointAlpha=1-Math.exp(-dt*2*Math.PI*cutoff);
+   hand.points[i].lerp(raw[i],pointAlpha);
+  }
   hand.rawPoints[i].copy(raw[i]);
-  hand.points[i].lerp(raw[i],smoothAlpha);
+ }
+ // During a recognized pinch, make the two virtual fingertips meet exactly.
+ // The distal bone segments and tip joints share this midpoint.
+ if(hand.pinching){
+  const tipMidpoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
+  hand.points[4].copy(tipMidpoint);
+  hand.points[8].copy(tipMidpoint);
  }
 
  // Keep the full tracked hand and forearm above the physical floor plane.
@@ -272,24 +290,25 @@ function nearest(point,max=1.8){
 }
 function updateHandGesture(label,landmarks,now){
  const hand=hands[label]||(hands[label]=makeHand(label));
- drawHand(hand,landmarks,now);
  const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const pinchDistance=Math.hypot(landmarks[4].x-landmarks[8].x,landmarks[4].y-landmarks[8].y);
  const rawMetric=pinchDistance/palmWidth;
- hand.pinchMetric=THREE.MathUtils.lerp(hand.pinchMetric,rawMetric,.42);
- const pinch=hand.pinching?hand.pinchMetric<.48:hand.pinchMetric<.34;
+ const wasPinching=hand.pinching;
+ hand.pinchMetric=THREE.MathUtils.lerp(hand.pinchMetric,rawMetric,.65);
+ const pinch=wasPinching?hand.pinchMetric<.54:hand.pinchMetric<.39;
+ hand.pinching=pinch;
+ drawHand(hand,landmarks,now);
  const extended=[8,12,16,20].filter((tip,i)=>landmarks[tip].y<landmarks[[6,10,14,18][i]].y-.025).length;
  hand.open=extended>=3;
- if(pinch&&!hand.pinching){
+ if(pinch&&!wasPinching){
   const target=nearest(hand.interactionPoint);
   if(target){grabs[label]=target;selectObject(target)}
  }
- if(!pinch&&hand.pinching&&grabs[label]){
+ if(!pinch&&wasPinching&&grabs[label]){
   const held=grabs[label];
   held.body.setLinvel({x:hand.velocity.x*.78,y:hand.velocity.y*.78,z:hand.velocity.z*.78},true);
   grabs[label]=null;
  }
- hand.pinching=pinch;
  setStatus(label,pinch?(grabs[label]?"Pinching · holding":"Pinch detected"):hand.open?"Open palm · push":"Tracking active",true);
 }
 function updateHeldObjects(){

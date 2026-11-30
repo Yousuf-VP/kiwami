@@ -88,15 +88,21 @@ function makeHand(label){
   plate.castShadow=true;group.add(plate);
   return{mesh,plate};
  }));
- // Dark, compact hinge cores with smooth caps: mechanical detail, not exposed bones.
+ // Action-figure knuckles: recessed hinge barrels with paired low-profile pivot discs.
+ // Only true finger joints receive hardware; palm landmarks remain clean and solid.
+ const jointIndices=new Set([2,3,6,7,10,11,14,15,18,19]);
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.058:([4,8,12,16,20].includes(i)?.034:.038);
-  const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),jointMat);
-  m.scale.setScalar(radius);m.castShadow=true;group.add(m);return m;
- });
- const caps=Array.from({length:21},(_,i)=>{
-  const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),armorMat);
-  m.visible=[2,3,6,7,10,11,14,15,18,19].includes(i);group.add(m);return m;
+  const active=jointIndices.has(i),rig=new THREE.Group();rig.visible=active;
+  if(active){
+   const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.105,16),jointMat);
+   barrel.castShadow=true;rig.add(barrel);
+   const pivots=[-1,1].map(()=>{
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(.029,.029,.014,20),armorMat);
+    disc.castShadow=true;rig.add(disc);return disc;
+   });
+   rig.userData={barrel,pivots};
+  }
+  group.add(rig);return rig;
  });
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.155,.205,1,32,1),skin);
  arm.castShadow=true;group.add(arm);
@@ -154,8 +160,20 @@ function updateHand(label,landmarks,now){
  attr.needsUpdate=true;hand.palmGeometry.computeVertexNormals();hand.palmGeometry.computeBoundingSphere();
  hand.palmNormal.copy(normal);
  p.forEach((point,i)=>{
-  hand.joints[i].position.copy(point);
-  if(hand.caps[i].visible){hand.caps[i].position.copy(point).addScaledVector(normal,.016);hand.caps[i].scale.set(.041,.043,.014)}
+  const rig=hand.joints[i];if(!rig.visible)return;
+  const finger=chains.find(chain=>chain.includes(i));
+  if(!finger)return;
+  const at=finger.indexOf(i),before=p[finger[Math.max(0,at-1)]],after=p[finger[Math.min(finger.length-1,at+1)]];
+  const direction=after.clone().sub(before).normalize();
+  const side=new THREE.Vector3().crossVectors(direction,normal).normalize();
+  rig.position.copy(point);
+  rig.userData.barrel.quaternion.setFromUnitVectors(up,side);
+  rig.userData.barrel.position.set(0,0,0);
+  rig.userData.barrel.scale.set(1,1,1);
+  rig.userData.pivots.forEach((disc,sideIndex)=>{
+   disc.position.copy(side).multiplyScalar(sideIndex===0?-.047:.047);
+   disc.quaternion.setFromUnitVectors(up,normal);
+  });
  });
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let si=0;si<3;si++){

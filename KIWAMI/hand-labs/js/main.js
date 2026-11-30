@@ -44,7 +44,7 @@ function createFingerSurface(){
  for(let ring=0;ring<fingerRingCount-1;ring++)for(let side=0;side<fingerRadialCount;side++){
   const a=ring*fingerRadialCount+side,b=ring*fingerRadialCount+(side+1)%fingerRadialCount;
   const c=(ring+1)*fingerRadialCount+(side+1)%fingerRadialCount,d=(ring+1)*fingerRadialCount+side;
-  indices.push(a,b,d,b,c,d);
+  indices.push(a,d,b,b,d,c);
  }
  geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
  geometry.setIndex(indices);return geometry;
@@ -58,7 +58,7 @@ function updateFingerSurface(finger,points,radii,normal){
   const depthAxis=new THREE.Vector3().crossVectors(tangent,side).normalize();
   const scaled=t*3,segment=Math.min(2,Math.floor(scaled)),blend=THREE.MathUtils.smoothstep(scaled-segment,0,1);
   let radius=THREE.MathUtils.lerp(radii[segment],radii[segment+1],blend);
-  const jointBulge=1+.035*Math.exp(-Math.pow((t-1/3)/.045,2))+.03*Math.exp(-Math.pow((t-2/3)/.045,2));
+  const jointBulge=1+.075*Math.exp(-Math.pow((t-1/3)/.05,2))+.065*Math.exp(-Math.pow((t-2/3)/.05,2))-.028*Math.exp(-Math.pow((t-.27)/.022,2))-.025*Math.exp(-Math.pow((t-.39)/.022,2))-.026*Math.exp(-Math.pow((t-.61)/.022,2))-.023*Math.exp(-Math.pow((t-.73)/.022,2));
   const tipTaper=1-.24*THREE.MathUtils.smoothstep(t,.88,1);
   radius*=jointBulge*tipTaper;
   for(let j=0;j<fingerRadialCount;j++){

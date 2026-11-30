@@ -94,7 +94,7 @@ function estimateHandDepth(landmarks){
 function mapLandmark(p,depth,basis){
  const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const halfWidth=halfHeight*camera.aspect;
- const handScale=.34;
+ const handScale=.40;
  const x=(.5-p.x)*2*halfWidth*handScale;
  const y=(.5-p.y)*2*halfHeight*handScale;
  return camera.position.clone()
@@ -104,59 +104,34 @@ function mapLandmark(p,depth,basis){
 }
 
 function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- const wristImage=imageLandmarks[0];
- const anchor=mapLandmark(wristImage,depth,basis);
- if(!worldLandmarks||worldLandmarks.length!==21){
-  return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
- }
+ // Keep the hand's visible shape in the same 2D coordinate space as the
+ // webcam preview. This avoids a per-hand fitted rotation/scale that can
+ // shrink or tilt one hand when MediaPipe's local axes differ.
+ const mapped=imageLandmarks.map(point=>mapLandmark(point,depth,basis));
 
- // Fit a 2D similarity transform from MediaPipe's 3D landmark X/Y plane to
- // the actual webcam landmark projection. This aligns the virtual fingertips
- // and palm silhouette with the user's hand while preserving the independent
- // MediaPipe Z offsets that give the hand its estimated 3D articulation.
+ // Use MediaPipe world landmarks only for a restrained local depth cue.
+ // A regular webcam estimates depth; it does not measure absolute distance.
+ if(!worldLandmarks||worldLandmarks.length!==21)return mapped;
+
  const wristWorld=worldLandmarks[0];
+ const worldPalmWidth=Math.max(.025,Math.hypot(
+  worldLandmarks[5].x-worldLandmarks[17].x,
+  worldLandmarks[5].y-worldLandmarks[17].y,
+  worldLandmarks[5].z-worldLandmarks[17].z
+ ));
+ const imagePalmWidth=Math.max(.035,Math.hypot(
+  imageLandmarks[5].x-imageLandmarks[17].x,
+  imageLandmarks[5].y-imageLandmarks[17].y
+ ));
  const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
- const halfWidth=halfHeight*camera.aspect;
- const handScale=.34;
- let numeratorA=0,numeratorB=0,denominator=0;
+ const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.40;
+ const depthScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18)*.35;
 
  for(let i=0;i<21;i++){
-  const wx=worldLandmarks[i].x-wristWorld.x;
-  const wy=worldLandmarks[i].y-wristWorld.y;
-  const targetX=(.5-imageLandmarks[i].x)*2*halfWidth*handScale;
-  const targetY=(.5-imageLandmarks[i].y)*2*halfHeight*handScale;
-  numeratorA+=wx*targetX+wy*targetY;
-  numeratorB+=wx*targetY-wy*targetX;
-  denominator+=wx*wx+wy*wy;
+  const dz=worldLandmarks[i].z-wristWorld.z;
+  if(Number.isFinite(dz))mapped[i].addScaledVector(basis.forward,dz*depthScale);
  }
-
- // The fitted rotation handles mirrored preview coordinates and wrist roll.
- // If the world landmarks are degenerate, retain a conservative image-space
- // fallback rather than allowing a noisy transform to explode the hand scale.
- let fitA=0,fitB=0;
- if(denominator>1e-5){
-  fitA=numeratorA/denominator;
-  fitB=numeratorB/denominator;
- }
- const fittedScale=Math.hypot(fitA,fitB);
- if(!Number.isFinite(fittedScale)||fittedScale<.05||fittedScale>18){
-  return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
- }
-
- return worldLandmarks.map(point=>{
-  const dx=point.x-wristWorld.x;
-  const dy=point.y-wristWorld.y;
-  const dz=point.z-wristWorld.z;
-  const projectedX=fitA*dx-fitB*dy;
-  const projectedY=fitB*dx+fitA*dy;
-  return anchor.clone()
-   .addScaledVector(basis.right,projectedX)
-   .addScaledVector(basis.cameraUp,projectedY)
-   // Keep depth independent from the 2D fit. MediaPipe depth is estimated,
-   // not measured, so it shapes articulation without driving large camera
-   // distance changes or moving the wrist anchor.
-   .addScaledVector(basis.forward,dz*fittedScale);
- });
+ return mapped;
 }
 function makeCapsule(radius=.04){
  const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);

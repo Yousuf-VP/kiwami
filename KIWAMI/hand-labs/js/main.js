@@ -150,7 +150,7 @@ function updatePalmGeometry(hand,points){
  hand.palmGeometry.computeVertexNormals();
  hand.palmGeometry.computeBoundingSphere();
 }
-function makeHand(function makeHand(label){
+function makeHand(label){
  const group=new THREE.Group();
  const palmGeometry=makePalmGeometry();
  const palm=new THREE.Mesh(palmGeometry,handMaterial);

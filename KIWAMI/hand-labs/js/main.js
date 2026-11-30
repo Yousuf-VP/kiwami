@@ -128,7 +128,7 @@ function makeHand(label){
    group.add(bone);bones.push({mesh:bone,a:chain[i],b:chain[i+1],radius});
   }
  }
- const palmLinks=[[0,5],[0,9],[0,13],[0,17],[5,9],[9,13],[13,17],[5,13]];
+ const palmLinks=[[0,1],[0,5],[0,9],[0,13],[0,17],[5,9],[9,13],[13,17],[5,13]];
  const palmBones=palmLinks.map(([a,b])=>{
   const mesh=makeCapsule(.021);group.add(mesh);return{mesh,a,b,radius:.021};
  });
@@ -183,7 +183,7 @@ function drawHand(hand,landmarks,now){
  const palmCenter=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
  const armDirection=palmCenter.clone().sub(wrist).normalize();
  const forearmEnd=wrist.clone().addScaledVector(armDirection,-.95);
- placeCapsule(hand.forearm,forearmEnd,wrist,.105);
+ placeCapsule(hand.forearm,forearmEnd,wrist,.052);
 
  const oldCenter=hand.palmCenter.clone();
  hand.palmCenter.copy(palmCenter);

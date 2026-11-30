@@ -63,31 +63,35 @@ function poseBone(mesh,a,b,r){
 }
 function makeHand(label){
  const group=new THREE.Group();scene.add(group);
- const palmMat=new THREE.MeshStandardMaterial({color:0xb9c4cf,roughness:.48,metalness:.015});
- const fingerMat=new THREE.MeshStandardMaterial({color:0xc4ced8,roughness:.43,metalness:.01});
- const jointMat=new THREE.MeshStandardMaterial({color:0xd0d8e0,roughness:.42});
- const detailMat=new THREE.MeshStandardMaterial({color:0x8998a8,roughness:.55,metalness:.08});
- const palm=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),palmMat);
+ // Unified matte silicone/clay-like surface, matching the supplied VR hand reference.
+ const handMat=new THREE.MeshStandardMaterial({color:0xb8c0c8,roughness:.82,metalness:0});
+ const detailMat=new THREE.MeshStandardMaterial({color:0xaeb8c2,roughness:.86,metalness:0});
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,40,32),handMat);
  palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- const thenar=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),fingerMat);
- thenar.scale.set(.11,.19,.105);group.add(thenar);
- const hypothenar=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),fingerMat);
- hypothenar.scale.set(.10,.17,.09);group.add(hypothenar);
+ const heel=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),handMat);
+ group.add(heel);
+ const thenar=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),handMat);
+ group.add(thenar);
+ const hypothenar=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),handMat);
+ group.add(hypothenar);
+ // Each phalanx is an overlapping rounded volume, not an exposed cylinder.
+ // Matching materials and overlap create a continuous soft VR-hand silhouette.
  const bones=chains.map((chain,fi)=>chain.slice(1).map((_,si)=>{
-  const radii=fi===0?[.052,.045,.039]:si===0?[.054,.047,.041]:[.047,.041,.035];
-  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radii[si]*.88,radii[si],1,16,1),fingerMat);
-  mesh.castShadow=true;group.add(mesh);return mesh;
+  const radii=fi===0?[.066,.057,.049]:si===0?[.061,.052,.044]:[.054,.046,.039];
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),handMat);
+  mesh.userData.radius=radii[si];mesh.castShadow=true;group.add(mesh);return mesh;
  }));
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.071:([4,8,12,16,20].includes(i)?.044:.039);
-  const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),jointMat);
+  const radius=i===0?.075:([4,8,12,16,20].includes(i)?.047:.046);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),handMat);
   m.scale.setScalar(radius);m.castShadow=true;group.add(m);return m;
  });
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.125,.18,1,24,1),palmMat);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.155,.205,1,32,1),handMat);
  arm.castShadow=true;group.add(arm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.178,.16,.12,24),detailMat);
- cuff.castShadow=true;group.add(cuff);
- const nails=[4,8,12,16,20].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),new THREE.MeshStandardMaterial({color:0xe2e8ef,roughness:.32}));m.scale.set(.027,.047,.012);group.add(m);return m});
+ const wristBlend=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),handMat);
+ group.add(wristBlend);
+ const cuff=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),detailMat);
+ group.add(cuff);
  const proxies=[];
  const palmBody=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
  const palmCollider=world.createCollider(RAPIER.ColliderDesc.ball(.31).setFriction(.9).setRestitution(.02),palmBody);
@@ -98,7 +102,7 @@ function makeHand(label){
   const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
   proxies.push({body,collider});
  }
- return {label,group,palm,thenar,hypothenar,bones,joints,arm,cuff,nails,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0)};
+ return {label,group,palm,heel,thenar,hypothenar,bones,joints,arm,wristBlend,cuff,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0)};
 }
 function setProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
@@ -128,16 +132,27 @@ function updateHand(label,landmarks,now){
  const handFrame=new THREE.Matrix4().makeBasis(xAxis,yAxis,normal);
  hand.palm.position.copy(center);
  hand.palm.quaternion.setFromRotationMatrix(handFrame);
- hand.palm.scale.set(Math.max(.22,across.length()*.58),Math.max(.25,along.length()*.47),.105);
- hand.thenar.position.copy(center).addScaledVector(xAxis,-across.length()*.20).addScaledVector(yAxis,-along.length()*.08);
+ const palmWidth=Math.max(.32,across.length()*.72);
+ const palmLength=Math.max(.38,along.length()*.56);
+ hand.palm.scale.set(palmWidth,palmLength,.19);
+ hand.heel.position.copy(center).addScaledVector(yAxis,-palmLength*.68);
+ hand.heel.quaternion.copy(hand.palm.quaternion);
+ hand.heel.scale.set(palmWidth*.68,palmLength*.43,.17);
+ hand.thenar.position.copy(center).addScaledVector(xAxis,-palmWidth*.53).addScaledVector(yAxis,-palmLength*.12);
  hand.thenar.quaternion.copy(hand.palm.quaternion);
- hand.hypothenar.position.copy(center).addScaledVector(xAxis,across.length()*.20).addScaledVector(yAxis,-along.length()*.10);
+ hand.thenar.scale.set(palmWidth*.38,palmLength*.38,.18);
+ hand.hypothenar.position.copy(center).addScaledVector(xAxis,palmWidth*.48).addScaledVector(yAxis,-palmLength*.16);
  hand.hypothenar.quaternion.copy(hand.palm.quaternion);
+ hand.hypothenar.scale.set(palmWidth*.34,palmLength*.34,.16);
  p.forEach((point,i)=>hand.joints[i].position.copy(point));
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let s=0;s<3;s++){
   const a=p[chains[f][s]],b=p[chains[f][s+1]];
-  poseBone(hand.bones[f][s],a,b,1);
+  const d=b.clone().sub(a),len=d.length(),mesh=hand.bones[f][s];
+  mesh.position.copy(a).add(b).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(up,d.clone().normalize());
+  const r=mesh.userData.radius;
+  mesh.scale.set(r,Math.max(.035,len*.64),r);
   setProxy(hand.proxies[proxyIndex++],a,b);
  }
  const wrist=p[0],base=palmCenter;
@@ -146,12 +161,12 @@ function updateHand(label,landmarks,now){
  hand.arm.position.copy(wrist).add(armEnd).multiplyScalar(.5);
  hand.arm.quaternion.setFromUnitVectors(up,armVector.clone().normalize());
  hand.arm.scale.y=armVector.length();
- hand.cuff.position.copy(wrist).addScaledVector(armEnd.clone().sub(wrist).normalize(),.10);
+ hand.wristBlend.position.copy(wrist).addScaledVector(armEnd.clone().sub(wrist).normalize(),.12);
+ hand.wristBlend.quaternion.copy(hand.arm.quaternion);
+ hand.wristBlend.scale.set(.17,.19,.17);
+ hand.cuff.position.copy(wrist).addScaledVector(armEnd.clone().sub(wrist).normalize(),.04);
  hand.cuff.quaternion.copy(hand.arm.quaternion);
- for(let i=0;i<5;i++){
-  const tip=p[[4,8,12,16,20][i]],prev=p[[3,7,11,15,19][i]];
-  hand.nails[i].position.copy(tip).lerp(prev,.22);
- }
+ hand.cuff.scale.set(.165,.10,.165);
  const palmProxy=hand.proxies[0];
  palmProxy.body.setNextKinematicTranslation({x:center.x,y:center.y,z:center.z});
  const palmRot=new THREE.Quaternion().setFromUnitVectors(v(0,0,1),new THREE.Vector3().crossVectors(across,along).normalize());

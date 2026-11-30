@@ -167,17 +167,18 @@ function mapHandLandmarks(hand,imageLandmarks,worldLandmarks,depth,basis){
    // Degenerate first frame: retain the tracked 3D pose without calibration.
    hand.referenceCorrection=new THREE.Quaternion();
   }else{
-   // Match the reference: wrists low and wide, fingers raised and leaning
-   // toward the centre, with the two palm faces turned toward one another.
-   const inward=hand.label==="Left"?basis.right.clone():basis.right.clone().negate();
+   // Keep the palm normal aimed into the play space. Flipping the across
+   // axis together with the normal preserves a right-handed anatomical frame.
+   if(normal.dot(basis.forward.clone().negate())<0){
+    across.negate();
+    normal.negate();
+   }
    const sourceFrame=new THREE.Matrix4().makeBasis(across,along,normal);
-   // Palm width runs along camera depth, making each palm face laterally
-   // inward instead of presenting both palms flat to the webcam.
-   const targetAcross=hand.label==="Left"
-    ?basis.forward.clone().negate()
-    :basis.forward.clone();
-   const targetAlong=basis.cameraUp.clone().addScaledVector(inward,.24).normalize();
-   const targetNormal=new THREE.Vector3().crossVectors(targetAcross,targetAlong).normalize();
+   // updatePalmGeometry derives its visible normal as along × across,
+   // so the anatomical frame's third axis is opposite camera-forward.
+   const targetAcross=basis.right.clone();
+   const targetAlong=basis.cameraUp.clone();
+   const targetNormal=basis.forward.clone().negate();
    const targetFrame=new THREE.Matrix4().makeBasis(targetAcross,targetAlong,targetNormal);
    const sourceRotation=new THREE.Quaternion().setFromRotationMatrix(sourceFrame);
    const targetRotation=new THREE.Quaternion().setFromRotationMatrix(targetFrame);

@@ -42,10 +42,13 @@ const nailMat=new THREE.MeshStandardMaterial({color:0xdce2e8,roughness:.65});
 function cameraPoint(p, depth=5.4){
  const hh=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
  const hw=hh*camera.aspect;
+ const forward=camera.getWorldDirection(new THREE.Vector3()).normalize();
+ const right=new THREE.Vector3().crossVectors(forward,camera.up).normalize();
+ const cameraUp=new THREE.Vector3().crossVectors(right,forward).normalize();
  // Landmark X is mirrored to match the mirrored local webcam preview.
  const x=(.5-p.x)*2*hw*.82;
  const y=(.5-p.y)*2*hh*.82;
- return camera.position.clone().add(v(x,y,-depth));
+ return camera.position.clone().addScaledVector(forward,depth).addScaledVector(right,x).addScaledVector(cameraUp,y);
 }
 function makeBoneMesh(radius){
  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,12),skin);
@@ -96,7 +99,7 @@ function updateHand(label,landmarks,now){
  const pts=landmarks.map(p=>cameraPoint(p));
  // Keep every hand collision shape above the physical floor.
  let minY=Infinity; for(const p of pts)minY=Math.min(minY,p.y);
- if(minY<.12){const lift=.12-minY;pts.forEach(p=>p.y+=lift)}
+ if(minY<.22){const lift=.22-minY;pts.forEach(p=>p.y+=lift)}
  const dt=hand.lastSeen?clamp((now-hand.lastSeen)/1000,.008,.08):1/30;
  const palmCenter=pts[0].clone().add(pts[5]).add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.2);
  if(hand.lastSeen){const measured=palmCenter.clone().sub(hand.previousPalm).multiplyScalar(1/dt);hand.velocity.lerp(measured,.45).clampLength(0,6)}

@@ -131,7 +131,10 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
   const dz=point.z-wristWorld.z;
   return anchor.clone()
    .addScaledVector(basis.right,-dx*worldScale)
-   .addScaledVector(basis.cameraUp,dy*worldScale)
+   // MediaPipe world-landmark Y is opposite the Three.js camera-up axis here.
+   // Flip this component so the virtual fingers point the same way as the
+   // user's real fingers instead of producing an upside-down hand.
+   .addScaledVector(basis.cameraUp,-dy*worldScale)
    .addScaledVector(basis.forward,dz*worldScale);
  });
 }

@@ -125,11 +125,6 @@ function mapHandLandmarks(hand,imageLandmarks,worldLandmarks,depth,basis){
   return imageFallback();
  }
 
- /* previous fallback removed */
- if(false){
-  return imageFallback();
- }
-
  const wrist=worldLandmarks[0];
  const worldPalmWidth=Math.max(.025,Math.hypot(
   worldLandmarks[5].x-worldLandmarks[17].x,

@@ -104,16 +104,16 @@ function mapLandmark(p,depth,basis){
 }
 
 function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- // Keep the hand's visible shape in the same 2D coordinate space as the
- // webcam preview. This avoids a per-hand fitted rotation/scale that can
- // shrink or tilt one hand when MediaPipe's local axes differ.
- const mapped=imageLandmarks.map(point=>mapLandmark(point,depth,basis));
+ // The wrist stays anchored to its webcam position, but the rest of the hand
+ // is reconstructed from MediaPipe's 3D anatomical landmarks. This lets the
+ // palm roll and the fingers extend into the scene instead of remaining flat
+ // on a camera-facing plane.
+ const anchor=mapLandmark(imageLandmarks[0],depth,basis);
+ if(!worldLandmarks||worldLandmarks.length!==21){
+  return imageLandmarks.map(point=>mapLandmark(point,depth,basis));
+ }
 
- // Use MediaPipe world landmarks only for a restrained local depth cue.
- // A regular webcam estimates depth; it does not measure absolute distance.
- if(!worldLandmarks||worldLandmarks.length!==21)return mapped;
-
- const wristWorld=worldLandmarks[0];
+ const wrist=worldLandmarks[0];
  const worldPalmWidth=Math.max(.025,Math.hypot(
   worldLandmarks[5].x-worldLandmarks[17].x,
   worldLandmarks[5].y-worldLandmarks[17].y,
@@ -125,13 +125,18 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  ));
  const halfHeight=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.40;
- const depthScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18)*.35;
+ // One uniform scale preserves anatomical proportions in all three axes.
+ const worldScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18);
 
- for(let i=0;i<21;i++){
-  const dz=worldLandmarks[i].z-wristWorld.z;
-  if(Number.isFinite(dz))mapped[i].addScaledVector(basis.forward,dz*depthScale);
- }
- return mapped;
+ return worldLandmarks.map(point=>{
+  const dx=point.x-wrist.x;
+  const dy=point.y-wrist.y;
+  const dz=point.z-wrist.z;
+  return anchor.clone()
+   .addScaledVector(basis.right,-dx*worldScale)
+   .addScaledVector(basis.cameraUp,-dy*worldScale)
+   .addScaledVector(basis.forward,dz*worldScale);
+ });
 }
 function makeCapsule(radius=.04){
  const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);

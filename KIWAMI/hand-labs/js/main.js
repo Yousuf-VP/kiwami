@@ -35,6 +35,7 @@ let serial=0, selected=null, frameCount=0, fpsAt=performance.now();
 const up=new THREE.Vector3(0,1,0), v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const chains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+const fingerRadii=[[.061,.054,.047],[.056,.050,.043],[.056,.050,.043],[.056,.050,.043],[.056,.050,.043]];
 const palmBoundary=[0,1,2,5,9,13,17];
 // Soft, matte graphite-grey materials for a natural human-hand appearance.
 const skin=new THREE.MeshStandardMaterial({color:0x92999f,roughness:.82,metalness:0,side:THREE.DoubleSide});
@@ -78,7 +79,6 @@ function makeHand(label){
  palmGeometry.setIndex(indices);
  const palm=new THREE.Mesh(palmGeometry,skin);palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
  // Five smoothly articulated fingers with soft knuckles and understated grey nails.
- const fingerRadii=chains.map((chain,fi)=>fi===0?[.061,.054,.047]:[.056,.050,.043]);
  const bones=chains.map((chain,fi)=>chain.slice(1).map((_,si)=>{
   const radius=fingerRadii[fi][si];
   const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(1,1,6,18),skin);

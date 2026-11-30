@@ -239,6 +239,24 @@ function drawHand(hand,landmarks,now){
   hand.velocity.clampLength(0,9);
  }
  hand.interactionPoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
+
+ // A larger palm in the webcam means the real hand is closer. Keep the virtual
+ // hand farther away (estimateHandDepth) and shrink its rendered mesh strongly
+ // enough to make its on-screen size decrease as the real hand approaches.
+ const visualScale=clamp(Math.pow(.17/palmWidth,2),.42,1.45);
+ hand.group.scale.setScalar(visualScale);
+ hand.group.position.copy(palmCenter).multiplyScalar(1-visualScale);
+ // Preserve floor clearance after scaling the complete hand around its palm.
+ let scaledLowest=Infinity;
+ for(const point of hand.points){
+  const y=palmCenter.y+(point.y-palmCenter.y)*visualScale;
+  scaledLowest=Math.min(scaledLowest,y);
+ }
+ const scaledForearmEndY=palmCenter.y+(forearmEnd.y-palmCenter.y)*visualScale;
+ scaledLowest=Math.min(scaledLowest,scaledForearmEndY);
+ if(scaledLowest<floorClearance)hand.group.position.y+=floorClearance-scaledLowest;
+ hand.interactionPoint.multiplyScalar(visualScale).add(hand.group.position);
+
  hand.lastTime=now;
  hand.visible=true;
  hand.group.visible=true;

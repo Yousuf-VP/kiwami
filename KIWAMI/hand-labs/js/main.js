@@ -36,9 +36,11 @@ const up=new THREE.Vector3(0,1,0), v=(x,y,z)=>new THREE.Vector3(x,y,z);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const chains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
 
-// Soft, matte graphite-grey materials for a natural human-hand appearance.
-const skin=new THREE.MeshStandardMaterial({color:0x92999f,roughness:.82,metalness:0,side:THREE.DoubleSide});
-const nailMat=new THREE.MeshStandardMaterial({color:0xb8bec3,roughness:.68,metalness:0});
+// Stylized VR skeleton: satin titanium-grey bones with darker articulated joint hardware.
+const skin=new THREE.MeshStandardMaterial({color:0xb8c1c9,roughness:.48,metalness:.34});
+const jointMat=new THREE.MeshStandardMaterial({color:0x596775,roughness:.38,metalness:.62});
+const accentMat=new THREE.MeshStandardMaterial({color:0xd8e0e6,roughness:.34,metalness:.42});
+const nailMat=new THREE.MeshStandardMaterial({color:0x8795a1,roughness:.42,metalness:.35});
 
 function cameraPoint(p, depth=5.4){
  const hh=depth*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
@@ -53,12 +55,30 @@ function cameraPoint(p, depth=5.4){
  return camera.position.clone().addScaledVector(forward,depth+z).addScaledVector(right,x).addScaledVector(cameraUp,y);
 }
 function makeBoneMesh(radius){
- const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.78,radius,1,14),skin);
- mesh.castShadow=true; mesh.receiveShadow=true; return mesh;
+ // A real bone-like silhouette: broad articular ends, a narrower shaft and softly rounded transitions.
+ const profile=[[0,.72],[.10,.91],[.23,.78],[.50,.69],[.77,.78],[.90,.91],[1,.72]];
+ const radial=18, vertices=[], indices=[];
+ for(let ring=0;ring<profile.length;ring++){
+  const [t,r]=profile[ring];
+  for(let i=0;i<radial;i++){
+   const a=i/radial*Math.PI*2;
+   vertices.push(Math.cos(a)*radius*r,t,Math.sin(a)*radius*r);
+  }
+ }
+ for(let ring=0;ring<profile.length-1;ring++)for(let i=0;i<radial;i++){
+  const a=ring*radial+i,b=ring*radial+(i+1)%radial,c=(ring+1)*radial+(i+1)%radial,d=(ring+1)*radial+i;
+  indices.push(a,b,d,b,c,d);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ const mesh=new THREE.Mesh(geometry,skin);
+ mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 function makeJointMesh(radius){
- const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),skin);
- mesh.scale.setScalar(radius); mesh.castShadow=true; mesh.receiveShadow=true; return mesh;
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),jointMat);
+ mesh.scale.set(radius*.9,radius*.78,radius*.9);
+ mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 function poseBone(mesh,a,b,r){
  const d=b.clone().sub(a),len=d.length();
@@ -71,18 +91,20 @@ function makeHand(label){
  const group=new THREE.Group();scene.add(group);
  // A shallow, solid palm shell follows the actual palm boundary; it stops at the finger roots.
  // VR-style skeletal hand: visible metacarpals, phalanges and anatomical joints.
- const palmBones=chains.map((chain,fi)=>{const bone=makeBoneMesh(fi===0?.072:.066);group.add(bone);return bone});
- const carpalJoints=[makeJointMesh(.09),makeJointMesh(.085),makeJointMesh(.08)];
+ const palmBones=chains.map((chain,fi)=>{const bone=makeBoneMesh(fi===0?.086:.078);group.add(bone);return bone});
+ const carpalJoints=[makeJointMesh(.092),makeJointMesh(.086),makeJointMesh(.082)];
  carpalJoints.forEach(j=>group.add(j));
  const fingers=chains.map((chain,fi)=>{
-  const radii=fi===0?[.052,.047,.041]:[.047,.041,.036];
+  const radii=fi===0?[.061,.052,.045]:[.056,.048,.041];
   const bones=chain.slice(0,3).map((_,si)=>{const bone=makeBoneMesh(radii[si]);group.add(bone);return bone});
-  const joints=chain.map((_,ji)=>{const joint=makeJointMesh(ji===0?.073:ji===3?.047:.056);group.add(joint);return joint});
+  const joints=chain.map((_,ji)=>{const joint=makeJointMesh(ji===0?.066:ji===3?.044:.052);group.add(joint);return joint});
   return{bones,joints,fi};
  });
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.155,.205,1,32,1),skin);
- arm.castShadow=true;group.add(arm);
- const wristBlend=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),skin);group.add(wristBlend);
+ // Two forearm bones replace the featureless pipe and lead into a compact wrist joint.
+ const forearm=[makeBoneMesh(.092),makeBoneMesh(.082)];
+ forearm.forEach(b=>group.add(b));
+ const wristHub=makeJointMesh(.105);group.add(wristHub);
+ const wristBlend=new THREE.Group();group.add(wristBlend);
  const proxies=[];
  const palmBody=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
  const palmCollider=world.createCollider(RAPIER.ColliderDesc.ball(.31).setFriction(.9).setRestitution(.02),palmBody);
@@ -92,7 +114,7 @@ function makeHand(label){
   const collider=world.createCollider(RAPIER.ColliderDesc.capsule(.045,radius).setFriction(.85).setRestitution(.01),body);
   proxies.push({body,collider});
  }
- return{label,group,palmBones,carpalJoints,fingers,arm,wristBlend,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
+ return{label,group,palmBones,carpalJoints,fingers,forearm,wristHub,wristBlend,proxies,points:Array.from({length:21},()=>v(0,0,0)),visible:false,lastSeen:0,velocity:v(0,0,0),pinching:false,open:false,interaction:v(0,0,0),previousPalm:v(0,0,0),palmNormal:v(0,0,1)};
 }
 function setProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
@@ -141,13 +163,19 @@ function updateHand(label,landmarks,now){
  }
  const wrist=p[0],base=palmCenter;
  const armEnd=wrist.clone().add(wrist.clone().sub(base).normalize().multiplyScalar(.92));
- const armVector=wrist.clone().sub(armEnd);
- hand.arm.position.copy(wrist).add(armEnd).multiplyScalar(.5);
- hand.arm.quaternion.setFromUnitVectors(up,armVector.clone().normalize());
- hand.arm.scale.y=armVector.length();
- hand.wristBlend.position.copy(wrist).addScaledVector(armEnd.clone().sub(wrist).normalize(),.12);
- hand.wristBlend.quaternion.copy(hand.arm.quaternion);
- hand.wristBlend.scale.set(.125,.17,.13);
+ const forearmAxis=armEnd.clone().sub(wrist).normalize();
+ const sideAxis=xAxis.clone().normalize().multiplyScalar(.105);
+ const ulnaStart=wrist.clone().addScaledVector(sideAxis,-.075);
+ const ulnaEnd=armEnd.clone().addScaledVector(sideAxis,-.11);
+ const radiusStart=wrist.clone().addScaledVector(sideAxis,.075);
+ const radiusEnd=armEnd.clone().addScaledVector(sideAxis,.11);
+ poseBone(hand.forearm[0],ulnaEnd,ulnaStart);
+ poseBone(hand.forearm[1],radiusEnd,radiusStart);
+ hand.wristHub.position.copy(wrist);
+ hand.wristHub.scale.set(.9,1.05,.9);
+ hand.wristBlend.position.copy(wrist).addScaledVector(forearmAxis,.13);
+ hand.wristBlend.quaternion.setFromUnitVectors(up,forearmAxis);
+ hand.wristBlend.scale.set(.72,.9,.72);
  const palmProxy=hand.proxies[0];
  palmProxy.body.setNextKinematicTranslation({x:center.x,y:center.y,z:center.z});
  const palmRot=new THREE.Quaternion().setFromUnitVectors(v(0,0,1),new THREE.Vector3().crossVectors(across,along).normalize());

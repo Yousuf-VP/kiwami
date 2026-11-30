@@ -104,31 +104,41 @@ function mapLandmark(p,depth,basis){
 }
 
 function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- // First-person hand placement:
- // - wrists live near the player's lower foreground, not on the far scene plane
- // - MediaPipe's finger-length axis is rotated into scene-forward
- // - palm width stays horizontal; palm thickness/roll remains a small vertical cue
- // This deliberately creates the "reach through the screen" VR interaction pose.
+ // First-person VR pose: wrists sit low in the view, forearms trail off-screen,
+ // fingers point upward, and each palm faces out into the play space.
  const firstPersonDepth=5.4;
  const wristImage={
   x:imageLandmarks[0].x,
-  y:clamp(.78+(imageLandmarks[0].y-.5)*.16,.68,.90)
+  y:clamp(.82+(imageLandmarks[0].y-.5)*.10,.76,.90)
  };
  const anchor=mapLandmark(wristImage,firstPersonDepth,basis);
 
  if(!worldLandmarks||worldLandmarks.length!==21){
-  // Fallback keeps a forward-reaching hand silhouette if 3D landmarks are absent.
-  const fallback=imageLandmarks.map(point=>{
-   const adjusted={x:point.x,y:clamp(.78+(point.y-.5)*.16,.68,.90)};
-   const p=mapLandmark(adjusted,firstPersonDepth,basis);
-   const forwardReach=(imageLandmarks[0].y-point.y)*2.2;
-   p.addScaledVector(basis.forward,forwardReach);
-   return p;
+  // Image-space fallback keeps the same wrists-low / fingers-up silhouette.
+  return imageLandmarks.map(point=>{
+   const adjusted={x:point.x,y:clamp(.82+(point.y-.5)*.10,.76,.90)};
+   return mapLandmark(adjusted,firstPersonDepth,basis);
   });
-  return fallback;
  }
 
  const wrist=worldLandmarks[0];
+ const along=worldLandmarks[9].clone
+  ? worldLandmarks[9].clone().sub(wrist)
+  : new THREE.Vector3(
+     worldLandmarks[9].x-wrist.x,
+     worldLandmarks[9].y-wrist.y,
+     worldLandmarks[9].z-wrist.z
+    );
+ const across=new THREE.Vector3(
+  worldLandmarks[5].x-worldLandmarks[17].x,
+  worldLandmarks[5].y-worldLandmarks[17].y,
+  worldLandmarks[5].z-worldLandmarks[17].z
+ );
+ along.normalize();
+ across.addScaledVector(along,-across.dot(along)).normalize();
+ let normal=new THREE.Vector3().crossVectors(across,along).normalize();
+ if(normal.dot(new THREE.Vector3(0,0,1))<0)normal.negate();
+
  const worldPalmWidth=Math.max(.025,Math.hypot(
   worldLandmarks[5].x-worldLandmarks[17].x,
   worldLandmarks[5].y-worldLandmarks[17].y,
@@ -141,15 +151,22 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  const halfHeight=firstPersonDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.40;
  const worldScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18);
+ // Inward points toward the centre of the player's view: thumbs face each other.
+ const inwardSign=imageLandmarks[0].x>.5?1:-1;
 
  return worldLandmarks.map(point=>{
-  const dx=point.x-wrist.x;
-  const dy=point.y-wrist.y;
-  const dz=point.z-wrist.z;
+  const relative=new THREE.Vector3(
+   point.x-wrist.x,
+   point.y-wrist.y,
+   point.z-wrist.z
+  );
+  const side=relative.dot(across)*inwardSign;
+  const height=relative.dot(along);
+  const depthOffset=relative.dot(normal);
   return anchor.clone()
-   .addScaledVector(basis.right,-dx*worldScale)
-   .addScaledVector(basis.forward,dy*worldScale)
-   .addScaledVector(basis.cameraUp,dz*worldScale);
+   .addScaledVector(basis.right,side*worldScale)
+   .addScaledVector(basis.cameraUp,height*worldScale)
+   .addScaledVector(basis.forward,depthOffset*worldScale);
  });
 }
 function makeCapsule(radius=.04){

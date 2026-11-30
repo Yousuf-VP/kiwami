@@ -70,19 +70,17 @@ function makeHand(label){
  // softly curved finger roots and a shaped thumb web. Extruded and bevelled
  // so the palm has real volume instead of reading as a sphere.
  const palmShape=new THREE.Shape();
- palmShape.moveTo(-.70,-.92);
- palmShape.quadraticCurveTo(-.98,-.76,-.96,-.36);
- palmShape.quadraticCurveTo(-.94,.10,-.86,.56);
- palmShape.quadraticCurveTo(-.80,.91,-.52,.98);
- palmShape.quadraticCurveTo(-.30,.91,-.28,.72);
- palmShape.quadraticCurveTo(-.08,.98,.10,.99);
- palmShape.quadraticCurveTo(.30,1.02,.37,.78);
- palmShape.quadraticCurveTo(.58,.97,.76,.82);
- palmShape.quadraticCurveTo(.98,.70,.91,.42);
- palmShape.quadraticCurveTo(.86,-.10,.75,-.48);
- palmShape.quadraticCurveTo(.66,-.76,.40,-.84);
- palmShape.quadraticCurveTo(.16,-.90,0,-1);
- palmShape.quadraticCurveTo(-.38,-1.08,-.70,-.92);
+ // Compact palm ends below the finger roots, leaving all five digits exposed.
+ palmShape.moveTo(-.48,-.92);
+ palmShape.quadraticCurveTo(-.82,-.82,-.84,-.48);
+ palmShape.quadraticCurveTo(-.88,-.12,-.80,.12);
+ palmShape.quadraticCurveTo(-.70,.30,-.48,.30);
+ palmShape.quadraticCurveTo(-.20,.24,.02,.28);
+ palmShape.quadraticCurveTo(.30,.30,.52,.24);
+ palmShape.quadraticCurveTo(.76,.18,.80,-.08);
+ palmShape.quadraticCurveTo(.82,-.40,.68,-.70);
+ palmShape.quadraticCurveTo(.48,-.88,.20,-.94);
+ palmShape.quadraticCurveTo(-.16,-1.02,-.48,-.92);
  const palmGeometry=new THREE.ExtrudeGeometry(palmShape,{depth:.22,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.075,bevelThickness:.055,curveSegments:12});
  palmGeometry.translate(0,0,-.11);
  const palm=new THREE.Mesh(palmGeometry,handMat);
@@ -147,12 +145,12 @@ function updateHand(label,landmarks,now){
  const handFrame=new THREE.Matrix4().makeBasis(xAxis,yAxis,normal);
  hand.palm.position.copy(center);
  hand.palm.quaternion.setFromRotationMatrix(handFrame);
- const palmWidth=Math.max(.32,across.length()*.72);
- const palmLength=Math.max(.38,along.length()*.56);
- hand.palm.scale.set(palmWidth,palmLength,1);
- hand.thenar.position.copy(center).addScaledVector(xAxis,-palmWidth*.48).addScaledVector(yAxis,-palmLength*.22);
+ const palmWidth=Math.max(.30,across.length()*.66);
+ const palmLength=Math.max(.34,along.length()*.48);
+ hand.palm.scale.set(palmWidth,palmLength,.82);
+ hand.thenar.position.copy(center).addScaledVector(xAxis,-palmWidth*.48).addScaledVector(yAxis,-palmLength*.30);
  hand.thenar.quaternion.copy(hand.palm.quaternion);
- hand.thenar.scale.set(palmWidth*.25,palmLength*.28,.105);
+ hand.thenar.scale.set(palmWidth*.17,palmLength*.22,.075);
  p.forEach((point,i)=>hand.joints[i].position.copy(point));
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let s=0;s<3;s++){

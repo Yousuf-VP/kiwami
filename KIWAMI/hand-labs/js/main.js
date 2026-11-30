@@ -177,7 +177,10 @@ function updatePalmGeometry(hand,points){
  const center=boundary.reduce((a,p)=>a.add(p.clone()),new THREE.Vector3()).multiplyScalar(1/count);
  const across=points[5].clone().sub(points[17]);
  const along=points[9].clone().sub(points[0]);
- const normal=new THREE.Vector3().crossVectors(across,along).normalize();
+ // The palm's visible/front surface must face away from the webcam and
+ // into the playground. This winding order gives the palm normal the
+ // scene-facing direction for the current camera-space landmark mapping.
+ const normal=new THREE.Vector3().crossVectors(along,across).normalize();
  if(normal.lengthSq()<.1)normal.set(0,0,1);
  const frontOffset=normal.clone().multiplyScalar(.055);
  const backOffset=normal.clone().multiplyScalar(-.055);

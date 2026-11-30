@@ -103,9 +103,10 @@ function mapLandmark(p,depth,basis){
   .addScaledVector(basis.cameraUp,y);
 }
 
-function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- // Shared first-person anchor for both hands. The tracked wrist follows the
- // camera image, while the anatomical 3D vectors retain wrist roll and tilt.
+function mapHandLandmarks(hand,imageLandmarks,worldLandmarks,depth,basis){
+ // Both wrists live in the first-person foreground. Each hand gets its own
+ // one-time anatomical calibration so the left and right palms are not forced
+ // through the same webcam-facing orientation.
  const firstPersonDepth=5.4;
  const wristImage={
   x:imageLandmarks[0].x,
@@ -114,7 +115,6 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  const anchor=mapLandmark(wristImage,firstPersonDepth,basis);
 
  if(!worldLandmarks||worldLandmarks.length!==21){
-  // Preserve a usable tracked pose when MediaPipe world landmarks are absent.
   return imageLandmarks.map(point=>{
    const adjusted={x:point.x,y:clamp(.82+(point.y-.5)*.10,.76,.90)};
    return mapLandmark(adjusted,firstPersonDepth,basis);
@@ -135,17 +135,50 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
  const projectedPalmWidth=imagePalmWidth*2*halfHeight*camera.aspect*.40;
  const worldScale=clamp(projectedPalmWidth/worldPalmWidth,.5,18);
 
- // IMPORTANT: use one fixed coordinate transform, not a freshly fitted palm
- // frame. A fixed transform preserves every frame-to-frame change in the
- // tracked 3D vectors, including wrist roll, palm tilt and fist rotation.
- return worldLandmarks.map(point=>{
-  const dx=point.x-wrist.x;
-  const dy=point.y-wrist.y;
-  const dz=point.z-wrist.z;
-  return anchor.clone()
+ // Convert MediaPipe's camera-relative 3D vectors into the scene coordinate
+ // frame first. Then calibrate this hand independently to a palm-forward
+ // first-person neutral pose. The calibration is held constant afterwards,
+ // so subsequent wrist rolls and fist rotations remain visible.
+ const vectors=worldLandmarks.map(point=>{
+  const dx=point.x-wrist.x,dy=point.y-wrist.y,dz=point.z-wrist.z;
+  return new THREE.Vector3()
    .addScaledVector(basis.right,-dx*worldScale)
    .addScaledVector(basis.cameraUp,-dy*worldScale)
    .addScaledVector(basis.forward,dz*worldScale);
+ });
+
+ if(!hand.referenceCorrection){
+  const across=vectors[5].clone().sub(vectors[17]).normalize();
+  const along=vectors[9].clone().sub(vectors[0]);
+  along.addScaledVector(across,-along.dot(across)).normalize();
+  let normal=new THREE.Vector3().crossVectors(across,along).normalize();
+
+  if(across.lengthSq()<.5||along.lengthSq()<.5||normal.lengthSq()<.5){
+   // Degenerate first frame: retain the tracked 3D pose without calibration.
+   hand.referenceCorrection=new THREE.Quaternion();
+  }else{
+   // Keep the palm normal aimed into the play space. Flipping the across
+   // axis together with the normal preserves a right-handed anatomical frame.
+   if(normal.dot(basis.forward.clone().negate())<0){
+    across.negate();
+    normal.negate();
+   }
+   const sourceFrame=new THREE.Matrix4().makeBasis(across,along,normal);
+   // updatePalmGeometry derives its visible normal as along × across,
+   // so the anatomical frame's third axis is opposite camera-forward.
+   const targetAcross=basis.right.clone();
+   const targetAlong=basis.cameraUp.clone();
+   const targetNormal=basis.forward.clone().negate();
+   const targetFrame=new THREE.Matrix4().makeBasis(targetAcross,targetAlong,targetNormal);
+   const sourceRotation=new THREE.Quaternion().setFromRotationMatrix(sourceFrame);
+   const targetRotation=new THREE.Quaternion().setFromRotationMatrix(targetFrame);
+   hand.referenceCorrection.copy(targetRotation).multiply(sourceRotation.invert()).normalize();
+  }
+ }
+
+ return vectors.map(vector=>{
+  vector.applyQuaternion(hand.referenceCorrection);
+  return anchor.clone().add(vector);
  });
 }
 function makeCapsule(radius=.04){
@@ -240,6 +273,7 @@ function makeHand(label){
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
+  referenceCorrection:null,
   velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,
   pinchMetric:1,pinching:false,open:false,visible:false
  };
@@ -250,7 +284,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now){
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
  const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
- const raw=mapHandLandmarks(imageLandmarks,worldLandmarks,hand.depth,basis);
+ const raw=mapHandLandmarks(hand,imageLandmarks,worldLandmarks,hand.depth,basis);
  for(let i=0;i<21;i++){
   const state=hand.filterStates[i];
   if(!hand.lastTime){hand.points[i].copy(raw[i]);state.derivative.set(0,0,0)}

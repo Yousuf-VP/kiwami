@@ -48,10 +48,11 @@ function cameraPoint(p, depth=5.4){
  const forward=camera.getWorldDirection(new THREE.Vector3()).normalize();
  const right=new THREE.Vector3().crossVectors(forward,camera.up).normalize();
  const cameraUp=new THREE.Vector3().crossVectors(right,forward).normalize();
- // Landmark X is mirrored to match the mirrored local webcam preview.
+ // Preserve MediaPipe relative depth so palm roll and wrist turns affect the 3D hand.
  const x=(.5-p.x)*2*hw*.82;
  const y=(.5-p.y)*2*hh*.82;
- return camera.position.clone().addScaledVector(forward,depth).addScaledVector(right,x).addScaledVector(cameraUp,y);
+ const z=clamp((p.z||0)*1.35,-.48,.48);
+ return camera.position.clone().addScaledVector(forward,depth+z).addScaledVector(right,x).addScaledVector(cameraUp,y);
 }
 function makeBoneMesh(radius){
  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,12),skin);
@@ -80,7 +81,7 @@ function makeHand(label){
  const palm=new THREE.Mesh(palmGeometry,skin);palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
  // Five solid articulated digits with raised ceramic armour on the back of each segment.
  const bones=chains.map((chain,fi)=>chain.slice(1).map((_,si)=>{
-  const radii=fi===0?[.061,.053,.046]:si===0?[.058,.050,.043]:[.052,.045,.038];
+  const radii=fi===0?[.074,.065,.056]:si===0?[.071,.062,.053]:[.065,.057,.048];
   const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(1,1,5,16),skin);
   mesh.userData.radius=radii[si];mesh.castShadow=true;group.add(mesh);
   const plate=new THREE.Mesh(new THREE.CapsuleGeometry(.72,.78,4,12),armorMat);
@@ -89,7 +90,7 @@ function makeHand(label){
  }));
  // Dark, compact hinge cores with smooth caps: mechanical detail, not exposed bones.
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.052:([4,8,12,16,20].includes(i)?.031:.034);
+  const radius=i===0?.058:([4,8,12,16,20].includes(i)?.034:.038);
   const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),jointMat);
   m.scale.setScalar(radius);m.castShadow=true;group.add(m);return m;
  });
@@ -154,7 +155,7 @@ function updateHand(label,landmarks,now){
  hand.palmNormal.copy(normal);
  p.forEach((point,i)=>{
   hand.joints[i].position.copy(point);
-  if(hand.caps[i].visible){hand.caps[i].position.copy(point).addScaledVector(normal,.018);hand.caps[i].scale.set(.038,.047,.018)}
+  if(hand.caps[i].visible){hand.caps[i].position.copy(point).addScaledVector(normal,.016);hand.caps[i].scale.set(.041,.043,.014)}
  });
  let proxyIndex=1;
  for(let f=0;f<5;f++)for(let si=0;si<3;si++){
@@ -165,7 +166,7 @@ function updateHand(label,landmarks,now){
   mesh.scale.set(r,Math.max(.035,len*.34),r);
   part.plate.position.copy(mesh.position).addScaledVector(normal,r*.78);
   part.plate.quaternion.copy(mesh.quaternion);
-  part.plate.scale.set(r*.66,Math.max(.018,len*.105),.012);
+  part.plate.scale.set(r*.76,Math.max(.022,len*.13),.014);
   setProxy(hand.proxies[proxyIndex++],a,b);
  }
  const wrist=p[0],base=palmCenter;

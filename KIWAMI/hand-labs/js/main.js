@@ -4,8 +4,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
 const $ = id => document.getElementById(id), viewport = $("viewport");
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x111b2a);
-scene.fog = new THREE.Fog(0x111b2a, 24, 78);
+scene.background = new THREE.Color(0xcbd1d8);
+scene.fog = new THREE.Fog(0xcbd1d8, 34, 100);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 140);
 camera.position.set(0, 5.2, 13.5);
 camera.lookAt(0, 2.1, 0);
@@ -20,25 +20,25 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 viewport.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd7edff, 0x283344, 2.05));
-const keyLight = new THREE.DirectionalLight(0xfff3df, 3.2);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7b8794, 1.75));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
 keyLight.position.set(-7, 13, 8);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1536, 1536);
 scene.add(keyLight);
-const rimLight = new THREE.PointLight(0x55dfff, 85, 35);
+const rimLight = new THREE.PointLight(0xc6dcf4, 38, 35);
 rimLight.position.set(7, 7, -7);
 scene.add(rimLight);
-const warmLight = new THREE.PointLight(0xffa66b, 35, 24);
+const warmLight = new THREE.PointLight(0xffffff, 14, 24);
 warmLight.position.set(-8, 4, 3);
 scene.add(warmLight);
 
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(100,100), new THREE.MeshStandardMaterial({color:0x344252,roughness:.88,metalness:.08}));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(100,100), new THREE.MeshStandardMaterial({color:0xb9c1ca,roughness:.92,metalness:0}));
 floor.rotation.x = -Math.PI/2;
 floor.position.y = -.16;
 floor.receiveShadow = true;
 scene.add(floor);
-const grid = new THREE.GridHelper(100,100,0x68859b,0x43576b);
+const grid = new THREE.GridHelper(100,100,0x8995a2,0xaeb7c0);
 grid.position.y = -.145;
 scene.add(grid);
 for(let i=-4;i<=4;i++){

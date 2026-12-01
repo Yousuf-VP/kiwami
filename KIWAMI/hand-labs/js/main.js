@@ -54,6 +54,8 @@ for(let i=-3;i<=3;i++){
 let world, handLandmarker, stream=null, lastVideoTime=-1, paused=false;
 let fpsWindow=performance.now(), frameCount=0, selected=null, serial=0;
 const objects=[];
+const labSettings={gravity:9.81,timeScale:1,pushStrength:.13,smoothing:1,grabRange:1.2,throwStrength:.9,snap:false,sound:true,trails:false,theme:"ice"};
+let audioContext=null;
 const hands={Left:null,Right:null};
 const grabs={Left:null,Right:null,Mouse:null};
 const gripOffsets={Left:null,Right:null};
@@ -218,13 +220,15 @@ function makeHand(label){
   palm:createCapsuleProxy(.14,.24),
   forearm:createCapsuleProxy(.12,.34)
  };
+ const trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x62e8ff,transparent:true,opacity:.72}));
+ trailLine.visible=false;scene.add(trailLine);
  return {
-  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,
+  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
-  velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,
+  velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,trailPoints:[],
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
@@ -254,7 +258,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now){
   else{
    const rawVelocity=raw[i].clone().sub(hand.rawPoints[i]).multiplyScalar(1/dt);
    state.derivative.lerp(rawVelocity,1-Math.exp(-dt*2*Math.PI*1.25));
-   const cutoff=1.0+Math.min(5,state.derivative.length())*.12;
+   const cutoff=(1.0+Math.min(5,state.derivative.length())*.12)*labSettings.smoothing;
    hand.points[i].lerp(raw[i],1-Math.exp(-dt*2*Math.PI*cutoff));
   }
   hand.rawPoints[i].copy(raw[i]);
@@ -298,6 +302,12 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now){
   hand.velocity.lerp(measured,.42);hand.velocity.clampLength(0,7);
  }
  hand.interactionPoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
+ if(labSettings.trails){
+  hand.trailPoints.push(hand.palmCenter.clone());
+  if(hand.trailPoints.length>22)hand.trailPoints.shift();
+  hand.trailLine.geometry.setFromPoints(hand.trailPoints);
+  hand.trailLine.visible=hand.trailPoints.length>2;
+ }else{hand.trailPoints.length=0;hand.trailLine.visible=false}
  hand.group.position.set(0,0,0);hand.group.scale.setScalar(1);
  hand.lastTime=now;hand.lastSeenAt=now;hand.visible=true;hand.group.visible=true;
 }
@@ -307,10 +317,12 @@ function setStatus(label,message,active){
  $(label==="Left"?"leftDot":"rightDot").classList.toggle("active",active);
 }
 function selectObject(item){
+ if(selected?.material?.emissive)selected.material.emissive.setHex(0x000000);
  selected=item;
  $("inspectorEmpty").hidden=!!item;
  $("inspectorContent").hidden=!item;
  if(!item)return;
+ if(item.material?.emissive)item.material.emissive.setHex(0x123d52);
  $("selectedName").textContent=item.type.toUpperCase()+" #"+item.id;
  $("massRange").value=item.mass;
  $("massValue").textContent=item.mass.toFixed(1)+" kg";
@@ -328,6 +340,15 @@ function buildGeometry(type){
   geometry=new THREE.BoxGeometry(1.8,.22,.38);
   material=new THREE.MeshStandardMaterial({color:0xb18b67,roughness:.62});
   half=[.9,.11,.19];
+ }else if(type==="cylinder"){
+  geometry=new THREE.CylinderGeometry(.42,.42,.9,24);
+  material=new THREE.MeshStandardMaterial({color:0x8d9fbd,roughness:.42,metalness:.12});half=[.42,.45,.42];
+ }else if(type==="capsule"){
+  geometry=new THREE.CapsuleGeometry(.3,.45,6,16);
+  material=new THREE.MeshStandardMaterial({color:0x83c7d8,roughness:.36,metalness:.08});half=[.3,.75,.3];
+ }else if(type==="cone"){
+  geometry=new THREE.ConeGeometry(.48,.95,24);
+  material=new THREE.MeshStandardMaterial({color:0x9b8be8,roughness:.48,metalness:.08});half=[.48,.475,.48];
  }else{
   geometry=new THREE.BoxGeometry(1,1,1);
   material=new THREE.MeshStandardMaterial({color:0x819bad,roughness:.5,metalness:.2});
@@ -342,10 +363,13 @@ function spawn(type="box",position){
  const p=position||v3((Math.random()-.5)*4,4.2+Math.random()*1.8,(Math.random()-.5)*2);
  mesh.position.copy(p);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
  const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setLinearDamping(.12).setAngularDamping(.16).setCcdEnabled(true));
- const desc=(type==="sphere"||type==="ball"?RAPIER.ColliderDesc.ball(.48):RAPIER.ColliderDesc.cuboid(...half))
-  .setMass(1).setRestitution(type==="ball"?.82:.35).setFriction(.72);
+ const shape=type==="sphere"||type==="ball"?RAPIER.ColliderDesc.ball(.48):
+  type==="cylinder"?RAPIER.ColliderDesc.cylinder(.45,.42):
+  type==="capsule"?RAPIER.ColliderDesc.capsule(.45,.3):
+  type==="cone"?RAPIER.ColliderDesc.cylinder(.475,.48):RAPIER.ColliderDesc.cuboid(...half);
+ const desc=shape.setMass(1).setRestitution(type==="ball"?.82:.35).setFriction(.72);
  const collider=world.createCollider(desc,body);
- const item={id:++serial,type,mesh,body,collider,geometry,material,mass:1,bounce:type==="ball"?.82:.35};
+ const item={id:++serial,type,mesh,body,collider,geometry,material,mass:1,bounce:type==="ball"?.82:.35,twoHandVector:null};
  objects.push(item);selectObject(item);countObjects();return item;
 }
 function nearest(point,max=1.8){
@@ -413,7 +437,7 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  const previousGesture=hand.lastStableGesture||"none";
  hand.open=hand.gesture==="open";
  if(hand.pinching&&!wasPinching){
-  const target=nearest(hand.interactionPoint,1.2);
+  const target=nearest(hand.interactionPoint,labSettings.grabRange);
   if(target){
    grabs[label]=target;
    gripOffsets[label]=hand.interactionPoint.clone()
@@ -424,7 +448,7 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  }
  if(!hand.pinching&&wasPinching&&grabs[label]){
   const held=grabs[label];
-  held.body.setLinvel({x:hand.velocity.x*.9,y:hand.velocity.y*.9,z:hand.velocity.z*.9},true);
+  held.body.setLinvel({x:hand.velocity.x*labSettings.throwStrength,y:hand.velocity.y*labSettings.throwStrength,z:hand.velocity.z*labSettings.throwStrength},true);
   held.body.setAngvel({x:0,y:0,z:0},true);
   grabs[label]=null;
   gripOffsets[label]=null;
@@ -432,6 +456,16 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  if(hand.gesture==="point"&&previousGesture!=="point"){
   const target=nearest(hand.points[8],1.35);
   if(target)selectObject(target);
+ }
+ if(hand.gesture==="peace"&&previousGesture!=="peace"){
+  labSettings.timeScale=labSettings.timeScale===.35?1:.35;
+  $("speedRange").value=labSettings.timeScale;$("speedValue").textContent=labSettings.timeScale.toFixed(2)+"×";
+  toast(labSettings.timeScale<1?"Gesture slow motion enabled":"Normal speed restored");
+ }
+ if(hand.gesture==="thumbs-up"&&previousGesture!=="thumbs-up"){
+  const types=["box","sphere","ball","plank","cylinder","capsule","cone"];
+  spawn(types[Math.floor(Math.random()*types.length)],hand.palmCenter.clone().add(v3(0,1.1,0)));
+  playTone(660,.08);
  }
  hand.lastStableGesture=hand.gesture;
  const labels={
@@ -464,7 +498,15 @@ function updateHeldObjects(){
     (gripOffsets[otherLabel]||v3(0,0,0)).clone().applyQuaternion(item.mesh.quaternion)
    );
    target=anchorA.add(anchorB).multiplyScalar(.5);
-  }
+   const span=other.interactionPoint.clone().sub(hand.interactionPoint);
+   if(item.twoHandVector){
+    const rawAngle=Math.atan2(span.x,span.z)-Math.atan2(item.twoHandVector.x,item.twoHandVector.z);
+    const angle=Math.atan2(Math.sin(rawAngle),Math.cos(rawAngle));
+    item.body.setAngvel({x:0,y:clamp(angle*8,-4,4),z:0},true);
+   }
+   item.twoHandVector=span;
+  }else item.twoHandVector=null;
+  if(labSettings.snap)target.set(Math.round(target.x*4)/4,Math.round(target.y*4)/4,Math.round(target.z*4)/4);
   // Drive the rigid body toward the captured grip point through velocity,
   // rather than teleporting it. Rapier can continue resolving contacts.
   const current=item.body.translation();
@@ -478,7 +520,7 @@ function updateHeldObjects(){
    const offset=item.mesh.position.clone().sub(hand.palmCenter);
    const distance=offset.length();
    if(distance<1.25&&distance>.01){
-    const impulse=offset.normalize().multiplyScalar((1.25-distance)*.13);
+    const impulse=offset.normalize().multiplyScalar((1.25-distance)*labSettings.pushStrength);
     item.body.applyImpulse({x:impulse.x,y:impulse.y+.018,z:impulse.z},true);
    }
   }
@@ -486,7 +528,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0)}
+ if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0}
  const held=grabs[label];
  if(held)held.body.setLinvel({x:0,y:0,z:0},true);
  grabs[label]=null;
@@ -495,7 +537,7 @@ function hideHand(label){
 }
 async function initPhysics(){
  await RAPIER.init();
- world=new RAPIER.World({x:0,y:-9.81,z:0});
+ world=new RAPIER.World({x:0,y:-labSettings.gravity,z:0});
  const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.16,0));
  world.createCollider(RAPIER.ColliderDesc.cuboid(50,.16,50).setFriction(.92),floorBody);
  spawn("box",v3(-1.15,2.1,0));
@@ -519,7 +561,7 @@ async function enableCamera(){
   const video=$("cameraVideo");
   video.srcObject=stream;
   await video.play();
-  $("cameraPreview").hidden=false;
+  $("cameraPreview").hidden=!labSettings.preview;
   $("cameraToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
   $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Open palm to push · pinch to grab · point to select · peace and thumbs-up are recognized.</span>";
@@ -560,7 +602,8 @@ function detectHands(){
  updateHeldObjects();
  $("centerHint").style.opacity=seen.size?"0":"1";
  $("trackingBadge").textContent=seen.size+"/2 ACTIVE";
- if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Both hands are tracked. Pinch to grab, open your palm to push, point to select, or use peace and thumbs-up gestures.</span>";
+ if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · open palm to push · point to select · peace for slow motion · thumbs-up to spawn.</span>";
+ $("gestureReadout").textContent=["Left","Right"].map(k=>hands[k]?.visible?k+": "+hands[k].gesture.toUpperCase():k+": —").join("  /  ");
 }
 
 function toast(message){
@@ -597,6 +640,80 @@ $("bounceRange").addEventListener("input",e=>{
  if(!selected)return;selected.bounce=Number(e.target.value);selected.collider.setRestitution(selected.bounce);
  $("bounceValue").textContent=selected.bounce.toFixed(2);
 });
+function playTone(frequency=520,duration=.07){
+ if(!labSettings.sound)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  const ctx=audioContext||(audioContext=new Audio());if(ctx.state==="suspended")ctx.resume();
+  const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.type="sine";oscillator.frequency.value=frequency;
+  gain.gain.setValueAtTime(.045,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);
+  oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start();oscillator.stop(ctx.currentTime+duration);
+ }catch(error){console.debug("Audio feedback unavailable",error)}
+}
+function clearObjects(){for(const item of [...objects])removeObject(item);selectObject(null)}
+function updateToggle(id,active,onText,offText){const button=$(id);button.classList.toggle("active",active);button.textContent=active?onText:offText}
+function applyTheme(theme){
+ labSettings.theme=theme;
+ const themes={ice:{bg:0xcbd1d8,floor:0xb9c1ca},midnight:{bg:0x111827,floor:0x293548},studio:{bg:0xd6d0c8,floor:0xbcb3a8},void:{bg:0x171326,floor:0x29213e}};
+ const t=themes[theme]||themes.ice;scene.background.setHex(t.bg);scene.fog.color.setHex(t.bg);floor.material.color.setHex(t.floor);
+}
+function duplicateSelected(){
+ if(!selected){toast("Select an object to duplicate.");return}
+ const source=selected,copy=spawn(source.type,source.mesh.position.clone().add(v3(.8,.9,.35)));
+ copy.mass=source.mass;copy.bounce=source.bounce;copy.collider.setMass(copy.mass);copy.collider.setRestitution(copy.bounce);
+ $("massRange").value=copy.mass;$("bounceRange").value=copy.bounce;playTone(720,.06);toast("Object duplicated.");
+}
+function randomizeScene(){
+ const types=["box","sphere","ball","plank","cylinder","capsule","cone"];
+ if(!objects.length){for(let i=0;i<7;i++)spawn(types[i],v3((Math.random()-.5)*5,2.5+Math.random()*3,(Math.random()-.5)*2))}
+ else objects.forEach(item=>{
+  const p=v3((Math.random()-.5)*6,2+Math.random()*4,(Math.random()-.5)*3);
+  item.body.setTranslation({x:p.x,y:p.y,z:p.z},true);item.body.setLinvel({x:(Math.random()-.5)*2,y:Math.random()*1.5,z:(Math.random()-.5)*2},true);
+  item.material.color.setHSL(Math.random(),.48,.62);
+ });
+ toast("Playground randomized.");
+}
+function loadPreset(name){
+ clearObjects();
+ if(name==="tower"){for(let y=0;y<5;y++)spawn("box",v3(0,.55+y*1.02,0));spawn("ball",v3(-2,3.2,0))}
+ else if(name==="domino"){
+  for(let i=0;i<9;i++){
+   const domino=spawn("plank",v3(-3.2+i*.8,.95,0));
+   const rotation=new THREE.Quaternion().setFromAxisAngle(up,Math.PI/2);
+   domino.body.setRotation({x:rotation.x,y:rotation.y,z:rotation.z,w:rotation.w},true);
+   domino.mesh.quaternion.copy(rotation);
+  }
+  spawn("ball",v3(-4.1,1.1,0));
+ }
+ else if(name==="bounce"){for(let i=0;i<5;i++)spawn("ball",v3(-2+i,2.5+i*.35,0))}
+ else if(name==="shapes")["box","sphere","cylinder","capsule","cone","plank"].forEach((type,i)=>spawn(type,v3(-2.5+(i%3)*2.5,2.2+Math.floor(i/3)*1.5,0)));
+ selectObject(null);toast(name.toUpperCase()+" LAB LOADED");
+}
+$("gravityRange").addEventListener("input",e=>{labSettings.gravity=Number(e.target.value);$("gravityValue").textContent=labSettings.gravity.toFixed(1);if(world)world.gravity={x:0,y:-labSettings.gravity,z:0}});
+$("speedRange").addEventListener("input",e=>{labSettings.timeScale=Number(e.target.value);$("speedValue").textContent=labSettings.timeScale.toFixed(2)+"×"});
+$("pushRange").addEventListener("input",e=>{labSettings.pushStrength=Number(e.target.value);$("pushValue").textContent=labSettings.pushStrength.toFixed(2)});
+$("smoothingRange").addEventListener("input",e=>{labSettings.smoothing=Number(e.target.value);$("smoothingValue").textContent=labSettings.smoothing.toFixed(2)+"×"});
+$("grabRange").addEventListener("input",e=>{labSettings.grabRange=Number(e.target.value);$("grabValue").textContent=labSettings.grabRange.toFixed(2)+" m"});
+$("throwRange").addEventListener("input",e=>{labSettings.throwStrength=Number(e.target.value);$("throwValue").textContent=labSettings.throwStrength.toFixed(2)+"×"});
+$("toggleSnap").addEventListener("click",()=>{labSettings.snap=!labSettings.snap;updateToggle("toggleSnap",labSettings.snap,"SNAP GRID · ON","SNAP GRID · OFF")});
+$("toggleTrails").addEventListener("click",()=>{labSettings.trails=!labSettings.trails;updateToggle("toggleTrails",labSettings.trails,"HAND TRAILS · ON","HAND TRAILS · OFF")});
+$("toggleSound").addEventListener("click",()=>{labSettings.sound=!labSettings.sound;updateToggle("toggleSound",labSettings.sound,"AUDIO CUES · ON","AUDIO CUES · OFF")});
+$("togglePreview").addEventListener("click",()=>{labSettings.preview=!labSettings.preview;$("cameraPreview").hidden=!labSettings.preview||!stream;updateToggle("togglePreview",labSettings.preview,"CAMERA PREVIEW · ON","CAMERA PREVIEW · OFF")});
+$("duplicateObject").addEventListener("click",duplicateSelected);
+$("randomizeScene").addEventListener("click",randomizeScene);
+$("clearObjects").addEventListener("click",()=>{clearObjects();toast("All objects cleared.")});
+$("screenshotScene").addEventListener("click",()=>{try{const link=document.createElement("a");renderer.render(scene,camera);link.download="hand-labs-capture.png";link.href=renderer.domElement.toDataURL("image/png");link.click();toast("3D scene screenshot saved.")}catch(error){toast("Screenshot unavailable in this browser.")}});
+$("fullscreenScene").addEventListener("click",()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>toast("Fullscreen unavailable."));else document.exitFullscreen?.()});
+$("themeSelect").addEventListener("change",e=>applyTheme(e.target.value));
+document.querySelectorAll("[data-preset]").forEach(button=>button.addEventListener("click",()=>loadPreset(button.dataset.preset)));
+document.addEventListener("keydown",e=>{
+ if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement?.tagName))return;
+ if(e.code==="Space"){e.preventDefault();$("pausePhysics").click()}
+ if(e.key.toLowerCase()==="f")$("fullscreenScene").click();
+ if(e.key.toLowerCase()==="r")$("resetScene").click();
+ if(e.key==="Delete"&&selected)removeObject(selected);
+ if(["1","2","3","4","5","6","7"].includes(e.key))spawn(["box","sphere","ball","plank","cylinder","capsule","cone"][Number(e.key)-1]);
+});
 renderer.domElement.addEventListener("pointerdown",e=>{
  pointer.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
  raycaster.setFromCamera(pointer,camera);
@@ -624,7 +741,7 @@ function animate(now){
  }
  detectHands();
  if(world&&!paused){
-  world.timestep=1/60;world.step();
+  world.timestep=(1/60)*labSettings.timeScale;world.gravity={x:0,y:-labSettings.gravity,z:0};world.step();
   for(const item of objects){
    const p=item.body.translation(),q=item.body.rotation();
    item.mesh.position.set(p.x,p.y,p.z);item.mesh.quaternion.set(q.x,q.y,q.z,q.w);

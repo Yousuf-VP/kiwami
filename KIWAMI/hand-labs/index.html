@@ -32,6 +32,9 @@
         <button class="object-button" data-spawn="sphere"><span class="object-icon sphere-icon"></span><b>SPHERE</b></button>
         <button class="object-button" data-spawn="ball"><span class="object-icon ball-icon"></span><b>BOUNCY</b></button>
         <button class="object-button" data-spawn="plank"><span class="object-icon plank-icon"></span><b>PLANK</b></button>
+        <button class="object-button" data-spawn="cylinder"><span class="object-icon cylinder-icon"></span><b>CYLINDER</b></button>
+        <button class="object-button" data-spawn="capsule"><span class="object-icon capsule-icon"></span><b>CAPSULE</b></button>
+        <button class="object-button" data-spawn="cone"><span class="object-icon cone-icon"></span><b>CONE</b></button>
       </div>
       <div class="panel-rule"></div>
       <div class="panel-heading"><span>HAND INPUT</span><small id="trackingBadge">OFFLINE</small></div>
@@ -65,6 +68,27 @@
       <div class="gesture-row"><span class="gesture-symbol">🤏</span><div><b>PINCH</b><small>Grab / release objects</small></div></div>
       <div class="gesture-row"><span class="gesture-symbol">✋</span><div><b>OPEN PALM</b><small>Push nearby objects</small></div></div>
       <div class="gesture-row"><span class="gesture-symbol">↔</span><div><b>TWO HANDS</b><small>Move one object together</small></div></div>
+      <div class="panel-rule"></div>
+      <div class="panel-heading"><span>LAB CONTROLS</span><small>LIVE TUNING</small></div>
+      <label class="property-label" for="gravityRange">GRAVITY <output id="gravityValue">9.8</output></label><input id="gravityRange" type="range" min="0" max="20" step=".1" value="9.8">
+      <label class="property-label" for="speedRange">TIME SCALE <output id="speedValue">1.00×</output></label><input id="speedRange" type="range" min=".2" max="1.5" step=".05" value="1">
+      <label class="property-label" for="pushRange">PALM PUSH <output id="pushValue">0.13</output></label><input id="pushRange" type="range" min=".03" max=".4" step=".01" value=".13">
+      <label class="property-label" for="smoothingRange">HAND SMOOTHING <output id="smoothingValue">1.00×</output></label><input id="smoothingRange" type="range" min=".5" max="1.8" step=".05" value="1">
+      <label class="property-label" for="grabRange">GRAB REACH <output id="grabValue">1.20 m</output></label><input id="grabRange" type="range" min=".6" max="2" step=".05" value="1.2">
+      <label class="property-label" for="throwRange">THROW POWER <output id="throwValue">0.90×</output></label><input id="throwRange" type="range" min=".2" max="2" step=".05" value=".9">
+      <label class="property-label" for="themeSelect">WORLD THEME</label><select id="themeSelect" class="lab-select"><option value="ice">ICE STUDIO</option><option value="midnight">MIDNIGHT</option><option value="studio">WARM STUDIO</option><option value="void">NEBULA VOID</option></select>
+      <div class="lab-actions">
+        <button id="toggleSnap">SNAP GRID · OFF</button><button id="toggleTrails">HAND TRAILS · OFF</button>
+        <button id="toggleSound">AUDIO CUES · ON</button><button id="togglePreview">CAMERA PREVIEW · ON</button>
+        <button id="duplicateObject">DUPLICATE OBJECT</button><button id="randomizeScene">RANDOMIZE WORLD</button>
+        <button id="clearObjects">CLEAR ALL OBJECTS</button><button id="screenshotScene">CAPTURE SCENE</button>
+        <button id="fullscreenScene">FULLSCREEN</button>
+      </div>
+      <div class="preset-heading">QUICK EXPERIMENTS</div><div class="preset-grid">
+        <button data-preset="tower">TOWER</button><button data-preset="domino">DOMINO</button>
+        <button data-preset="bounce">BOUNCE</button><button data-preset="shapes">SHAPE TEST</button>
+      </div>
+      <div class="gesture-readout" id="gestureReadout">Left: — / Right: —</div>
       <div class="panel-rule"></div>
       <div class="simulation-footer"><span>PHYSICS ENGINE</span><b>RAPIER 3D</b><span>RENDERER</span><b>THREE.JS / WEBGL</b></div>
     </aside>

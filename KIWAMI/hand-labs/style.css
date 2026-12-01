@@ -10,3 +10,17 @@
 #viewport canvas{touch-action:none}
 @media(max-width:760px){.workspace{padding-bottom:7px}.center-stage{min-height:180px}.side-panel{overscroll-behavior:contain}.camera-preview{z-index:7}}
 @media(prefers-reduced-motion:reduce){.camera-action,.object-button{transition:none}}
+
+/* HAND-LABS ULTIMATE LAB controls */
+.cylinder-icon{border-radius:5px;width:19px;height:24px;background:linear-gradient(90deg,#6e9ab8,#d5eaff,#557c9b)}
+.capsule-icon{border-radius:20px;width:16px;height:27px;background:linear-gradient(90deg,#6e9ab8,#d5eaff,#557c9b)}
+.cone-icon{width:0;height:0;border:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:25px solid #9b8be8;background:none;box-shadow:none}
+.lab-select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#0b1422;color:var(--text);font-size:10px}
+.lab-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.lab-actions button,.preset-grid button{min-height:34px;padding:7px 6px;border:1px solid var(--line);border-radius:7px;background:#ffffff08;color:#b9c9dd;font:600 7px var(--font-display);letter-spacing:.035em}
+.lab-actions button:hover,.lab-actions button.active,.preset-grid button:hover{border-color:#62e8ff88;background:#62e8ff12;color:var(--cyan)}
+.preset-heading{margin:16px 0 8px;color:#aebed2;font:700 8px var(--font-display);letter-spacing:.1em}
+.preset-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.gesture-readout{margin-top:12px;padding:9px;border:1px solid var(--line);border-radius:7px;background:#050a12;color:var(--cyan);font:600 7px var(--font-display);line-height:1.6}
+.inspector-panel{padding-bottom:22px}
+@media(max-width:760px){.lab-actions button,.preset-grid button{font-size:6px;min-height:29px}.lab-select{font-size:8px}.gesture-readout{font-size:6px}}

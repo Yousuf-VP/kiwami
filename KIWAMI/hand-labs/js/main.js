@@ -676,7 +676,15 @@ function randomizeScene(){
 function loadPreset(name){
  clearObjects();
  if(name==="tower"){for(let y=0;y<5;y++)spawn("box",v3(0,.55+y*1.02,0));spawn("ball",v3(-2,3.2,0))}
- else if(name==="domino"){for(let i=0;i<9;i++)spawn("plank",v3(-3.2+i*.8,.65,0));spawn("ball",v3(-4.1,1.1,0))}
+ else if(name==="domino"){
+  for(let i=0;i<9;i++){
+   const domino=spawn("plank",v3(-3.2+i*.8,.95,0));
+   const rotation=new THREE.Quaternion().setFromAxisAngle(up,Math.PI/2);
+   domino.body.setRotation({x:rotation.x,y:rotation.y,z:rotation.z,w:rotation.w},true);
+   domino.mesh.quaternion.copy(rotation);
+  }
+  spawn("ball",v3(-4.1,1.1,0));
+ }
  else if(name==="bounce"){for(let i=0;i<5;i++)spawn("ball",v3(-2+i,2.5+i*.35,0))}
  else if(name==="shapes")["box","sphere","cylinder","capsule","cone","plank"].forEach((type,i)=>spawn(type,v3(-2.5+(i%3)*2.5,2.2+Math.floor(i/3)*1.5,0)));
  selectObject(null);toast(name.toUpperCase()+" LAB LOADED");

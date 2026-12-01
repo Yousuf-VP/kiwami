@@ -155,8 +155,8 @@ function updatePalmGeometry(hand,points){
  const along=points[9].clone().sub(points[0]);
  const normal=new THREE.Vector3().crossVectors(across,along).normalize();
  if(normal.lengthSq()<.1)normal.set(0,0,1);
- const frontOffset=normal.clone().multiplyScalar(.055);
- const backOffset=normal.clone().multiplyScalar(-.055);
+ const frontOffset=normal.clone().multiplyScalar(.065);
+ const backOffset=normal.clone().multiplyScalar(-.065);
  const attr=hand.palmGeometry.attributes.position;
  for(let i=0;i<count;i++){
   attr.setXYZ(i,boundary[i].x+frontOffset.x,boundary[i].y+frontOffset.y,boundary[i].z+frontOffset.z);
@@ -180,14 +180,14 @@ function makeHand(label){
  const fingerBones=fingerChains.map((chain,index)=>({
   chain,
   segments:chain.slice(1).map((_,segmentIndex)=>{
-   const radius=index===0?.052:(segmentIndex===0?.061:.049);
+   const radius=index===0?.058:(segmentIndex===0?.068:.055);
    const mesh=makeCapsule(radius);
    group.add(mesh);
    return{mesh,radius};
   })
  }));
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.056:([4,8,12,16,20].includes(i)?.043:.036);
+  const radius=i===0?.061:([4,8,12,16,20].includes(i)?.047:.040);
   const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
@@ -196,7 +196,7 @@ function makeHand(label){
   const nail=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),nailMaterial);
   nail.scale.set(.047,.075,.012);nail.castShadow=true;group.add(nail);return nail;
  });
- const forearm=makeCapsule(.105);group.add(forearm);scene.add(group);
+ const forearm=makeCapsule(.11);group.add(forearm);scene.add(group);
  return {
   label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,
   points:Array.from({length:21},()=>v3(0,0,0)),
@@ -256,7 +256,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now){
   nail.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axisX,direction,hand.palmNormal));
   nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(hand.palmNormal,.043);
  }
- placeCapsule(hand.forearm,forearmEnd,wrist,.105);
+ placeCapsule(hand.forearm,forearmEnd,wrist,.11);
  const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){
   const measured=palmCenter.sub(oldCenter).multiplyScalar(1/dt);

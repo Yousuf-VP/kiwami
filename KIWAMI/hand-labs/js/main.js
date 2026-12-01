@@ -472,7 +472,7 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
   "fist":"Fist · closed hand",
   "point":"Point · select",
   "peace":"Peace · gesture detected",
-  "thumbs-up":"Thumbs up · confirm",
+  "thumbs-up":"Thumbs up · recognized",
   "none":"Tracking active"
  };
  setStatus(label,labels[hand.gesture]||"Tracking active",true);
@@ -559,7 +559,7 @@ async function enableCamera(){
   $("cameraPreview").hidden=!labSettings.preview;
   $("cameraToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
-  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Open palm to push · pinch to grab · point to select · peace and thumbs-up are recognized.</span>";
+  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move your hand into objects to push · pinch to grab · point to select · peace enables slow motion.</span>";
   toast("Camera ready. Independent 3D hand tracking enabled.");
  }catch(error){
   console.error("HAND-LABS camera:",error);
@@ -597,7 +597,7 @@ function detectHands(){
  updateHeldObjects();
  $("centerHint").style.opacity=seen.size?"0":"1";
  $("trackingBadge").textContent=seen.size+"/2 ACTIVE";
- if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · open palm to push · point to select · peace for slow motion · thumbs-up to spawn.</span>";
+ if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
  $("gestureReadout").textContent=["Left","Right"].map(k=>hands[k]?.visible?k+": "+hands[k].gesture.toUpperCase():k+": —").join("  /  ");
 }
 

@@ -56,6 +56,7 @@ let fpsWindow=performance.now(), frameCount=0, selected=null, serial=0;
 const objects=[];
 const hands={Left:null,Right:null};
 const grabs={Left:null,Right:null,Mouse:null};
+const gripOffsets={Left:null,Right:null};
 const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const up=new THREE.Vector3(0,1,0);
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -170,6 +171,22 @@ function updatePalmGeometry(hand,points){
  hand.palmNormal.copy(normal);
 }
 
+function createCapsuleProxy(radius,halfHeight=.1){
+ const body=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+ const collider=world.createCollider(
+  RAPIER.ColliderDesc.capsule(halfHeight,radius).setFriction(.92).setRestitution(.02),
+  body
+ );
+ return{body,collider};
+}
+function syncCapsuleProxy(proxy,a,b){
+ const delta=b.clone().sub(a),length=delta.length();
+ if(length<.0001)return;
+ const rotation=new THREE.Quaternion().setFromUnitVectors(up,delta.clone().normalize());
+ const mid=a.clone().add(b).multiplyScalar(.5);
+ proxy.body.setNextKinematicTranslation({x:mid.x,y:mid.y,z:mid.z});
+ proxy.body.setNextKinematicRotation({x:rotation.x,y:rotation.y,z:rotation.z,w:rotation.w});
+}
 function makeHand(label){
  const group=new THREE.Group();
  const palmGeometry=makePalmGeometry();
@@ -183,7 +200,7 @@ function makeHand(label){
    const radius=index===0?.058:(segmentIndex===0?.068:.055);
    const mesh=makeCapsule(radius);
    group.add(mesh);
-   return{mesh,radius};
+   return{mesh,radius,collision:createCapsuleProxy(radius+.025)};
   })
  }));
  const joints=Array.from({length:21},(_,i)=>{
@@ -197,8 +214,12 @@ function makeHand(label){
   nail.scale.set(.047,.075,.012);nail.castShadow=true;group.add(nail);return nail;
  });
  const forearm=makeCapsule(.11);group.add(forearm);scene.add(group);
+ const collisionRig={
+  palm:createCapsuleProxy(.14,.24),
+  forearm:createCapsuleProxy(.12,.34)
+ };
  return {
-  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,
+  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
@@ -206,6 +227,18 @@ function makeHand(label){
   velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,
   pinchMetric:1,pinching:false,open:false,visible:false
  };
+}
+function updateHandCollision(hand,forearmEnd,wrist){
+ // Kinematic Rapier capsules follow the visible palm, finger bones and forearm.
+ // Dynamic playground objects now receive real solver contacts from the hands.
+ syncCapsuleProxy(hand.collisionRig.palm,hand.points[5],hand.points[17]);
+ syncCapsuleProxy(hand.collisionRig.forearm,forearmEnd,wrist);
+ for(const finger of hand.fingerBones){
+  for(let i=0;i<finger.segments.length;i++){
+   const segment=finger.segments[i];
+   syncCapsuleProxy(segment.collision,hand.points[finger.chain[i]],hand.points[finger.chain[i+1]]);
+  }
+ }
 }
 function drawHand(hand,imageLandmarks,worldLandmarks,now){
  const basis=cameraBasis();
@@ -257,6 +290,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now){
   nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(hand.palmNormal,.043);
  }
  placeCapsule(hand.forearm,forearmEnd,wrist,.11);
+ updateHandCollision(hand,forearmEnd,wrist);
  const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){
   const measured=palmCenter.sub(oldCenter).multiplyScalar(1/dt);
@@ -306,7 +340,7 @@ function spawn(type="box",position){
  const mesh=new THREE.Mesh(geometry,material);
  const p=position||v3((Math.random()-.5)*4,4.2+Math.random()*1.8,(Math.random()-.5)*2);
  mesh.position.copy(p);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
- const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setLinearDamping(.12).setAngularDamping(.16));
+ const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setLinearDamping(.12).setAngularDamping(.16).setCcdEnabled(true));
  const desc=(type==="sphere"||type==="ball"?RAPIER.ColliderDesc.ball(.48):RAPIER.ColliderDesc.cuboid(...half))
   .setMass(1).setRestitution(type==="ball"?.82:.35).setFriction(.72);
  const collider=world.createCollider(desc,body);
@@ -332,13 +366,23 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  const extended=[8,12,16,20].filter((tip,i)=>landmarks[tip].y<landmarks[[6,10,14,18][i]].y-.025).length;
  hand.open=extended>=3;
  if(hand.pinching&&!wasPinching){
-  const target=nearest(hand.interactionPoint);
-  if(target){grabs[label]=target;selectObject(target)}
+  const target=nearest(hand.interactionPoint,1.2);
+  if(target){
+   grabs[label]=target;
+   // Remember the exact point touched, in the object's local coordinate frame.
+   // This prevents the object snapping its centre to the pinch point.
+   gripOffsets[label]=hand.interactionPoint.clone()
+    .sub(target.mesh.position)
+    .applyQuaternion(target.mesh.quaternion.clone().invert());
+   selectObject(target);
+  }
  }
  if(!hand.pinching&&wasPinching&&grabs[label]){
   const held=grabs[label];
-  held.body.setLinvel({x:hand.velocity.x*.78,y:hand.velocity.y*.78,z:hand.velocity.z*.78},true);
+  held.body.setLinvel({x:hand.velocity.x*.9,y:hand.velocity.y*.9,z:hand.velocity.z*.9},true);
+  held.body.setAngvel({x:0,y:0,z:0},true);
   grabs[label]=null;
+  gripOffsets[label]=null;
  }
  setStatus(label,hand.pinching?(grabs[label]?"Pinching · holding":"Pinch detected"):hand.open?"Open palm · push":"Tracking active",true);
 }
@@ -352,15 +396,21 @@ function updateHeldObjects(){
   const otherLabel=label==="Left"?"Right":"Left";
   const other=hands[otherLabel];
   const bothHolding=grabs[otherLabel]===item&&other?.visible;
-  let target;
+  const anchorA=hand.interactionPoint.clone().sub(
+   (gripOffsets[label]||v3(0,0,0)).clone().applyQuaternion(item.mesh.quaternion)
+  );
+  let target=anchorA;
   if(bothHolding){
-   target=hand.interactionPoint.clone().add(other.interactionPoint).multiplyScalar(.5);
-   // Both hands share one target calculation; object scale and collider stay consistent.
-  }else target=hand.interactionPoint.clone();
-  target.z+=.12;
-  item.body.setTranslation({x:target.x,y:target.y,z:target.z},true);
-  item.body.setLinvel({x:0,y:0,z:0},true);
-  item.body.setAngvel({x:0,y:0,z:0},true);
+   const anchorB=other.interactionPoint.clone().sub(
+    (gripOffsets[otherLabel]||v3(0,0,0)).clone().applyQuaternion(item.mesh.quaternion)
+   );
+   target=anchorA.add(anchorB).multiplyScalar(.5);
+  }
+  // Drive the rigid body toward the captured grip point through velocity,
+  // rather than teleporting it. Rapier can continue resolving contacts.
+  const current=item.body.translation();
+  const velocity=target.sub(v3(current.x,current.y,current.z)).multiplyScalar(18).clampLength(0,12);
+  item.body.setLinvel({x:velocity.x,y:velocity.y,z:velocity.z},true);
  }
  for(const label of ["Left","Right"]){
   const hand=hands[label];
@@ -381,6 +431,7 @@ function hideHand(label){
  const held=grabs[label];
  if(held)held.body.setLinvel({x:0,y:0,z:0},true);
  grabs[label]=null;
+ gripOffsets[label]=null;
  setStatus(label,"Not detected",false);
 }
 async function initPhysics(){
@@ -460,7 +511,7 @@ function toast(message){
 function removeObject(item){
  const i=objects.indexOf(item);if(i>=0)objects.splice(i,1);
  world.removeRigidBody(item.body);scene.remove(item.mesh);item.geometry.dispose();item.material.dispose();
- for(const key of ["Left","Right","Mouse"])if(grabs[key]===item)grabs[key]=null;
+ for(const key of ["Left","Right","Mouse"])if(grabs[key]===item){grabs[key]=null;gripOffsets[key]=null}
  if(selected===item)selectObject(null);
  countObjects();
 }

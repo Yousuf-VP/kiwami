@@ -225,7 +225,8 @@ function makeHand(label){
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,
-  pinchMetric:1,pinching:false,open:false,visible:false
+  pinchMetric:1,pinching:false,open:false,visible:false,
+  gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
 }
 function updateHandCollision(hand,forearmEnd,wrist){
@@ -355,6 +356,50 @@ function nearest(point,max=1.8){
  }
  return result;
 }
+function landmarkDistance(landmarks,a,b){
+ const p=landmarks[a],q=landmarks[b];
+ return Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);
+}
+function classifyGesture(landmarks,pinchMetric){
+ // Compare each fingertip's distance from the wrist with its PIP joint.
+ // This is less dependent on screen-up direction than a simple Y comparison.
+ const fingerPairs=[
+  {name:"index",tip:8,pip:6},
+  {name:"middle",tip:12,pip:10},
+  {name:"ring",tip:16,pip:14},
+  {name:"pinky",tip:20,pip:18}
+ ];
+ const extended=fingerPairs.map(f=>landmarkDistance(landmarks,0,f.tip)>
+  landmarkDistance(landmarks,0,f.pip)*1.12);
+ const curled=fingerPairs.map(f=>landmarkDistance(landmarks,0,f.tip)<
+  landmarkDistance(landmarks,0,f.pip)*1.08);
+ const thumbExtended=landmarkDistance(landmarks,4,5)>
+  landmarkDistance(landmarks,3,5)*1.12;
+ const count=extended.filter(Boolean).length;
+ if(pinchMetric<.37)return{gesture:"pinch",confidence:clamp((.52-pinchMetric)/.25,.55,1)};
+ if(count===4&&thumbExtended)return{gesture:"open",confidence:.9};
+ if(extended[0]&&extended[1]&&!extended[2]&&!extended[3])
+  return{gesture:"peace",confidence:.88};
+ if(extended[0]&&!extended[1]&&!extended[2]&&!extended[3])
+  return{gesture:"point",confidence:.86};
+ if(thumbExtended&&count===0)
+  return{gesture:"thumbs-up",confidence:.82};
+ if(count===0&&curled.filter(Boolean).length>=3&&!thumbExtended)
+  return{gesture:"fist",confidence:.82};
+ return{gesture:"none",confidence:.5};
+}
+function updateGestureState(hand,detection,now){
+ const candidate=detection.confidence>=.68?detection.gesture:"none";
+ if(candidate!==hand.gestureCandidate){
+  hand.gestureCandidate=candidate;
+  hand.gestureCandidateSince=now;
+ }
+ const holdMs=candidate==="pinch"?55:105;
+ if(now-hand.gestureCandidateSince>=holdMs){
+  hand.gesture=hand.gestureCandidate;
+  hand.gestureConfidence=detection.confidence;
+ }
+}
 function updateHandGesture(label,landmarks,worldLandmarks,now){
  const hand=hands[label]||(hands[label]=makeHand(label));
  const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
@@ -362,15 +407,15 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  const rawMetric=pinchDistance/palmWidth,wasPinching=hand.pinching;
  hand.pinchMetric=THREE.MathUtils.lerp(hand.pinchMetric,rawMetric,.48);
  hand.pinching=wasPinching?hand.pinchMetric<.52:hand.pinchMetric<.37;
+ const detection=classifyGesture(landmarks,hand.pinchMetric);
+ updateGestureState(hand,detection,now);
  drawHand(hand,landmarks,worldLandmarks,now);
- const extended=[8,12,16,20].filter((tip,i)=>landmarks[tip].y<landmarks[[6,10,14,18][i]].y-.025).length;
- hand.open=extended>=3;
+ const previousGesture=hand.lastStableGesture||"none";
+ hand.open=hand.gesture==="open";
  if(hand.pinching&&!wasPinching){
   const target=nearest(hand.interactionPoint,1.2);
   if(target){
    grabs[label]=target;
-   // Remember the exact point touched, in the object's local coordinate frame.
-   // This prevents the object snapping its centre to the pinch point.
    gripOffsets[label]=hand.interactionPoint.clone()
     .sub(target.mesh.position)
     .applyQuaternion(target.mesh.quaternion.clone().invert());
@@ -384,7 +429,21 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
   grabs[label]=null;
   gripOffsets[label]=null;
  }
- setStatus(label,hand.pinching?(grabs[label]?"Pinching · holding":"Pinch detected"):hand.open?"Open palm · push":"Tracking active",true);
+ if(hand.gesture==="point"&&previousGesture!=="point"){
+  const target=nearest(hand.points[8],1.35);
+  if(target)selectObject(target);
+ }
+ hand.lastStableGesture=hand.gesture;
+ const labels={
+  "pinch":grabs[label]?"Pinch · holding":"Pinch detected",
+  "open":"Open palm · push",
+  "fist":"Fist · closed hand",
+  "point":"Point · select",
+  "peace":"Peace · gesture detected",
+  "thumbs-up":"Thumbs up · confirm",
+  "none":"Tracking active"
+ };
+ setStatus(label,labels[hand.gesture]||"Tracking active",true);
 }
 
 function updateHeldObjects(){

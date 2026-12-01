@@ -165,7 +165,7 @@ function processHandFrames(){
     if(palmAnchorX!==null&&palmAnchorY!==null)moveHandCursor(palmAnchorX,palmAnchorY);
    }
    const pointing=isIndexPointing(points),fist=isFist(points);
-   if(gameplay&&isPlayMode()){const sensitivity=gameSettings.sensitivity;const gameX=Math.max(0,Math.min(innerWidth,innerWidth/2+(smoothedX-innerWidth/2)*sensitivity));const gameY=Math.max(0,Math.min(innerHeight,innerHeight/2+(smoothedY-innerHeight/2)*sensitivity));gameplay.setPointer(gameX,gameY,now);}
+   if(gameplay&&isPlayMode())gameplay.setPointer(smoothedX,smoothedY,now);
    const playingNow=!!gameplay?.isPlaying?.();
    const rawGesture=twoFingerBack&&!playingNow?"back":(openPalm&&!playingNow)?"palm":pointing?"point":fist?"fist":"open";
    if(rawGesture===pendingGesture)pendingGestureFrames++;

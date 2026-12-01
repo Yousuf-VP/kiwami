@@ -578,3 +578,32 @@ body.is-playing .game-dialog-actions button.secondary{
  .status-strip .phase-note{width:auto;margin-left:auto}
  body:not(.is-playing) .tracking-hud{top:48px;right:8px;min-width:0;padding:6px 8px;transform:scale(.78);transform-origin:top right}
 }
+
+/* =========================================
+   SYSTEM SETTINGS — FUNCTIONAL CONTROLS
+========================================= */
+.settings-intro{margin:-5px 0 20px;color:#9d9694;font:600 8px Orbitron,sans-serif;letter-spacing:.11em;line-height:1.7}
+.settings-group{padding:16px 0;border-top:1px solid rgba(255,255,255,.1)}
+.settings-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;color:#ffad78;font:700 9px Orbitron,sans-serif;letter-spacing:.14em}
+.settings-heading small{color:#77727c;font:600 7px Orbitron,sans-serif;letter-spacing:.12em}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px}
+.settings-row strong,.settings-toggle strong{display:block;color:#f0e9e5;font:700 10px "DM Sans",sans-serif;letter-spacing:.025em}
+.settings-row small,.settings-toggle small{display:block;margin-top:4px;color:#99939c;font:400 10px/1.45 "DM Sans",sans-serif}
+.settings-row output{flex:0 0 auto;color:#ffb17e;font:700 11px Orbitron,sans-serif}
+.settings-range{display:block;width:100%;height:5px;margin:15px 0 2px;accent-color:#ff8a4b;cursor:pointer}
+.settings-select{width:100%;padding:11px 12px;border:1px solid rgba(255,255,255,.16);border-radius:2px;background:#17151b;color:#f6eee9;font:600 10px "DM Sans",sans-serif;outline:none}
+.settings-select:focus-visible,.settings-range:focus-visible{outline:2px solid #ffad78;outline-offset:4px}
+.settings-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:15px;cursor:pointer}
+.settings-toggle input{position:absolute;width:1px;height:1px;opacity:0}
+.settings-toggle i{position:relative;flex:0 0 38px;width:38px;height:21px;border:1px solid #62535a;border-radius:20px;background:#28232a;transition:background .18s,border-color .18s}
+.settings-toggle i::after{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:#aaa1a4;transition:transform .18s,background .18s}
+.settings-toggle input:checked+i{border-color:#ff965c;background:#71391f}
+.settings-toggle input:checked+i::after{transform:translateX(17px);background:#fff0e5;box-shadow:0 0 10px #ff965c}
+.settings-toggle input:focus-visible+i{outline:2px solid #ffad78;outline-offset:4px}
+.settings-privacy{margin:14px 0 0;padding:11px 12px;border-left:2px solid rgba(255,139,74,.65);background:rgba(255,255,255,.035);color:#a8a1a5;font:400 10px/1.6 "DM Sans",sans-serif}
+.settings-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.settings-actions button{flex:1 1 145px;min-height:38px;padding:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#e9e1de;font:700 8px Orbitron,sans-serif;letter-spacing:.09em;cursor:pointer}
+.settings-actions .settings-reset{border-color:rgba(255,139,74,.45);color:#ffb17e;background:rgba(255,123,53,.08)}
+.settings-actions button:hover,.settings-actions button:focus-visible{border-color:#ffad78;background:rgba(255,123,53,.14);outline:none}
+.modal-card:has(.settings-intro){max-height:min(84svh,760px);overflow:auto;scrollbar-width:thin;scrollbar-color:#70432f transparent}
+@media(max-width:480px){.settings-group{padding:13px 0}.settings-row small,.settings-toggle small{max-width:260px}.settings-actions button{flex-basis:100%}}

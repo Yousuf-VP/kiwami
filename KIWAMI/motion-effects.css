@@ -244,7 +244,7 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
   to { transform: translate3d(1.4%, 1.1%, 0) scale(1.1) rotate(1deg); }
 }
 @keyframes cosmic-twinkle {
-  from { opacity: calc(var(--star-opacity, .55) * .42); transform: scale(.72); }
+  from { opacity: .18; transform: scale(.72); }
   to { opacity: 1; transform: scale(1.28); }
 }
 @keyframes cosmic-dust-drift {

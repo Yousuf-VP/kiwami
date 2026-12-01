@@ -100,3 +100,10 @@
 @media (prefers-reduced-motion: reduce) {
   #handCursorToggle, .hand-cursor { transition: none; }
 }
+
+/* Open-palm scroll feedback */
+.hand-cursor.scrolling .hand-cursor-ring {
+  border-color: #a855f7;
+  background: rgba(168,85,247,.12);
+  box-shadow: 0 0 17px rgba(168,85,247,.58), inset 0 0 10px rgba(168,85,247,.16);
+}

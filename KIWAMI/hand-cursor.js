@@ -21,6 +21,9 @@ let smoothX = innerWidth / 2;
 let smoothY = innerHeight / 2;
 let pinching = false;
 let lastClickAt = 0;
+let previousPalmY = null;
+let scrollGestureActive = false;
+let lastScrollAt = 0;
 
 function setStatus(message) {
   if (status) status.textContent = message;
@@ -46,6 +49,8 @@ function stopHandCursor() {
   toggle.disabled = false;
   setStatus("CAMERA OFF · ENABLE TO START");
   pinching = false;
+  previousPalmY = null;
+  scrollGestureActive = false;
 }
 
 async function startHandCursor() {
@@ -100,7 +105,7 @@ async function startHandCursor() {
     running = true;
     toggle.disabled = false;
     toggle.textContent = "DISABLE HAND CURSOR";
-    setStatus("SHOW ONE HAND · POINT WITH INDEX FINGER");
+    setStatus("POINT TO MOVE · OPEN PALM TO SCROLL · PINCH TO CLICK");
     lastVideoTime = -1;
     frameRequest = requestAnimationFrame(trackFrame);
   } catch (error) {
@@ -135,7 +140,43 @@ function trackFrame() {
       cursor.classList.add("visible");
 
       const pinchDistance = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-      if (!pinching && pinchDistance < .045) {
+
+      // Detect an open hand from the four non-thumb fingers.
+      // Comparing tip-to-wrist distance with PIP-to-wrist distance
+      // works more reliably than relying on screen Y alone.
+      const wrist = landmarks[0];
+      const distance2D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      const fingerPairs = [[8, 6], [12, 10], [16, 14], [20, 18]];
+      const extendedCount = fingerPairs.reduce((count, [tipIndex, pipIndex]) => {
+        const tipReach = distance2D(landmarks[tipIndex], wrist);
+        const pipReach = distance2D(landmarks[pipIndex], wrist);
+        return count + (tipReach > pipReach * 1.13 ? 1 : 0);
+      }, 0);
+      const openPalm = extendedCount >= 3 && pinchDistance > .075;
+
+      // Open-palm scrolling uses the palm centre, not the cursor fingertip.
+      const palmY = (landmarks[0].y + landmarks[5].y + landmarks[9].y + landmarks[13].y + landmarks[17].y) / 5;
+      if (openPalm && !pinching) {
+        if (previousPalmY !== null) {
+          const movement = previousPalmY - palmY;
+          if (Math.abs(movement) > .0014) {
+            const now = performance.now();
+            const elapsed = Math.max(1, now - lastScrollAt);
+            const scrollAmount = movement * innerHeight * 2.15;
+            window.scrollBy({ top: scrollAmount, left: 0, behavior: "auto" });
+            lastScrollAt = now;
+          }
+        }
+        previousPalmY = palmY;
+        scrollGestureActive = true;
+        cursor.classList.add("scrolling");
+      } else {
+        previousPalmY = null;
+        scrollGestureActive = false;
+        cursor.classList.remove("scrolling");
+      }
+
+      if (!pinching && !openPalm && pinchDistance < .045) {
         pinching = true;
         cursor.classList.add("pinched");
         const now = performance.now();
@@ -148,10 +189,15 @@ function trackFrame() {
         cursor.classList.remove("pinched");
       }
 
-      setStatus(pinching ? "PINCH DETECTED · CLICK" : "HAND ACTIVE · PINCH TO CLICK");
+      if (pinching) setStatus("PINCH DETECTED · CLICK");
+      else if (openPalm) setStatus("OPEN PALM · MOVE HAND TO SCROLL");
+      else setStatus("HAND ACTIVE · PINCH TO CLICK");
     } else {
       cursor.classList.remove("visible", "pinched");
       pinching = false;
+      previousPalmY = null;
+      scrollGestureActive = false;
+      cursor.classList.remove("scrolling");
       setStatus("SEARCHING FOR YOUR HAND…");
     }
   }

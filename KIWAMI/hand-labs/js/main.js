@@ -54,7 +54,7 @@ for(let i=-3;i<=3;i++){
 let world, handLandmarker, stream=null, lastVideoTime=-1, paused=false;
 let fpsWindow=performance.now(), frameCount=0, selected=null, serial=0;
 const objects=[];
-const labSettings={gravity:9.81,timeScale:1,pushStrength:.13,smoothing:1,grabRange:1.2,throwStrength:.9,snap:false,sound:true,trails:false,theme:"ice"};
+const labSettings={gravity:9.81,timeScale:1,pushStrength:.13,smoothing:1,grabRange:10000,throwStrength:.9,snap:false,sound:true,trails:false,theme:"ice"};
 let audioContext=null;
 const hands={Left:null,Right:null};
 const grabs={Left:null,Right:null,Mouse:null};
@@ -693,7 +693,7 @@ $("gravityRange").addEventListener("input",e=>{labSettings.gravity=Number(e.targ
 $("speedRange").addEventListener("input",e=>{labSettings.timeScale=Number(e.target.value);$("speedValue").textContent=labSettings.timeScale.toFixed(2)+"×"});
 $("pushRange").addEventListener("input",e=>{labSettings.pushStrength=Number(e.target.value);$("pushValue").textContent=labSettings.pushStrength.toFixed(2)});
 $("smoothingRange").addEventListener("input",e=>{labSettings.smoothing=Number(e.target.value);$("smoothingValue").textContent=labSettings.smoothing.toFixed(2)+"×"});
-$("grabRange").addEventListener("input",e=>{labSettings.grabRange=Number(e.target.value);$("grabValue").textContent=labSettings.grabRange.toFixed(2)+" m"});
+$("grabRange").addEventListener("input",e=>{labSettings.grabRange=Number(e.target.value);$("grabValue").textContent=String(Math.round(labSettings.grabRange))+" units"});
 $("throwRange").addEventListener("input",e=>{labSettings.throwStrength=Number(e.target.value);$("throwValue").textContent=labSettings.throwStrength.toFixed(2)+"×"});
 $("toggleSnap").addEventListener("click",()=>{labSettings.snap=!labSettings.snap;updateToggle("toggleSnap",labSettings.snap,"SNAP GRID · ON","SNAP GRID · OFF")});
 $("toggleTrails").addEventListener("click",()=>{labSettings.trails=!labSettings.trails;updateToggle("toggleTrails",labSettings.trails,"HAND TRAILS · ON","HAND TRAILS · OFF")});

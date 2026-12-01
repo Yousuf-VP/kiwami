@@ -24,3 +24,37 @@
 .gesture-readout{margin-top:12px;padding:9px;border:1px solid var(--line);border-radius:7px;background:#050a12;color:var(--cyan);font:600 7px var(--font-display);line-height:1.6}
 .inspector-panel{padding-bottom:22px}
 @media(max-width:760px){.lab-actions button,.preset-grid button{font-size:6px;min-height:29px}.lab-select{font-size:8px}.gesture-readout{font-size:6px}}
+
+/* Cleaner HAND-LABS inspector: clear hierarchy, compact controls, easy disclosure. */
+.ui-fold{margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:#ffffff04;overflow:hidden}
+.ui-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:0 12px;cursor:pointer;list-style:none;color:#d9e7f5;font:700 8px var(--font-display);letter-spacing:.09em}
+.ui-fold>summary::-webkit-details-marker{display:none}
+.ui-fold>summary::after{content:"＋";color:var(--cyan);font:600 14px var(--font-display)}
+.ui-fold[open]>summary::after{content:"−"}
+.ui-fold>summary small{margin-left:auto;color:#7890aa;font-size:7px;letter-spacing:.06em}
+.ui-fold[open]>summary{border-bottom:1px solid var(--line);background:#62e8ff08}
+.fold-content{padding:11px 12px 13px}
+.fold-content .gesture-row:first-child{margin-top:2px}
+.fold-content .gesture-row:last-child{margin-bottom:2px}
+.reach-card{margin:0 0 11px;padding:12px;border:1px solid #62e8ff44;border-radius:11px;background:linear-gradient(145deg,#62e8ff0c,#568bff08)}
+.reach-heading{display:flex;justify-content:space-between;align-items:center;color:#dcecff;font:700 8px var(--font-display);letter-spacing:.09em}
+.reach-heading strong{padding:4px 6px;border-radius:5px;background:#62e8ff16;color:var(--cyan);font-size:6px}
+.reach-card .property-label{margin-top:12px}
+.reach-card p{margin:7px 0 0;color:#8194aa;font-size:9px;line-height:1.45}
+.inspector-panel>.panel-heading{margin-bottom:10px}
+.inspector-panel .panel-rule{margin:13px 0}
+.lab-actions{grid-template-columns:1fr 1fr}
+.lab-actions button{font-size:7px;line-height:1.35}
+.preset-grid button{font-size:8px}
+@media(max-width:1050px){
+ .workspace{grid-template-columns:220px minmax(0,1fr) 238px;gap:9px;padding-left:10px;padding-right:10px}
+ .side-panel{padding:13px 11px}
+}
+@media(max-width:760px){
+ .library-panel,.inspector-panel{max-height:36vh}
+ .ui-fold>summary{min-height:36px;padding:0 9px}
+ .fold-content{padding:8px}
+ .reach-card{padding:9px}
+ .reach-card p{font-size:8px}
+ .lab-actions button{font-size:6px}
+}

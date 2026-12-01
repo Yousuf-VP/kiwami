@@ -171,10 +171,10 @@ function updatePalmGeometry(hand,points){
  hand.palmNormal.copy(normal);
 }
 
-function createCapsuleProxy(radius){
+function createCapsuleProxy(radius,halfHeight=.1){
  const body=world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
  const collider=world.createCollider(
-  RAPIER.ColliderDesc.capsule(.1,radius).setFriction(.92).setRestitution(.02),
+  RAPIER.ColliderDesc.capsule(halfHeight,radius).setFriction(.92).setRestitution(.02),
   body
  );
  return{body,collider};
@@ -186,7 +186,6 @@ function syncCapsuleProxy(proxy,a,b){
  const mid=a.clone().add(b).multiplyScalar(.5);
  proxy.body.setNextKinematicTranslation({x:mid.x,y:mid.y,z:mid.z});
  proxy.body.setNextKinematicRotation({x:rotation.x,y:rotation.y,z:rotation.z,w:rotation.w});
- proxy.collider.setShape(RAPIER.ColliderDesc.capsule(Math.max(.001,length*.5),proxy.radius).shape);
 }
 function makeHand(label){
  const group=new THREE.Group();
@@ -216,8 +215,8 @@ function makeHand(label){
  });
  const forearm=makeCapsule(.11);group.add(forearm);scene.add(group);
  const collisionRig={
-  palm:createCapsuleProxy(.14),
-  forearm:createCapsuleProxy(.12)
+  palm:createCapsuleProxy(.14,.24),
+  forearm:createCapsuleProxy(.12,.34)
  };
  return {
   label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,

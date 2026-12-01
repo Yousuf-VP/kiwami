@@ -522,7 +522,7 @@ async function enableCamera(){
   $("cameraPreview").hidden=false;
   $("cameraToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
-  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move one hand at a time to calibrate depth. Pinch to grab and release to throw.</span>";
+  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Open palm to push · pinch to grab · point to select · peace and thumbs-up are recognized.</span>";
   toast("Camera ready. Independent 3D hand tracking enabled.");
  }catch(error){
   console.error("HAND-LABS camera:",error);
@@ -560,7 +560,7 @@ function detectHands(){
  updateHeldObjects();
  $("centerHint").style.opacity=seen.size?"0":"1";
  $("trackingBadge").textContent=seen.size+"/2 ACTIVE";
- if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Full 3D finger articulation is active for both hands. Pinch the same object with both hands to move it together.</span>";
+ if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Both hands are tracked. Pinch to grab, open your palm to push, point to select, or use peace and thumbs-up gestures.</span>";
 }
 
 function toast(message){

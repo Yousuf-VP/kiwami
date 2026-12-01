@@ -21,9 +21,14 @@ let smoothX = innerWidth / 2;
 let smoothY = innerHeight / 2;
 let pinching = false;
 let lastClickAt = 0;
-let previousPalmY = null;
+
+// Scroll state: filter landmark noise before converting hand movement to page movement.
+let filteredPalmY = null;
+let previousFilteredPalmY = null;
+let scrollVelocity = 0;
 let scrollGestureActive = false;
-let lastScrollAt = 0;
+let previousOpenPalm = false;
+let lastFrameAt = 0;
 
 function setStatus(message) {
   if (status) status.textContent = message;
@@ -38,19 +43,26 @@ function clickInteractiveAt(x, y) {
   target.click();
 }
 
+function resetScrollTracking() {
+  filteredPalmY = null;
+  previousFilteredPalmY = null;
+  scrollVelocity = 0;
+  scrollGestureActive = false;
+  previousOpenPalm = false;
+}
+
 function stopHandCursor() {
   running = false;
   cancelAnimationFrame(frameRequest);
   if (stream) stream.getTracks().forEach(track => track.stop());
   stream = null;
   video.srcObject = null;
-  cursor.classList.remove("visible", "pinched");
+  cursor.classList.remove("visible", "pinched", "scrolling");
   toggle.textContent = "ENABLE HAND CURSOR ↗";
   toggle.disabled = false;
   setStatus("CAMERA OFF · ENABLE TO START");
   pinching = false;
-  previousPalmY = null;
-  scrollGestureActive = false;
+  resetScrollTracking();
 }
 
 async function startHandCursor() {
@@ -107,6 +119,8 @@ async function startHandCursor() {
     toggle.textContent = "DISABLE HAND CURSOR";
     setStatus("POINT TO MOVE · OPEN PALM TO SCROLL · PINCH TO CLICK");
     lastVideoTime = -1;
+    lastFrameAt = performance.now();
+    resetScrollTracking();
     frameRequest = requestAnimationFrame(trackFrame);
   } catch (error) {
     console.error("KIWAMI hand cursor:", error);
@@ -119,12 +133,63 @@ async function startHandCursor() {
   }
 }
 
-function trackFrame() {
+function updateSmoothScroll(palmY, openPalm, pinchDistance, deltaTime) {
+  // Hysteresis stops the open-palm state flickering at the detection threshold.
+  const shouldScroll = previousOpenPalm
+    ? openPalm && pinchDistance > .065
+    : openPalm && pinchDistance > .085;
+
+  if (!shouldScroll || pinching) {
+    resetScrollTracking();
+    previousOpenPalm = false;
+    cursor.classList.remove("scrolling");
+    return false;
+  }
+
+  previousOpenPalm = true;
+  cursor.classList.add("scrolling");
+
+  if (filteredPalmY === null) {
+    filteredPalmY = palmY;
+    previousFilteredPalmY = palmY;
+    scrollVelocity = 0;
+    scrollGestureActive = true;
+    return true;
+  }
+
+  // Low-pass filter landmark position, then smooth the resulting scroll velocity.
+  // A small dead zone removes camera jitter; a per-frame cap prevents sudden jumps.
+  filteredPalmY += (palmY - filteredPalmY) * .22;
+  const movement = previousFilteredPalmY - filteredPalmY;
+  previousFilteredPalmY = filteredPalmY;
+
+  const deadZone = .0017;
+  const normalizedMovement = Math.abs(movement) < deadZone ? 0 : movement;
+  const maxFrameMovement = .012;
+  const boundedMovement = Math.max(-maxFrameMovement, Math.min(maxFrameMovement, normalizedMovement));
+  const targetVelocity = boundedMovement * innerHeight * 1.55;
+  const frameScale = Math.min(1.8, Math.max(.55, deltaTime / 33.3));
+  scrollVelocity += (targetVelocity * frameScale - scrollVelocity) * .24;
+
+  if (Math.abs(scrollVelocity) > .35) {
+    window.scrollBy({ top: scrollVelocity, left: 0, behavior: "auto" });
+  } else {
+    scrollVelocity = 0;
+  }
+
+  scrollGestureActive = true;
+  return true;
+}
+
+function trackFrame(timestamp) {
   if (!running) return;
+
+  const deltaTime = Math.min(50, Math.max(1, timestamp - lastFrameAt));
+  lastFrameAt = timestamp;
 
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
-    const result = landmarker.detectForVideo(video, performance.now());
+    const result = landmarker.detectForVideo(video, timestamp);
     const landmarks = result.landmarks?.[0];
 
     if (landmarks) {
@@ -133,17 +198,14 @@ function trackFrame() {
       const targetX = (1 - indexTip.x) * innerWidth;
       const targetY = indexTip.y * innerHeight;
 
-      smoothX += (targetX - smoothX) * .42;
-      smoothY += (targetY - smoothY) * .42;
+      // Cursor smoothing is intentionally a little stronger to reduce webcam jitter.
+      smoothX += (targetX - smoothX) * .30;
+      smoothY += (targetY - smoothY) * .30;
       cursor.style.left = smoothX + "px";
       cursor.style.top = smoothY + "px";
       cursor.classList.add("visible");
 
       const pinchDistance = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-
-      // Detect an open hand from the four non-thumb fingers.
-      // Comparing tip-to-wrist distance with PIP-to-wrist distance
-      // works more reliably than relying on screen Y alone.
       const wrist = landmarks[0];
       const distance2D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
       const fingerPairs = [[8, 6], [12, 10], [16, 14], [20, 18]];
@@ -152,31 +214,15 @@ function trackFrame() {
         const pipReach = distance2D(landmarks[pipIndex], wrist);
         return count + (tipReach > pipReach * 1.13 ? 1 : 0);
       }, 0);
-      const openPalm = extendedCount >= 3 && pinchDistance > .075;
 
-      // Open-palm scrolling uses the palm centre, not the cursor fingertip.
       const palmY = (landmarks[0].y + landmarks[5].y + landmarks[9].y + landmarks[13].y + landmarks[17].y) / 5;
-      if (openPalm && !pinching) {
-        if (previousPalmY !== null) {
-          const movement = previousPalmY - palmY;
-          if (Math.abs(movement) > .0014) {
-            const now = performance.now();
-            const elapsed = Math.max(1, now - lastScrollAt);
-            const scrollAmount = movement * innerHeight * 2.15;
-            window.scrollBy({ top: scrollAmount, left: 0, behavior: "auto" });
-            lastScrollAt = now;
-          }
-        }
-        previousPalmY = palmY;
-        scrollGestureActive = true;
-        cursor.classList.add("scrolling");
-      } else {
-        previousPalmY = null;
-        scrollGestureActive = false;
-        cursor.classList.remove("scrolling");
-      }
+      const openPalm = previousOpenPalm
+        ? extendedCount >= 2 && pinchDistance > .065
+        : extendedCount >= 3 && pinchDistance > .085;
 
-      if (!pinching && !openPalm && pinchDistance < .045) {
+      const scrolling = updateSmoothScroll(palmY, openPalm, pinchDistance, deltaTime);
+
+      if (!scrolling && !pinching && pinchDistance < .045) {
         pinching = true;
         cursor.classList.add("pinched");
         const now = performance.now();
@@ -190,14 +236,12 @@ function trackFrame() {
       }
 
       if (pinching) setStatus("PINCH DETECTED · CLICK");
-      else if (openPalm) setStatus("OPEN PALM · MOVE HAND TO SCROLL");
+      else if (scrolling) setStatus("SMOOTH SCROLL · MOVE OPEN HAND UP OR DOWN");
       else setStatus("HAND ACTIVE · PINCH TO CLICK");
     } else {
-      cursor.classList.remove("visible", "pinched");
+      cursor.classList.remove("visible", "pinched", "scrolling");
       pinching = false;
-      previousPalmY = null;
-      scrollGestureActive = false;
-      cursor.classList.remove("scrolling");
+      resetScrollTracking();
       setStatus("SEARCHING FOR YOUR HAND…");
     }
   }

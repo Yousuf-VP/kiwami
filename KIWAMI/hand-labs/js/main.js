@@ -228,7 +228,7 @@ function makeHand(label){
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
-  velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,trailPoints:[],trailLine:null,
+  velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,trailPoints:[],
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
@@ -500,7 +500,8 @@ function updateHeldObjects(){
    target=anchorA.add(anchorB).multiplyScalar(.5);
    const span=other.interactionPoint.clone().sub(hand.interactionPoint);
    if(item.twoHandVector){
-    const angle=Math.atan2(span.x,span.z)-Math.atan2(item.twoHandVector.x,item.twoHandVector.z);
+    const rawAngle=Math.atan2(span.x,span.z)-Math.atan2(item.twoHandVector.x,item.twoHandVector.z);
+    const angle=Math.atan2(Math.sin(rawAngle),Math.cos(rawAngle));
     item.body.setAngvel({x:0,y:clamp(angle*8,-4,4),z:0},true);
    }
    item.twoHandVector=span;
@@ -693,7 +694,7 @@ $("togglePreview").addEventListener("click",()=>{labSettings.preview=!labSetting
 $("duplicateObject").addEventListener("click",duplicateSelected);
 $("randomizeScene").addEventListener("click",randomizeScene);
 $("clearObjects").addEventListener("click",()=>{clearObjects();toast("All objects cleared.")});
-$("screenshotScene").addEventListener("click",()=>{try{const link=document.createElement("a");link.download="hand-labs-capture.png";link.href=renderer.domElement.toDataURL("image/png");link.click();toast("3D scene screenshot saved.")}catch(error){toast("Screenshot unavailable in this browser.")}});
+$("screenshotScene").addEventListener("click",()=>{try{const link=document.createElement("a");renderer.render(scene,camera);link.download="hand-labs-capture.png";link.href=renderer.domElement.toDataURL("image/png");link.click();toast("3D scene screenshot saved.")}catch(error){toast("Screenshot unavailable in this browser.")}});
 $("fullscreenScene").addEventListener("click",()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>toast("Fullscreen unavailable."));else document.exitFullscreen?.()});
 $("themeSelect").addEventListener("change",e=>applyTheme(e.target.value));
 document.querySelectorAll("[data-preset]").forEach(button=>button.addEventListener("click",()=>loadPreset(button.dataset.preset)));

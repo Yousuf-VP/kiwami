@@ -39,17 +39,7 @@ floor.rotation.x = -Math.PI/2;
 floor.position.y = -.16;
 floor.receiveShadow = true;
 scene.add(floor);
-const grid = new THREE.GridHelper(100,100,0x8995a2,0xaeb7c0);
-grid.position.y = -.145;
-scene.add(grid);
-for(let i=-4;i<=4;i++){
- const p=new THREE.Mesh(new THREE.BoxGeometry(.16,3.5,.16),new THREE.MeshStandardMaterial({color:0x536779,metalness:.58,roughness:.34}));
- p.position.set(i*4,1.6,-12);p.castShadow=true;scene.add(p);
-}
-for(let i=-3;i<=3;i++){
- const beam=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,15),new THREE.MeshStandardMaterial({color:0x536779,metalness:.45,roughness:.4}));
- beam.position.set(i*5,3.5,-5);scene.add(beam);
-}
+// Clean open studio: no decorative grid, posts or overhead bars.
 
 let world, handLandmarker, stream=null, lastVideoTime=-1, paused=false;
 let fpsWindow=performance.now(), frameCount=0, selected=null, serial=0;
@@ -440,21 +430,32 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  const previousGesture=hand.lastStableGesture||"none";
  hand.open=hand.gesture==="open";
  if(hand.pinching&&!wasPinching){
-  const target=nearest(hand.interactionPoint,labSettings.grabRange);
+  // Require real proximity: a huge reach radius made distant objects snap to the hand.
+  const target=nearest(hand.interactionPoint,Math.min(labSettings.grabRange,1.35));
   if(target){
+   const bodyPosition=target.body.translation(),bodyRotation=target.body.rotation();
+   const rotation=new THREE.Quaternion(bodyRotation.x,bodyRotation.y,bodyRotation.z,bodyRotation.w);
    grabs[label]=target;
    gripOffsets[label]=hand.interactionPoint.clone()
-    .sub(target.mesh.position)
-    .applyQuaternion(target.mesh.quaternion.clone().invert());
+    .sub(v3(bodyPosition.x,bodyPosition.y,bodyPosition.z))
+    .applyQuaternion(rotation.clone().invert());
+   target.twoHandVector=null;
+   target.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased,true);
+   target.body.setLinvel({x:0,y:0,z:0},true);
+   target.body.setAngvel({x:0,y:0,z:0},true);
    selectObject(target);
   }
  }
  if(!hand.pinching&&wasPinching&&grabs[label]){
-  const held=grabs[label];
-  held.body.setLinvel({x:hand.velocity.x*labSettings.throwStrength,y:hand.velocity.y*labSettings.throwStrength,z:hand.velocity.z*labSettings.throwStrength},true);
-  held.body.setAngvel({x:0,y:0,z:0},true);
-  grabs[label]=null;
-  gripOffsets[label]=null;
+  const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
+  const stillHeld=grabs[otherLabel]===held&&hands[otherLabel]?.visible;
+  grabs[label]=null;gripOffsets[label]=null;
+  if(!stillHeld){
+   held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);
+   held.body.setLinvel({x:hand.velocity.x*labSettings.throwStrength,y:hand.velocity.y*labSettings.throwStrength,z:hand.velocity.z*labSettings.throwStrength},true);
+   held.body.setAngvel({x:0,y:0,z:0},true);
+   held.twoHandVector=null;
+  }
  }
  if(hand.gesture==="point"&&previousGesture!=="point"){
   const target=nearest(hand.points[8],1.35);
@@ -485,47 +486,42 @@ function updateHeldObjects(){
   if(!item||!hand?.visible||processed.has(item))continue;
   processed.add(item);
   const otherLabel=label==="Left"?"Right":"Left";
-  const other=hands[otherLabel];
-  const bothHolding=grabs[otherLabel]===item&&other?.visible;
-  const anchorA=hand.interactionPoint.clone().sub(
-   (gripOffsets[label]||v3(0,0,0)).clone().applyQuaternion(item.mesh.quaternion)
-  );
-  let target=anchorA;
+  const other=hands[otherLabel],bothHolding=grabs[otherLabel]===item&&other?.visible;
+  const bodyRotation=item.body.rotation();
+  const rotation=new THREE.Quaternion(bodyRotation.x,bodyRotation.y,bodyRotation.z,bodyRotation.w);
   if(bothHolding){
-   const anchorB=other.interactionPoint.clone().sub(
-    (gripOffsets[otherLabel]||v3(0,0,0)).clone().applyQuaternion(item.mesh.quaternion)
-   );
-   target=anchorA.add(anchorB).multiplyScalar(.5);
    const span=other.interactionPoint.clone().sub(hand.interactionPoint);
    if(item.twoHandVector){
-    const rawAngle=Math.atan2(span.x,span.z)-Math.atan2(item.twoHandVector.x,item.twoHandVector.z);
-    const angle=Math.atan2(Math.sin(rawAngle),Math.cos(rawAngle));
-    item.body.setAngvel({x:0,y:clamp(angle*8,-4,4),z:0},true);
+    const oldAngle=Math.atan2(item.twoHandVector.x,item.twoHandVector.z);
+    const newAngle=Math.atan2(span.x,span.z);
+    const delta=Math.atan2(Math.sin(newAngle-oldAngle),Math.cos(newAngle-oldAngle));
+    rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(up,delta));
    }
-   item.twoHandVector=span;
+   item.twoHandVector=span.clone();
   }else item.twoHandVector=null;
+
+  // Keep the captured surface point directly under the pinch midpoint.
+  // Kinematic pose tracking removes spring lag; Rapier still solves contacts
+  // between the held object and all other dynamic playground objects.
+  const offsetA=(gripOffsets[label]||v3(0,0,0)).clone().applyQuaternion(rotation);
+  const targetA=hand.interactionPoint.clone().sub(offsetA);
+  let target=targetA;
+  if(bothHolding){
+   const offsetB=(gripOffsets[otherLabel]||v3(0,0,0)).clone().applyQuaternion(rotation);
+   const targetB=other.interactionPoint.clone().sub(offsetB);
+   target=targetA.add(targetB).multiplyScalar(.5);
+  }
   if(labSettings.snap)target.set(Math.round(target.x*4)/4,Math.round(target.y*4)/4,Math.round(target.z*4)/4);
-  // A damped spring grip pulls the captured local point toward the pinch.
-  // The force is capped in Newtons, so heavier objects resist acceleration
-  // instead of being assigned the same arbitrary velocity as light objects.
-  const current=item.body.translation();
-  const position=v3(current.x,current.y,current.z);
-  const error=target.sub(position);
-  const velocityData=item.body.linvel();
-  const velocity=v3(velocityData.x,velocityData.y,velocityData.z);
-  const force=error.multiplyScalar(30).sub(velocity.multiplyScalar(9)).multiplyScalar(item.mass);
-  const impulse=force.multiplyScalar(1/30).clampLength(0,22/30);
-  item.body.applyImpulse({x:impulse.x,y:impulse.y,z:impulse.z},true);
+  item.body.setNextKinematicTranslation({x:target.x,y:target.y,z:target.z});
+  item.body.setNextKinematicRotation({x:rotation.x,y:rotation.y,z:rotation.z,w:rotation.w});
  }
- // Pushing is now generated by the tracked palm/finger/forearm colliders.
- // Rapier resolves contact, friction, momentum and object mass; there is no
- // distance-based radial impulse or touch-triggered knockback.
 }
 function hideHand(label){
  const hand=hands[label];
  if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0}
- const held=grabs[label];
- if(held)held.body.setLinvel({x:0,y:0,z:0},true);
+ const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
+ const stillHeld=held&&grabs[otherLabel]===held&&hands[otherLabel]?.visible;
+ if(held&&!stillHeld){held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);held.body.setLinvel({x:0,y:0,z:0},true);held.twoHandVector=null}
  grabs[label]=null;
  gripOffsets[label]=null;
  setStatus(label,"Not detected",false);
@@ -742,6 +738,7 @@ function animate(now){
  }
  detectHands();
  if(world&&!paused){
+  updateHeldObjects();
   world.timestep=(1/60)*labSettings.timeScale;world.gravity={x:0,y:-labSettings.gravity,z:0};world.step();
   for(const item of objects){
    const p=item.body.translation(),q=item.body.rotation();

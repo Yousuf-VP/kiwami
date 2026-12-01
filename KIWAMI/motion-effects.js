@@ -97,23 +97,108 @@
   const vignette = document.createElement("div");
   vignette.className = "motionverse-vignette";
 
-  // Deterministic distribution keeps the star map stable between visits.
-  for (let i = 0; i < 148; i++) {
-    const star = document.createElement("i");
-    const x = (i * 73.137 + (i % 7) * 11.3) % 100;
-    const y = (i * 41.731 + (i % 11) * 7.9) % 100;
-    const size = i % 19 === 0 ? 2.6 : i % 5 === 0 ? 1.8 : 1.1;
-    const opacity = .25 + ((i * 17) % 60) / 100;
-    star.className = "motionverse-star" + (i % 23 === 0 ? " bright cross" : i % 13 === 0 ? " bright" : "");
-    star.style.setProperty("--star-x", x.toFixed(2) + "%");
-    star.style.setProperty("--star-y", y.toFixed(2) + "%");
-    star.style.setProperty("--star-size", size + "px");
-    star.style.setProperty("--star-opacity", opacity.toFixed(2));
-    star.style.setProperty("--star-duration", (3.8 + (i % 9) * .72).toFixed(2) + "s");
-    star.style.setProperty("--star-delay", (-((i * 1.19) % 12)).toFixed(2) + "s");
-    star.style.setProperty("--star-glow", (2 + (i % 4) * 1.4) + "px");
-    star.style.setProperty("--star-color", i % 6 === 0 ? "#e8c9ff" : i % 4 === 0 ? "#d7c4ff" : "#f4efff");
-    stars.appendChild(star);
+  // A first-person hyperspace tunnel: stars accelerate outward from one vanishing point.
+  // Canvas keeps hundreds of streaks smooth without creating hundreds of DOM nodes.
+  const warpCanvas = document.createElement("canvas");
+  warpCanvas.className = "motionverse-warp";
+  warpCanvas.setAttribute("aria-hidden", "true");
+  stars.appendChild(warpCanvas);
+
+  if (!reducedMotion) {
+    const context = warpCanvas.getContext("2d", { alpha: true });
+    let width = 0;
+    let height = 0;
+    let pixelRatio = 1;
+    let animationFrame = 0;
+    let previousTime = 0;
+    const starCount = Math.min(360, Math.max(190, Math.floor((window.innerWidth * window.innerHeight) / 4300)));
+    const starField = [];
+
+    const randomStar = (initial = false) => ({
+      x: (Math.random() * 2 - 1) * 1.18,
+      y: (Math.random() * 2 - 1) * 1.18,
+      z: initial ? .08 + Math.random() * .92 : .92 + Math.random() * .08,
+      previousX: 0,
+      previousY: 0,
+      previousZ: 0,
+      seeded: false,
+      tint: Math.random()
+    });
+    for (let i = 0; i < starCount; i++) starField.push(randomStar(true));
+
+    const resizeWarp = () => {
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      warpCanvas.width = Math.round(width * pixelRatio);
+      warpCanvas.height = Math.round(height * pixelRatio);
+      warpCanvas.style.width = width + "px";
+      warpCanvas.style.height = height + "px";
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    };
+    resizeWarp();
+    window.addEventListener("resize", resizeWarp, { passive: true });
+
+    const drawWarp = (time) => {
+      if (document.hidden) {
+        animationFrame = 0;
+        previousTime = 0;
+        return;
+      }
+      const delta = previousTime ? Math.min((time - previousTime) / 1000, .045) : .016;
+      previousTime = time;
+      context.clearRect(0, 0, width, height);
+
+      const centerX = width * .5;
+      const centerY = height * .49;
+      const focalLength = Math.min(width, height) * .76;
+      const travelSpeed = 0.72;
+
+      for (const star of starField) {
+        const oldZ = star.z;
+        star.z -= travelSpeed * delta;
+        if (star.z <= .035) {
+          Object.assign(star, randomStar(false));
+          continue;
+        }
+
+        const scale = focalLength / star.z;
+        const x = centerX + star.x * scale;
+        const y = centerY + star.y * scale;
+        const oldScale = focalLength / oldZ;
+        const oldX = centerX + star.x * oldScale;
+        const oldY = centerY + star.y * oldScale;
+
+        const depth = 1 - star.z;
+        const alpha = Math.min(.92, .22 + depth * .9);
+        const lineWidth = .45 + depth * 1.65;
+        const color = star.tint > .72 ? "211,190,255" : star.tint > .38 ? "235,225,255" : "255,255,255";
+
+        context.beginPath();
+        context.moveTo(oldX, oldY);
+        context.lineTo(x, y);
+        context.strokeStyle = `rgba(${color},${alpha})`;
+        context.lineWidth = lineWidth;
+        context.shadowBlur = depth > .55 ? 7 : 2;
+        context.shadowColor = `rgba(183,135,255,${alpha * .8})`;
+        context.stroke();
+
+        if (depth > .7) {
+          context.beginPath();
+          context.arc(x, y, .7 + depth * 1.2, 0, Math.PI * 2);
+          context.fillStyle = `rgba(255,255,255,${alpha})`;
+          context.fill();
+        }
+      }
+      context.shadowBlur = 0;
+      animationFrame = requestAnimationFrame(drawWarp);
+    };
+
+    const startWarp = () => {
+      if (!animationFrame && !document.hidden) animationFrame = requestAnimationFrame(drawWarp);
+    };
+    document.addEventListener("visibilitychange", startWarp);
+    startWarp();
   }
 
   scene.append(nebula, stars, dust, vignette);

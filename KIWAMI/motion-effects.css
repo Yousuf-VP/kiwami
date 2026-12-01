@@ -259,3 +259,16 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
 @media(prefers-reduced-motion:reduce) {
   .motionverse-nebula, .motionverse-star, .motionverse-dust { animation: none !important; }
 }
+
+/* Hyperspace star tunnel: stars stream from the vanishing point toward the viewer. */
+.motionverse-warp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: .96;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motionverse-warp { display: none; }
+}

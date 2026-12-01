@@ -164,3 +164,31 @@ body::before {
   .game-card::after { display: none; }
   .kiwami-scroll-progress { display: none; }
 }
+
+/* MOTIONVERSE — animated 3D atmosphere */
+.motionverse-scene{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;perspective:900px;isolation:isolate;opacity:.92;--scene-x:0px;--scene-y:0px;--scene-scroll:0px}
+.motionverse-scene:before{content:"";position:absolute;inset:-24%;transform:translate3d(var(--scene-x),calc(var(--scene-y) + var(--scene-scroll)),-180px) rotateX(61deg) scale(1.65);transform-origin:50% 70%;background-image:linear-gradient(rgba(0,240,255,.105) 1px,transparent 1px),linear-gradient(90deg,rgba(48,92,222,.12) 1px,transparent 1px);background-size:66px 66px;mask-image:linear-gradient(to bottom,transparent 4%,#000 38%,transparent 94%);animation:motionverse-grid-drift 26s linear infinite}
+.motionverse-scene:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 18%,rgba(3,4,7,.42) 82%),linear-gradient(180deg,rgba(3,4,7,.08),transparent 35%,rgba(3,4,7,.24))}
+.motionverse-orb{position:absolute;width:clamp(220px,34vw,520px);aspect-ratio:1;border-radius:50%;filter:blur(2px);opacity:.22;transform-style:preserve-3d;will-change:transform;mix-blend-mode:screen}
+.motionverse-orb:before{content:"";position:absolute;inset:13%;border:1px solid rgba(0,240,255,.35);border-radius:inherit;box-shadow:inset 0 0 65px rgba(0,240,255,.09),0 0 75px rgba(48,92,222,.13)}
+.motionverse-orb-a{top:-19%;left:-12%;background:radial-gradient(circle at 40% 42%,rgba(48,92,222,.42),rgba(48,92,222,.04) 56%,transparent 72%);animation:motionverse-orb-a 21s ease-in-out infinite alternate}
+.motionverse-orb-b{top:22%;right:-20%;background:radial-gradient(circle at 48% 48%,rgba(255,0,127,.26),rgba(255,0,127,.025) 58%,transparent 72%);animation:motionverse-orb-b 25s ease-in-out infinite alternate}
+.motionverse-orb-c{bottom:-38%;left:30%;background:radial-gradient(circle at 48% 48%,rgba(0,240,255,.2),rgba(0,240,255,.02) 58%,transparent 72%);animation:motionverse-orb-c 28s ease-in-out infinite alternate}
+.motionverse-particles{position:absolute;inset:0;transform:translate3d(var(--scene-x),var(--scene-y),0)}
+.motionverse-particle{position:absolute;width:var(--particle-size,2px);height:var(--particle-size,2px);left:var(--particle-x);top:var(--particle-y);border-radius:50%;background:var(--particle-color,#00f0ff);box-shadow:0 0 12px currentColor;opacity:var(--particle-opacity,.4);animation:motionverse-particle-float var(--particle-duration,12s) ease-in-out var(--particle-delay,0s) infinite alternate}
+@keyframes motionverse-grid-drift{from{background-position:0 0,0 0}to{background-position:0 132px,132px 0}}
+@keyframes motionverse-orb-a{from{transform:translate3d(0,0,-80px) rotateX(12deg) rotateY(-16deg) scale(.92)}to{transform:translate3d(8vw,7vh,60px) rotateX(-8deg) rotateY(18deg) scale(1.12)}}
+@keyframes motionverse-orb-b{from{transform:translate3d(0,0,-40px) rotateY(18deg) scale(.9)}to{transform:translate3d(-7vw,8vh,70px) rotateY(-15deg) scale(1.13)}}
+@keyframes motionverse-orb-c{from{transform:translate3d(-3vw,0,-90px) scale(.9)}to{transform:translate3d(5vw,-7vh,30px) scale(1.15)}}
+@keyframes motionverse-particle-float{from{transform:translate3d(0,0,0) scale(.7);opacity:.12}to{transform:translate3d(var(--particle-drift,18px),-28px,35px) scale(1.5);opacity:.68}}
+.game-card{--card-glow:rgba(0,240,255,.14);transform-origin:center center;backface-visibility:hidden}
+.game-card:before{content:"";position:absolute;z-index:5;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:.48;background:linear-gradient(125deg,transparent 8%,rgba(0,240,255,.52) 28%,transparent 44%,rgba(255,0,127,.34) 68%,transparent 86%);background-size:240% 240%;animation:card-edge-flow 9s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.game-card-pink{--card-glow:rgba(255,0,127,.15)}.game-card-cyan{--card-glow:rgba(0,240,255,.16)}
+.game-card .game-art{position:relative;overflow:hidden;transform:translateZ(19px)}
+.game-card .game-art:after{content:"";position:absolute;inset:-35%;pointer-events:none;opacity:.48;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.12) 48%,transparent 61%);transform:translateX(-65%) rotate(8deg);animation:artwork-sheen 8s ease-in-out infinite}
+.game-card .game-card-content{transform:translateZ(12px)}
+.game-card.is-pointer-active{box-shadow:0 34px 75px rgba(0,0,0,.5),0 0 44px var(--card-glow),inset 0 1px 0 rgba(255,255,255,.14)}
+@keyframes card-edge-flow{0%{background-position:0% 50%}100%{background-position:240% 50%}}
+@keyframes artwork-sheen{0%,22%{transform:translateX(-75%) rotate(8deg);opacity:0}42%{opacity:.5}68%,100%{transform:translateX(75%) rotate(8deg);opacity:0}}
+@media(max-width:700px){.motionverse-scene{opacity:.62}.motionverse-scene:before{background-size:48px 48px;transform:translate3d(0,var(--scene-scroll),-180px) rotateX(62deg) scale(1.8)}.motionverse-orb{opacity:.55;filter:blur(18px)}.game-card:before{opacity:.25}.game-card .game-art:after{animation-duration:12s}}
+@media(prefers-reduced-motion:reduce){.motionverse-scene:before,.motionverse-orb,.motionverse-particle,.game-card:before,.game-card .game-art:after{animation:none!important}.motionverse-scene{opacity:.4}}

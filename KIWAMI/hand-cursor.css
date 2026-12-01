@@ -45,45 +45,91 @@
   transform: translateY(-1px);
 }
 #handCursorToggle:disabled { opacity: .6; cursor: wait; }
+
 .hand-cursor {
   position: fixed;
   z-index: 400;
   top: 0;
   left: 0;
-  width: 38px;
-  height: 38px;
+  width: 46px;
+  height: 46px;
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -50%);
   transition: opacity .15s;
   will-change: left, top;
+  filter: drop-shadow(0 0 8px rgba(0,240,255,.72));
 }
 .hand-cursor.visible { opacity: 1; }
+.hand-cursor::before,
+.hand-cursor::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 1px solid rgba(0,240,255,.30);
+  border-radius: 50%;
+  box-shadow: 0 0 22px rgba(0,240,255,.25), inset 0 0 18px rgba(0,240,255,.10);
+  animation: hand-cursor-pulse 2s ease-in-out infinite;
+}
+.hand-cursor::after {
+  inset: -15px;
+  border-color: rgba(0,240,255,.12);
+  animation-delay: .55s;
+}
 .hand-cursor-ring {
   position: absolute;
-  inset: 2px;
-  border: 1.5px solid #00f0ff;
+  inset: 3px;
+  border: 1.5px solid #61f7ff;
   border-radius: 50%;
-  background: rgba(0,240,255,.08);
-  box-shadow: 0 0 13px rgba(0,240,255,.5), inset 0 0 10px rgba(0,240,255,.12);
+  background: radial-gradient(circle, rgba(0,240,255,.18), rgba(0,240,255,.035) 68%, transparent 72%);
+  box-shadow:
+    0 0 8px rgba(0,240,255,.95),
+    0 0 20px rgba(0,240,255,.72),
+    0 0 38px rgba(0,240,255,.35),
+    inset 0 0 15px rgba(0,240,255,.25);
 }
 .hand-cursor-dot {
   position: absolute;
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   left: 50%;
   top: 50%;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 10px #00f0ff;
+  box-shadow: 0 0 7px #fff, 0 0 15px #00f0ff, 0 0 26px #00f0ff;
   transform: translate(-50%, -50%);
 }
-.hand-cursor.pinched .hand-cursor-ring {
-  border-color: #ff007f;
-  background: rgba(255,0,127,.18);
-  box-shadow: 0 0 20px rgba(255,0,127,.7);
-  transform: scale(.78);
+.hand-cursor.pinched {
+  filter: drop-shadow(0 0 11px rgba(255,0,127,.9));
 }
+.hand-cursor.pinched .hand-cursor-ring {
+  border-color: #ff4ba4;
+  background: radial-gradient(circle, rgba(255,0,127,.24), rgba(255,0,127,.04) 70%, transparent 74%);
+  box-shadow: 0 0 12px rgba(255,0,127,.95), 0 0 28px rgba(255,0,127,.72), inset 0 0 14px rgba(255,0,127,.25);
+}
+.hand-cursor.pinched::before,
+.hand-cursor.pinched::after {
+  border-color: rgba(255,0,127,.32);
+  box-shadow: 0 0 22px rgba(255,0,127,.28);
+}
+.hand-cursor.scrolling {
+  filter: drop-shadow(0 0 11px rgba(168,85,247,.9));
+}
+.hand-cursor.scrolling .hand-cursor-ring {
+  border-color: #c69aff;
+  background: radial-gradient(circle, rgba(168,85,247,.22), rgba(168,85,247,.04) 70%, transparent 74%);
+  box-shadow: 0 0 12px rgba(168,85,247,.95), 0 0 28px rgba(168,85,247,.7), inset 0 0 15px rgba(168,85,247,.25);
+}
+.hand-cursor.scrolling::before,
+.hand-cursor.scrolling::after {
+  border-color: rgba(168,85,247,.34);
+  box-shadow: 0 0 22px rgba(168,85,247,.3);
+}
+@keyframes hand-cursor-pulse {
+  0%, 100% { transform: scale(.94); opacity: .58; }
+  50% { transform: scale(1.07); opacity: 1; }
+}
+
 @media (max-width: 600px) {
   .hand-cursor-launcher {
     right: 12px;
@@ -99,11 +145,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #handCursorToggle, .hand-cursor { transition: none; }
-}
-
-/* Open-palm scroll feedback */
-.hand-cursor.scrolling .hand-cursor-ring {
-  border-color: #a855f7;
-  background: rgba(168,85,247,.12);
-  box-shadow: 0 0 17px rgba(168,85,247,.58), inset 0 0 10px rgba(168,85,247,.16);
+  .hand-cursor::before, .hand-cursor::after { animation: none; }
 }

@@ -83,14 +83,57 @@
     });
   }
 
-  // MotionVerse: lightweight CSS 3D atmosphere behind the existing homepage.
-  const scene=document.createElement("div");scene.className="motionverse-scene";scene.setAttribute("aria-hidden","true");
-  const orbA=document.createElement("span"),orbB=document.createElement("span"),orbC=document.createElement("span");
-  orbA.className="motionverse-orb motionverse-orb-a";orbB.className="motionverse-orb motionverse-orb-b";orbC.className="motionverse-orb motionverse-orb-c";
-  const particleLayer=document.createElement("div");particleLayer.className="motionverse-particles";
-  const particleColors=["#00f0ff","#547cff","#ff007f"];
-  for(let i=0;i<34;i++){const p=document.createElement("i");p.className="motionverse-particle";p.style.setProperty("--particle-x",((i*37.7)%100)+"%");p.style.setProperty("--particle-y",((i*61.3)%100)+"%");p.style.setProperty("--particle-size",(i%5===0?3:1.5)+"px");p.style.setProperty("--particle-color",particleColors[i%3]);p.style.setProperty("--particle-opacity",(0.2+(i%5)*.09).toFixed(2));p.style.setProperty("--particle-duration",(9+(i%8)*1.7)+"s");p.style.setProperty("--particle-delay",(-((i*1.37)%16))+"s");p.style.setProperty("--particle-drift",((i%2?1:-1)*(12+(i%7)*4))+"px");particleLayer.appendChild(p)}
-  scene.append(orbA,orbB,orbC,particleLayer);document.body.prepend(scene);
-  if(!reducedMotion){let queued=0,px=0,py=0;const paint=()=>{queued=0;scene.style.setProperty("--scene-x",px.toFixed(1)+"px");scene.style.setProperty("--scene-y",py.toFixed(1)+"px")};window.addEventListener("pointermove",e=>{px=(e.clientX/innerWidth-.5)*-22;py=(e.clientY/innerHeight-.5)*-16;if(!queued)queued=requestAnimationFrame(paint)},{passive:true});let scrollFrame=0;window.addEventListener("scroll",()=>{if(scrollFrame)return;scrollFrame=requestAnimationFrame(()=>{scene.style.setProperty("--scene-scroll",(scrollY*-.035).toFixed(1)+"px");scrollFrame=0})},{passive:true})}
+  // MotionVerse: layered purple nebula and a fine, slowly twinkling starfield.
+  const scene = document.createElement("div");
+  scene.className = "motionverse-scene";
+  scene.setAttribute("aria-hidden", "true");
+
+  const nebula = document.createElement("div");
+  nebula.className = "motionverse-nebula";
+  const stars = document.createElement("div");
+  stars.className = "motionverse-stars";
+  const dust = document.createElement("div");
+  dust.className = "motionverse-dust";
+  const vignette = document.createElement("div");
+  vignette.className = "motionverse-vignette";
+
+  // Deterministic distribution keeps the star map stable between visits.
+  for (let i = 0; i < 148; i++) {
+    const star = document.createElement("i");
+    const x = (i * 73.137 + (i % 7) * 11.3) % 100;
+    const y = (i * 41.731 + (i % 11) * 7.9) % 100;
+    const size = i % 19 === 0 ? 2.6 : i % 5 === 0 ? 1.8 : 1.1;
+    const opacity = .25 + ((i * 17) % 60) / 100;
+    star.className = "motionverse-star" + (i % 23 === 0 ? " bright cross" : i % 13 === 0 ? " bright" : "");
+    star.style.setProperty("--star-x", x.toFixed(2) + "%");
+    star.style.setProperty("--star-y", y.toFixed(2) + "%");
+    star.style.setProperty("--star-size", size + "px");
+    star.style.setProperty("--star-opacity", opacity.toFixed(2));
+    star.style.setProperty("--star-duration", (3.8 + (i % 9) * .72).toFixed(2) + "s");
+    star.style.setProperty("--star-delay", (-((i * 1.19) % 12)).toFixed(2) + "s");
+    star.style.setProperty("--star-glow", (2 + (i % 4) * 1.4) + "px");
+    star.style.setProperty("--star-color", i % 6 === 0 ? "#e8c9ff" : i % 4 === 0 ? "#d7c4ff" : "#f4efff");
+    stars.appendChild(star);
+  }
+
+  scene.append(nebula, stars, dust, vignette);
+  document.body.prepend(scene);
+
+  // Only a restrained parallax drift; the cosmic background remains atmospheric.
+  if (!reducedMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    let frame = 0;
+    let targetX = 0;
+    let targetY = 0;
+    window.addEventListener("pointermove", (event) => {
+      targetX = (event.clientX / window.innerWidth - .5) * -10;
+      targetY = (event.clientY / window.innerHeight - .5) * -7;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        nebula.style.setProperty("--cosmic-x", targetX.toFixed(1) + "px");
+        nebula.style.setProperty("--cosmic-y", targetY.toFixed(1) + "px");
+        frame = 0;
+      });
+    }, { passive: true });
+  }
 
 })();

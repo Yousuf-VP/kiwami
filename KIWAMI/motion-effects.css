@@ -8,30 +8,13 @@
 }
 html { scroll-behavior: smooth; }
 body {
+  background: #07030f;
   background-image:
-    radial-gradient(ellipse at 14% 10%, rgba(var(--motion-blue), .17), transparent 38%),
-    radial-gradient(ellipse at 88% 36%, rgba(var(--motion-pink), .075), transparent 34%),
-    radial-gradient(ellipse at 52% 92%, rgba(var(--motion-cyan), .055), transparent 42%),
-    linear-gradient(rgba(112, 163, 255, .035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(112, 163, 255, .035) 1px, transparent 1px),
-    var(--bg);
-  background-size: auto, auto, auto, 58px 58px, 58px 58px, auto;
+    radial-gradient(ellipse at 50% 0%, rgba(74, 25, 125, .13), transparent 48%),
+    linear-gradient(180deg, #080412 0%, #07030f 52%, #090411 100%);
   background-attachment: fixed;
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: .42;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(0,240,255,.12) 0 1px, transparent 2px),
-    radial-gradient(circle at 76% 68%, rgba(255,0,127,.12) 0 1px, transparent 2px),
-    radial-gradient(circle at 48% 84%, rgba(90,120,255,.13) 0 1px, transparent 2px);
-  background-size: 137px 137px, 181px 181px, 223px 223px;
-  mask-image: linear-gradient(to bottom, #000, transparent 92%);
-}
+body::before { content: none; }
 .ambient { opacity: .18; }
 .noise-overlay { opacity: .045; }
 
@@ -165,30 +148,114 @@ body::before {
   .kiwami-scroll-progress { display: none; }
 }
 
-/* MOTIONVERSE — animated 3D atmosphere */
-.motionverse-scene{position:fixed;z-index:-1;inset:0;overflow:hidden;pointer-events:none;perspective:900px;isolation:isolate;opacity:.92;--scene-x:0px;--scene-y:0px;--scene-scroll:0px}
-.motionverse-scene:before{content:"";position:absolute;inset:-24%;transform:translate3d(var(--scene-x),calc(var(--scene-y) + var(--scene-scroll)),-180px) rotateX(61deg) scale(1.65);transform-origin:50% 70%;background-image:linear-gradient(rgba(0,240,255,.105) 1px,transparent 1px),linear-gradient(90deg,rgba(48,92,222,.12) 1px,transparent 1px);background-size:66px 66px;mask-image:linear-gradient(to bottom,transparent 4%,#000 38%,transparent 94%);animation:motionverse-grid-drift 26s linear infinite}
-.motionverse-scene:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 18%,rgba(3,4,7,.42) 82%),linear-gradient(180deg,rgba(3,4,7,.08),transparent 35%,rgba(3,4,7,.24))}
-.motionverse-orb{position:absolute;width:clamp(220px,34vw,520px);aspect-ratio:1;border-radius:50%;filter:blur(2px);opacity:.22;transform-style:preserve-3d;will-change:transform;mix-blend-mode:screen}
-.motionverse-orb:before{content:"";position:absolute;inset:13%;border:1px solid rgba(0,240,255,.35);border-radius:inherit;box-shadow:inset 0 0 65px rgba(0,240,255,.09),0 0 75px rgba(48,92,222,.13)}
-.motionverse-orb-a{top:-19%;left:-12%;background:radial-gradient(circle at 40% 42%,rgba(48,92,222,.42),rgba(48,92,222,.04) 56%,transparent 72%);animation:motionverse-orb-a 21s ease-in-out infinite alternate}
-.motionverse-orb-b{top:22%;right:-20%;background:radial-gradient(circle at 48% 48%,rgba(255,0,127,.26),rgba(255,0,127,.025) 58%,transparent 72%);animation:motionverse-orb-b 25s ease-in-out infinite alternate}
-.motionverse-orb-c{bottom:-38%;left:30%;background:radial-gradient(circle at 48% 48%,rgba(0,240,255,.2),rgba(0,240,255,.02) 58%,transparent 72%);animation:motionverse-orb-c 28s ease-in-out infinite alternate}
-.motionverse-particles{position:absolute;inset:0;transform:translate3d(var(--scene-x),var(--scene-y),0)}
-.motionverse-particle{position:absolute;width:var(--particle-size,2px);height:var(--particle-size,2px);left:var(--particle-x);top:var(--particle-y);border-radius:50%;background:var(--particle-color,#00f0ff);box-shadow:0 0 12px currentColor;opacity:var(--particle-opacity,.4);animation:motionverse-particle-float var(--particle-duration,12s) ease-in-out var(--particle-delay,0s) infinite alternate}
-@keyframes motionverse-grid-drift{from{background-position:0 0,0 0}to{background-position:0 132px,132px 0}}
-@keyframes motionverse-orb-a{from{transform:translate3d(0,0,-80px) rotateX(12deg) rotateY(-16deg) scale(.92)}to{transform:translate3d(8vw,7vh,60px) rotateX(-8deg) rotateY(18deg) scale(1.12)}}
-@keyframes motionverse-orb-b{from{transform:translate3d(0,0,-40px) rotateY(18deg) scale(.9)}to{transform:translate3d(-7vw,8vh,70px) rotateY(-15deg) scale(1.13)}}
-@keyframes motionverse-orb-c{from{transform:translate3d(-3vw,0,-90px) scale(.9)}to{transform:translate3d(5vw,-7vh,30px) scale(1.15)}}
-@keyframes motionverse-particle-float{from{transform:translate3d(0,0,0) scale(.7);opacity:.12}to{transform:translate3d(var(--particle-drift,18px),-28px,35px) scale(1.5);opacity:.68}}
-.game-card{--card-glow:rgba(0,240,255,.14);transform-origin:center center;backface-visibility:hidden}
-.game-card:before{content:"";position:absolute;z-index:5;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:.48;background:linear-gradient(125deg,transparent 8%,rgba(0,240,255,.52) 28%,transparent 44%,rgba(255,0,127,.34) 68%,transparent 86%);background-size:240% 240%;animation:card-edge-flow 9s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-.game-card-pink{--card-glow:rgba(255,0,127,.15)}.game-card-cyan{--card-glow:rgba(0,240,255,.16)}
-.game-card .game-art{position:relative;overflow:hidden;transform:translateZ(19px)}
-.game-card .game-art:after{content:"";position:absolute;inset:-35%;pointer-events:none;opacity:.48;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.12) 48%,transparent 61%);transform:translateX(-65%) rotate(8deg);animation:artwork-sheen 8s ease-in-out infinite}
-.game-card .game-card-content{transform:translateZ(12px)}
-.game-card.is-pointer-active{box-shadow:0 34px 75px rgba(0,0,0,.5),0 0 44px var(--card-glow),inset 0 1px 0 rgba(255,255,255,.14)}
-@keyframes card-edge-flow{0%{background-position:0% 50%}100%{background-position:240% 50%}}
-@keyframes artwork-sheen{0%,22%{transform:translateX(-75%) rotate(8deg);opacity:0}42%{opacity:.5}68%,100%{transform:translateX(75%) rotate(8deg);opacity:0}}
-@media(max-width:700px){.motionverse-scene{opacity:.62}.motionverse-scene:before{background-size:48px 48px;transform:translate3d(0,var(--scene-scroll),-180px) rotateX(62deg) scale(1.8)}.motionverse-orb{opacity:.55;filter:blur(18px)}.game-card:before{opacity:.25}.game-card .game-art:after{animation-duration:12s}}
-@media(prefers-reduced-motion:reduce){.motionverse-scene:before,.motionverse-orb,.motionverse-particle,.game-card:before,.game-card .game-art:after{animation:none!important}.motionverse-scene{opacity:.4}}
+/* MOTIONVERSE — cosmic nebula atmosphere, matched to the supplied reference */
+.ambient { opacity: 0 !important; }
+.noise-overlay { opacity: .025; }
+main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-index: 1; }
+.motionverse-scene {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(13, 5, 27, .04), rgba(5, 2, 13, .54) 88%),
+    #07030f;
+  --cosmic-x: 0px;
+  --cosmic-y: 0px;
+}
+.motionverse-nebula {
+  position: absolute;
+  inset: -18%;
+  opacity: .96;
+  background:
+    radial-gradient(ellipse 28% 39% at 13% 20%, rgba(94, 27, 154, .56), transparent 74%),
+    radial-gradient(ellipse 32% 34% at 83% 18%, rgba(58, 21, 114, .56), transparent 76%),
+    radial-gradient(ellipse 37% 28% at 71% 62%, rgba(120, 23, 119, .42), transparent 73%),
+    radial-gradient(ellipse 34% 31% at 24% 76%, rgba(76, 20, 137, .48), transparent 74%),
+    radial-gradient(ellipse 23% 45% at 50% 48%, rgba(43, 16, 92, .48), transparent 78%),
+    radial-gradient(ellipse 16% 22% at 94% 87%, rgba(116, 24, 135, .3), transparent 75%);
+  filter: blur(24px) saturate(1.28);
+  transform: translate3d(var(--cosmic-x),var(--cosmic-y),0) scale(1.06);
+  animation: cosmic-nebula-drift 42s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.motionverse-nebula::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .42;
+  background:
+    repeating-linear-gradient(118deg, transparent 0 13px, rgba(190, 119, 255, .018) 14px, transparent 19px 37px),
+    radial-gradient(ellipse at 45% 50%, transparent 24%, rgba(4, 1, 12, .28) 86%);
+  mix-blend-mode: screen;
+}
+.motionverse-stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.motionverse-star {
+  position: absolute;
+  left: var(--star-x);
+  top: var(--star-y);
+  width: var(--star-size);
+  height: var(--star-size);
+  border-radius: 50%;
+  background: var(--star-color, #e9dfff);
+  opacity: var(--star-opacity, .55);
+  box-shadow: 0 0 var(--star-glow, 5px) var(--star-color, #e9dfff);
+  animation: cosmic-twinkle var(--star-duration, 5s) ease-in-out var(--star-delay, 0s) infinite alternate;
+}
+.motionverse-star.bright {
+  box-shadow: 0 0 4px 1px rgba(255,255,255,.8), 0 0 13px 3px rgba(191,145,255,.55);
+}
+.motionverse-star.cross::before, .motionverse-star.cross::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  background: rgba(239,226,255,.65);
+  transform: translate(-50%,-50%);
+}
+.motionverse-star.cross::before { width: 1px; height: 13px; }
+.motionverse-star.cross::after { width: 13px; height: 1px; }
+.motionverse-dust {
+  position: absolute;
+  inset: 0;
+  opacity: .23;
+  background-image:
+    radial-gradient(1px 1px at 17% 23%, rgba(222,192,255,.8), transparent),
+    radial-gradient(1px 1px at 71% 38%, rgba(195,160,255,.75), transparent),
+    radial-gradient(1px 1px at 42% 77%, rgba(255,193,237,.7), transparent),
+    radial-gradient(1px 1px at 88% 81%, rgba(206,181,255,.8), transparent);
+  background-size: 190px 170px, 230px 210px, 270px 230px, 310px 280px;
+  animation: cosmic-dust-drift 90s linear infinite;
+}
+.motionverse-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(4,1,10,.3), transparent 18%, transparent 78%, rgba(4,1,10,.42)),
+    radial-gradient(ellipse at center, transparent 42%, rgba(3,1,9,.32) 100%);
+}
+@keyframes cosmic-nebula-drift {
+  from { transform: translate3d(-1.2%, -1%, 0) scale(1.04) rotate(-1deg); }
+  to { transform: translate3d(1.4%, 1.1%, 0) scale(1.1) rotate(1deg); }
+}
+@keyframes cosmic-twinkle {
+  from { opacity: calc(var(--star-opacity, .55) * .42); transform: scale(.72); }
+  to { opacity: 1; transform: scale(1.28); }
+}
+@keyframes cosmic-dust-drift {
+  from { transform: translate3d(0,0,0); }
+  to { transform: translate3d(-24px,18px,0); }
+}
+@media(max-width:700px) {
+  .motionverse-nebula { inset: -25%; filter: blur(30px) saturate(1.18); opacity: .82; }
+  .motionverse-star.cross::before { height: 9px; }
+  .motionverse-star.cross::after { width: 9px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .motionverse-nebula, .motionverse-star, .motionverse-dust { animation: none !important; }
+}

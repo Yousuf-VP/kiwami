@@ -82,4 +82,15 @@
       card.addEventListener("pointercancel", reset);
     });
   }
+
+  // MotionVerse: lightweight CSS 3D atmosphere behind the existing homepage.
+  const scene=document.createElement("div");scene.className="motionverse-scene";scene.setAttribute("aria-hidden","true");
+  const orbA=document.createElement("span"),orbB=document.createElement("span"),orbC=document.createElement("span");
+  orbA.className="motionverse-orb motionverse-orb-a";orbB.className="motionverse-orb motionverse-orb-b";orbC.className="motionverse-orb motionverse-orb-c";
+  const particleLayer=document.createElement("div");particleLayer.className="motionverse-particles";
+  const particleColors=["#00f0ff","#547cff","#ff007f"];
+  for(let i=0;i<34;i++){const p=document.createElement("i");p.className="motionverse-particle";p.style.setProperty("--particle-x",((i*37.7)%100)+"%");p.style.setProperty("--particle-y",((i*61.3)%100)+"%");p.style.setProperty("--particle-size",(i%5===0?3:1.5)+"px");p.style.setProperty("--particle-color",particleColors[i%3]);p.style.setProperty("--particle-opacity",(0.2+(i%5)*.09).toFixed(2));p.style.setProperty("--particle-duration",(9+(i%8)*1.7)+"s");p.style.setProperty("--particle-delay",(-((i*1.37)%16))+"s");p.style.setProperty("--particle-drift",((i%2?1:-1)*(12+(i%7)*4))+"px");particleLayer.appendChild(p)}
+  scene.append(orbA,orbB,orbC,particleLayer);document.body.prepend(scene);
+  if(!reducedMotion){let queued=0,px=0,py=0;const paint=()=>{queued=0;scene.style.setProperty("--scene-x",px.toFixed(1)+"px");scene.style.setProperty("--scene-y",py.toFixed(1)+"px")};window.addEventListener("pointermove",e=>{px=(e.clientX/innerWidth-.5)*-22;py=(e.clientY/innerHeight-.5)*-16;if(!queued)queued=requestAnimationFrame(paint)},{passive:true});let scrollFrame=0;window.addEventListener("scroll",()=>{if(scrollFrame)return;scrollFrame=requestAnimationFrame(()=>{scene.style.setProperty("--scene-scroll",(scrollY*-.035).toFixed(1)+"px");scrollFrame=0})},{passive:true})}
+
 })();

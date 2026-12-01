@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="hand-cursor.css">
   <script src="script.js" defer></script>
 </head>
 
@@ -402,5 +403,19 @@
       <span class="footer-version">KWM / 001</span>
     </div>
   </footer>
+
+  <aside class="hand-cursor-launcher" aria-label="Hand cursor controls">
+    <div class="hand-cursor-copy">
+      <strong>HAND CONTROL</strong>
+      <span id="handCursorStatus" role="status" aria-live="polite">CAMERA OFF · ENABLE TO START</span>
+    </div>
+    <button id="handCursorToggle" type="button">ENABLE HAND CURSOR <span aria-hidden="true">↗</span></button>
+  </aside>
+  <div id="handCursor" class="hand-cursor" aria-hidden="true">
+    <span class="hand-cursor-ring"></span>
+    <span class="hand-cursor-dot"></span>
+  </div>
+  <script type="module" src="hand-cursor.js"></script>
+
 </body>
 </html>

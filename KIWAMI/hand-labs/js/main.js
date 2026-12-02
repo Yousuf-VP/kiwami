@@ -243,9 +243,11 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  const basis=cameraBasis();
  const stableLandmarks=options.filtered?imageLandmarks:hand.poseEstimator.update(imageLandmarks,options.confidence??.78,now);
  const videoWidth=$("cameraVideo").videoWidth||640;
- const targetDepth=hand.depthMapper.update(stableLandmarks,videoWidth);
+ // Use the raw observed palm span for range estimation. The pose filter is
+ // scale-aware for articulation, but range must see the original apparent size.
+ const targetDepth=hand.depthMapper.update(imageLandmarks,videoWidth);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
- const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
+ const depthAlpha=1-Math.exp(-dt*2*Math.PI*1.5);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
  const fusion=hand.depthFusion.update(stableLandmarks,worldLandmarks,hand.depth,camera);
  hand.lastDepthSource=fusion.source;

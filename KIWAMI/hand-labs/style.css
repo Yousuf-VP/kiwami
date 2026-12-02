@@ -112,3 +112,6 @@ body{background:#9ec9e9}
  .topbar-actions{gap:5px}
 }
 @media(max-width:420px){.spell-button{width:37px;height:40px}.spell-button small{font-size:5px}.back-link{font-size:6px;padding:7px}.magic-instructions{max-width:calc(100vw - 130px)}}
+
+.camera-quick{border-color:#ffd58a88;color:#ffe4b3;background:#402d1470}
+.camera-quick:hover{background:#ffd58a24;border-color:#ffd58a}

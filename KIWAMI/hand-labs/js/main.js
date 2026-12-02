@@ -12,8 +12,8 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 140
 camera.position.set(0, 3.5, 13.5);
 camera.lookAt(0, 2.6, 0);
 
-const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+const renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.0));
 renderer.setSize(innerWidth, innerHeight);
 // Keep webcam tracking responsive on integrated graphics; contact shadows are
 // deliberately omitted from this real-time hand-tracking viewport.
@@ -52,6 +52,7 @@ const objects=[];
 const labSettings={gravity:9.81,timeScale:1,handFriction:.8,smoothing:1,grabRange:10000,throwStrength:.9,snap:false,sound:true,trails:false,theme:"ice"};
 let audioContext=null;
 const hands={Left:null,Right:null};
+let lastInferenceAt=0;
 const grabs={Left:null,Right:null,Mouse:null};
 const gripOffsets={Left:null,Right:null};
 const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
@@ -181,7 +182,11 @@ function makeHand(label){
  const group=new THREE.Group();
  const palmGeometry=makePalmGeometry();
  const palm=new THREE.Mesh(palmGeometry,handMaterial);
- palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
+ palm.castShadow=false;palm.receiveShadow=false;group.add(palm);
+ // A shallow ellipsoidal palm core gives the polygon skin real volume without
+ // turning the hand into an oversized sphere.
+ const palmCore=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),handMaterial);
+ palmCore.scale.set(.255,.31,.055);group.add(palmCore);
  // Each phalanx is a separate rounded bone segment. This keeps fingers
  // articulated at their joints instead of turning them into flexible tubes.
  const fingerBones=fingerChains.map((chain,index)=>({
@@ -202,12 +207,12 @@ function makeHand(label){
   const mcp=[5,9,13,17].includes(i);
   const pip=[6,10,14,18].includes(i);
   const radius=i===0?.068:(mcp?.052:(pip?.044:(tip?.045:.038)));
-  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
  const nailMaterial=new THREE.MeshStandardMaterial({color:0xb8c0c8,roughness:.72,metalness:0});
  const nails=[4,8,12,16,20].map(()=>{
-  const nail=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),nailMaterial);
+  const nail=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),nailMaterial);
   nail.scale.set(.047,.075,.012);nail.castShadow=true;group.add(nail);return nail;
  });
  const forearm=makeCapsule(.11);group.add(forearm);scene.add(group);
@@ -226,7 +231,7 @@ function makeHand(label){
  const interactionLight=new THREE.PointLight(0x67eaff,0,2.8);
  interactionLight.visible=false;scene.add(interactionLight);
  return {
-  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,interactionLight,
+  label,group,palm,palmCore,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,interactionLight,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
@@ -326,6 +331,8 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   hand.wristQuaternion.slerp(targetWristQuaternion,1-Math.exp(-dt*2*Math.PI*14));
  }else{hand.wristQuaternion.copy(targetWristQuaternion);hand.wristQuaternionReady=true}
  hand.previousWristQuaternion.copy(targetWristQuaternion);
+ hand.palmCore.position.copy(palmCenter);
+ hand.palmCore.quaternion.copy(hand.wristQuaternion);
  hand.palmNormal.set(0,0,1).applyQuaternion(hand.wristQuaternion).normalize();
  for(let i=0;i<5;i++){
   const tipIndex=[4,8,12,16,20][i],previousIndex=[3,7,11,15,19][i];
@@ -660,8 +667,12 @@ function disableCamera(){
 function detectHands(){
  const video=$("cameraVideo");
  if(document.hidden||!stream||!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
- lastVideoTime=video.currentTime;
  const now=performance.now();
+ // Keep inference near 30 Hz while the scene renderer remains independent.
+ // This avoids running the full two-hand model on every 60 Hz display frame.
+ if(now-lastInferenceAt<1000/30)return;
+ lastInferenceAt=now;
+ lastVideoTime=video.currentTime;
  let result;
  try{result=handLandmarker.detectForVideo(video,now)}
  catch(error){console.warn("HAND-LABS frame skipped after detector error.",error);return}
@@ -855,7 +866,7 @@ document.addEventListener("visibilitychange",()=>{
 });
 addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.0));
 });
 await initPhysics();
 requestAnimationFrame(animate);

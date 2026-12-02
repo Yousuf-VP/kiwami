@@ -106,9 +106,12 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     registerStructure("stone marker",parts,[x,.9,z],2.1);
   }
   // Decorative sunlit atmosphere.
-  const sun = new THREE.DirectionalLight(0xfff0d2,3.1);
-  sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);group.add(sun);
-  group.add(new THREE.HemisphereLight(0xd8efff,0x6b8c4b,1.65));
+  const sun = new THREE.DirectionalLight(0xffe2b4,2.35);
+  sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
+  sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;
+  sun.shadow.bias=-0.0002;sun.shadow.normalBias=.025;sun.shadow.radius=4;group.add(sun);
+  group.add(new THREE.HemisphereLight(0xdcecff,0x61794b,1.2));
+  const coolFill=new THREE.DirectionalLight(0xa8d4ff,.48);coolFill.position.set(16,12,-24);group.add(coolFill);
   const sunGlow = new THREE.Mesh(new THREE.SphereGeometry(2.2,16,12),new THREE.MeshBasicMaterial({color:0xfff0c7}));
   sunGlow.position.set(-30,22,-60);group.add(sunGlow);
 

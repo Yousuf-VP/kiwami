@@ -2,15 +2,16 @@ import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { createPalmDepthMapper, DEPTH_SENSITIVITY } from "./tracking-pipeline.js";
 import { createLandmarkDepthFusion } from "./depth-perception.js";
+import { createFantasyWorld } from "./fantasy-world.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
  const $ = id => document.getElementById(id), viewport = $("viewport");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcbd1d8);
 scene.fog = new THREE.Fog(0xcbd1d8, 34, 100);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 140);
-camera.position.set(0, 3.5, 13.5);
-camera.lookAt(0, 2.6, 0);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 180);
+camera.position.set(0, 4.2, 18);
+camera.lookAt(0, 3.1, -17);
 
 const renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.0));
@@ -45,8 +46,10 @@ scene.add(floor);
 const floorGrid=new THREE.GridHelper(100,100,0x8995a2,0xaeb7c0);
 floorGrid.position.y=-.145;floorGrid.material.transparent=true;floorGrid.material.opacity=.34;
 floorGrid.material.depthWrite=false;floorGrid.renderOrder=1;scene.add(floorGrid);
+floor.visible=false;floorGrid.visible=false;
+scene.background.setHex(0x9ec9e9);scene.fog=new THREE.Fog(0x9ec9e9,48,132);
 
-let world, handLandmarker, stream=null, lastVideoTime=-1, paused=false;
+let world, handLandmarker, stream=null, lastVideoTime=-1, paused=false, magicWorld=null, activeSpell="slice";
 let fpsWindow=performance.now(), frameCount=0, selected=null, serial=0;
 const objects=[];
 const labSettings={gravity:9.81,timeScale:1,handFriction:.8,smoothing:1,grabRange:10000,throwStrength:.9,snap:false,sound:true,trails:false,theme:"ice"};
@@ -64,10 +67,10 @@ const palmBoundary=[0,1,2,5,9,13,17];
 // HAND-LABS 2.0 — neutral VR-style hand materials.
 // A restrained matte-grey finish keeps the hands readable without looking metallic.
 const handMaterial=new THREE.MeshPhysicalMaterial({
- // Neutral warm skin material; lighting supplies the final tone in each world theme.
- color:0xc9957d,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,
+ color:0xc98f76,roughness:.78,metalness:0,clearcoat:.025,clearcoatRoughness:.95,
  side:THREE.DoubleSide
 });
+const sleeveMaterial=new THREE.MeshStandardMaterial({color:0xc8b18e,roughness:.96});
 const handAccentMaterial=new THREE.MeshPhysicalMaterial({
  color:0xb9826e,roughness:.8,metalness:0,clearcoat:.02,clearcoatRoughness:1,
  side:THREE.DoubleSide
@@ -103,9 +106,9 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis,depthFusion)
  const fusion=depthFusion.update(imageLandmarks,worldLandmarks,depth,camera);
  return imageLandmarks.map((p,i)=>mapLandmark(p,depth,basis,fusion.offsets[i]||0));
 }
-function makeCapsule(radius=.04){
+function makeCapsule(radius=.04,material=handMaterial){
  const geometry=new THREE.CapsuleGeometry(1,1,4,10);
- const mesh=new THREE.Mesh(geometry,handMaterial);
+ const mesh=new THREE.Mesh(geometry,material);
  mesh.castShadow=true;
  mesh.receiveShadow=true;
  mesh.userData.radius=radius;
@@ -217,7 +220,7 @@ function makeHand(label){
   const nail=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),nailMaterial);
   nail.scale.set(.034,.055,.009);nail.castShadow=true;group.add(nail);return nail;
  });
- const forearm=makeCapsule(.11);group.add(forearm);scene.add(group);
+ const forearm=makeCapsule(.13,sleeveMaterial);group.add(forearm);scene.add(group);
  const collisionRig={
   palm:createCapsuleProxy(.14,.24),
   forearm:createCapsuleProxy(.12,.34)
@@ -241,7 +244,7 @@ function makeHand(label){
   wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
   velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",worldJointPositions:null,lastTime:0,lastSeenAt:0,trailPoints:[],
    pinchMetric:1,pinching:false,open:false,visible:false,
-  gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
+  gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0,lastSwipeAt:0
  };
 }
 function setHandCollidersEnabled(hand,enabled){
@@ -502,6 +505,14 @@ function updateHandGesture(label,landmarks,worldLandmarks,now,trackingConfidence
  drawHand(hand,landmarks,worldLandmarks,now,{confidence:trackingConfidence});
  const previousGesture=hand.lastStableGesture||"none";
  hand.open=hand.gesture==="open";
+ // Swipe spells affect procedural scenery and physics props only.
+ const swipeSpeed=Math.abs(hand.velocity.x);
+ if(hand.open&&swipeSpeed>2.35&&now-hand.lastSwipeAt>900&&magicWorld){
+  hand.lastSwipeAt=now;
+  const aim=hand.points[8].clone().sub(camera.position).normalize();
+  const didCast=magicWorld.castFromRay(camera.position,aim,hand.velocity,activeSpell);
+  if(didCast){toast(activeSpell==="slice"?"ARCANE SLICE · STRUCTURE SPLIT":activeSpell.toUpperCase()+" CAST");playTone(activeSpell==="slice"?760:560,.11)}
+ }
  if(hand.pinching&&!wasPinching){
   // Require real proximity: a huge reach radius made distant objects snap to the hand.
   const target=nearest(hand.interactionPoint,Math.min(labSettings.grabRange,1.35));
@@ -608,10 +619,11 @@ async function initPhysics(){
  world=new RAPIER.World({x:0,y:-labSettings.gravity,z:0});
  const floorBody=world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0,-.16,0));
  world.createCollider(RAPIER.ColliderDesc.cuboid(50,.16,50).setFriction(.92),floorBody);
- spawn("box",v3(-1.15,2.1,0));
- spawn("sphere",v3(1.1,3.05,0));
- spawn("plank",v3(0,4.1,-1));
+ magicWorld=createFantasyWorld(THREE,scene,world,RAPIER);
  selectObject(null);
+ $("centerHint").innerHTML="<strong>WELCOME TO THE MEADOW.</strong><span>Enable your camera, open your hand and swipe to cast an arcane slice through the stone structures.</span>";
+ $("magicInstructions").textContent="OPEN PALM · SWIPE HORIZONTALLY TO CAST";
+ $("objectCount").textContent=String(magicWorld.remainingStructures).padStart(2,"0")+" STRUCTURES";
 }
 async function enableCamera(){
  if(!navigator.mediaDevices?.getUserMedia){toast("Camera access unavailable. Use a supported browser over HTTPS.");return}
@@ -647,9 +659,9 @@ async function enableCamera(){
    if(stream?.getVideoTracks().every(t=>t.readyState==="ended"))disableCamera();
   },{once:true}));
   $("cameraPreview").hidden=!labSettings.preview;
-  $("cameraToggle").textContent="DISABLE CAMERA";
+  $("cameraToggle").textContent="DISABLE CAMERA";$("cameraQuickToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
-  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move your hand into objects to push · pinch to grab · point to select · peace enables slow motion.</span>";
+  $("centerHint").innerHTML="<strong>YOUR HANDS ARE LIVE.</strong><span>Open your palm and swipe across the tower or hall to cast Arcane Slice. Pinch to grab props; use both hands to rotate them.</span>";
   toast("MediaPipe ready. Natural 3D hand tracking enabled.");
  }catch(error){
   console.error("HAND-LABS camera:",error);
@@ -660,7 +672,7 @@ async function enableCamera(){
 function disableCamera(){
  if(stream)stream.getTracks().forEach(track=>track.stop());
  stream=null;$("cameraVideo").srcObject=null;$("cameraPreview").hidden=true;
- $("cameraToggle").textContent="ENABLE TWO-HAND TRACKING";
+ $("cameraToggle").textContent="ENABLE TWO-HAND TRACKING";$("cameraQuickToggle").textContent="ENABLE CAMERA";
  $("trackingBadge").textContent="OFFLINE";
  hideHand("Left");hideHand("Right");
  $("centerHint").style.opacity="1";
@@ -704,7 +716,7 @@ function detectHands(){
  const jointHand=["Right","Left"].map(k=>hands[k]).find(h=>h?.visible&&h.worldJointPositions);
  if(jointHand){const tip=jointHand.worldJointPositions[8];$("joint3DReadout").textContent=`${jointHand.label.toUpperCase()} INDEX TIP · X ${(tip.x*1000).toFixed(0)}  Y ${(tip.y*1000).toFixed(0)}  Z ${(tip.z*1000).toFixed(0)} MM · WRIST ORIGIN`}
  else $("joint3DReadout").textContent="3D JOINT COORDINATES · WAITING FOR WORLD LANDMARKS";
- if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
+ if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Swipe an open palm to cast · pinch to grab · move into props to push · use both hands to rotate.</span>";
  $("gestureReadout").textContent=["Left","Right"].map(k=>{
   const h=hands[k];if(!h?.visible)return k+": —";
   return k+": "+h.gesture.toUpperCase();
@@ -728,10 +740,22 @@ document.querySelectorAll("[data-spawn]").forEach(btn=>btn.addEventListener("cli
  btn.classList.add("selected");spawn(btn.dataset.spawn);toast(btn.dataset.spawn.toUpperCase()+" added");
 }));
 $("cameraToggle").addEventListener("click",()=>stream?disableCamera():enableCamera());
+$("cameraQuickToggle").addEventListener("click",()=>stream?disableCamera():enableCamera());
+$("labToggle").addEventListener("click",()=>{
+ const open=$("workspace").classList.toggle("show-lab-panels");
+ $("labToggle").textContent=open?"HIDE LAB CONTROLS":"LAB CONTROLS";
+});
+document.querySelectorAll("[data-spell]").forEach(button=>button.addEventListener("click",()=>{
+ activeSpell=button.dataset.spell;
+ document.querySelectorAll("[data-spell]").forEach(b=>b.classList.toggle("selected",b===button));
+ const hints={spark:"OPEN PALM · SWIPE TO CAST A SPARK",gust:"OPEN PALM · SWIPE TO RELEASE A GUST",pulse:"OPEN PALM · SWIPE TO SEND A PULSE",slice:"OPEN PALM · SWIPE HORIZONTALLY TO SLICE STRUCTURES",lift:"OPEN PALM · SWIPE UPWARD TO LIFT DEBRIS",burst:"OPEN PALM · SWIPE TO BURST STONE PROPS"};
+ $("magicInstructions").textContent=hints[activeSpell]||"OPEN PALM · SWIPE TO CAST";
+}));
 $("resetScene").addEventListener("click",()=>{
  for(const item of [...objects])removeObject(item);
- spawn("box",v3(-1.15,2.1,0));spawn("sphere",v3(1.1,3.05,0));spawn("plank",v3(0,4.1,-1));
- selectObject(null);toast("Playground reset.");
+ magicWorld?.reset();selectObject(null);
+ $("objectCount").textContent=String(magicWorld?.remainingStructures??0).padStart(2,"0")+" STRUCTURES";
+ toast("Meadow restored. Structures rebuilt.");
 });
 $("pausePhysics").addEventListener("click",()=>{
  paused=!paused;$("pausePhysics").textContent=paused?"▶ RESUME PHYSICS":"Ⅱ PAUSE PHYSICS";
@@ -860,6 +884,7 @@ function animate(now){
    item.mesh.position.set(p.x,p.y,p.z);item.mesh.quaternion.set(q.x,q.y,q.z,q.w);
   }
  }
+ magicWorld?.update();
  renderer.render(scene,camera);
 }
 document.addEventListener("visibilitychange",()=>{

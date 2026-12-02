@@ -141,7 +141,7 @@ async function enableCamera(){
   }
   trackingActive=true;button.textContent="CAMERA ENABLED";setCameraMessage("WAITING FOR YOUR HAND","Show one hand to the camera, palm facing forward.");setTrackingHUD("searching","SEARCHING FOR HAND","Camera is live · show one hand");setSystem("SCANNING");processHandFrames();showToast("Camera connected. Show one hand to begin calibration.");
  }catch(error){
-  console.error("FRUIT FRENZY camera setup:",error);stopCamera();button.disabled=false;button.textContent="ENABLE CAMERA ↗";
+  console.error("HAND NINJA camera setup:",error);stopCamera();button.disabled=false;button.textContent="ENABLE CAMERA ↗";
   const denied=error?.name==="NotAllowedError"||error?.name==="PermissionDeniedError";
   setCameraMessage(denied?"CAMERA PERMISSION BLOCKED":"TRACKER COULD NOT START",denied?"Allow camera access in browser site settings, then retry.":"Check your connection and reload the page.");
   setSystem("CAMERA ERROR");setTrackingHUD("lost","TRACKER ERROR","Check camera permission and connection");showToast(denied?"Camera permission was not granted.":"Could not initialize hand tracking. Check the console or reload.");
@@ -401,7 +401,7 @@ bindInterface();
 try {
  await initScene();
 } catch(error) {
- console.error("FRUIT FRENZY graphics startup failed:",error);
+ console.error("HAND NINJA graphics startup failed:",error);
  setSystem("GRAPHICS ERROR");
  showToast("Graphics could not start. The menu is still available; reload or try another browser.");
 }

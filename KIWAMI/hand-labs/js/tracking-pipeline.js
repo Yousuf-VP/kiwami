@@ -4,6 +4,18 @@
 export const DEPTH_SENSITIVITY=2.2;
 export const PREDICTION_SMOOTHING=.78;
 export const OCCLUSION_CONFIDENCE_THRESHOLD=.55;
+const BONE_EDGES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20]];
+export function estimateLandmarkConfidence(previous,current){
+ if(!current||current.length!==21||current.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z)))return 0;
+ if(!previous||previous.length!==21)return 1;
+ const changes=BONE_EDGES.map(([a,b])=>{
+  const oldLength=Math.hypot(previous[a].x-previous[b].x,previous[a].y-previous[b].y,previous[a].z-previous[b].z);
+  const newLength=Math.hypot(current[a].x-current[b].x,current[a].y-current[b].y,current[a].z-current[b].z);
+  return Math.abs(newLength-oldLength)/Math.max(.008,oldLength);
+ }).sort((a,b)=>a-b);
+ const median=(changes[9]+changes[10])*.5;
+ return Math.exp(-3.2*median);
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const PARENTS=[-1,0,1,2,3,0,5,6,7,0,9,10,11,0,13,14,15,0,17,18,19];
 const CHILDREN=PARENTS.map((p,i)=>p>=0?i:-1).filter(i=>i>=0);

@@ -1,11 +1,11 @@
-# FRUIT FRENZY — KIWAMI STUDIOS
+# HAND NINJA — KIWAMI STUDIOS
 
-Premium 3D fruit-slicing arcade game controlled with one hand through the player's webcam.
+Premium 3D hand-controlled ninja arcade game controlled with one hand through the player's webcam.
 
 ## Locked direction
 
-- Title: FRUIT FRENZY
-- Genre: 3D arcade / fruit slicing
+- Title: HAND NINJA
+- Genre: 3D arcade / ninja slicing
 - Camera: Perspective 3D gameplay camera
 - Input: One hand, tracked locally in the browser
 - Menu cursor: Index fingertip

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { createHandPoseEstimator, createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
+import { createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
 import { createLandmarkDepthFusion } from "./depth-perception.js";
 import { createHandIntelligence } from "./hand-intelligence.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
@@ -600,15 +600,32 @@ async function enableCamera(){
  try{
   if(!handLandmarker){
    const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-   handLandmarker=await HandLandmarker.createFromOptions(vision,{
-    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
-    runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.4
-   });
+   const modelAssetPath="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+   const detectorOptions={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5};
+   try{
+    handLandmarker=await HandLandmarker.createFromOptions(vision,{...detectorOptions,baseOptions:{modelAssetPath,delegate:"GPU"}});
+   }catch(gpuError){
+    console.warn("HAND-LABS GPU delegate unavailable; falling back to CPU.",gpuError);
+    handLandmarker=await HandLandmarker.createFromOptions(vision,{...detectorOptions,baseOptions:{modelAssetPath,delegate:"CPU"}});
+   }
   }
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
+  const cameraConstraints=[
+   {audio:false,video:{facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}},
+   {audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}},
+   {audio:false,video:true}
+  ];
+  let cameraError=null;
+  for(const constraints of cameraConstraints){
+   try{stream=await navigator.mediaDevices.getUserMedia(constraints);break}
+   catch(error){cameraError=error}
+  }
+  if(!stream)throw cameraError||new Error("No usable camera stream was returned.");
   const video=$("cameraVideo");
   video.srcObject=stream;
   await video.play();
+  stream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{
+   if(stream?.getVideoTracks().every(t=>t.readyState==="ended"))disableCamera();
+  },{once:true}));
   $("cameraPreview").hidden=!labSettings.preview;
   $("cameraToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
@@ -631,9 +648,13 @@ function disableCamera(){
 }
 function detectHands(){
  const video=$("cameraVideo");
- if(!stream||!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
+ if(document.hidden||!stream||!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
  lastVideoTime=video.currentTime;
- const now=performance.now(),result=handLandmarker.detectForVideo(video,now),seen=new Set();
+ const now=performance.now();
+ let result;
+ try{result=handLandmarker.detectForVideo(video,now)}
+ catch(error){console.warn("HAND-LABS frame skipped after detector error.",error);return}
+ const seen=new Set();
  for(let i=0;i<result.landmarks.length;i++){
   const category=result.handedness[i]?.[0]?.categoryName;
   const label=category==="Left"?"Right":category==="Right"?"Left":null;

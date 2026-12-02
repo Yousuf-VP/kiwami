@@ -163,7 +163,7 @@ async function initScene(){
   if(spec.type==="orange"){skin.map=fruitTexture;skin.bumpMap=fruitBump;skin.bumpScale=.045}
   if(spec.type==="apple"||spec.type==="pear"||spec.type==="peach"){
    const geo=new THREE.SphereGeometry(1,48,36),p=geo.attributes.position;
-   for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),rad=1+.055*Math.cos(Math.atan2(z,x)*5)*(Math.max(0,y)*.8)+.035*Math.sin(y*7);p.setXYZ(j,x*rad,y+(spec.type==="apple"?-.045*Math.exp(-((y-.92)*13)**2):0),z*rad)}
+   for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),rad=1+.055*Math.cos(Math.atan2(z,x)*5)*(Math.max(0,y)*.8)+.035*Math.sin(y*7);p.setXYZ(j,x*rad,y+(spec.type==="apple"?-.045*Math.exp(-Math.pow((y-.92)*13,2)):0),z*rad)}
    geo.computeVertexNormals();
    const mesh=new THREE.Mesh(geo,skin);mesh.scale.set(...spec.scale);group.add(mesh);
    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.22,10),standard(0x65402a,.8));stem.position.y=spec.scale[1]*.96;stem.rotation.z=-.16;group.add(stem);

@@ -1,23 +1,43 @@
 import { createGameplay } from "./gameplay.js";
 
 const $ = (id) => document.getElementById(id);
-const toast = $("toast");
-let THREE, renderer, scene, camera, clock, gameplay = null, dojoEnvironment = null;
-let toastTimeout = 0;
-const floatingObjects = [];
-const DEFAULT_GAME_SETTINGS = Object.freeze({ quality: "balanced", reducedMotion: false });
+const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cursorProgress"), toast = $("toast");
+let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
+let trackingActive = false, lastVideoTime = -1, lastInferenceAt = 0, lastHandClickAt = 0, toastTimeout = 0;
+let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0, filteredVelocityX = 0, filteredVelocityY = 0;
+let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,cursorAnimationFrame=0,cursorLastFrame=0,cursorLastHitTest=0;
+let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
+let fpsFrames = 0, fpsStamp = performance.now();
+const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = 16, GESTURE_CONFIRM_FRAMES = 3;
+const DEFAULT_GAME_SETTINGS = Object.freeze({ sensitivity: 1, quality: "balanced", cameraPreview: true, reducedMotion: false });
 let gameSettings = loadGameSettings();
 function loadGameSettings(){
  try{
   const saved=JSON.parse(localStorage.getItem("ff-settings")||"{}");
-  return {...DEFAULT_GAME_SETTINGS,...saved,quality:["low","balanced","high"].includes(saved.quality)?saved.quality:"balanced",reducedMotion:saved.reducedMotion===true};
+  return {...DEFAULT_GAME_SETTINGS,...saved,
+   sensitivity:Math.max(.7,Math.min(1.5,Number(saved.sensitivity)||1)),
+   quality:["low","balanced","high"].includes(saved.quality)?saved.quality:"balanced",
+   cameraPreview:saved.cameraPreview!==false,reducedMotion:saved.reducedMotion===true
+  };
  }catch(_){return {...DEFAULT_GAME_SETTINGS}}
 }
 function saveGameSettings(){try{localStorage.setItem("ff-settings",JSON.stringify(gameSettings))}catch(_){}}
 function applyGameSettings(){
- if(renderer){const ratio=devicePixelRatio||1;const cap=gameSettings.quality==="low"?.85:gameSettings.quality==="high"?1.6:1.2;renderer.setPixelRatio(Math.min(ratio,cap));}
+ if(renderer){
+  const ratio=devicePixelRatio||1;
+  const cap=gameSettings.quality==="low"?.85:gameSettings.quality==="high"?1.6:1.2;
+  renderer.setPixelRatio(Math.min(ratio,cap));
+ }
+ if(cameraStream)$("cameraPreview").hidden=!gameSettings.cameraPreview;
 }
+
 function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.classList.remove("show"),3000)}
+function setSystem(message,count="0 / 1"){$("systemState").textContent=message;$("handCount").textContent=count}
+function setCameraMessage(title,hint){$("cameraState").textContent=title;$("cameraHint").textContent=hint}
+function setTrackingHUD(state,title,detail){
+ const hud=$("trackingHud");if(!hud)return;
+ hud.dataset.state=state;$("trackingTitle").textContent=title;$("trackingDetail").textContent=detail;
+}
 
 function addInkOutline(root,scale=1.035){
  const meshes=[];root.traverse(o=>{if(o.isMesh&&!o.userData.inkOutline)meshes.push(o)});
@@ -89,6 +109,25 @@ async function initScene(){
  const rim=new THREE.DirectionalLight(0xff875f,2.1);rim.position.set(4,5,-7);scene.add(rim);
  const lanternGlow=new THREE.PointLight(0xffa957,18,15,2);lanternGlow.position.set(-7.2,2.3,-5.2);scene.add(lanternGlow);
  const lanternGlowRight=new THREE.PointLight(0xffa957,18,15,2);lanternGlowRight.position.set(7.2,2.3,-5.2);scene.add(lanternGlowRight);
+
+ // Visible stylized sun disc and soft atmospheric halo, placed in front of the dojo wall.
+ const sunGroup=new THREE.Group();
+ const sunHalo=new THREE.Mesh(new THREE.PlaneGeometry(5.8,5.8),new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,toneMapped:false,
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec2 vUv;void main(){float d=length(vUv-.5)*2.0;float glow=pow(max(0.0,1.0-d),2.2);float haze=pow(max(0.0,1.0-d*.72),5.0);gl_FragColor=vec4(1.0,.57,.19,glow*.28+haze*.25);}`
+ }));
+ sunGroup.add(sunHalo);
+ const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(1.02,64),new THREE.MeshBasicMaterial({color:0xffd36d,toneMapped:false,depthWrite:false}));
+ sunDisc.position.z=.025;sunGroup.add(sunDisc);
+ const sunRim=new THREE.Mesh(new THREE.TorusGeometry(1.12,.055,12,64),new THREE.MeshBasicMaterial({color:0xffedac,toneMapped:false,transparent:true,opacity:.9}));
+ sunRim.position.z=.04;sunGroup.add(sunRim);
+ sunGroup.position.set(-9.1,7.15,-9.62);sunGroup.renderOrder=1;scene.add(sunGroup);
+ const sunLight=new THREE.DirectionalLight(0xffd18a,2.35);
+ sunLight.position.set(-9,14,7);sunLight.target.position.set(0,-1,-3);sunLight.castShadow=true;
+ sunLight.shadow.mapSize.set(2048,2048);sunLight.shadow.camera.left=-18;sunLight.shadow.camera.right=18;
+ sunLight.shadow.camera.top=15;sunLight.shadow.camera.bottom=-13;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=45;
+ sunLight.shadow.bias=-.00022;sunLight.shadow.normalBias=.03;scene.add(sunLight,sunLight.target);
  dojoEnvironment=createDojoEnvironment();
  // Enable shadow reception/casting on existing scene meshes only; no models
  // or gameplay objects are added or reshaped by this lighting pass.
@@ -120,6 +159,220 @@ async function initScene(){
 function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}
 function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){const a=petals.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i)+delta*(.12+(i%7)*.015),y=a.getY(i)-delta*(.1+(i%5)*.018);if(x>13)x=-13;if(y< -3)y=8;a.setXY(i,x,y)}a.needsUpdate=true}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
 
+async function enableCamera(){
+ const button=$("cameraButton");
+ if(!navigator.mediaDevices?.getUserMedia){showToast("Camera access requires HTTPS or localhost in a supported browser.");setCameraMessage("CAMERA UNAVAILABLE","Open this page over HTTPS and use a supported browser.");return}
+ button.disabled=true;button.textContent="CONNECTING…";setCameraMessage("REQUESTING PERMISSION","Approve camera access in your browser.");
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
+  video.srcObject=cameraStream;await video.play();$("cameraPreview").hidden=!gameSettings.cameraPreview;
+  setCameraMessage("LOADING HAND TRACKER","Preparing the local hand-detection model.");setTrackingHUD("searching","LOADING TRACKER","Starting hand detection…");
+  const {FilesetResolver,HandLandmarker}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const modelAssetPath="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+  try {
+   handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath,delegate:"GPU"},runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.52,minHandPresenceConfidence:.52,minTrackingConfidence:.48});
+  } catch(gpuError) {
+   console.warn("GPU hand tracking unavailable; retrying with CPU.",gpuError);
+   handLandmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath,delegate:"CPU"},runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.52,minHandPresenceConfidence:.52,minTrackingConfidence:.48});
+  }
+  trackingActive=true;button.textContent="CAMERA ENABLED";setCameraMessage("WAITING FOR YOUR HAND","Show one hand to the camera, palm facing forward.");setTrackingHUD("searching","SEARCHING FOR HAND","Camera is live · show one hand");setSystem("SCANNING");processHandFrames();showToast("Camera connected. Show one hand to begin calibration.");
+ }catch(error){
+  console.error("HAND NINJA camera setup:",error);stopCamera();button.disabled=false;button.textContent="ENABLE CAMERA ↗";
+  const denied=error?.name==="NotAllowedError"||error?.name==="PermissionDeniedError";
+  setCameraMessage(denied?"CAMERA PERMISSION BLOCKED":"TRACKER COULD NOT START",denied?"Allow camera access in browser site settings, then retry.":"Check your connection and reload the page.");
+  setSystem("CAMERA ERROR");setTrackingHUD("lost","TRACKER ERROR","Check camera permission and connection");showToast(denied?"Camera permission was not granted.":"Could not initialize hand tracking. Check the console or reload.");
+ }
+}
+function processHandFrames(){
+ if(!trackingActive||!handLandmarker)return;
+ const now=performance.now();
+ if(video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA&&video.currentTime!==lastVideoTime&&now-lastInferenceAt>=INFERENCE_INTERVAL_MS){
+  lastVideoTime=video.currentTime;lastInferenceAt=now;
+  const result=handLandmarker.detectForVideo(video,now);const points=result.landmarks?.[0];
+  if(points){
+   // Lock the pointer at the last index-finger position as soon as the palm starts opening.
+   // This prevents the index tip rising away from a menu button during the click gesture.
+   const twoFingerBack=isTwoFingerBack(points),openPalm=isOpenPalm(points);
+   const pointerBeforePalmX=smoothedX,pointerBeforePalmY=smoothedY;
+   if(!openPalm){palmAnchorX=null;palmAnchorY=null}
+   updateIndexCursor(points[8],now);
+   if(openPalm&&palmAnchorX===null){
+    palmAnchorX=pointerBeforePalmX??smoothedX;palmAnchorY=pointerBeforePalmY??smoothedY;
+    if(palmAnchorX!==null&&palmAnchorY!==null)moveHandCursor(palmAnchorX,palmAnchorY);
+   }
+   const pointing=isIndexPointing(points),fist=isFist(points);
+   if(gameplay&&isPlayMode())gameplay.setPointer(smoothedX,smoothedY,now);
+   const playingNow=!!gameplay?.isPlaying?.();
+   const rawGesture=twoFingerBack&&!playingNow?"back":(openPalm&&!playingNow)?"palm":pointing?"point":fist?"fist":"open";
+   if(rawGesture===pendingGesture)pendingGestureFrames++;
+   else{pendingGesture=rawGesture;pendingGestureFrames=1}
+   if(pendingGestureFrames>=GESTURE_CONFIRM_FRAMES)activeGesture=rawGesture;
+
+   if(activeGesture==="back"){
+    palmSince=0;palmLatched=false;
+    if(!backSince)backSince=now;
+    if(!backGestureLatched&&!isPlayMode()&&now-backSince>=350){triggerMenuBack();backGestureLatched=true}
+    setTrackingHUD("detected","TWO FINGERS · BACK","Index + middle fingers extended · release to use again");
+    setSystem("BACK GESTURE","1 / 1");
+    setCameraMessage("BACK GESTURE READY","Hold index and middle fingers up to go back in menus.");
+   }else if(activeGesture==="point"){
+    backSince=0;backGestureLatched=false;
+    palmSince=0;palmLatched=false;
+    setTrackingHUD("detected","POINTING · CURSOR ACTIVE","Move your index fingertip · open your palm to click");
+    setSystem("CURSOR ACTIVE","1 / 1");
+    setCameraMessage("INDEX FINGER READY","Move your index fingertip quickly through fruit to slice. Avoid bombs and do not let fruit fall. Full open palm selects menu controls; two fingers go Back.");
+   }else if(activeGesture==="palm"){
+    backSince=0;backGestureLatched=false;
+    if(!palmSince)palmSince=now;
+    if(!palmLatched&&now-palmSince>=110){triggerHandClick();palmLatched=true}
+    setTrackingHUD("detected",palmLatched?"OPEN PALM · CLICKED":"OPEN PALM · READY",gameplay?.state==="paused"?"Open palm selects RESUME, RESTART or MAIN MENU.":"Open palm selects RESTART or MAIN MENU.");
+    setSystem("PALM CLICK","1 / 1");
+    setCameraMessage("OPEN PALM CLICK READY","Hold all five fingers open over a control. Relax your hand to reset.");
+   }else{
+    backSince=0;backGestureLatched=false;palmSince=0;palmLatched=false;
+    setTrackingHUD("detected","HAND DETECTED","Index fingertip moves · full open palm clicks · two fingers go back");
+    setSystem("HAND DETECTED","1 / 1");
+    setCameraMessage("HAND DETECTED","Extend your index finger to move the cursor; show your full open palm to click.");
+   }
+  }else{
+   resetHandCursor();palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backSince=0;backGestureLatched=false;
+   if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}
+   setSystem("SEARCHING FOR HAND");setCameraMessage("HAND NOT IN VIEW","Move your hand into the camera frame.");setTrackingHUD("lost","NO HAND DETECTED","Camera is live · move hand into frame");
+  }
+  fpsFrames++;
+ }
+ if(now-fpsStamp>=1000){$("cameraFps").textContent=Math.round(fpsFrames*1000/(now-fpsStamp))+" FPS";fpsFrames=0;fpsStamp=now}
+ requestAnimationFrame(processHandFrames);
+}
+function updateIndexCursor(tip,now){
+ // Map the mirrored index fingertip directly to the viewport. Extra gain
+ // makes the blade drift away from the physical finger, especially at edges.
+ const sensitivity=gameSettings.sensitivity;
+ const rawX=Math.max(0,Math.min(innerWidth,innerWidth/2+((1-tip.x)*innerWidth-innerWidth/2)*sensitivity));
+ const rawY=Math.max(0,Math.min(innerHeight,innerHeight/2+(tip.y*innerHeight-innerHeight/2)*sensitivity));
+ if(smoothedX===null||lastRawX===null){
+  smoothedX=rawX;smoothedY=rawY;lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
+ }else{
+  const dt=Math.min(.05,Math.max(.001,(now-lastRawAt)/1000));
+  const speed=Math.hypot(rawX-lastRawX,rawY-lastRawY)/dt;
+  // Keep landmark filtering responsive; the render loop adds only a short visual blend.
+  // A higher base cutoff prevents slow fingertip motion from feeling sticky.
+  const cutoff=38+Math.min(48,speed*.07);
+  const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
+  smoothedX+=(rawX-smoothedX)*alpha;
+  smoothedY+=(rawY-smoothedY)*alpha;
+  lastRawX=rawX;lastRawY=rawY;lastRawAt=now;
+ }
+ const x=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorX:smoothedX;
+ const y=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorY:smoothedY;
+ moveHandCursor(x,y);
+}
+function distance3D(a,b){const dx=a.x-b.x,dy=a.y-b.y,dz=(a.z||0)-(b.z||0);return Math.hypot(dx,dy,dz)}
+function fingerExtended(points,tip,pip){return distance3D(points[0],points[tip])>distance3D(points[0],points[pip])*1.12}
+function isIndexPointing(p){return fingerExtended(p,8,6)&&!fingerExtended(p,12,10)&&!fingerExtended(p,16,14)&&!fingerExtended(p,20,18)}
+function isFist(p){return !fingerExtended(p,8,6)&&!fingerExtended(p,12,10)&&!fingerExtended(p,16,14)&&!fingerExtended(p,20,18)}
+function isOpenPalm(p){
+ const fingersOpen=fingerExtended(p,8,6)&&fingerExtended(p,12,10)&&fingerExtended(p,16,14)&&fingerExtended(p,20,18);
+ const thumbOpen=distance3D(p[4],p[5])>distance3D(p[3],p[5])*1.12;
+ return fingersOpen&&thumbOpen;
+}
+function isTwoFingerBack(p){
+ return fingerExtended(p,8,6)&&fingerExtended(p,12,10)&&!fingerExtended(p,16,14)&&!fingerExtended(p,20,18);
+}
+function isPlayMode(){
+ const game=window.fruitFrenzyGame;
+ if(game){
+  if(typeof game.isPlaying==="function"&&game.isPlaying())return true;
+  if(["playing","running","active"].includes(String(game.state||game.mode||"").toLowerCase()))return true;
+  if(game.playMode===true||game.isPlaying===true)return true;
+ }
+ if(document.body.dataset.playMode==="true"||document.documentElement.dataset.playMode==="true")return true;
+ return !!document.querySelector('[data-screen="game"].is-active, .game-screen.is-active, #gameScreen.is-active');
+}
+function triggerMenuBack(){
+ // Two-finger Back is only used outside Play Mode.
+ const backButton=[...document.querySelectorAll(
+  "[data-back-button], #backButton, .back-button, .menu-back, .modal-close"
+ )].find(el=>!el.disabled&&el.getAttribute("aria-disabled")!=="true"&&el.getClientRects().length);
+ if(backButton){
+  backButton.click();
+  showToast("BACK");
+  return;
+ }
+ // The prototype's secondary menu screens are dialogs; close them like Back.
+ const modal=$("modalBackdrop");
+ if(modal&&!modal.hidden){
+  closeModal();
+  showToast("BACK");
+  return;
+ }
+ // The root menu has no Back destination. Never leave the game from a gesture.
+ window.dispatchEvent(new CustomEvent("fruitfrenzy:back"));
+ showToast("NO PREVIOUS MENU");
+}
+function moveHandCursor(x,y){
+ cursorTargetX=x;cursorTargetY=y;
+ if(cursorVisualX===null||cursorVisualY===null){cursorVisualX=x;cursorVisualY=y}
+ if(!cursorAnimationFrame){cursorLastFrame=performance.now();cursorAnimationFrame=requestAnimationFrame(animateHandCursor)}
+}
+function animateHandCursor(now){
+ cursorAnimationFrame=0;
+ if(cursorTargetX===null||cursorTargetY===null||!trackingActive){
+  cursor.classList.remove("visible");
+  return;
+ }
+ const dt=Math.min(.05,Math.max(.001,(now-cursorLastFrame)/1000));cursorLastFrame=now;
+ const showCursor=gameplay?.state!=="playing";
+ cursor.classList.toggle("visible",showCursor);
+ // Render independently at display refresh rate with a very short blend.
+ // Most smoothing happens in the adaptive landmark filter; avoid double-filter lag.
+ const alpha=1-Math.exp(-dt*135);
+ cursorVisualX+=(cursorTargetX-cursorVisualX)*alpha;
+ cursorVisualY+=(cursorTargetY-cursorVisualY)*alpha;
+ cursor.style.transform=`translate3d(${cursorVisualX}px,${cursorVisualY}px,0) translate(-50%,-50%)`;
+ if(showCursor&&now-cursorLastHitTest>=50){
+  cursorLastHitTest=now;
+  const underPointer=document.elementFromPoint(cursorVisualX,cursorVisualY);
+  const candidate=underPointer?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
+  const target=candidate&&!candidate.disabled&&candidate.getAttribute("aria-disabled")!=="true"?candidate:null;
+  if(target!==hoveredTarget){
+   if(hoveredTarget)hoveredTarget.classList.remove("hand-hover");
+   hoveredTarget=target;
+   if(hoveredTarget)hoveredTarget.classList.add("hand-hover");
+  }
+ }else if(!showCursor&&hoveredTarget){
+  hoveredTarget.classList.remove("hand-hover");hoveredTarget=null;
+ }
+ cursorAnimationFrame=requestAnimationFrame(animateHandCursor);
+}
+function resetHandCursor(){
+ cursorTargetX=null;cursorTargetY=null;cursorVisualX=null;cursorVisualY=null;cursorLastFrame=0;cursorLastHitTest=0;
+ if(cursorAnimationFrame){cancelAnimationFrame(cursorAnimationFrame);cursorAnimationFrame=0}
+ cursor.classList.remove("visible","clicking","dwell");
+ if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}
+}
+function triggerHandClick(){
+ if(gameplay?.state==="playing")return;
+ if(performance.now()-lastHandClickAt<CLICK_COOLDOWN_MS)return;
+ lastHandClickAt=performance.now();
+ const x=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorX:smoothedX;
+ const y=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorY:smoothedY;
+ if(x===null||y===null)return;
+ const hit=document.elementFromPoint(x,y);
+ const backdrop=$("modalBackdrop");
+ if(tutorialActive){completeFirstRunTutorial();return}
+ if(!backdrop.hidden&&hit===backdrop){closeModal();return}
+ const target=hit?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
+ if(!target||target.disabled||target.getAttribute("aria-disabled")==="true")return;
+ cursor.classList.add("clicking");setTimeout(()=>cursor.classList.remove("clicking"),170);
+ target.click();
+}
+function stopCamera(){
+ trackingActive=false;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
+ if(handLandmarker){handLandmarker.close();handLandmarker=null}video.srcObject=null;resetHandCursor();smoothedX=null;smoothedY=null;lastRawX=null;lastRawY=null;lastRawAt=0;filteredVelocityX=0;filteredVelocityY=0;palmSince=0;palmLatched=false;palmAnchorX=null;palmAnchorY=null;pendingGesture="none";pendingGestureFrames=0;activeGesture="none";backGestureLatched=false;$("cameraPreview").hidden=true;
+ $("cameraButton").disabled=false;$("cameraButton").innerHTML='ENABLE CAMERA <span>↗</span>';$("cameraFps").textContent="-- FPS";setSystem("STANDBY");setCameraMessage("CAMERA NOT CONNECTED","Allow camera access to control the menu.");setTrackingHUD("off","TRACKING OFF","Enable camera to begin");
+}
 function openModal(title,content){$("modalTitle").innerHTML=title;$("modalContent").innerHTML=content;$("modalBackdrop").hidden=false}
 let tutorialActive=false;
 function closeModal(){$("modalBackdrop").hidden=true;$("modalBackdrop").classList.remove("is-tutorial");tutorialActive=false}
@@ -131,43 +384,61 @@ function completeFirstRunTutorial(){
 }
 function startFirstRunTutorial(){
  tutorialActive=true;
- const content='<div class="ff-tutorial-screen"><div class="ff-tutorial-top"><span>KIWAMI ORIGINAL</span><span>FIELD GUIDE / 001</span></div><div class="ff-tutorial-hero"><div class="ff-tutorial-eyebrow"><i></i> YOUR TRAINING STARTS NOW</div><h3>READY.<br><em>SET.</em><br>SLICE.</h3><p>Move fast. Slice clean. Master the dojo.</p></div><div class="ff-tutorial-lessons"><article><b>01 / CONTROL</b><strong>MOVE & SLICE</strong><p>Move your mouse while playing, or drag your finger across the screen. Your blade follows the pointer.</p></article><article><b>02 / SCORE</b><strong>CHAIN COMBOS</strong><p>Slice quickly and catch a whole wave for bigger bonuses. Golden fruit is rare.</p></article><article class="hazard"><b>03 / SURVIVE</b><strong>AVOID BOMBS</strong><p>Never slice a bomb. Keep your focus on the hazards.</p></article></div><div class="ff-tutorial-bottom"><span class="ff-tap-pulse">✦</span><strong>CLICK OR TAP TO CONTINUE</strong></div></div>';
- openModal('TRAINING <em>BRIEFING</em>',content);$("modalBackdrop").classList.add("is-tutorial");
+ const content='<div class="ff-tutorial-screen"><div class="ff-tutorial-top"><span>KIWAMI ORIGINAL</span><span>FIELD GUIDE / 001</span></div><div class="ff-tutorial-hero"><div class="ff-tutorial-eyebrow"><i></i> YOUR TRAINING STARTS NOW</div><h3>READY.<br><em>SET.</em><br>SLICE.</h3><p>One hand. One blade. Master the dojo.</p></div><div class="ff-tutorial-lessons"><article><b>01 / CONTROL</b><strong>POINT & SLICE</strong><p>Extend your index finger and sweep through fruit. Your blade follows your fingertip.</p></article><article><b>02 / SCORE</b><strong>CHAIN COMBOS</strong><p>Slice quickly and catch a whole wave for bigger bonuses. Golden fruit is rare.</p></article><article class="hazard"><b>03 / SURVIVE</b><strong>AVOID BOMBS</strong><p>Never slice a bomb. Missed fruit is safe — keep your focus on the hazards.</p></article></div><div class="ff-tutorial-bottom"><span class="ff-tap-pulse">✦</span><strong>TAP ANYWHERE TO SKIP</strong><span>OR SHOW OPEN PALM</span></div></div>';
+ openModal('TRAINING <em>BRIEFING</em>',content);
+ $("modalBackdrop").classList.add("is-tutorial");
 }
 
 function openSettings(){
  const content=`
   <div class="settings-intro">TUNE YOUR PLAY EXPERIENCE. CHANGES SAVE AUTOMATICALLY.</div>
-  <div class="settings-group"><div class="settings-heading"><span>GRAPHICS</span><small>PERFORMANCE</small></div>
+  <div class="settings-group">
+   <div class="settings-heading"><span>HAND TRACKING</span><small>INPUT</small></div>
+   <label class="settings-row" for="ffSensitivity"><span><strong>Cursor sensitivity</strong><small>Adjust how far your fingertip moves the blade and menu cursor.</small></span><output id="ffSensitivityValue">${gameSettings.sensitivity.toFixed(2)}×</output></label>
+   <input class="settings-range" id="ffSensitivity" type="range" min=".7" max="1.5" step=".05" value="${gameSettings.sensitivity}">
+  </div>
+  <div class="settings-group">
+   <div class="settings-heading"><span>GRAPHICS</span><small>PERFORMANCE</small></div>
    <label class="settings-row" for="ffQuality"><span><strong>Render quality</strong><small>Lower settings can improve performance on slower devices.</small></span></label>
-   <select class="settings-select" id="ffQuality"><option value="low" ${gameSettings.quality==="low"?"selected":""}>Performance · Low</option><option value="balanced" ${gameSettings.quality==="balanced"?"selected":""}>Balanced · Recommended</option><option value="high" ${gameSettings.quality==="high"?"selected":""}>Visual · High</option></select>
+   <select class="settings-select" id="ffQuality">
+    <option value="low" ${gameSettings.quality==="low"?"selected":""}>Performance · Low</option>
+    <option value="balanced" ${gameSettings.quality==="balanced"?"selected":""}>Balanced · Recommended</option>
+    <option value="high" ${gameSettings.quality==="high"?"selected":""}>Visual · High</option>
+   </select>
    <label class="settings-toggle"><span><strong>Reduce background motion</strong><small>Stops decorative fruit and petal movement.</small></span><input id="ffReducedMotion" type="checkbox" ${gameSettings.reducedMotion?"checked":""}><i></i></label>
   </div>
-  <div class="settings-actions"><button type="button" class="settings-reset" id="ffResetSettings">RESET SETTINGS</button></div>
+  <div class="settings-group">
+   <div class="settings-heading"><span>CAMERA</span><small>PRIVACY</small></div>
+   <label class="settings-toggle"><span><strong>Show camera preview</strong><small>Displays the local webcam preview while tracking is active.</small></span><input id="ffCameraPreview" type="checkbox" ${gameSettings.cameraPreview?"checked":""}><i></i></label>
+   <p class="settings-privacy">Camera access is only requested after you press ENABLE CAMERA. Hand detection runs in this browser; this game does not upload camera frames.</p>
+  </div>
+  <div class="settings-actions"><button type="button" class="settings-secondary" id="ffReplayTutorial">REPLAY TRAINING</button><button type="button" class="settings-reset" id="ffResetSettings">RESET SETTINGS</button></div>
  `;
  openModal("SYSTEM <em>SETTINGS</em>",content);
+ const sensitivity=$("ffSensitivity");
+ sensitivity.addEventListener("input",()=>{gameSettings.sensitivity=Number(sensitivity.value);$("ffSensitivityValue").textContent=gameSettings.sensitivity.toFixed(2)+"×";saveGameSettings()});
  $("ffQuality").addEventListener("change",e=>{gameSettings.quality=e.target.value;saveGameSettings();applyGameSettings();showToast("Graphics quality updated.")});
  $("ffReducedMotion").addEventListener("change",e=>{gameSettings.reducedMotion=e.target.checked;saveGameSettings()});
+ $("ffCameraPreview").addEventListener("change",e=>{gameSettings.cameraPreview=e.target.checked;saveGameSettings();applyGameSettings()});
+ $("ffReplayTutorial").addEventListener("click",()=>{try{localStorage.removeItem("ff-tutorial-complete")}catch(_){}closeModal();startFirstRunTutorial()});
  $("ffResetSettings").addEventListener("click",()=>{gameSettings={...DEFAULT_GAME_SETTINGS};saveGameSettings();applyGameSettings();openSettings();showToast("Settings restored to defaults.")});
 }
 function bindInterface(){
+ $("cameraButton").addEventListener("click",enableCamera);$("cameraClose").addEventListener("click",()=>{stopCamera();showToast("Camera disconnected.")});
  $("playButton").addEventListener("click",()=>{
   if(!gameplay){showToast("Game engine is still loading.");return}
   let seen=false;try{seen=localStorage.getItem("ff-tutorial-complete")==="1"}catch(_){}
   if(seen)gameplay.start();else startFirstRunTutorial();
  });
- $("howButton").addEventListener("click",()=>openModal("HOW TO <em>PLAY</em>",'<div class="guide-row"><b>01</b><div><strong>MOVE TO SLICE</strong><p>Move your mouse while playing, or drag your finger across the screen on touch devices. Your blade follows the pointer.</p></div></div><div class="guide-row"><b>02</b><div><strong>CHAIN COMBOS</strong><p>Slice several fruits quickly and catch a whole wave for bigger bonuses.</p></div></div><div class="guide-row"><b>03</b><div><strong>AVOID BOMBS</strong><p>Never slice a bomb. Keep your focus on the fruit and hazards.</p></div></div>'));
+ $("howButton").addEventListener("click",()=>openModal("HOW TO <em>PLAY</em>",'<div class="guide-row"><b>01</b><div><strong>ENABLE YOUR CAMERA</strong><p>Allow webcam access. Hand tracking runs locally in your browser.</p></div></div><div class="guide-row"><b>02</b><div><strong>POINT TO NAVIGATE</strong><p>Your index fingertip controls the menu cursor. Show a full open palm to select; raise index and middle fingers to go Back. The cursor hides while you are actively slicing.</p></div></div><div class="guide-row"><b>03</b><div><strong>SLICE IN THE ARENA</strong><p>Move your index fingertip through fruit to slice. Build timed and same-wave combos, collect rare Golden Fruit and avoid bombs — slicing a bomb ends the run. Missed fruit has no life penalty.</p></div></div>'));
  $("settingsButton").addEventListener("click",openSettings);
- $("modalClose").addEventListener("click",closeModal);
- $("modalBackdrop").addEventListener("pointerdown",e=>{if(tutorialActive){e.preventDefault();completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});
- $("modalBackdrop").addEventListener("click",e=>{if(tutorialActive){completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});
- addEventListener("keydown",e=>{if(e.key==="Escape"){if(tutorialActive)completeFirstRunTutorial();else closeModal()}});
+ $("modalClose").addEventListener("click",closeModal);$("modalBackdrop").addEventListener("pointerdown",e=>{if(tutorialActive){e.preventDefault();completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});$("modalBackdrop").addEventListener("click",e=>{if(tutorialActive){completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});addEventListener("keydown",e=>{if(e.key==="Escape"){if(tutorialActive)completeFirstRunTutorial();else closeModal()}});addEventListener("pagehide",stopCamera);
 }
 bindInterface();
 try {
  await initScene();
 } catch(error) {
  console.error("HAND NINJA graphics startup failed:",error);
-
- showToast("Graphics could not start. Reload or try another browser.");
+ setSystem("GRAPHICS ERROR");
+ showToast("Graphics could not start. The menu is still available; reload or try another browser.");
 }

@@ -149,7 +149,7 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     const normal=new THREE.Vector3(-swipe.y,swipe.x,.25).normalize();
     makeSlashEffect(hit,normal);
     for(const part of chosen.parts){
-      scene.remove(part.mesh);part.mesh.geometry.dispose();
+      scene.remove(part.mesh);
       const directionImpulse=swipe.clone().normalize().multiplyScalar(2.4);
       spawnFragment(part,new THREE.Vector3(-.12,0,0),directionImpulse,true);
       spawnFragment(part,new THREE.Vector3(.12,0,0),directionImpulse,false);
@@ -200,8 +200,23 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
       if(t>=1){scene.remove(e.ring,e.glow);if(e.ring){e.ring.geometry.dispose();e.ring.material.dispose()}e.glow.dispose?.();effects.splice(i,1)}
     }
   }
+  function reset(){
+    for(const s of structures){
+      s.broken=false;
+      for(const part of s.parts){
+        part.mesh.position.copy(part.position);
+        if(part.rotation)part.mesh.quaternion.setFromEuler(part.rotation);
+        else part.mesh.quaternion.identity();
+        scene.add(part.mesh);
+      }
+    }
+    for(const d of debris){world.removeRigidBody(d.body);scene.remove(d.mesh);d.mesh.geometry.dispose()}
+    debris.length=0;
+    for(const e of effects){scene.remove(e.ring,e.glow);if(e.ring){e.ring.geometry.dispose();e.ring.material.dispose()}}
+    effects.length=0;
+  }
   return {
-    sliceFromRay, castFromRay, update,
+    sliceFromRay, castFromRay, update, reset,
     get remainingStructures(){return structures.filter(s=>!s.broken).length},
     dispose(){group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()}})}
   };

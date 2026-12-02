@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { createHandPoseEstimator, createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
+import { createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
 import { createLandmarkDepthFusion } from "./depth-perception.js";
+import { createHandIntelligence } from "./hand-intelligence.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const WRIST_LOOKAHEAD_MS=25;
@@ -189,14 +190,18 @@ function makeHand(label){
  const fingerBones=fingerChains.map((chain,index)=>({
   chain,
   segments:chain.slice(1).map((_,segmentIndex)=>{
-   const radius=index===0?.058:(segmentIndex===0?.068:.055);
+   const radii=index===0?[.060,.052,.046]:[.064,.054,.046];
+   const radius=radii[segmentIndex]??.045;
    const mesh=makeCapsule(radius);
    group.add(mesh);
    return{mesh,radius,collision:createCapsuleProxy(radius+.025)};
   })
  }));
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.061:([4,8,12,16,20].includes(i)?.047:.040);
+  const tip=[4,8,12,16,20].includes(i);
+  const mcp=[5,9,13,17].includes(i);
+  const pip=[6,10,14,18].includes(i);
+  const radius=i===0?.068:(mcp?.052:(pip?.044:(tip?.045:.038)));
   const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
@@ -210,6 +215,12 @@ function makeHand(label){
   palm:createCapsuleProxy(.14,.24),
   forearm:createCapsuleProxy(.12,.34)
  };
+ // Add a broad, oriented palm contact plate on the same kinematic body.
+ // The capsule remains as a rounded edge contact; the plate fills the palm.
+ collisionRig.palmVolume=world.createCollider(
+  RAPIER.ColliderDesc.cuboid(.29,.075,.34).setFriction(labSettings.handFriction).setRestitution(.015),
+  collisionRig.palm.body
+ );
  const trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x62e8ff,transparent:true,opacity:.72}));
  trailLine.visible=false;scene.add(trailLine);
  const interactionLight=new THREE.PointLight(0x67eaff,0,2.8);
@@ -222,15 +233,27 @@ function makeHand(label){
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
   velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",worldJointPositions:null,lastTime:0,lastSeenAt:0,trailPoints:[],
-  poseEstimator:createHandPoseEstimator({predictionMs:WRIST_LOOKAHEAD_MS,maxLostFrames:12}),
+  poseEstimator:createHandIntelligence({predictionMs:WRIST_LOOKAHEAD_MS,maxLostMs:190}),
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
+}
+function setHandCollidersEnabled(hand,enabled){
+ const colliders=[
+  hand.collisionRig.palm.collider,hand.collisionRig.palmVolume,
+  hand.collisionRig.forearm.collider,
+  ...hand.fingerBones.flatMap(f=>f.segments.map(segment=>segment.collision.collider))
+ ];
+ for(const collider of colliders)collider.setEnabled(enabled);
 }
 function updateHandCollision(hand,forearmEnd,wrist){
  // Kinematic Rapier capsules follow the visible palm, finger bones and forearm.
  // Dynamic playground objects now receive real solver contacts from the hands.
  syncCapsuleProxy(hand.collisionRig.palm,hand.points[5],hand.points[17]);
+ const palmCenter=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
+ const palmRotation=hand.wristQuaternion;
+ hand.collisionRig.palm.body.setNextKinematicTranslation({x:palmCenter.x,y:palmCenter.y,z:palmCenter.z});
+ hand.collisionRig.palm.body.setNextKinematicRotation({x:palmRotation.x,y:palmRotation.y,z:palmRotation.z,w:palmRotation.w});
  syncCapsuleProxy(hand.collisionRig.forearm,forearmEnd,wrist);
  for(const finger of hand.fingerBones){
   for(let i=0;i<finger.segments.length;i++){
@@ -318,8 +341,9 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(dorsalNormal,.043);
  }
  placeCapsule(hand.forearm,forearmEnd,wrist,.11);
- // Cylinder local +Y follows wrist-to-palm; quaternion adds natural wrist roll.
- hand.forearm.quaternion.copy(hand.wristQuaternion);
+ // Keep the forearm capsule aligned to its actual wrist-to-elbow vector.
+ // Overwriting this quaternion with the palm rotation could twist the forearm
+ // sideways whenever the wrist rolled.
  updateHandCollision(hand,forearmEnd,wrist);
  const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){
@@ -341,6 +365,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  hand.lastTime=now;
  if(!options.predicted)hand.lastSeenAt=now;
  hand.visible=true;hand.group.visible=true;
+ setHandCollidersEnabled(hand,true);
 }
 
 function setStatus(label,message,active){
@@ -532,11 +557,15 @@ function updateHeldObjects(){
   const rotation=new THREE.Quaternion(bodyRotation.x,bodyRotation.y,bodyRotation.z,bodyRotation.w);
   if(bothHolding){
    const span=other.interactionPoint.clone().sub(hand.interactionPoint);
-   if(item.twoHandVector){
-    const oldAngle=Math.atan2(item.twoHandVector.x,item.twoHandVector.z);
-    const newAngle=Math.atan2(span.x,span.z);
-    const delta=Math.atan2(Math.sin(newAngle-oldAngle),Math.cos(newAngle-oldAngle));
-    rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(up,delta));
+   if(item.twoHandVector&&item.twoHandVector.lengthSq()>.0025&&span.lengthSq()>.0025){
+    // Two-hand rotation follows the full 3D hand-to-hand axis, not yaw alone.
+    // A bounded slerp avoids sudden flips when the hands cross or overlap.
+    const delta=new THREE.Quaternion().setFromUnitVectors(item.twoHandVector.clone().normalize(),span.clone().normalize());
+    const angle=2*Math.acos(clamp(delta.w,-1,1));
+    if(angle>.002){
+     const eased=new THREE.Quaternion().identity().slerp(delta,Math.min(.72,angle>2.5?.35:.72));
+     rotation.premultiply(eased);
+    }
    }
    item.twoHandVector=span.clone();
   }else item.twoHandVector=null;
@@ -559,7 +588,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.depthFusion.reset();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
+ if(hand){hand.group.visible=false;hand.visible=false;setHandCollidersEnabled(hand,false);hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.depthFusion.reset();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
  const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
  const stillHeld=held&&grabs[otherLabel]===held&&hands[otherLabel]?.visible;
  if(held&&!stillHeld){held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);held.body.setLinvel({x:0,y:0,z:0},true);held.twoHandVector=null}
@@ -584,15 +613,32 @@ async function enableCamera(){
  try{
   if(!handLandmarker){
    const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-   handLandmarker=await HandLandmarker.createFromOptions(vision,{
-    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
-    runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.4
-   });
+   const modelAssetPath="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+   const detectorOptions={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5};
+   try{
+    handLandmarker=await HandLandmarker.createFromOptions(vision,{...detectorOptions,baseOptions:{modelAssetPath,delegate:"GPU"}});
+   }catch(gpuError){
+    console.warn("HAND-LABS GPU delegate unavailable; falling back to CPU.",gpuError);
+    handLandmarker=await HandLandmarker.createFromOptions(vision,{...detectorOptions,baseOptions:{modelAssetPath,delegate:"CPU"}});
+   }
   }
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
+  const cameraConstraints=[
+   {audio:false,video:{facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}},
+   {audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}},
+   {audio:false,video:true}
+  ];
+  let cameraError=null;
+  for(const constraints of cameraConstraints){
+   try{stream=await navigator.mediaDevices.getUserMedia(constraints);break}
+   catch(error){cameraError=error}
+  }
+  if(!stream)throw cameraError||new Error("No usable camera stream was returned.");
   const video=$("cameraVideo");
   video.srcObject=stream;
   await video.play();
+  stream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{
+   if(stream?.getVideoTracks().every(t=>t.readyState==="ended"))disableCamera();
+  },{once:true}));
   $("cameraPreview").hidden=!labSettings.preview;
   $("cameraToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
@@ -615,9 +661,13 @@ function disableCamera(){
 }
 function detectHands(){
  const video=$("cameraVideo");
- if(!stream||!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
+ if(document.hidden||!stream||!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
  lastVideoTime=video.currentTime;
- const now=performance.now(),result=handLandmarker.detectForVideo(video,now),seen=new Set();
+ const now=performance.now();
+ let result;
+ try{result=handLandmarker.detectForVideo(video,now)}
+ catch(error){console.warn("HAND-LABS frame skipped after detector error.",error);return}
+ const seen=new Set();
  for(let i=0;i<result.landmarks.length;i++){
   const category=result.handedness[i]?.[0]?.categoryName;
   const label=category==="Left"?"Right":category==="Right"?"Left":null;
@@ -655,7 +705,11 @@ function detectHands(){
  if(jointHand){const tip=jointHand.worldJointPositions[8];$("joint3DReadout").textContent=`${jointHand.label.toUpperCase()} INDEX TIP · X ${(tip.x*1000).toFixed(0)}  Y ${(tip.y*1000).toFixed(0)}  Z ${(tip.z*1000).toFixed(0)} MM · WRIST ORIGIN`}
  else $("joint3DReadout").textContent="3D JOINT COORDINATES · WAITING FOR WORLD LANDMARKS";
  if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
- $("gestureReadout").textContent=["Left","Right"].map(k=>hands[k]?.visible?k+": "+hands[k].gesture.toUpperCase():k+": —").join("  /  ");
+ $("gestureReadout").textContent=["Left","Right"].map(k=>{
+  const h=hands[k];if(!h?.visible)return k+": —";
+  const q=h.poseEstimator.getMetrics?.()?.quality;
+  return k+": "+h.gesture.toUpperCase()+(Number.isFinite(q)?" · Q "+Math.round(q*100)+"%":"");
+ }).join("  /  ");
 }
 
 function toast(message){
@@ -748,6 +802,7 @@ $("pushRange").addEventListener("input",e=>{
  for(const hand of Object.values(hands))if(hand){
   const proxies=[hand.collisionRig.palm,hand.collisionRig.forearm,...hand.fingerBones.flatMap(f=>f.segments.map(segment=>segment.collision))];
   for(const proxy of proxies)proxy.collider.setFriction(labSettings.handFriction);
+  hand.collisionRig.palmVolume.setFriction(labSettings.handFriction);
  }
 });
 $("smoothingRange").addEventListener("input",e=>{labSettings.smoothing=Number(e.target.value);$("smoothingValue").textContent=labSettings.smoothing.toFixed(2)+"×"});
@@ -808,6 +863,10 @@ function animate(now){
  }
  renderer.render(scene,camera);
 }
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){hideHand("Left");hideHand("Right")}
+ else lastVideoTime=-1;
+});
 addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));

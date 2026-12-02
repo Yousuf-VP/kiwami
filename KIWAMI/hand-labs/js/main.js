@@ -2,6 +2,7 @@ import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { createHandPoseEstimator, createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
 import { createLandmarkDepthFusion } from "./depth-perception.js";
+import { createHandIntelligence } from "./hand-intelligence.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const WRIST_LOOKAHEAD_MS=25;
@@ -189,14 +190,18 @@ function makeHand(label){
  const fingerBones=fingerChains.map((chain,index)=>({
   chain,
   segments:chain.slice(1).map((_,segmentIndex)=>{
-   const radius=index===0?.058:(segmentIndex===0?.068:.055);
+   const radii=index===0?[.060,.052,.046]:[.064,.054,.046];
+   const radius=radii[segmentIndex]??.045;
    const mesh=makeCapsule(radius);
    group.add(mesh);
    return{mesh,radius,collision:createCapsuleProxy(radius+.025)};
   })
  }));
  const joints=Array.from({length:21},(_,i)=>{
-  const radius=i===0?.061:([4,8,12,16,20].includes(i)?.047:.040);
+  const tip=[4,8,12,16,20].includes(i);
+  const mcp=[5,9,13,17].includes(i);
+  const pip=[6,10,14,18].includes(i);
+  const radius=i===0?.068:(mcp?.052:(pip?.044:(tip?.045:.038)));
   const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,20,16),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
@@ -210,6 +215,12 @@ function makeHand(label){
   palm:createCapsuleProxy(.14,.24),
   forearm:createCapsuleProxy(.12,.34)
  };
+ // Add a broad, oriented palm contact plate on the same kinematic body.
+ // The capsule remains as a rounded edge contact; the plate fills the palm.
+ collisionRig.palmVolume=world.createCollider(
+  RAPIER.ColliderDesc.cuboid(.29,.075,.34).setFriction(labSettings.handFriction).setRestitution(.015),
+  collisionRig.palm.body
+ );
  const trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x62e8ff,transparent:true,opacity:.72}));
  trailLine.visible=false;scene.add(trailLine);
  const interactionLight=new THREE.PointLight(0x67eaff,0,2.8);
@@ -222,7 +233,7 @@ function makeHand(label){
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
   velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",worldJointPositions:null,lastTime:0,lastSeenAt:0,trailPoints:[],
-  poseEstimator:createHandPoseEstimator({predictionMs:WRIST_LOOKAHEAD_MS,maxLostFrames:12}),
+  poseEstimator:createHandIntelligence({predictionMs:WRIST_LOOKAHEAD_MS,maxLostMs:190}),
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
@@ -231,6 +242,10 @@ function updateHandCollision(hand,forearmEnd,wrist){
  // Kinematic Rapier capsules follow the visible palm, finger bones and forearm.
  // Dynamic playground objects now receive real solver contacts from the hands.
  syncCapsuleProxy(hand.collisionRig.palm,hand.points[5],hand.points[17]);
+ const palmCenter=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
+ const palmRotation=hand.wristQuaternion;
+ hand.collisionRig.palm.body.setNextKinematicTranslation({x:palmCenter.x,y:palmCenter.y,z:palmCenter.z});
+ hand.collisionRig.palm.body.setNextKinematicRotation({x:palmRotation.x,y:palmRotation.y,z:palmRotation.z,w:palmRotation.w});
  syncCapsuleProxy(hand.collisionRig.forearm,forearmEnd,wrist);
  for(const finger of hand.fingerBones){
   for(let i=0;i<finger.segments.length;i++){
@@ -318,8 +333,9 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(dorsalNormal,.043);
  }
  placeCapsule(hand.forearm,forearmEnd,wrist,.11);
- // Cylinder local +Y follows wrist-to-palm; quaternion adds natural wrist roll.
- hand.forearm.quaternion.copy(hand.wristQuaternion);
+ // Keep the forearm capsule aligned to its actual wrist-to-elbow vector.
+ // Overwriting this quaternion with the palm rotation could twist the forearm
+ // sideways whenever the wrist rolled.
  updateHandCollision(hand,forearmEnd,wrist);
  const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){
@@ -655,7 +671,11 @@ function detectHands(){
  if(jointHand){const tip=jointHand.worldJointPositions[8];$("joint3DReadout").textContent=`${jointHand.label.toUpperCase()} INDEX TIP · X ${(tip.x*1000).toFixed(0)}  Y ${(tip.y*1000).toFixed(0)}  Z ${(tip.z*1000).toFixed(0)} MM · WRIST ORIGIN`}
  else $("joint3DReadout").textContent="3D JOINT COORDINATES · WAITING FOR WORLD LANDMARKS";
  if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
- $("gestureReadout").textContent=["Left","Right"].map(k=>hands[k]?.visible?k+": "+hands[k].gesture.toUpperCase():k+": —").join("  /  ");
+ $("gestureReadout").textContent=["Left","Right"].map(k=>{
+  const h=hands[k];if(!h?.visible)return k+": —";
+  const q=h.poseEstimator.getMetrics?.()?.quality;
+  return k+": "+h.gesture.toUpperCase()+(Number.isFinite(q)?" · Q "+Math.round(q*100)+"%":"");
+ }).join("  /  ");
 }
 
 function toast(message){
@@ -748,6 +768,7 @@ $("pushRange").addEventListener("input",e=>{
  for(const hand of Object.values(hands))if(hand){
   const proxies=[hand.collisionRig.palm,hand.collisionRig.forearm,...hand.fingerBones.flatMap(f=>f.segments.map(segment=>segment.collision))];
   for(const proxy of proxies)proxy.collider.setFriction(labSettings.handFriction);
+  hand.collisionRig.palmVolume.setFriction(labSettings.handFriction);
  }
 });
 $("smoothingRange").addEventListener("input",e=>{labSettings.smoothing=Number(e.target.value);$("smoothingValue").textContent=labSettings.smoothing.toFixed(2)+"×"});

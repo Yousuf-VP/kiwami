@@ -308,6 +308,8 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(hand.palmNormal,.043);
  }
  placeCapsule(hand.forearm,forearmEnd,wrist,.11);
+ // Cylinder local +Y follows wrist-to-palm; quaternion adds natural wrist roll.
+ hand.forearm.quaternion.copy(hand.wristQuaternion);
  updateHandCollision(hand,forearmEnd,wrist);
  const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){

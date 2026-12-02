@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
+import { createHandPoseEstimator, estimatePalmDepth } from "./tracking-pipeline.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $ = id => document.getElementById(id), viewport = $("viewport");
@@ -39,7 +40,10 @@ floor.rotation.x = -Math.PI/2;
 floor.position.y = -.16;
 floor.receiveShadow = true;
 scene.add(floor);
-// Clean open studio: no decorative grid, posts or overhead bars.
+// Restored spatial reference grid; decorative posts and overhead bars stay removed.
+const floorGrid=new THREE.GridHelper(100,100,0x8995a2,0xaeb7c0);
+floorGrid.position.y=-.145;floorGrid.material.transparent=true;floorGrid.material.opacity=.34;
+floorGrid.material.depthWrite=false;floorGrid.renderOrder=1;scene.add(floorGrid);
 
 let world, handLandmarker, stream=null, lastVideoTime=-1, paused=false;
 let fpsWindow=performance.now(), frameCount=0, selected=null, serial=0;
@@ -73,16 +77,6 @@ function cameraBasis(){
  return {forward,right,cameraUp};
 }
 
-// Estimate camera-to-hand distance from apparent palm width. MediaPipe's Z
-// supplies local finger depth; neither is treated as true sensor depth.
-function estimateHandDepth(landmarks){
- const dx=landmarks[5].x-landmarks[17].x;
- const dy=landmarks[5].y-landmarks[17].y;
- const palmWidth=Math.max(.035,Math.hypot(dx,dy));
- // NORMAL depth: a larger palm image means the real hand is closer,
- // so the virtual hand moves toward the virtual camera (smaller depth).
- return clamp((.17/palmWidth)*12,8.5,14.5);
-}
 function mapLandmark(p,depth,basis){
  const localDepth=clamp(depth+p.z*9.5,7.8,15.2);
  const halfHeight=localDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
@@ -219,6 +213,7 @@ function makeHand(label){
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,trailPoints:[],
+  poseEstimator:createHandPoseEstimator({predictionMs:25,maxLostFrames:12}),
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
@@ -235,13 +230,15 @@ function updateHandCollision(hand,forearmEnd,wrist){
   }
  }
 }
-function drawHand(hand,imageLandmarks,worldLandmarks,now){
+function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  const basis=cameraBasis();
- const targetDepth=estimateHandDepth(imageLandmarks);
+ const stableLandmarks=options.filtered?imageLandmarks:hand.poseEstimator.update(imageLandmarks,options.confidence??.78,now);
+ const videoWidth=$("cameraVideo").videoWidth||640;
+ const targetDepth=estimatePalmDepth(stableLandmarks,videoWidth);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
  const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
- const raw=mapHandLandmarks(imageLandmarks,worldLandmarks,hand.depth,basis);
+ const raw=mapHandLandmarks(stableLandmarks,worldLandmarks,hand.depth,basis);
  for(let i=0;i<21;i++){
   const state=hand.filterStates[i];
   if(!hand.lastTime){hand.points[i].copy(raw[i]);state.derivative.set(0,0,0)}
@@ -299,7 +296,9 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now){
   hand.trailLine.visible=hand.trailPoints.length>2;
  }else{hand.trailPoints.length=0;hand.trailLine.visible=false}
  hand.group.position.set(0,0,0);hand.group.scale.setScalar(1);
- hand.lastTime=now;hand.lastSeenAt=now;hand.visible=true;hand.group.visible=true;
+ hand.lastTime=now;
+ if(!options.predicted)hand.lastSeenAt=now;
+ hand.visible=true;hand.group.visible=true;
 }
 
 function setStatus(label,message,active){
@@ -417,7 +416,7 @@ function updateGestureState(hand,detection,now){
   hand.gestureConfidence=detection.confidence;
  }
 }
-function updateHandGesture(label,landmarks,worldLandmarks,now){
+function updateHandGesture(label,landmarks,worldLandmarks,now,trackingConfidence=1){
  const hand=hands[label]||(hands[label]=makeHand(label));
  const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const pinchDistance=Math.hypot(landmarks[4].x-landmarks[8].x,landmarks[4].y-landmarks[8].y);
@@ -426,7 +425,7 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  hand.pinching=wasPinching?hand.pinchMetric<.52:hand.pinchMetric<.37;
  const detection=classifyGesture(landmarks,hand.pinchMetric);
  updateGestureState(hand,detection,now);
- drawHand(hand,landmarks,worldLandmarks,now);
+ drawHand(hand,landmarks,worldLandmarks,now,{confidence:trackingConfidence});
  const previousGesture=hand.lastStableGesture||"none";
  hand.open=hand.gesture==="open";
  if(hand.pinching&&!wasPinching){
@@ -545,7 +544,7 @@ async function enableCamera(){
    const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
    handLandmarker=await HandLandmarker.createFromOptions(vision,{
     baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
-    runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.62,minHandPresenceConfidence:.58,minTrackingConfidence:.62
+    runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.4
    });
   }
   stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
@@ -582,12 +581,15 @@ function detectHands(){
   const label=category==="Left"?"Right":category==="Right"?"Left":null;
   if(!label)continue;
   seen.add(label);
-  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now);
+  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now,result.handedness?.[i]?.[0]?.score??.75);
  }
  for(const label of ["Left","Right"]){
   if(seen.has(label))continue;
   const hand=hands[label];
-  if(hand?.visible&&now-hand.lastSeenAt<180){setStatus(label,"Reacquiring…",true);continue}
+  if(hand?.visible){
+   const prediction=hand.poseEstimator.miss(now);
+   if(prediction){drawHand(hand,prediction,null,now,{filtered:true,predicted:true});setStatus(label,"Predicting · reacquiring…",true);continue}
+  }
   hideHand(label);
  }
  updateHeldObjects();

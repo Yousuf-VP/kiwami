@@ -1,0 +1,85 @@
+// HAND-LABS predictive 3D pose estimator
+// Adaptive One-Euro filtering, confidence weighting, bone-length regularization,
+// short-horizon look-ahead and bounded tracking-loss persistence.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const PARENTS=[-1,0,1,2,3,0,5,6,7,0,9,10,11,0,13,14,15,0,17,18,19];
+const CHILDREN=PARENTS.map((p,i)=>p>=0?i:-1).filter(i=>i>=0);
+const alpha=(cutoff,dt)=>{const tau=1/(2*Math.PI*Math.max(.01,cutoff));return 1/(1+tau/Math.max(.001,dt))};
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const clonePoints=points=>points.map(p=>({x:p.x,y:p.y,z:p.z}));
+
+export function estimatePalmDepth(landmarks,videoWidth=640,horizontalFovDeg=60){
+ const dx=landmarks[5].x-landmarks[17].x,dy=landmarks[5].y-landmarks[17].y;
+ const palmPixels=Math.max(8,Math.hypot(dx,dy)*videoWidth);
+ const focalPixels=videoWidth/(2*Math.tan(horizontalFovDeg*Math.PI/360));
+ // 85 mm is an anatomical prior, not a user-specific measurement.
+ const metricDepth=focalPixels*.085/palmPixels;
+ const virtualDepth=8.5+(clamp(metricDepth,.25,.85)-.25)/.60*6;
+ const relativeZ=[5,9,13,17].reduce((sum,i)=>sum+landmarks[i].z,0)/4;
+ return clamp(virtualDepth+relativeZ*2.2,8.5,14.5);
+}
+
+export function createHandPoseEstimator({predictionMs=25,maxLostFrames=12}={}){
+ let points=null,derivatives=null,previousRaw=null,lastTime=0,lostFrames=0,restLengths=null;
+ const edges=CHILDREN.map(child=>[PARENTS[child],child]);
+ function constrainBones(input){
+  if(!restLengths)restLengths=edges.map(([a,b])=>Math.max(.008,distance(input[a],input[b])));
+  const out=clonePoints(input);
+  for(let pass=0;pass<2;pass++)edges.forEach(([parent,child],i)=>{
+   const a=out[parent],b=out[child],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+   const len=Math.max(1e-5,Math.hypot(dx,dy,dz)),target=restLengths[i];
+   const bounded=clamp(len,target*.88,target*1.12),scale=bounded/len;
+   b.x=a.x+dx*scale;b.y=a.y+dy*scale;b.z=a.z+dz*scale;
+  });
+  // Keep flexion angles within broad anatomical limits while preserving length.
+  const fingers=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+  for(const chain of fingers)for(let k=1;k<chain.length-1;k++){
+   const prev=out[chain[k-1]],joint=out[chain[k]],next=out[chain[k+1]];
+   const u={x:prev.x-joint.x,y:prev.y-joint.y,z:prev.z-joint.z};
+   const v={x:next.x-joint.x,y:next.y-joint.y,z:next.z-joint.z};
+   const ul=Math.hypot(u.x,u.y,u.z),vl=Math.hypot(v.x,v.y,v.z);
+   if(ul<1e-6||vl<1e-6)continue;
+   const dot=clamp((u.x*v.x+u.y*v.y+u.z*v.z)/(ul*vl),-1,1);
+   const angle=Math.acos(dot),target=clamp(angle,15*Math.PI/180,175*Math.PI/180);
+   if(Math.abs(angle-target)<1e-4)continue;
+   const ux=u.x/ul,uy=u.y/ul,uz=u.z/ul;
+   let px=v.x/vl-ux*dot,py=v.y/vl-uy*dot,pz=v.z/vl-uz*dot;
+   let plen=Math.hypot(px,py,pz);
+   if(plen<1e-6){px=-uy;py=ux;pz=0;plen=Math.hypot(px,py,pz)}
+   px/=plen;py/=plen;pz/=plen;
+   const c=Math.cos(target),sn=Math.sin(target),length=vl;
+   next.x=joint.x+(ux*c+px*sn)*length;
+   next.y=joint.y+(uy*c+py*sn)*length;
+   next.z=joint.z+(uz*c+pz*sn)*length;
+  }
+  return out;
+ }
+ function update(measurements,confidence=1,timestamp=performance.now()){
+  const dt=lastTime?clamp((timestamp-lastTime)/1000,.001,.08):1/30;
+  const quality=clamp(confidence,.08,1);
+  const valid=measurements?.length===21&&measurements.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z));
+  if(!valid)return miss(timestamp);
+  if(!points){points=clonePoints(measurements);previousRaw=clonePoints(measurements);derivatives=measurements.map(()=>({x:0,y:0,z:0}));restLengths=null;lostFrames=0;lastTime=timestamp;return constrainBones(points)}
+  const predictionDt=clamp(dt+predictionMs/1000,.001,.12);
+  const filtered=measurements.map((m,i)=>{
+   const old=points[i],raw=previousRaw[i],velocity={x:(m.x-raw.x)/dt,y:(m.y-raw.y)/dt,z:(m.z-raw.z)/dt};
+   const speed=Math.hypot(velocity.x,velocity.y,velocity.z),localQuality=quality*(speed>8?.22:speed>4?.48:1);
+   const d=derivatives[i],da=alpha(1.6,dt);
+   d.x+=(velocity.x-d.x)*da;d.y+=(velocity.y-d.y)*da;d.z+=(velocity.z-d.z)*da;
+   const cutoff=1.15+.045*Math.hypot(d.x,d.y,d.z),measurementAlpha=alpha(cutoff,dt)*localQuality;
+   const predicted={x:old.x+d.x*predictionDt,y:old.y+d.y*predictionDt,z:old.z+d.z*predictionDt};
+   previousRaw[i]={x:m.x,y:m.y,z:m.z};
+   return{x:predicted.x+(m.x-predicted.x)*measurementAlpha,y:predicted.y+(m.y-predicted.y)*measurementAlpha,z:predicted.z+(m.z-predicted.z)*measurementAlpha};
+  });
+  points=constrainBones(filtered);lastTime=timestamp;lostFrames=0;return points;
+ }
+ function miss(timestamp=performance.now()){
+  if(!points||lostFrames>=maxLostFrames){reset();return null}
+  const dt=lastTime?clamp((timestamp-lastTime)/1000,.001,.08):1/30;
+  lostFrames++;const decay=Math.pow(.78,lostFrames);
+  points=points.map((p,i)=>({x:p.x+derivatives[i].x*dt*decay,y:p.y+derivatives[i].y*dt*decay,z:p.z+derivatives[i].z*dt*decay}));
+  derivatives=derivatives.map(d=>({x:d.x*.78,y:d.y*.78,z:d.z*.78}));lastTime=timestamp;return constrainBones(points);
+ }
+ function reset(){points=null;derivatives=null;previousRaw=null;lastTime=0;lostFrames=0;restLengths=null}
+ return{update,miss,reset,get lostFrames(){return lostFrames}};
+}

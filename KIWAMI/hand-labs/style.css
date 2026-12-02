@@ -63,3 +63,52 @@
 .depth-readout{display:flex;flex-direction:column;gap:5px;margin:12px 0 14px;padding:10px 11px;border:1px solid rgba(128,190,214,.16);border-radius:8px;background:rgba(255,255,255,.035)}
 .depth-readout span{font-size:9px;letter-spacing:1.35px;color:var(--muted,#8794a3)}
 .depth-readout b{font-size:10px;letter-spacing:.55px;color:#8fdcf1;font-weight:700}.depth-readout small{font-size:9px;line-height:1.5;color:var(--muted,#8794a3);font-variant-numeric:tabular-nums}
+
+
+/* HAND-LABS fantasy magic experience */
+:root{--magic-gold:#ffd58a;--magic-cyan:#8beaff}
+body{background:#9ec9e9}
+.scene-vignette{background:linear-gradient(180deg,rgba(15,31,42,.22),transparent 18%,transparent 76%,rgba(15,31,42,.18))}
+.topbar{background:rgba(11,21,29,.38);border-color:#ffffff25;backdrop-filter:blur(12px)}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.back-link{background:#07121b77}
+.workspace{grid-template-columns:minmax(0,1fr);padding:68px 0 0;gap:0}
+.side-panel{display:none}
+.workspace.show-lab-panels{grid-template-columns:245px minmax(0,1fr) 260px;padding:82px 14px 14px;gap:12px}
+.workspace.show-lab-panels .side-panel{display:block}
+.center-stage{width:100%;height:100%}
+.scene-label{top:17px;left:22px;padding:8px 11px;border-radius:8px;background:#0a1b2770;backdrop-filter:blur(8px)}
+.center-hint{top:54%;padding:16px 20px;border:1px solid #ffffff35;border-radius:14px;background:#0b1c2c66;backdrop-filter:blur(8px);transition:opacity .2s}
+.center-hint strong{color:#fff;text-shadow:0 2px 14px #0008}
+.center-hint span{color:#f1f7fc}
+.spell-dock{position:fixed;z-index:4;top:83px;left:20px;display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #ffffff55;border-radius:13px;background:rgba(8,20,31,.62);backdrop-filter:blur(14px);box-shadow:0 12px 34px #18364b35}
+.spell-dock-label{padding:0 8px;color:#e8f5ff;font:700 8px var(--font-display);letter-spacing:.13em}
+.spell-button{width:47px;height:48px;border:1px solid #ffffff2b;border-radius:9px;background:#ffffff0b;color:#f5e7c9;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:.16s}
+.spell-button small{font:700 6px var(--font-display);letter-spacing:.08em;color:#c6d5e3}
+.spell-button:hover,.spell-button.selected{border-color:var(--magic-gold);background:#ffcf7b22;box-shadow:0 0 18px #ffcf7b30;color:var(--magic-gold)}
+.magic-instructions{position:fixed;z-index:4;right:24px;bottom:24px;padding:12px 15px;border:1px solid #ffffff50;border-radius:9px;background:#091b2bb8;color:#fff;font:700 8px var(--font-display);letter-spacing:.09em;backdrop-filter:blur(10px);text-shadow:0 1px 8px #000}
+.camera-preview{left:20px;right:auto;bottom:18px;width:190px;border:2px solid #ffffff8a;border-radius:12px;box-shadow:0 12px 35px #10283c70}
+.camera-preview video{object-fit:cover}
+.preview-label{background:#07131dcc}
+.bottom-controls{bottom:20px}
+.bottom-controls button{background:#071824a8;border-color:#ffffff40}
+.fps-readout{color:#fff;text-shadow:0 1px 8px #000}
+#labToggle{border:1px solid #ffffff40;background:#0b1a28a8;color:#e9f6ff}
+.toast{background:#102233eF;border-color:#ffffff45;box-shadow:0 8px 30px #0004}
+@media(max-width:760px){
+ .workspace{padding:56px 0 0}
+ .workspace.show-lab-panels{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;padding:64px 8px 8px}
+ .workspace.show-lab-panels .center-stage{grid-column:1/-1;grid-row:1}
+ .workspace.show-lab-panels .library-panel{grid-column:1;grid-row:2;display:block;max-height:30vh}
+ .workspace.show-lab-panels .inspector-panel{grid-column:2;grid-row:2;display:block;max-height:30vh}
+ .spell-dock{top:64px;left:8px;right:8px;justify-content:center;gap:4px;padding:6px}
+ .spell-dock-label{display:none}
+ .spell-button{width:42px;height:43px}
+ .camera-preview{left:9px;bottom:12px;width:116px}
+ .magic-instructions{right:9px;bottom:12px;max-width:calc(100vw - 140px);font-size:6px;padding:9px}
+ .bottom-controls{bottom:64px}
+ .scene-label{top:58px;left:9px}
+ .center-hint{top:48%}
+ .topbar-actions{gap:5px}
+}
+@media(max-width:420px){.spell-button{width:37px;height:40px}.spell-button small{font-size:5px}.back-link{font-size:6px;padding:7px}.magic-instructions{max-width:calc(100vw - 130px)}}

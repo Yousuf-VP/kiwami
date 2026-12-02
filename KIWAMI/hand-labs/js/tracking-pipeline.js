@@ -31,6 +31,27 @@ export function createHandPoseEstimator({predictionMs=25,maxLostFrames=12}={}){
    const bounded=clamp(len,target*.88,target*1.12),scale=bounded/len;
    b.x=a.x+dx*scale;b.y=a.y+dy*scale;b.z=a.z+dz*scale;
   });
+  // Keep flexion angles within broad anatomical limits while preserving length.
+  const fingers=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+  for(const chain of fingers)for(let k=1;k<chain.length-1;k++){
+   const prev=out[chain[k-1]],joint=out[chain[k]],next=out[chain[k+1]];
+   const u={x:prev.x-joint.x,y:prev.y-joint.y,z:prev.z-joint.z};
+   const v={x:next.x-joint.x,y:next.y-joint.y,z:next.z-joint.z};
+   const ul=Math.hypot(u.x,u.y,u.z),vl=Math.hypot(v.x,v.y,v.z);
+   if(ul<1e-6||vl<1e-6)continue;
+   const dot=clamp((u.x*v.x+u.y*v.y+u.z*v.z)/(ul*vl),-1,1);
+   const angle=Math.acos(dot),target=clamp(angle,15*Math.PI/180,175*Math.PI/180);
+   if(Math.abs(angle-target)<1e-4)continue;
+   const ux=u.x/ul,uy=u.y/ul,uz=u.z/ul;
+   let px=v.x/vl-ux*dot,py=v.y/vl-uy*dot,pz=v.z/vl-uz*dot;
+   let plen=Math.hypot(px,py,pz);
+   if(plen<1e-6){px=-uy;py=ux;pz=0;plen=Math.hypot(px,py,pz)}
+   px/=plen;py/=plen;pz/=plen;
+   const c=Math.cos(target),sn=Math.sin(target),length=vl;
+   next.x=joint.x+(ux*c+px*sn)*length;
+   next.y=joint.y+(uy*c+py*sn)*length;
+   next.z=joint.z+(uz*c+pz*sn)*length;
+  }
   return out;
  }
  function update(measurements,confidence=1,timestamp=performance.now()){

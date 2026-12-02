@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { createHandPoseEstimator, createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
-const WRIST_LOOKAHEAD_MS=25;
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+const WRIST_LOOKAHEAD_MS=25;
 
 const $ = id => document.getElementById(id), viewport = $("viewport");
 const scene = new THREE.Scene();

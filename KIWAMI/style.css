@@ -2252,3 +2252,65 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .game-card, .game-card:hover { transform: none; }
 }
+
+
+/* HERO — STATIC KIWAMI LED LOGO PANEL */
+.hero-core {
+  width: clamp(190px, 22vw, 260px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(0, 240, 255, .58);
+  border-radius: 26px;
+  background:
+    linear-gradient(145deg, rgba(11, 18, 34, .98), rgba(3, 5, 12, .98));
+  box-shadow:
+    0 0 18px rgba(0, 240, 255, .24),
+    0 0 48px rgba(0, 240, 255, .16),
+    0 0 100px rgba(99, 102, 255, .13),
+    inset 0 0 24px rgba(0, 240, 255, .09),
+    inset 0 1px 0 rgba(255, 255, 255, .12);
+  animation: none;
+  transform: none;
+}
+
+.core-inner {
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  gap: 7px;
+  padding: 17px;
+}
+
+.core-logo {
+  display: block;
+  width: min(100%, 184px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 13px;
+  box-shadow:
+    0 0 16px rgba(0, 240, 255, .2),
+    0 0 34px rgba(99, 102, 255, .16);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.core-label {
+  font-size: 8px;
+  letter-spacing: .42em;
+  text-shadow: 0 0 10px rgba(0, 240, 255, .38);
+}
+
+@media (max-width: 680px) {
+  .hero-core {
+    width: 205px;
+    border-radius: 22px;
+  }
+
+  .core-inner {
+    padding: 14px;
+  }
+
+  .core-logo {
+    width: min(100%, 150px);
+  }
+}

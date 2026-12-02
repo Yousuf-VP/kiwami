@@ -659,7 +659,7 @@ async function enableCamera(){
    if(stream?.getVideoTracks().every(t=>t.readyState==="ended"))disableCamera();
   },{once:true}));
   $("cameraPreview").hidden=!labSettings.preview;
-  $("cameraToggle").textContent="DISABLE CAMERA";
+  $("cameraToggle").textContent="DISABLE CAMERA";$("cameraQuickToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
   $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move your hand into objects to push · pinch to grab · point to select · peace enables slow motion.</span>";
   toast("MediaPipe ready. Natural 3D hand tracking enabled.");
@@ -672,7 +672,7 @@ async function enableCamera(){
 function disableCamera(){
  if(stream)stream.getTracks().forEach(track=>track.stop());
  stream=null;$("cameraVideo").srcObject=null;$("cameraPreview").hidden=true;
- $("cameraToggle").textContent="ENABLE TWO-HAND TRACKING";
+ $("cameraToggle").textContent="ENABLE TWO-HAND TRACKING";$("cameraQuickToggle").textContent="ENABLE CAMERA";
  $("trackingBadge").textContent="OFFLINE";
  hideHand("Left");hideHand("Right");
  $("centerHint").style.opacity="1";
@@ -740,6 +740,7 @@ document.querySelectorAll("[data-spawn]").forEach(btn=>btn.addEventListener("cli
  btn.classList.add("selected");spawn(btn.dataset.spawn);toast(btn.dataset.spawn.toUpperCase()+" added");
 }));
 $("cameraToggle").addEventListener("click",()=>stream?disableCamera():enableCamera());
+$("cameraQuickToggle").addEventListener("click",()=>stream?disableCamera():enableCamera());
 $("labToggle").addEventListener("click",()=>{
  const open=$("workspace").classList.toggle("show-lab-panels");
  $("labToggle").textContent=open?"HIDE LAB CONTROLS":"LAB CONTROLS";

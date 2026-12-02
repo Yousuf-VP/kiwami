@@ -17,7 +17,6 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="hand-cursor.css">
   <link rel="stylesheet" href="motion-effects.css">
   <script src="script.js" defer></script>
   <script src="motion-effects.js" defer></script>
@@ -139,7 +138,7 @@
               <h3>DODGE CORE</h3>
               <p>Dodge the relentless red orb. Survive the arena. Beat your best time.</p>
 
-              <a class="game-link" href="./shoot-streak/index.html">
+              <a class="game-link game-play-button" href="./shoot-streak/index.html">
                 Play now <span>↗</span>
               </a>
             </div>
@@ -168,7 +167,7 @@
               <h3>HAND NINJA</h3>
               <p>Control the menu with your hand. Point, slice, and chase the high score.</p>
 
-              <a class="game-link" href="./fruit-frenzy/index.html">
+              <a class="game-link game-play-button" href="./fruit-frenzy/index.html">
                 Open prototype <span>↗</span>
               </a>
             </div>
@@ -387,18 +386,6 @@
     </div>
   </footer>
 
-  <aside class="hand-cursor-launcher" aria-label="Hand cursor controls">
-    <div class="hand-cursor-copy">
-      <strong>HAND CONTROL</strong>
-      <span id="handCursorStatus" role="status" aria-live="polite">CAMERA OFF · ENABLE TO START</span>
-    </div>
-    <button id="handCursorToggle" type="button">ENABLE HAND CURSOR <span aria-hidden="true">↗</span></button>
-  </aside>
-  <div id="handCursor" class="hand-cursor" aria-hidden="true">
-    <span class="hand-cursor-ring"></span>
-    <span class="hand-cursor-dot"></span>
-  </div>
-  <script type="module" src="hand-cursor.js"></script>
 
 </body>
 </html>

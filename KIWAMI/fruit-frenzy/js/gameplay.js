@@ -113,7 +113,9 @@ export function createGameplay({THREE,scene,camera,renderer}){
   document.body.appendChild(hud);
   hud.querySelector("#ffPause").addEventListener("click",()=>state==="playing"?pause():state==="paused"?resume():null);
   hud.querySelector("#ffResume").addEventListener("click",resume);hud.querySelector("#ffRestart").addEventListener("click",start);hud.querySelector("#ffMenu").addEventListener("click",returnToMenu);
-  addEventListener("pointermove",e=>{if(state==="playing")setPointer(e.clientX,e.clientY,now())},{passive:true});
+  addEventListener("pointerdown",e=>{if(state==="playing"&&(e.pointerType==="touch"||e.buttons===1))setPointer(e.clientX,e.clientY,now())},{passive:true});
+  addEventListener("pointermove",e=>{if(state==="playing"&&(e.pointerType!=="mouse"||e.buttons===1))setPointer(e.clientX,e.clientY,now())},{passive:true});
+  addEventListener("pointerup",()=>{if(state==="playing"){lastPointer=null;lastPointerAt=0}},{passive:true});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&state==="playing")pause();else if(e.key==="Escape"&&state==="paused")resume()});
  }
  function timeText(){const s=Math.floor(elapsed);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}

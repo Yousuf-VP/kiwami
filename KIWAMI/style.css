@@ -2464,3 +2464,12 @@ a:focus-visible {
   .brand-logo-image { width: 35px; height: 35px; }
   .navbar { border-radius: 21px; }
 }
+
+
+/* PLAY CTA — solid controls, not text-only or glass buttons */
+.game-card .game-play-button{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-width:142px;margin-top:18px;padding:13px 18px;border:1px solid rgba(255,255,255,.18);border-radius:4px;background:#e8f5ff;color:#07111e;font:800 10px var(--font-body,Arial,sans-serif);letter-spacing:.12em;text-decoration:none;box-shadow:0 7px 22px rgba(0,0,0,.22);transition:transform .2s,filter .2s,box-shadow .2s}
+.game-card .game-play-button span{font-size:15px}
+.game-card .game-play-button:hover{gap:18px;transform:translateY(-2px);filter:brightness(1.08);color:#07111e;box-shadow:0 10px 28px rgba(0,0,0,.32)}
+.game-card-pink .game-play-button{background:#ff4c91;color:#180713;border-color:#ff8bb8}
+.game-card-blue .game-play-button{background:#65d9ff;color:#06131b;border-color:#a4eaff}
+.game-card .game-play-button:focus-visible{outline:3px solid #fff;outline-offset:3px}

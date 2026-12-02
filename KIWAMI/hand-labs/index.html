@@ -116,7 +116,7 @@ function createFoliage(){const colors=[0xffe9a8,0xffffff,0xe9a7a9,0xc9b5ed],flow
 
 function createTrees(){
  const bark=new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkTex,bumpScale:.085,roughness:.96});
- const leafBase=new THREE.MeshStandardMaterial({map:leafTex,roughness:.88,metalness:0,vertexColors:true});
+ const leafBase=new THREE.MeshStandardMaterial({map:leafTex,roughness:.88,metalness:0,vertexColors:false});
  const locations=[[-24,-8],[-31,-31],[-4,-43],[10,-62],[39,-38],[46,-12],[-49,-49],[-58,-5],[55,-68],[20,22],[-29,24],[48,18],[-66,-78],[66,-92],[-12,-86],[2,-24],[34,4],[-45,-92]];
  const canopyGeo=new THREE.IcosahedronGeometry(1,3),branchGeo=new THREE.CylinderGeometry(.035,.12,1,9,3);
  for(let i=0;i<locations.length;i++){

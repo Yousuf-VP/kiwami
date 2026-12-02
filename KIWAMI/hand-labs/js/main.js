@@ -661,7 +661,7 @@ async function enableCamera(){
   $("cameraPreview").hidden=!labSettings.preview;
   $("cameraToggle").textContent="DISABLE CAMERA";$("cameraQuickToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
-  $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move your hand into objects to push · pinch to grab · point to select · peace enables slow motion.</span>";
+  $("centerHint").innerHTML="<strong>YOUR HANDS ARE LIVE.</strong><span>Open your palm and swipe across the tower or hall to cast Arcane Slice. Pinch to grab props; use both hands to rotate them.</span>";
   toast("MediaPipe ready. Natural 3D hand tracking enabled.");
  }catch(error){
   console.error("HAND-LABS camera:",error);
@@ -716,7 +716,7 @@ function detectHands(){
  const jointHand=["Right","Left"].map(k=>hands[k]).find(h=>h?.visible&&h.worldJointPositions);
  if(jointHand){const tip=jointHand.worldJointPositions[8];$("joint3DReadout").textContent=`${jointHand.label.toUpperCase()} INDEX TIP · X ${(tip.x*1000).toFixed(0)}  Y ${(tip.y*1000).toFixed(0)}  Z ${(tip.z*1000).toFixed(0)} MM · WRIST ORIGIN`}
  else $("joint3DReadout").textContent="3D JOINT COORDINATES · WAITING FOR WORLD LANDMARKS";
- if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
+ if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Swipe an open palm to cast · pinch to grab · move into props to push · use both hands to rotate.</span>";
  $("gestureReadout").textContent=["Left","Right"].map(k=>{
   const h=hands[k];if(!h?.visible)return k+": —";
   return k+": "+h.gesture.toUpperCase();

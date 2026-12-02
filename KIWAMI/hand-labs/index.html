@@ -164,38 +164,81 @@ function burstParticles(pos,color,count=34,speed=5,size=.09){for(let i=0;i<count
 function addDust(pos,count=18){burstParticles(pos,0xb4ad94,count,2,.13)}
 
 // === 4. FIRST-PERSON WIZARD HAND & SPELL FX ===
+// Procedural high-detail PBR hand: shaped palm, tapered finger lofts, joints,
+// nail beds, skin microtexture and a tailored cloth sleeve. MediaPipe still
+// drives the same wrist position and finger curl controls.
 function makeHand(){
  handRig=new THREE.Group();handRig.name='VisibleWizardHand';camera.add(handRig);
- handRig.position.set(.42,-.4,-.62);handRig.rotation.set(-.1,-.08,.12);handRig.scale.setScalar(1);
- const skin=new THREE.MeshStandardMaterial({color:0xc58c73,roughness:.64,emissive:0x28130d,emissiveIntensity:.22,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
- const skinLight=new THREE.MeshStandardMaterial({color:0xd5a18a,roughness:.56,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
- const sleeveMat=new THREE.MeshStandardMaterial({color:0xb9a27c,roughness:.95,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
- const cuffMat=new THREE.MeshStandardMaterial({color:0x5b4535,roughness:.8,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
- const goldMat=new THREE.MeshStandardMaterial({color:0xd0ae70,roughness:.5,metalness:.16,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+ handRig.position.set(.42,-.4,-.62);handRig.rotation.set(-.12,-.08,.12);handRig.scale.setScalar(1);
+ const skinTex=canvasTexture((ctx,w,h)=>{
+  ctx.fillStyle='#c58d78';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<18000;i++){const v=Math.random()>.5?255:85;ctx.globalAlpha=.025+Math.random()*.07;ctx.fillStyle='rgb('+v+','+(v*.78)+','+(v*.68)+')';ctx.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2)}
+  for(let i=0;i<260;i++){ctx.globalAlpha=.035;ctx.strokeStyle='#754a3d';ctx.lineWidth=1+Math.random()*2;ctx.beginPath();const x=Math.random()*w,y=Math.random()*h;ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.random()*18-9,y+Math.random()*8-4,x+Math.random()*28-14,y+Math.random()*12-6);ctx.stroke()}
+  ctx.globalAlpha=1
+ },512,512,1);
+ const clothTex=canvasTexture((ctx,w,h)=>{
+  ctx.fillStyle='#82745f';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<9000;i++){ctx.globalAlpha=.12;ctx.strokeStyle=i%2?'#d0bea0':'#3e392f';ctx.lineWidth=.6;ctx.beginPath();const x=Math.random()*w,y=Math.random()*h;ctx.moveTo(x,y);ctx.lineTo(x+Math.random()*7,y+Math.random()*7);ctx.stroke()}
+  ctx.globalAlpha=1
+ },512,512,2);
+ const skin=new THREE.MeshStandardMaterial({color:0xd0a08b,map:skinTex,bumpMap:skinTex,bumpScale:.018,roughness:.66,metalness:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+ const skinWarm=new THREE.MeshStandardMaterial({color:0xb9826d,map:skinTex,roughness:.7,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+ const nailMat=new THREE.MeshStandardMaterial({color:0xe0b8a9,roughness:.36,metalness:0,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+ const sleeveMat=new THREE.MeshStandardMaterial({color:0xb7a181,map:clothTex,bumpMap:clothTex,bumpScale:.035,roughness:.96,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+ const cuffMat=new THREE.MeshStandardMaterial({color:0x40362c,roughness:.82,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+ const goldMat=new THREE.MeshStandardMaterial({color:0xb99355,metalness:.72,roughness:.3,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
+ const detailMat=new THREE.MeshStandardMaterial({color:0x815b4d,roughness:.82,side:THREE.DoubleSide,depthTest:false,depthWrite:false});
  const palm=new THREE.Group();handRig.add(palm);
- function add(geometry,material,parent,x,y,z,sx,sy,sz){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.frustumCulled=false;m.renderOrder=1000;m.castShadow=false;parent.add(m);return m}
- add(new THREE.CylinderGeometry(.15,.2,.62,28),sleeveMat,handRig,0,-.34,0,1,1,1).rotation.z=-.3;
- add(new THREE.CylinderGeometry(.18,.16,.14,28),cuffMat,handRig,.02,-.06,.01,1,1,1).rotation.z=-.3;
- add(new THREE.TorusGeometry(.17,.012,8,36),goldMat,handRig,.02,.01,.01,1,1,1).rotation.x=Math.PI/2;
- add(new THREE.SphereGeometry(1,32,24),skin,palm,0,.13,0,.21,.245,.09);
- add(new THREE.SphereGeometry(1,24,18),skinLight,palm,-.13,.04,.025,.105,.15,.075);
- const joints=[];
- const xs=[-.13,-.045,.045,.125],ys=[.31,.345,.335,.30],lengths=[.18,.205,.19,.155],radii=[.039,.041,.038,.033];
- for(let i=0;i<4;i++){
-  const root=new THREE.Group();root.position.set(xs[i],ys[i],0);root.rotation.z=(i-1.5)*.055;palm.add(root);
-  const pivot=new THREE.Group();root.add(pivot);
-  add(new THREE.CapsuleGeometry(radii[i],lengths[i],5,10),skin,pivot,0,lengths[i]/2+radii[i],0,1,1,1);
-  const tip=new THREE.Group();tip.position.y=lengths[i]+radii[i]*1.5;pivot.add(tip);
-  add(new THREE.SphereGeometry(1,14,10),skinLight,tip,0,.012,.006,radii[i]*.85,radii[i]*.72,radii[i]*.8);
-  add(new THREE.SphereGeometry(1,14,10),new THREE.MeshStandardMaterial({color:0xe7c4b2,roughness:.4,side:THREE.DoubleSide,depthTest:false,depthWrite:false}),tip,0,.026,.028,radii[i]*.48,.02,.008);
-  joints.push(pivot);
+ function add(geometry,material,parent,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.frustumCulled=false;m.renderOrder=1000;m.castShadow=false;m.receiveShadow=false;parent.add(m);return m}
+ function loft(parent,points,radii,material,sides=14){
+  const verts=[],indices=[],uv=[];
+  for(let i=0;i<points.length;i++){
+   const p=points[i],tangent=(i===0?points[1].clone().sub(points[0]):i===points.length-1?points[i].clone().sub(points[i-1]):points[i+1].clone().sub(points[i-1])).normalize();
+   let axis=new THREE.Vector3(0,0,1);if(Math.abs(tangent.dot(axis))>.92)axis.set(1,0,0);
+   const u=new THREE.Vector3().crossVectors(tangent,axis).normalize(),v=new THREE.Vector3().crossVectors(tangent,u).normalize();
+   for(let j=0;j<sides;j++){const a=j/sides*Math.PI*2,rr=radii[i]*(1+.035*Math.sin(a*3+i));const q=p.clone().addScaledVector(u,Math.cos(a)*rr).addScaledVector(v,Math.sin(a)*rr*.9);verts.push(q.x,q.y,q.z);uv.push(j/sides,i/(points.length-1))}
+  }
+  for(let i=0;i<points.length-1;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides,c=(i+1)*sides+(j+1)%sides,d=(i+1)*sides+j;indices.push(a,b,d,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return add(g,material,parent,0,0,0)
  }
- const thumb=new THREE.Group();thumb.position.set(-.16,.07,.01);thumb.rotation.z=-.72;palm.add(thumb);
+ // Forearm and layered, tailored cuff.
+ const sleeve=add(new THREE.CylinderGeometry(.135,.205,.66,40,5,true),sleeveMat,handRig,0,-.36,0,1,1,1);sleeve.rotation.z=-.25;
+ const cuff=add(new THREE.CylinderGeometry(.174,.16,.17,40,2,true),cuffMat,handRig,.018,-.055,.008);cuff.rotation.z=-.25;
+ const cuffTop=add(new THREE.TorusGeometry(.166,.012,10,56),goldMat,handRig,.018,.025,.008);cuffTop.rotation.x=Math.PI/2;
+ const cuffLower=add(new THREE.TorusGeometry(.17,.007,8,56),goldMat,handRig,.018,-.125,.008);cuffLower.rotation.x=Math.PI/2;
+ for(let k=0;k<3;k++){const seam=add(new THREE.TorusGeometry(.163+k*.003,.0025,5,48),sleeveMat,handRig,0,-.22-k*.035,0);seam.rotation.x=Math.PI/2}
+ // Anatomical palm volume and thenar/hypothenar pads.
+ add(new THREE.SphereGeometry(1,40,32),skin,palm,0,.145,0,.205,.255,.105);
+ add(new THREE.SphereGeometry(1,28,22),skinWarm,palm,-.128,.075,.025,.085,.155,.085);
+ add(new THREE.SphereGeometry(1,28,22),skin,palm,.13,.105,.018,.075,.13,.078);
+ // Metacarpal ridges and subtle tendon forms.
+ for(let i=0;i<4;i++){const x=[-.132,-.045,.045,.13][i];const ridge=add(new THREE.SphereGeometry(1,18,14),skin,palm,x,.265,-.004,.033,.105,.052);ridge.rotation.z=(i-1.5)*-.045}
+ // Finger chains are curved, tapered lofts rather than disconnected capsules.
+ const joints=[],fingerData=[{x:-.132,y:.315,len:.205,r:.037},{x:-.045,y:.35,len:.235,r:.039},{x:.045,y:.345,len:.218,r:.037},{x:.13,y:.315,len:.178,r:.033}];
+ fingerData.forEach((f,i)=>{
+  const root=new THREE.Group();root.position.set(f.x,f.y,0);root.rotation.z=(i-1.5)*.045;palm.add(root);
+  const pivot=new THREE.Group();root.add(pivot);
+  const L=f.len,r=f.r;
+  loft(pivot,[new THREE.Vector3(0,0,0),new THREE.Vector3(-.003,L*.28,.002),new THREE.Vector3(-.002,L*.62,.003),new THREE.Vector3(.002,L*.84,.002),new THREE.Vector3(0,L,0)],[r*.91,r,r*.83,r*.7,r*.59],skin,18);
+  add(new THREE.SphereGeometry(1,20,16),skin,pivot,0,L*.34,0,r*.94,L*.22,r*.91);
+  add(new THREE.SphereGeometry(1,20,16),skin,pivot,0,L*.69,0,r*.77,L*.2,r*.78);
+  const nail=add(new THREE.SphereGeometry(1,20,14),nailMat,pivot,0,L*.91,.022,r*.48,L*.085,.012);nail.rotation.x=-.22;
+  // Fine joint creases on the dorsal side.
+  for(const yy of [.31,.68]){const crease=add(new THREE.TorusGeometry(r*.72,.0028,5,24),detailMat,pivot,0,L*yy,-r*.62);crease.rotation.x=Math.PI/2}
+  joints.push(pivot)
+ });
+ // Thumb has two articulated segments and a broad fleshy base.
+ const thumb=new THREE.Group();thumb.position.set(-.17,.075,.012);thumb.rotation.z=-.72;palm.add(thumb);
  const thumbPivot=new THREE.Group();thumb.add(thumbPivot);
- add(new THREE.CapsuleGeometry(.044,.19,5,10),skin,thumbPivot,0,.14,0,1,1,1);
- const thumbTip=new THREE.Group();thumbTip.position.y=.22;thumbPivot.add(thumbTip);
- add(new THREE.CapsuleGeometry(.034,.09,5,10),skin,thumbTip,0,.06,0,1,1,1);
- for(let i=0;i<4;i++)add(new THREE.SphereGeometry(1,16,12),skinLight,palm,xs[i],ys[i],.035,radii[i]*1.15,radii[i]*.9,radii[i]*.75);
+ loft(thumbPivot,[new THREE.Vector3(0,0,0),new THREE.Vector3(-.035,.07,.004),new THREE.Vector3(-.075,.145,.006),new THREE.Vector3(-.105,.215,.008)],[.052,.049,.041,.034],skin,18);
+ add(new THREE.SphereGeometry(1,22,16),skin,thumbPivot,-.065,.12,.005,.049,.075,.045);
+ const thumbTip=add(new THREE.SphereGeometry(1,20,14),nailMat,thumbPivot,-.107,.207,.027,.022,.035,.009);thumbTip.rotation.z=-.45;
+ // Palm creases: shallow curved lines, kept subtle under the warm light.
+ for(const path of [[[-.12,.16,.099],[-.06,.13,.108],[.02,.12,.108],[.105,.145,.09]],[[-.105,.065,.096],[-.04,.045,.105],[.04,.05,.103],[.105,.075,.085]],[[-.035,.22,.101],[.015,.19,.105],[.065,.185,.097]]]){
+  const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(...p)));const line=add(new THREE.TubeGeometry(curve,18,.0028,5,false),detailMat,palm,0,0,0)
+ }
+ // Tiny leather wrist strap and engraved brass stud.
+ add(new THREE.SphereGeometry(.018,14,10),goldMat,handRig,.17,-.055,.13,1,1,.45);
  handRig.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.renderOrder=1000;o.castShadow=false;o.receiveShadow=false}});
  handRig.visible=true;handRig.userData.joints=joints;
 }
@@ -206,7 +249,12 @@ function setHandPose(landmarks){
  if(landmarks){x=clamp(.42+(.5-landmarks[0].x)*.5,.2,.64);y=clamp(-.4+(landmarks[0].y-.55)*.4,-.62,-.2)}
  handRig.position.lerp(new THREE.Vector3(x,y,-.62),.2);
  const open=state.gesture==='Open Palm';
- for(let i=0;i<handRig.userData.joints.length;i++){const j=handRig.userData.joints[i];let curl=open?0:.18;if(landmarks){const tip=landmarks[[8,12,16,20][i]],base=landmarks[[5,9,13,17][i]],w=landmarks[0];curl=clamp((1.65-dist2(tip,w)/Math.max(.001,dist2(base,w)))*.5,0,.8)}j.rotation.x=THREE.MathUtils.lerp(j.rotation.x,curl,.2)}
+ for(let i=0;i<handRig.userData.joints.length;i++){
+  const j=handRig.userData.joints[i];let curl=open?0:.18;
+  if(landmarks){const tip=landmarks[[8,12,16,20][i]],base=landmarks[[5,9,13,17][i]],w=landmarks[0];curl=clamp((1.65-dist2(tip,w)/Math.max(.001,dist2(base,w)))*.5,0,.8)}
+  j.rotation.x=THREE.MathUtils.lerp(j.rotation.x,curl,.2);
+  j.rotation.z=THREE.MathUtils.lerp(j.rotation.z,(i-1.5)*curl*.12,.2)
+ }
 }
 function aimRay(){const dir=new THREE.Vector3();camera.getWorldDirection(dir);return {origin:camera.position.clone(),direction:dir.normalize()}}
 function targetPoint(distance=32){const r=aimRay();return r.origin.addScaledVector(r.direction,distance)}

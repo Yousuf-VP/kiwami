@@ -153,7 +153,7 @@ function makeHand(){
    }
   }
   for(let j=0;j<steps;j++)for(let k=0;k<radial;k++){
-   const a=offset+j*(radial+1)+k,b=a+radial+1;indices.push(a,b,a+1,b,b+1,a+1);
+   const a=offset+j*(radial+1)+k,b=a+radial+1;indices.push(a,a+1,b,b,a+1,b+1);
   }
   fingerRigs.push({name:spec.name,bones:chain,lengths:spec.lengths});
   const nail=mesh(new THREE.SphereGeometry(1,14,10),nailMat,tip);nail.scale.set(spec.radius*.46,.025,.006);nail.position.set(0,.014,-.018);nail.castShadow=true;

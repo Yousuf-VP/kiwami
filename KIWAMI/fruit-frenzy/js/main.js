@@ -150,6 +150,6 @@ try {
  await initScene();
 } catch(error) {
  console.error("HAND NINJA graphics startup failed:",error);
- $("systemState").textContent="GRAPHICS ERROR";
+
  showToast("Graphics could not start. Reload or try another browser.");
 }

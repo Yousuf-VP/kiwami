@@ -64,11 +64,12 @@ const palmBoundary=[0,1,2,5,9,13,17];
 // HAND-LABS 2.0 — neutral VR-style hand materials.
 // A restrained matte-grey finish keeps the hands readable without looking metallic.
 const handMaterial=new THREE.MeshPhysicalMaterial({
- color:0xc5cbd1,roughness:.62,metalness:0,clearcoat:.12,clearcoatRoughness:.72,
+ // Neutral warm skin material; lighting supplies the final tone in each world theme.
+ color:0xc9957d,roughness:.76,metalness:0,clearcoat:.035,clearcoatRoughness:.9,
  side:THREE.DoubleSide
 });
 const handAccentMaterial=new THREE.MeshPhysicalMaterial({
- color:0xb4bcc5,roughness:.68,metalness:0,clearcoat:.08,clearcoatRoughness:.8,
+ color:0xb9826e,roughness:.8,metalness:0,clearcoat:.02,clearcoatRoughness:1,
  side:THREE.DoubleSide
 });
 
@@ -103,7 +104,7 @@ function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis,depthFusion)
  return imageLandmarks.map((p,i)=>mapLandmark(p,depth,basis,fusion.offsets[i]||0));
 }
 function makeCapsule(radius=.04){
- const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);
+ const geometry=new THREE.CapsuleGeometry(1,1,4,10);
  const mesh=new THREE.Mesh(geometry,handMaterial);
  mesh.castShadow=true;
  mesh.receiveShadow=true;
@@ -117,7 +118,8 @@ function placeCapsule(mesh,a,b,radius){
  mesh.position.copy(a).add(b).multiplyScalar(.5);
  mesh.quaternion.setFromUnitVectors(up,delta.normalize());
  // The tapered cylinder meets the rounded landmark joints at both ends.
- mesh.scale.set(radius,length,radius);
+ // CapsuleGeometry(1,1) has a total unscaled height of three units.
+ mesh.scale.set(radius,length/3,radius);
 }
 function makePalmGeometry(){
  const geometry=new THREE.BufferGeometry();
@@ -147,8 +149,8 @@ function updatePalmGeometry(hand,points){
  // Palm normal points away from the viewer into the virtual play space.
  // The dorsal/knuckle side therefore faces the first-person camera.
  if(normal.dot(toCamera)>0)normal.negate();
- const frontOffset=normal.clone().multiplyScalar(.065);
- const backOffset=normal.clone().multiplyScalar(-.065);
+ const frontOffset=normal.clone().multiplyScalar(.038);
+ const backOffset=normal.clone().multiplyScalar(-.038);
  const attr=hand.palmGeometry.attributes.position;
  for(let i=0;i<count;i++){
   attr.setXYZ(i,boundary[i].x+frontOffset.x,boundary[i].y+frontOffset.y,boundary[i].z+frontOffset.z);
@@ -186,13 +188,13 @@ function makeHand(label){
  // A shallow ellipsoidal palm core gives the polygon skin real volume without
  // turning the hand into an oversized sphere.
  const palmCore=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),handMaterial);
- palmCore.scale.set(.255,.31,.055);group.add(palmCore);
+ palmCore.scale.set(.255,.30,.078);group.add(palmCore);
  // Each phalanx is a separate rounded bone segment. This keeps fingers
  // articulated at their joints instead of turning them into flexible tubes.
  const fingerBones=fingerChains.map((chain,index)=>({
   chain,
   segments:chain.slice(1).map((_,segmentIndex)=>{
-   const radii=index===0?[.060,.052,.046]:[.064,.054,.046];
+   const radii=index===0?[.050,.045,.039]:[.052,.045,.038];
    const radius=radii[segmentIndex]??.045;
    const mesh=makeCapsule(radius);
    group.add(mesh);
@@ -206,14 +208,14 @@ function makeHand(label){
   const tip=[4,8,12,16,20].includes(i);
   const mcp=[5,9,13,17].includes(i);
   const pip=[6,10,14,18].includes(i);
-  const radius=i===0?.068:(mcp?.052:(pip?.044:(tip?.045:.038)));
+  const radius=i===0?.056:(mcp?.043:(pip?.036:(tip?.034:.032)));
   const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
- const nailMaterial=new THREE.MeshStandardMaterial({color:0xb8c0c8,roughness:.72,metalness:0});
+ const nailMaterial=new THREE.MeshStandardMaterial({color:0xe6c6b8,roughness:.82,metalness:0});
  const nails=[4,8,12,16,20].map(()=>{
   const nail=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),nailMaterial);
-  nail.scale.set(.047,.075,.012);nail.castShadow=true;group.add(nail);return nail;
+  nail.scale.set(.034,.055,.009);nail.castShadow=true;group.add(nail);return nail;
  });
  const forearm=makeCapsule(.11);group.add(forearm);scene.add(group);
  const collisionRig={
@@ -648,7 +650,7 @@ async function enableCamera(){
   $("cameraToggle").textContent="DISABLE CAMERA";
   $("trackingBadge").textContent="SEARCHING";
   $("centerHint").innerHTML="<strong>SHOW YOUR HANDS.</strong><span>Move your hand into objects to push · pinch to grab · point to select · peace enables slow motion.</span>";
-  toast("Camera ready. Independent 3D hand tracking enabled.");
+  toast("MediaPipe ready. Natural 3D hand tracking enabled.");
  }catch(error){
   console.error("HAND-LABS camera:",error);
   toast(error.name==="NotAllowedError"?"Camera permission was denied.":"Could not start tracking. Check camera access and connection.");

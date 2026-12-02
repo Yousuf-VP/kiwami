@@ -21,8 +21,9 @@ function measure(points,quality,jitter,velocity,acceleration){
  const fingerExtension=CHAINS.map(chain=>dist(points[chain[0]],points[chain[3]])/Math.max(.001,dist(points[chain[0]],points[chain[1]])));
  const fingerCurl=CHAINS.map(chain=>{
   const a=points[chain[0]],b=points[chain[1]],c=points[chain[2]],d=points[chain[3]];
-  const ab=dist(a,b),bc=dist(b,c),cd=dist(c,d);
-  return clamp(1-(ab+bc+cd)/Math.max(.001,dist(a,d)*2.15),0,1);
+  const pathLength=dist(a,b)+dist(b,c)+dist(c,d);
+  const chordLength=Math.max(.001,dist(a,d));
+  return clamp((pathLength/chordLength-1)/.8,0,1);
  });
  const spread=dist(points[8],points[20])/palmWidth;
  const wristSpeed=Math.hypot(velocity.x,velocity.y,velocity.z);
@@ -32,9 +33,9 @@ function measure(points,quality,jitter,velocity,acceleration){
 
 export function createHandIntelligence({predictionMs=25,maxLostMs=190}={}){
  let points=null,previousRaw=null,derivatives=null,accelerations=null,lastTime=0,lostMs=0;
- let restLengths=null,restPalmWidth=0,metrics=null,orientation=null;
+ let restLengths=null,restPalmWidth=0,metrics=null;
  let rejectedJoints=0,acceptedFrames=0;
- function reset(){points=null;previousRaw=null;derivatives=null;accelerations=null;lastTime=0;lostMs=0;restLengths=null;restPalmWidth=0;metrics=null;orientation=null;rejectedJoints=0;acceptedFrames=0}
+ function reset(){points=null;previousRaw=null;derivatives=null;accelerations=null;lastTime=0;lostMs=0;restLengths=null;restPalmWidth=0;metrics=null;rejectedJoints=0;acceptedFrames=0}
  function constrain(input){
   if(!restLengths){restLengths=EDGES.map(([a,b])=>Math.max(.004,dist(input[a],input[b])));restPalmWidth=Math.max(.01,dist(input[5],input[17]))}
   const scale=clamp(dist(input[5],input[17])/restPalmWidth,.55,1.9),out=clone(input);

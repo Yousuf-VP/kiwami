@@ -14,27 +14,37 @@ camera.position.set(0, 4.2, 18);
 camera.lookAt(0, 3.1, -17);
 
 const renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.0));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.15));
 renderer.setSize(innerWidth, innerHeight);
-// Keep webcam tracking responsive on integrated graphics; contact shadows are
-// deliberately omitted from this real-time hand-tracking viewport.
-renderer.shadowMap.enabled = false;
+// Cinematic outdoor lighting with soft real-time shadows. Keep the shadow map
+// bounded so camera inference and physics retain time on integrated GPUs.
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 0.96;
 viewport.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7b8794, 1.75));
-const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-keyLight.position.set(-7, 13, 8);
-keyLight.castShadow = false;
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x52613d, 1.35));
+const keyLight = new THREE.DirectionalLight(0xffe5bd, 3.2);
+keyLight.position.set(-18, 26, 12);
+keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(1536, 1536);
+keyLight.shadow.camera.left = -42;
+keyLight.shadow.camera.right = 42;
+keyLight.shadow.camera.top = 36;
+keyLight.shadow.camera.bottom = -36;
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 100;
+keyLight.shadow.bias = -0.00018;
+keyLight.shadow.normalBias = 0.025;
+keyLight.shadow.radius = 4;
 scene.add(keyLight);
-const rimLight = new THREE.PointLight(0xc6dcf4, 38, 35);
-rimLight.position.set(7, 7, -7);
+const rimLight = new THREE.DirectionalLight(0x9ccfff, 0.72);
+rimLight.position.set(12, 9, -22);
 scene.add(rimLight);
-const warmLight = new THREE.PointLight(0xffffff, 14, 24);
-warmLight.position.set(-8, 4, 3);
+const warmLight = new THREE.PointLight(0xffd9a1, 5, 30);
+warmLight.position.set(-8, 5, 5);
 scene.add(warmLight);
 
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(100,100), new THREE.MeshStandardMaterial({color:0xb9c1ca,roughness:.92,metalness:0}));
@@ -67,12 +77,12 @@ const palmBoundary=[0,1,2,5,9,13,17];
 // HAND-LABS 2.0 — neutral VR-style hand materials.
 // A restrained matte-grey finish keeps the hands readable without looking metallic.
 const handMaterial=new THREE.MeshPhysicalMaterial({
- color:0xc98f76,roughness:.78,metalness:0,clearcoat:.025,clearcoatRoughness:.95,
- side:THREE.DoubleSide
+ color:0xc58a70,roughness:.66,metalness:0,clearcoat:.045,clearcoatRoughness:.82,
+ sheen:.16,sheenRoughness:.8,side:THREE.DoubleSide
 });
-const sleeveMaterial=new THREE.MeshStandardMaterial({color:0xc8b18e,roughness:.96});
+const sleeveMaterial=new THREE.MeshStandardMaterial({color:0xcbb99d,roughness:.94});
 const handAccentMaterial=new THREE.MeshPhysicalMaterial({
- color:0xb9826e,roughness:.8,metalness:0,clearcoat:.02,clearcoatRoughness:1,
+ color:0xb97962,roughness:.7,metalness:0,clearcoat:.035,clearcoatRoughness:.9,
  side:THREE.DoubleSide
 });
 
@@ -183,67 +193,88 @@ function syncCapsuleProxy(proxy,a,b){
  proxy.body.setNextKinematicTranslation({x:mid.x,y:mid.y,z:mid.z});
  proxy.body.setNextKinematicRotation({x:rotation.x,y:rotation.y,z:rotation.z,w:rotation.w});
 }
+function makeFingerSurface(){
+ const rings=13,sides=10,positions=new Float32Array(rings*sides*3),indices=[];
+ for(let r=0;r<rings-1;r++)for(let s=0;s<sides;s++){
+  const a=r*sides+s,b=r*sides+(s+1)%sides,c=(r+1)*sides+(s+1)%sides,d=(r+1)*sides+s;
+  indices.push(a,b,d,b,c,d);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ geometry.setIndex(indices);
+ const mesh=new THREE.Mesh(geometry,handMaterial);
+ mesh.castShadow=true;mesh.receiveShadow=true;
+ return {mesh,geometry,rings,sides};
+}
+function updateFingerSurface(surface,points,palmNormal){
+ const source=surface.chain.map(i=>points[i]);
+ const curve=new THREE.CatmullRomCurve3(source,false,"centripetal",.45);
+ const viewNormal=palmNormal.lengthSq()>.1?palmNormal:new THREE.Vector3(0,0,1);
+ const attr=surface.geometry.attributes.position;
+ const radii=[.057,.052,.043,.031];
+ for(let r=0;r<surface.rings;r++){
+  const t=r/(surface.rings-1),center=curve.getPoint(t),tangent=curve.getTangent(t).normalize();
+  let axisA=new THREE.Vector3().crossVectors(tangent,viewNormal).normalize();
+  if(axisA.lengthSq()<.1)axisA.set(1,0,0);
+  const axisB=new THREE.Vector3().crossVectors(tangent,axisA).normalize();
+  const segment=t*3,index=Math.min(2,Math.floor(segment)),mix=segment-index;
+  const radius=THREE.MathUtils.lerp(radii[index],radii[index+1],mix);
+  for(let s=0;s<surface.sides;s++){
+   const angle=s/surface.sides*Math.PI*2;
+   const p=center.clone().addScaledVector(axisA,Math.cos(angle)*radius).addScaledVector(axisB,Math.sin(angle)*radius);
+   attr.setXYZ(r*surface.sides+s,p.x,p.y,p.z);
+  }
+ }
+ attr.needsUpdate=true;
+ surface.geometry.computeVertexNormals();
+ surface.geometry.computeBoundingSphere();
+}
 function makeHand(label){
  const group=new THREE.Group();
  const palmGeometry=makePalmGeometry();
  const palm=new THREE.Mesh(palmGeometry,handMaterial);
- palm.castShadow=false;palm.receiveShadow=false;group.add(palm);
- // A shallow ellipsoidal palm core gives the polygon skin real volume without
- // turning the hand into an oversized sphere.
- const palmCore=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),handMaterial);
- palmCore.scale.set(.255,.30,.078);group.add(palmCore);
- // Each phalanx is a separate rounded bone segment. This keeps fingers
- // articulated at their joints instead of turning them into flexible tubes.
- const fingerBones=fingerChains.map((chain,index)=>({
-  chain,
-  segments:chain.slice(1).map((_,segmentIndex)=>{
-   const radii=index===0?[.050,.045,.039]:[.052,.045,.038];
-   const radius=radii[segmentIndex]??.045;
-   const mesh=makeCapsule(radius);
-   group.add(mesh);
-   return{mesh,radius};
-  }),
-  // One continuous collider per finger is substantially cheaper than three
-  // overlapping colliders per finger and still provides fingertip contact.
-  collision:createCapsuleProxy(.058,.18)
- }));
+ palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
+ const palmCore=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),handMaterial);
+ palmCore.scale.set(.245,.285,.073);group.add(palmCore);
+ // Continuous tapered finger surfaces follow the measured joint curve. This
+ // removes the disconnected "bone" appearance of the previous capsule rig.
+ const fingerBones=fingerChains.map((chain,index)=>{
+  const surface=makeFingerSurface();surface.chain=chain;group.add(surface.mesh);
+  return {chain,surface,collision:createCapsuleProxy(index===0?.052:.055,.18)};
+ });
  const joints=Array.from({length:21},(_,i)=>{
-  const tip=[4,8,12,16,20].includes(i);
-  const mcp=[5,9,13,17].includes(i);
-  const pip=[6,10,14,18].includes(i);
-  const radius=i===0?.056:(mcp?.043:(pip?.036:(tip?.034:.032)));
-  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),handMaterial);
+  const tip=[4,8,12,16,20].includes(i),mcp=[5,9,13,17].includes(i),pip=[6,10,14,18].includes(i);
+  const radius=i===0?.052:(mcp?.039:(pip?.032:(tip?.026:.028)));
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,16,12),handMaterial);
   joint.castShadow=true;joint.receiveShadow=true;group.add(joint);return joint;
  });
- const nailMaterial=new THREE.MeshStandardMaterial({color:0xe6c6b8,roughness:.82,metalness:0});
+ const nailMaterial=new THREE.MeshStandardMaterial({color:0xe8c9bb,roughness:.72,metalness:0});
  const nails=[4,8,12,16,20].map(()=>{
-  const nail=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),nailMaterial);
-  nail.scale.set(.034,.055,.009);nail.castShadow=true;group.add(nail);return nail;
+  const nail=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),nailMaterial);
+  nail.scale.set(.026,.047,.008);nail.castShadow=true;group.add(nail);return nail;
  });
- const forearm=makeCapsule(.13,sleeveMaterial);group.add(forearm);scene.add(group);
- const collisionRig={
-  palm:createCapsuleProxy(.14,.24),
-  forearm:createCapsuleProxy(.12,.34)
- };
- // Add a broad, oriented palm contact plate on the same kinematic body.
- // The capsule remains as a rounded edge contact; the plate fills the palm.
+ const forearm=makeCapsule(.125,sleeveMaterial);group.add(forearm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.135,.145,.13,24,1,true),new THREE.MeshStandardMaterial({color:0xbca98e,roughness:.9,side:THREE.DoubleSide}));
+ cuff.castShadow=true;group.add(cuff);
+ scene.add(group);
+ const collisionRig={palm:createCapsuleProxy(.14,.24),forearm:createCapsuleProxy(.12,.34)};
  collisionRig.palmVolume=world.createCollider(
   RAPIER.ColliderDesc.cuboid(.29,.075,.34).setFriction(labSettings.handFriction).setRestitution(.015),
   collisionRig.palm.body
  );
- const trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x62e8ff,transparent:true,opacity:.72}));
+ const trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffe0a6,transparent:true,opacity:.82}));
  trailLine.visible=false;scene.add(trailLine);
- const interactionLight=new THREE.PointLight(0x67eaff,0,2.8);
+ const interactionLight=new THREE.PointLight(0x9bdcff,0,2.8);
  interactionLight.visible=false;scene.add(interactionLight);
  return {
-  label,group,palm,palmCore,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,interactionLight,
+  label,group,palm,palmCore,palmGeometry,fingerBones,joints,nails,forearm,cuff,collisionRig,trailLine,interactionLight,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
   velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",worldJointPositions:null,lastTime:0,lastSeenAt:0,trailPoints:[],
-   pinchMetric:1,pinching:false,open:false,visible:false,
+  pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0,lastSwipeAt:0
  };
 }
@@ -310,12 +341,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   for(const point of hand.points)point.y+=lift;
  }
  for(let i=0;i<21;i++)hand.joints[i].position.copy(hand.points[i]);
- for(const finger of hand.fingerBones){
-  for(let i=0;i<finger.segments.length;i++){
-   const segment=finger.segments[i];
-   placeCapsule(segment.mesh,hand.points[finger.chain[i]],hand.points[finger.chain[i+1]],segment.radius);
-  }
- }
+ // The surfaces are updated after the palm orientation is computed below.
  updatePalmGeometry(hand,hand.points);
  const across=hand.points[17].clone().sub(hand.points[5]).normalize();
  const along=hand.points[9].clone().sub(hand.points[0]).normalize();
@@ -339,6 +365,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  hand.palmCore.position.copy(palmCenter);
  hand.palmCore.quaternion.copy(hand.wristQuaternion);
  hand.palmNormal.set(0,0,1).applyQuaternion(hand.wristQuaternion).normalize();
+ for(const finger of hand.fingerBones)updateFingerSurface(finger.surface,hand.points,hand.palmNormal);
  for(let i=0;i<5;i++){
   const tipIndex=[4,8,12,16,20][i],previousIndex=[3,7,11,15,19][i];
   const tip=hand.points[tipIndex],direction=tip.clone().sub(hand.points[previousIndex]).normalize();
@@ -351,6 +378,8 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(dorsalNormal,.043);
  }
  placeCapsule(hand.forearm,forearmEnd,wrist,.11);
+ hand.cuff.position.copy(wrist).addScaledVector(armDirection,-.11);
+ hand.cuff.quaternion.setFromUnitVectors(up,armDirection.clone().negate());
  // Keep the forearm capsule aligned to its actual wrist-to-elbow vector.
  // Overwriting this quaternion with the palm rotation could twist the forearm
  // sideways whenever the wrist rolled.

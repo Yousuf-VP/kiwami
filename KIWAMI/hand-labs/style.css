@@ -115,3 +115,11 @@ body{background:#9ec9e9}
 
 .camera-quick{border-color:#ffd58a88;color:#ffe4b3;background:#402d1470}
 .camera-quick:hover{background:#ffd58a24;border-color:#ffd58a}
+
+/* Cinematic hand-lab pass */
+.scene-vignette{background:linear-gradient(180deg,rgba(12,24,38,.28),transparent 22%,transparent 70%,rgba(11,22,30,.25)),radial-gradient(ellipse at 50% 45%,transparent 48%,rgba(8,17,26,.16) 100%)}
+.camera-preview{width:220px;border-color:#e9d6b6aa;box-shadow:0 14px 42px #07121f88}
+.camera-preview video{filter:saturate(.92) contrast(1.04)}
+.spell-dock{box-shadow:0 16px 44px #132b3b55,inset 0 1px #ffffff20}
+.magic-instructions{box-shadow:0 10px 34px #07121f55}
+@media(max-width:760px){.camera-preview{width:124px}}

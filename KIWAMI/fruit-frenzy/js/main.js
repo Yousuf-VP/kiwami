@@ -49,7 +49,17 @@ function addInkOutline(root,scale=1.035){
 }
 function createDojoEnvironment(){
  const group=new THREE.Group(),toon=c=>new THREE.MeshToonMaterial({color:c});
- const wood=toon(0xb9784e),woodLight=toon(0xd49a65),woodDark=toon(0x704332),red=toon(0xd94b45),gold=toon(0xd9b96d),leaf=toon(0x80b96a);
+ const wood=toon(0xb9784e),woodLight=toon(0xd49a65),woodDark=toon(0x704332),gold=toon(0xd9b96d),leaf=toon(0x80b96a);
+ const redWoodCanvas=document.createElement("canvas");redWoodCanvas.width=256;redWoodCanvas.height=512;
+ const rw=redWoodCanvas.getContext("2d"),rwBase=rw.createLinearGradient(0,0,256,0);
+ rwBase.addColorStop(0,"#3e1018");rwBase.addColorStop(.16,"#741b28");rwBase.addColorStop(.38,"#a52e3b");rwBase.addColorStop(.58,"#7e1d2b");rwBase.addColorStop(.78,"#b43b43");rwBase.addColorStop(1,"#4b121d");
+ rw.fillStyle=rwBase;rw.fillRect(0,0,256,512);
+ for(let i=0;i<260;i++){const x=Math.random()*256,w=.35+Math.random()*2.4;rw.strokeStyle=i%5===0?"rgba(245,177,135,.2)":"rgba(20,5,9,.16)";rw.lineWidth=w;rw.beginPath();rw.moveTo(x,0);rw.bezierCurveTo(x+(Math.random()-.5)*12,150,x+(Math.random()-.5)*12,360,x+(Math.random()-.5)*8,512);rw.stroke()}
+ for(let i=0;i<38;i++){const x=Math.random()*256,y=Math.random()*512;rw.fillStyle="rgba(235,157,117,.13)";rw.beginPath();rw.ellipse(x,y,1+Math.random()*2,4+Math.random()*18,Math.random()*.3,0,Math.PI*2);rw.fill()}
+ const redWoodTexture=new THREE.CanvasTexture(redWoodCanvas);redWoodTexture.colorSpace=THREE.SRGBColorSpace;redWoodTexture.wrapS=THREE.RepeatWrapping;redWoodTexture.wrapT=THREE.RepeatWrapping;redWoodTexture.anisotropy=4;
+ const redWoodBump=new THREE.CanvasTexture(redWoodCanvas);redWoodBump.wrapS=THREE.RepeatWrapping;redWoodBump.wrapT=THREE.RepeatWrapping;
+ const redWood=new THREE.MeshPhysicalMaterial({map:redWoodTexture,bumpMap:redWoodBump,bumpScale:.045,color:0xffffff,roughness:.34,metalness:.025,clearcoat:.42,clearcoatRoughness:.3});
+ const redWoodEdge=new THREE.MeshStandardMaterial({color:0x3b1019,roughness:.48,metalness:.02});
  const bambooCanvas=document.createElement("canvas");bambooCanvas.width=256;bambooCanvas.height=512;
  const bx=bambooCanvas.getContext("2d"),bg=bx.createLinearGradient(0,0,256,0);
  bg.addColorStop(0,"#294e32");bg.addColorStop(.18,"#628f50");bg.addColorStop(.42,"#91b66c");bg.addColorStop(.62,"#527e43");bg.addColorStop(.84,"#a1bb70");bg.addColorStop(1,"#355d37");
@@ -75,21 +85,22 @@ function createDojoEnvironment(){
  }
  const stage=new THREE.Mesh(new THREE.BoxGeometry(24,.28,10),woodDark);stage.position.set(0,-3.28,-3.1);group.add(stage);
  const mat=new THREE.Mesh(new THREE.BoxGeometry(23.8,.12,9.8),toon(0xb77b50));mat.position.set(0,-3.08,-3.1);group.add(mat);
- for(const x of [-6.1,6.1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.58,8.2,.72),red);p.position.set(x,.65,-8.2);group.add(p)}
- const lintel=new THREE.Mesh(new THREE.BoxGeometry(14,.72,.95),red);lintel.position.set(0,4.25,-8.2);group.add(lintel);
+ for(const x of [-6.1,6.1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.58,8.2,.72),redWood);p.position.set(x,.65,-8.2);group.add(p)}
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(14,.72,.95),redWood);lintel.position.set(0,4.25,-8.2);group.add(lintel);
  const cap=new THREE.Mesh(new THREE.BoxGeometry(15.2,.32,1.12),woodDark);cap.position.set(0,4.78,-8.2);group.add(cap);
  const crest=new THREE.Mesh(new THREE.CircleGeometry(.9,48),gold);crest.position.set(0,2.15,-7.68);group.add(crest);
- const core=new THREE.Mesh(new THREE.CircleGeometry(.58,48),red);core.position.set(0,2.15,-7.62);group.add(core);
+ const core=new THREE.Mesh(new THREE.CircleGeometry(.58,48),redWood);core.position.set(0,2.15,-7.62);group.add(core);
  for(const side of [-1,1])for(let i=0;i<4;i++){
-  const x=side*(8.3+i*.72),h=5.3+(i%3)*.8,z=-5.5-(i%2)*.6,stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,h,16),bamboo);stem.position.set(x,-.7+h/2,z);group.add(stem);
-  for(let n=0;n<4;n++){const y=-.65+n*h/4,node=new THREE.Mesh(new THREE.TorusGeometry(.14,.035,8,24),bambooNode);node.position.set(x,y,z);node.rotation.x=Math.PI/2;group.add(node);
+  const x=side*(8.3+i*.72),floorY=-3.52,topY=9.35,h=topY-floorY,z=-5.5-(i%2)*.6,stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.18,h,20,1),bamboo);stem.position.set(x,floorY+h/2,z);group.add(stem);
+  const baseCollar=new THREE.Mesh(new THREE.TorusGeometry(.17,.045,10,28),bambooNode);baseCollar.position.set(x,floorY+.08,z);baseCollar.rotation.x=Math.PI/2;group.add(baseCollar);
+  for(let n=1;n<=4;n++){const y=floorY+n*h/5,node=new THREE.Mesh(new THREE.TorusGeometry(.14,.035,8,24),bambooNode);node.position.set(x,y,z);node.rotation.x=Math.PI/2;group.add(node);
    for(const dir of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.24,20,14),leaf);l.scale.set(1.8,.28,.55);l.position.set(x+dir*.42,y+.24,z);l.rotation.z=dir*-.65;group.add(l)}
   }
  }
  for(const side of [-1,1]){
   const lantern=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(.42,32,24),toon(0xffb75e));body.scale.set(.9,1.28,.82);lantern.add(body);
   for(const y of [-.5,.5]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.13,20),woodDark);c.position.y=y;lantern.add(c)}
-  const ribs=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,8,40),red);ribs.scale.set(1,1.22,1);lantern.add(ribs);lantern.position.set(side*7.2,2.3,-5.2);group.add(lantern);
+  const ribs=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,8,40),redWoodEdge);ribs.scale.set(1,1.22,1);lantern.add(ribs);lantern.position.set(side*7.2,2.3,-5.2);group.add(lantern);
   const light=new THREE.PointLight(0xffb45d,5,8);light.position.copy(lantern.position);group.add(light);
   const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.65,3.4),toon(0x9f303b));banner.position.set(side*4.1,2,-8.7);group.add(banner);
   const badge=new THREE.Mesh(new THREE.CircleGeometry(.46,32),gold);badge.position.set(side*4.1,2.18,-8.62);group.add(badge);

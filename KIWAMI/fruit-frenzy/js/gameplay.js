@@ -8,16 +8,18 @@ export function createGameplay({THREE,scene,camera,renderer}){
   fragmentShader:`varying vec2 vUv;uniform float uOpacity;uniform float uPulse;
    void main(){
     float across=abs(vUv.x-.5)*2.0;
-    float edge=1.0-smoothstep(.84,1.0,across);
-    float core=1.0-smoothstep(.02,.34,across);
-    float body=1.0-smoothstep(.58,.9,across);
-    float tip=pow(max(0.0,sin(3.14159265*vUv.y)),.92);
-    float shimmer=.985+.015*sin(vUv.y*22.0-uPulse*1.6);
-    vec3 gold=mix(vec3(1.0,.49,.10),vec3(1.0,.79,.38),core);
-    gold=mix(gold,vec3(1.0,.63,.19),body*.24);
+    float edge=1.0-smoothstep(.78,1.0,across);
+    float core=1.0-smoothstep(.015,.28,across);
+    float halo=1.0-smoothstep(.28,.96,across);
+    float tip=pow(max(0.0,sin(3.14159265*vUv.y)),.78);
+    float movingBand=.5+.5*sin(vUv.y*34.0-uPulse*3.2);
+    float shimmer=.94+.06*movingBand;
+    vec3 outer=mix(vec3(1.0,.24,.055),vec3(1.0,.52,.12),movingBand);
+    vec3 middle=mix(outer,vec3(1.0,.78,.38),halo*.72);
+    vec3 blade=mix(middle,vec3(1.0,.97,.82),core);
+    float edgeGlow=halo*.22;
     float alpha=edge*tip*uOpacity*shimmer;
-    gl_FragColor=vec4(gold*(.88+core*.55),alpha);
-
+    gl_FragColor=vec4(blade*(.82+core*.85+edgeGlow),alpha);
    }`,
   transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide
  });

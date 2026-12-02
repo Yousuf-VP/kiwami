@@ -72,11 +72,29 @@ async function initScene(){
  THREE=await import("three");
  const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0xe6b77f);scene.fog=new THREE.FogExp2(0xb9825d,.012);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);
- scene.add(new THREE.AmbientLight(0xffe0b8,2.0));
- const key=new THREE.PointLight(0xffd08a,62,30);key.position.set(-4,5,5);scene.add(key);
- const rim=new THREE.PointLight(0xff8c62,34,24);rim.position.set(5,2,-3);scene.add(rim);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ renderer.physicallyCorrectLights=true;host.appendChild(renderer.domElement);
+ // Warm studio key, neutral sky fill, and a cool edge light give the existing
+ // toon-shaded dojo and fruit stronger shape without changing any geometry.
+ scene.add(new THREE.HemisphereLight(0xffe8cc,0x493044,1.35));
+ const ambient=new THREE.AmbientLight(0xffd9b0,.42);scene.add(ambient);
+ const key=new THREE.DirectionalLight(0xffd09a,3.15);key.position.set(-5,8,7);
+ key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-15;key.shadow.camera.right=15;
+ key.shadow.camera.top=12;key.shadow.camera.bottom=-10;key.shadow.camera.near=.5;key.shadow.camera.far=35;
+ key.shadow.bias=-.00018;key.shadow.normalBias=.025;scene.add(key);
+ const fill=new THREE.DirectionalLight(0x9fc9ff,1.05);fill.position.set(6,3,5);scene.add(fill);
+ const rim=new THREE.DirectionalLight(0xff875f,2.1);rim.position.set(4,5,-7);scene.add(rim);
+ const lanternGlow=new THREE.PointLight(0xffa957,18,15,2);lanternGlow.position.set(-7.2,2.3,-5.2);scene.add(lanternGlow);
+ const lanternGlowRight=new THREE.PointLight(0xffa957,18,15,2);lanternGlowRight.position.set(7.2,2.3,-5.2);scene.add(lanternGlowRight);
  dojoEnvironment=createDojoEnvironment();
+ // Enable shadow reception/casting on existing scene meshes only; no models
+ // or gameplay objects are added or reshaped by this lighting pass.
+ scene.traverse(object=>{
+  if(object.isMesh){object.castShadow=true;object.receiveShadow=true}
+ });
 
  const specs=[
  {color:0xe84343,scale:[.78,.82,.78],pos:[3.6,1.45,-1.8],leaf:0x5dba63},

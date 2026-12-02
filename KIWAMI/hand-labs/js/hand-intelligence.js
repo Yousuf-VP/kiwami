@@ -48,6 +48,27 @@ export function createHandIntelligence({predictionMs=25,maxLostMs=190}={}){
     pb.x=pa.x+dx*ratio;pb.y=pa.y+dy*ratio;pb.z=pa.z+dz*ratio;
    }
   }
+  // Broad joint-angle guard: suppress impossible one-frame folds without
+  // forcing fingers into a rigid preset pose.
+  for(const chain of CHAINS)for(let k=1;k<chain.length-1;k++){
+   const a=out[chain[k-1]],joint=out[chain[k]],next=out[chain[k+1]];
+   const u={x:a.x-joint.x,y:a.y-joint.y,z:a.z-joint.z};
+   const v={x:next.x-joint.x,y:next.y-joint.y,z:next.z-joint.z};
+   const ul=Math.hypot(u.x,u.y,u.z),vl=Math.hypot(v.x,v.y,v.z);
+   if(ul<1e-5||vl<1e-5)continue;
+   const dot=clamp((u.x*v.x+u.y*v.y+u.z*v.z)/(ul*vl),-1,1);
+   const angle=Math.acos(dot),bounded=clamp(angle,12*Math.PI/180,178*Math.PI/180);
+   if(Math.abs(angle-bounded)<1e-4)continue;
+   const ux=u.x/ul,uy=u.y/ul,uz=u.z/ul;
+   let px=v.x/vl-ux*dot,py=v.y/vl-uy*dot,pz=v.z/vl-uz*dot;
+   let plen=Math.hypot(px,py,pz);
+   if(plen<1e-5){px=-uy;py=ux;pz=0;plen=Math.hypot(px,py,pz)}
+   px/=plen;py/=plen;pz/=plen;
+   const c=Math.cos(bounded),sn=Math.sin(bounded);
+   next.x=joint.x+(ux*c+px*sn)*vl;
+   next.y=joint.y+(uy*c+py*sn)*vl;
+   next.z=joint.z+(uz*c+pz*sn)*vl;
+  }
   return out;
  }
  function update(measurements,externalConfidence=1,timestamp=performance.now()){

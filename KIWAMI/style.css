@@ -2314,3 +2314,94 @@ a:focus-visible {
     width: min(100%, 150px);
   }
 }
+
+
+/* HERO — RECESSED ACOUSTIC LED WALL (STATIC) */
+.hero-art {
+  min-height: 490px;
+  perspective: none;
+  overflow: visible;
+}
+
+.led-wall {
+  position: relative;
+  width: min(100%, 510px);
+  height: clamp(330px, 38vw, 450px);
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 52% 48%, rgba(0, 210, 255, .11), transparent 54%),
+    linear-gradient(90deg, rgba(0,0,0,.7), transparent 12%, transparent 88%, rgba(0,0,0,.65)),
+    repeating-linear-gradient(
+      90deg,
+      #080b12 0px,
+      #111722 7px,
+      #1a2430 10px,
+      #0b1019 14px,
+      #05080e 18px,
+      #141c28 22px,
+      #080c13 28px
+    );
+  box-shadow:
+    -30px 0 55px rgba(0,0,0,.18),
+    30px 0 55px rgba(0,0,0,.2);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+
+.led-wall::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.35), transparent 18%, transparent 82%, rgba(0,0,0,.42)),
+    repeating-linear-gradient(90deg, transparent 0 27px, rgba(255,255,255,.035) 28px, transparent 30px);
+}
+
+.wall-led-strip {
+  position: absolute;
+  z-index: 1;
+  top: 9%;
+  bottom: 9%;
+  width: 5px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #d9fbff 0%, #f7ffff 48%, #c9f8ff 100%);
+  box-shadow:
+    0 0 4px 1px rgba(230,252,255,.95),
+    0 0 12px 3px rgba(0,225,255,.72),
+    0 0 30px 8px rgba(0,180,255,.35),
+    0 0 62px 15px rgba(66,75,255,.16);
+}
+
+.strip-one { left: 17%; top: 17%; bottom: 12%; }
+.strip-two { left: 39%; top: 8%; bottom: 8%; }
+.strip-three { left: 63%; top: 13%; bottom: 17%; }
+.strip-four { left: 83%; top: 20%; bottom: 10%; }
+
+.strip-three,
+.strip-four {
+  box-shadow:
+    0 0 4px 1px rgba(240,249,255,.95),
+    0 0 12px 3px rgba(120,145,255,.7),
+    0 0 30px 8px rgba(92,80,255,.34),
+    0 0 62px 15px rgba(0,180,255,.14);
+}
+
+@media (max-width: 950px) {
+  .hero-art { min-height: 390px; }
+  .led-wall { width: min(100%, 440px); height: 360px; }
+}
+
+@media (max-width: 680px) {
+  .hero-art {
+    min-height: 300px;
+    margin-top: 12px;
+  }
+  .led-wall {
+    width: 100%;
+    height: 285px;
+  }
+  .wall-led-strip { width: 4px; }
+}

@@ -426,7 +426,7 @@ function updateGestureState(hand,detection,now){
   hand.gestureConfidence=detection.confidence;
  }
 }
-function updateHandGesture(label,landmarks,worldLandmarks,now){
+function updateHandGesture(label,landmarks,worldLandmarks,now,trackingConfidence=1){
  const hand=hands[label]||(hands[label]=makeHand(label));
  const palmWidth=Math.max(.035,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
  const pinchDistance=Math.hypot(landmarks[4].x-landmarks[8].x,landmarks[4].y-landmarks[8].y);
@@ -435,7 +435,7 @@ function updateHandGesture(label,landmarks,worldLandmarks,now){
  hand.pinching=wasPinching?hand.pinchMetric<.52:hand.pinchMetric<.37;
  const detection=classifyGesture(landmarks,hand.pinchMetric);
  updateGestureState(hand,detection,now);
- drawHand(hand,landmarks,worldLandmarks,now,{confidence:.82});
+ drawHand(hand,landmarks,worldLandmarks,now,{confidence:trackingConfidence});
  const previousGesture=hand.lastStableGesture||"none";
  hand.open=hand.gesture==="open";
  if(hand.pinching&&!wasPinching){
@@ -591,7 +591,7 @@ function detectHands(){
   const label=category==="Left"?"Right":category==="Right"?"Left":null;
   if(!label)continue;
   seen.add(label);
-  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now);
+  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now,result.handedness?.[i]?.[0]?.score??.75);
  }
  for(const label of ["Left","Right"]){
   if(seen.has(label))continue;

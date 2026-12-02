@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { createHandPoseEstimator, createPalmDepthMapper, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
+import { createHandPoseEstimator, createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
 const WRIST_LOOKAHEAD_MS=25;
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
@@ -215,7 +215,7 @@ function makeHand(label){
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
-  wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,
+  wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
   velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),lastTime:0,lastSeenAt:0,trailPoints:[],
   poseEstimator:createHandPoseEstimator({predictionMs:WRIST_LOOKAHEAD_MS,maxLostFrames:12}),
   pinchMetric:1,pinching:false,open:false,visible:false,
@@ -604,15 +604,18 @@ function detectHands(){
   const label=category==="Left"?"Right":category==="Right"?"Left":null;
   if(!label)continue;
   seen.add(label);
-  const trackingConfidence=result.handedness?.[i]?.[0]?.score??.75;
+  const hand=hands[label];
+  // Tasks Vision exposes handedness confidence, not per-keypoint visibility.
+  // Estimate pose quality from 3D bone-length consistency instead.
+  const trackingConfidence=estimateLandmarkConfidence(hand?.lastMeasurementLandmarks,result.landmarks[i]);
   if(trackingConfidence<OCCLUSION_CONFIDENCE_THRESHOLD){
-   const hand=hands[label];
    if(hand?.visible){
     const prediction=hand.poseEstimator.miss(now);
-    if(prediction){drawHand(hand,prediction,null,now,{filtered:true,predicted:true,confidence:trackingConfidence});setStatus(label,"Low confidence · predicting",true);continue}
+    if(prediction){drawHand(hand,prediction,null,now,{filtered:true,predicted:true,confidence:trackingConfidence});setStatus(label,"Occlusion · predicting",true);continue}
    }
    continue;
   }
+  hand.lastMeasurementLandmarks=result.landmarks[i].map(p=>({x:p.x,y:p.y,z:p.z}));
   updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now,trackingConfidence);
  }
  for(const label of ["Left","Right"]){

@@ -607,3 +607,8 @@ body.is-playing .game-dialog-actions button.secondary{
 .settings-actions button:hover,.settings-actions button:focus-visible{border-color:#ffad78;background:rgba(255,123,53,.14);outline:none}
 .modal-card:has(.settings-intro){max-height:min(84svh,760px);overflow:auto;scrollbar-width:thin;scrollbar-color:#70432f transparent}
 @media(max-width:480px){.settings-group{padding:13px 0}.settings-row small,.settings-toggle small{max-width:260px}.settings-actions button{flex-basis:100%}}
+
+
+/* Standard pointer input: mouse drag and touchscreen swipe */
+html,body{touch-action:none}
+.menu-panel button,.modal-card button{touch-action:manipulation}

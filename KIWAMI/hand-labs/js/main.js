@@ -752,8 +752,9 @@ document.querySelectorAll("[data-spell]").forEach(button=>button.addEventListene
 }));
 $("resetScene").addEventListener("click",()=>{
  for(const item of [...objects])removeObject(item);
- spawn("box",v3(-1.15,2.1,0));spawn("sphere",v3(1.1,3.05,0));spawn("plank",v3(0,4.1,-1));
- selectObject(null);toast("Playground reset.");
+ magicWorld?.reset();selectObject(null);
+ $("objectCount").textContent=String(magicWorld?.remainingStructures??0).padStart(2,"0")+" STRUCTURES";
+ toast("Meadow restored. Structures rebuilt.");
 });
 $("pausePhysics").addEventListener("click",()=>{
  paused=!paused;$("pausePhysics").textContent=paused?"▶ RESUME PHYSICS":"Ⅱ PAUSE PHYSICS";

@@ -94,8 +94,8 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     parts.push({mesh:roof1,size:new THREE.Vector3(3.2,.45,4.9),position:roof1.position.clone(),material:mats.roof,rotation:roof1.rotation.clone()});
     const roof2=addMesh(new THREE.BoxGeometry(3.2,.45,4.9),mats.roof,[x+1.25,3.45,z]);roof2.rotation.z=.48;
     parts.push({mesh:roof2,size:new THREE.Vector3(3.2,.45,4.9),position:roof2.position.clone(),material:mats.roof,rotation:roof2.rotation.clone()});
-    addMesh(new THREE.BoxGeometry(.85,1.65,.12),mats.wood,[x, .83,z+2.16]);
-    for(const wx of [x-1.65,x+1.65])addMesh(new THREE.BoxGeometry(.62,.72,.14),mats.stoneDark,[wx,1.65,z+2.16]);
+    addBuildingPart(parts,[.85,1.65,.12],[x,.83,z+2.16],mats.wood);
+    for(const wx of [x-1.65,x+1.65])addBuildingPart(parts,[.62,.72,.14],[wx,1.65,z+2.16],mats.stoneDark);
     registerStructure("hall",parts,[x,1.9,z],5.8);
   }
   // A few low stone props make the swipe interaction discoverable.
@@ -116,13 +116,14 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     const size=part.size.clone(); size.x*=.5;
     const geo=new THREE.BoxGeometry(size.x,Math.max(.12,size.y),Math.max(.12,size.z));
     const mesh=new THREE.Mesh(geo,part.material);mesh.position.copy(part.position).add(offset);
-    if(part.rotation)mesh.quaternion.copy(part.rotation);
+    if(part.rotation)mesh.quaternion.setFromEuler(part.rotation);
     mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
     const body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(mesh.position.x,mesh.position.y,mesh.position.z)
       .setLinearDamping(.12).setAngularDamping(.18).setCcdEnabled(true));
     const collider=RAPIER.ColliderDesc.cuboid(size.x*.5,size.y*.5,size.z*.5).setMass(Math.max(.25,size.x*size.y*size.z*1.8)).setRestitution(.12).setFriction(.78);
     world.createCollider(collider,body);
+    body.setRotation({x:mesh.quaternion.x,y:mesh.quaternion.y,z:mesh.quaternion.z,w:mesh.quaternion.w},true);
     body.setLinvel({x:impulse.x+(halfSide?-.9:.9),y:impulse.y+1.1,z:impulse.z},true);
     body.setAngvel({x:(Math.random()-.5)*3,y:(Math.random()-.5)*3,z:(Math.random()-.5)*3},true);
     debris.push({mesh,body,created:performance.now()});
@@ -130,8 +131,10 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
   function makeSlashEffect(point, normal){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.075,8,48),new THREE.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
     ring.position.copy(point);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal.clone().normalize());scene.add(ring);
+    const slash=new THREE.Mesh(new THREE.PlaneGeometry(9,.13),new THREE.MeshBasicMaterial({color:0xfff2c9,transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    slash.position.copy(point);slash.quaternion.copy(ring.quaternion);scene.add(slash);
     const glow=new THREE.PointLight(0xffc66b,24,13);glow.position.copy(point);scene.add(glow);
-    effects.push({ring,glow,start:performance.now(),duration:720});
+    effects.push({ring,slash,glow,start:performance.now(),duration:720});
   }
   function sliceFromRay(origin,direction,swipe){
     const rayDir=direction.clone().normalize();let chosen=null,best=Infinity;
@@ -196,8 +199,9 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     for(let i=effects.length-1;i>=0;i--){
       const e=effects[i],t=(now-e.start)/e.duration;
       if(e.ring){e.ring.scale.setScalar(1+t*2.8);e.ring.material.opacity=1-t;}
+      if(e.slash){e.slash.scale.set(1+t*.35,1,1);e.slash.material.opacity=1-t;}
       e.glow.intensity=24*(1-t);
-      if(t>=1){scene.remove(e.ring,e.glow);if(e.ring){e.ring.geometry.dispose();e.ring.material.dispose()}e.glow.dispose?.();effects.splice(i,1)}
+      if(t>=1){scene.remove(e.ring,e.slash,e.glow);if(e.ring){e.ring.geometry.dispose();e.ring.material.dispose()}if(e.slash){e.slash.geometry.dispose();e.slash.material.dispose()}e.glow.dispose?.();effects.splice(i,1)}
     }
   }
   function reset(){
@@ -212,7 +216,7 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     }
     for(const d of debris){world.removeRigidBody(d.body);scene.remove(d.mesh);d.mesh.geometry.dispose()}
     debris.length=0;
-    for(const e of effects){scene.remove(e.ring,e.glow);if(e.ring){e.ring.geometry.dispose();e.ring.material.dispose()}}
+    for(const e of effects){scene.remove(e.ring,e.slash,e.glow);if(e.ring){e.ring.geometry.dispose();e.ring.material.dispose()}if(e.slash){e.slash.geometry.dispose();e.slash.material.dispose()}}
     effects.length=0;
   }
   return {

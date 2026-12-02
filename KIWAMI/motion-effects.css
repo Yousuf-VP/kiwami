@@ -272,3 +272,27 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
 @media (prefers-reduced-motion: reduce) {
   .motionverse-warp { display: none; }
 }
+
+
+/* Keep the glass navigation attached to the viewport while the page scrolls.
+   motion-effects previously reset .site-header to position:relative. */
+.site-header {
+  position: fixed !important;
+  z-index: 1000 !important;
+  top: 18px;
+  right: 0;
+  left: 0;
+  width: 100%;
+  transform: none !important;
+}
+.site-header.header-scrolled {
+  position: fixed !important;
+  top: 10px;
+}
+@media (max-width: 680px) {
+  .site-header,
+  .site-header.header-scrolled {
+    position: fixed !important;
+    top: 10px;
+  }
+}

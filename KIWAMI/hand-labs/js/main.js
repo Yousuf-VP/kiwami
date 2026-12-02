@@ -219,7 +219,7 @@ function makeHand(label){
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
-  velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",lastTime:0,lastSeenAt:0,trailPoints:[],
+  velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",worldJointPositions:null,lastTime:0,lastSeenAt:0,trailPoints:[],
   poseEstimator:createHandPoseEstimator({predictionMs:WRIST_LOOKAHEAD_MS,maxLostFrames:12}),
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
@@ -247,6 +247,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
  const fusion=hand.depthFusion.update(stableLandmarks,worldLandmarks,hand.depth,camera);
  hand.lastDepthSource=fusion.source;
+ hand.worldJointPositions=Array.isArray(worldLandmarks)&&worldLandmarks.length===21?worldLandmarks.map(p=>({x:p.x,y:p.y,z:p.z})):null;
  const raw=stableLandmarks.map((p,i)=>mapLandmark(p,hand.depth,basis,fusion.offsets[i]||0));
  for(let i=0;i<21;i++){
   const state=hand.filterStates[i];
@@ -643,6 +644,9 @@ function detectHands(){
  $("trackingBadge").textContent=seen.size+"/2 ACTIVE";
  const depthSources=["Left","Right"].filter(k=>hands[k]?.visible).map(k=>hands[k].lastDepthSource);
  $("depthReadout").textContent=depthSources.includes("MEDIAPIPE 3D")?"MEDIAPIPE 3D · RELATIVE DEPTH":"MONOCULAR · ESTIMATED RANGE";
+ const jointHand=["Right","Left"].map(k=>hands[k]).find(h=>h?.visible&&h.worldJointPositions);
+ if(jointHand){const tip=jointHand.worldJointPositions[8];$("joint3DReadout").textContent=`${jointHand.label.toUpperCase()} INDEX TIP · X ${(tip.x*1000).toFixed(0)}  Y ${(tip.y*1000).toFixed(0)}  Z ${(tip.z*1000).toFixed(0)} MM · WRIST ORIGIN`}
+ else $("joint3DReadout").textContent="3D JOINT COORDINATES · WAITING FOR WORLD LANDMARKS";
  if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
  $("gestureReadout").textContent=["Left","Right"].map(k=>hands[k]?.visible?k+": "+hands[k].gesture.toUpperCase():k+": —").join("  /  ");
 }

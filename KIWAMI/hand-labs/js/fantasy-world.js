@@ -197,7 +197,7 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
       const e=effects[i],t=(now-e.start)/e.duration;
       if(e.ring){e.ring.scale.setScalar(1+t*2.8);e.ring.material.opacity=1-t;}
       e.glow.intensity=24*(1-t);
-      if(t>=1){scene.remove(e.ring,e.glow);e.ring.geometry.dispose();e.ring.material.dispose();effects.splice(i,1)}
+      if(t>=1){scene.remove(e.ring,e.glow);if(e.ring){e.ring.geometry.dispose();e.ring.material.dispose()}e.glow.dispose?.();effects.splice(i,1)}
     }
   }
   return {

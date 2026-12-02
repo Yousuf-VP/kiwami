@@ -49,7 +49,17 @@ function addInkOutline(root,scale=1.035){
 }
 function createDojoEnvironment(){
  const group=new THREE.Group(),toon=c=>new THREE.MeshToonMaterial({color:c});
- const wood=toon(0xb9784e),woodLight=toon(0xd49a65),woodDark=toon(0x704332),red=toon(0xd94b45),gold=toon(0xf6bd55),bamboo=toon(0x548b57),leaf=toon(0x80b96a);
+ const wood=toon(0xb9784e),woodLight=toon(0xd49a65),woodDark=toon(0x704332),red=toon(0xd94b45),gold=toon(0xd9b96d),leaf=toon(0x80b96a);
+ const bambooCanvas=document.createElement("canvas");bambooCanvas.width=256;bambooCanvas.height=512;
+ const bx=bambooCanvas.getContext("2d"),bg=bx.createLinearGradient(0,0,256,0);
+ bg.addColorStop(0,"#294e32");bg.addColorStop(.18,"#628f50");bg.addColorStop(.42,"#91b66c");bg.addColorStop(.62,"#527e43");bg.addColorStop(.84,"#a1bb70");bg.addColorStop(1,"#355d37");
+ bx.fillStyle=bg;bx.fillRect(0,0,256,512);
+ for(let i=0;i<170;i++){const x=Math.random()*256;bx.strokeStyle=i%4===0?"rgba(220,235,160,.2)":"rgba(20,52,29,.13)";bx.lineWidth=.4+Math.random()*1.7;bx.beginPath();bx.moveTo(x,0);bx.bezierCurveTo(x+(Math.random()-.5)*10,170,x+(Math.random()-.5)*10,330,x+(Math.random()-.5)*7,512);bx.stroke()}
+ for(const y of [0,170,341,511]){const g=bx.createLinearGradient(0,y-7,0,y+9);g.addColorStop(0,"rgba(18,48,27,.5)");g.addColorStop(.42,"rgba(207,222,139,.75)");g.addColorStop(1,"rgba(30,62,33,.42)");bx.fillStyle=g;bx.fillRect(0,y-7,256,16)}
+ const bambooTexture=new THREE.CanvasTexture(bambooCanvas);bambooTexture.colorSpace=THREE.SRGBColorSpace;bambooTexture.wrapS=THREE.RepeatWrapping;bambooTexture.wrapT=THREE.RepeatWrapping;bambooTexture.anisotropy=4;
+ const bambooBump=new THREE.CanvasTexture(bambooCanvas);bambooBump.wrapS=THREE.RepeatWrapping;bambooBump.wrapT=THREE.RepeatWrapping;
+ const bamboo=new THREE.MeshStandardMaterial({map:bambooTexture,bumpMap:bambooBump,bumpScale:.065,roughness:.58,metalness:.015});
+ const bambooNode=new THREE.MeshStandardMaterial({color:0xc0c887,roughness:.48,metalness:.025});
  const wall=new THREE.Mesh(new THREE.PlaneGeometry(32,15),toon(0xd7a875));wall.position.set(0,3,-10.8);group.add(wall);
  for(const x of [-14,-9,-4,1,6,11,16]){const p=new THREE.Mesh(new THREE.BoxGeometry(.32,13,.48),woodDark);p.position.set(x,2.8,-10.15);group.add(p)}
  for(const y of [-3.1,2.9,8.8]){const b=new THREE.Mesh(new THREE.BoxGeometry(32,.38,.5),woodDark);b.position.set(0,y,-10.1);group.add(b)}
@@ -72,7 +82,7 @@ function createDojoEnvironment(){
  const core=new THREE.Mesh(new THREE.CircleGeometry(.58,48),red);core.position.set(0,2.15,-7.62);group.add(core);
  for(const side of [-1,1])for(let i=0;i<4;i++){
   const x=side*(8.3+i*.72),h=5.3+(i%3)*.8,z=-5.5-(i%2)*.6,stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,h,16),bamboo);stem.position.set(x,-.7+h/2,z);group.add(stem);
-  for(let n=0;n<4;n++){const y=-.65+n*h/4,node=new THREE.Mesh(new THREE.TorusGeometry(.14,.035,8,24),gold);node.position.set(x,y,z);node.rotation.x=Math.PI/2;group.add(node);
+  for(let n=0;n<4;n++){const y=-.65+n*h/4,node=new THREE.Mesh(new THREE.TorusGeometry(.14,.035,8,24),bambooNode);node.position.set(x,y,z);node.rotation.x=Math.PI/2;group.add(node);
    for(const dir of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.24,20,14),leaf);l.scale.set(1.8,.28,.55);l.position.set(x+dir*.42,y+.24,z);l.rotation.z=dir*-.65;group.add(l)}
   }
  }
@@ -135,19 +145,49 @@ async function initScene(){
   if(object.isMesh){object.castShadow=true;object.receiveShadow=true}
  });
 
+ const fruitSkinCanvas=document.createElement("canvas");fruitSkinCanvas.width=256;fruitSkinCanvas.height=256;
+ const fx=fruitSkinCanvas.getContext("2d");fx.fillStyle="#d98a42";fx.fillRect(0,0,256,256);
+ for(let i=0;i<3200;i++){const x=Math.random()*256,y=Math.random()*256,r=.35+Math.random()*1.5;fx.fillStyle=i%3===0?"rgba(255,239,181,.3)":"rgba(76,37,21,.13)";fx.beginPath();fx.arc(x,y,r,0,Math.PI*2);fx.fill()}
+ const fruitTexture=new THREE.CanvasTexture(fruitSkinCanvas);fruitTexture.colorSpace=THREE.SRGBColorSpace;fruitTexture.anisotropy=4;
+ const fruitBump=new THREE.CanvasTexture(fruitSkinCanvas);
  const specs=[
- {color:0xe84343,scale:[.78,.82,.78],pos:[3.6,1.45,-1.8],leaf:0x5dba63},
- {color:0xffb52e,scale:[.65,.92,.65],pos:[5.2,-.8,-3.4],leaf:0x4d9d4f},
- {color:0x77c85a,scale:[.9,.9,.9],pos:[-3.2,1.2,-2.5],leaf:0x398c45},
- {color:0xff7a32,scale:[.72,.72,.72],pos:[-4.4,-.6,-1.8],leaf:0x4ca34b},
- {color:0xa64bcb,scale:[.58,.8,.58],pos:[.5,2.5,-4.8],leaf:0x56a65c}
+ {type:"apple",color:0xe84343,scale:[.78,.82,.78],pos:[3.6,1.45,-1.8],leaf:0x5dba63},
+ {type:"orange",color:0xffa927,scale:[.65,.72,.65],pos:[5.2,-.8,-3.4],leaf:0x4d9d4f},
+ {type:"pear",color:0x91bd48,scale:[.72,.94,.72],pos:[-3.2,1.2,-2.5],leaf:0x398c45},
+ {type:"peach",color:0xff8051,scale:[.72,.72,.72],pos:[-4.4,-.6,-1.8],leaf:0x4ca34b},
+ {type:"grapes",color:0x8144b9,scale:[.58,.8,.58],pos:[.5,2.5,-4.8],leaf:0x56a65c}
  ];
+ function makeLobbyFruit(spec){
+  const group=new THREE.Group(),standard=(color,rough=.34)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.015});
+  const skin=standard(spec.color,spec.type==="orange"?.62:.3);
+  if(spec.type==="orange"){skin.map=fruitTexture;skin.bumpMap=fruitBump;skin.bumpScale=.045}
+  if(spec.type==="apple"||spec.type==="pear"||spec.type==="peach"){
+   const geo=new THREE.SphereGeometry(1,48,36),p=geo.attributes.position;
+   for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),rad=1+.055*Math.cos(Math.atan2(z,x)*5)*(Math.max(0,y)*.8)+.035*Math.sin(y*7);p.setXYZ(j,x*rad,y+(spec.type==="apple"?-.045*Math.exp(-((y-.92)*13)**2):0),z*rad)}
+   geo.computeVertexNormals();
+   const mesh=new THREE.Mesh(geo,skin);mesh.scale.set(...spec.scale);group.add(mesh);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.22,10),standard(0x65402a,.8));stem.position.y=spec.scale[1]*.96;stem.rotation.z=-.16;group.add(stem);
+   if(spec.type==="apple"){const dimple=new THREE.Mesh(new THREE.TorusGeometry(.075,.018,8,24),standard(0x8d3b2e,.8));dimple.position.y=spec.scale[1]*.96;dimple.rotation.x=Math.PI/2;group.add(dimple)}
+  }else if(spec.type==="orange"){
+   const geo=new THREE.SphereGeometry(1,48,36),mesh=new THREE.Mesh(geo,skin);mesh.scale.set(spec.scale[0],spec.scale[1]*.92,spec.scale[2]);group.add(mesh);
+   const cap=new THREE.Mesh(new THREE.CircleGeometry(.09,20),standard(0x6b8b3c,.8));cap.position.y=spec.scale[1]*.91;group.add(cap);
+  }else{
+   const grapeMat=standard(spec.color,.24);
+   for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+    const radius=.19-(row*.012);const grape=new THREE.Mesh(new THREE.SphereGeometry(radius,28,20),grapeMat);
+    grape.position.set((col-1)*.22+(row%2)*.08,(1.5-row)*.2,((col+row)%2)*.1);group.add(grape);
+   }
+   const vine=new THREE.Mesh(new THREE.CylinderGeometry(.018,.026,.32,8),standard(0x65402a,.8));vine.position.y=.78;group.add(vine);
+  }
+  const leafMat=standard(spec.leaf,.58);
+  const leafGeo=new THREE.SphereGeometry(.2,24,16);
+  const leaf=new THREE.Mesh(leafGeo,leafMat);leaf.scale.set(1.55,.22,.68);leaf.position.set(.19,spec.scale[1]+.08,.02);leaf.rotation.z=-.42;group.add(leaf);
+  const vein=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.34,6),standard(0xc3c77b,.65));vein.position.set(.18,spec.scale[1]+.09,.04);vein.rotation.z=-.42;group.add(vein);
+  return group;
+ }
  specs.forEach((s,i)=>{
-  const group=new THREE.Group();
-  const fruit=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.MeshToonMaterial({color:s.color}));fruit.scale.set(...s.scale);group.add(fruit);
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.24,16),new THREE.MeshToonMaterial({color:0x5d3924}));stem.position.y=s.scale[1]*.92;group.add(stem);
-  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.19,24,18),new THREE.MeshToonMaterial({color:s.leaf}));leaf.scale.set(1.35,.28,.7);leaf.position.set(.17,s.scale[1]+.1,0);leaf.rotation.z=-.35;group.add(leaf);
-  group.position.set(...s.pos);group.rotation.set(i*.3,i*.7,i*.2);group.userData.phase=i*1.7;group.userData.baseY=s.pos[1];addInkOutline(group,1.045);scene.add(group);floatingObjects.push(group);
+  const group=makeLobbyFruit(s);
+  group.position.set(...s.pos);group.rotation.set(i*.3,i*.7,i*.2);group.userData.phase=i*1.7;group.userData.baseY=s.pos[1];addInkOutline(group,1.035);scene.add(group);floatingObjects.push(group);
  });
  const count=240,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*24;positions[i*3+1]=(Math.random()-.5)*13;positions[i*3+2]=-Math.random()*18-2}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));scene.add(new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffb27b,size:.025,transparent:true,opacity:.62})));

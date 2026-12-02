@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#070a10">
-  <meta name="description" content="HAND-LABS — an interactive 3D physics experience powered by two-hand tracking.">
-  <title>HAND-LABS — KIWAMI STUDIOS</title>
+  <meta name="description" content="HAND-LABS — a webcam-powered first-person magic and physics sandbox.">
+  <title>HAND-LABS — Small Magic Sandbox | KIWAMI STUDIOS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -21,7 +21,7 @@
   <header class="topbar">
     <a class="studio-mark" href="../index.html" aria-label="Back to KIWAMI home"><span class="mark-symbol">K</span><span>KIWAMI <i>STUDIOS</i></span></a>
     <div class="product-name"><span class="live-dot"></span> INTERACTIVE EXPERIENCE <b>/ 003</b></div>
-    <a class="back-link" href="../index.html">EXIT EXPERIENCE ↗</a>
+    <div class="topbar-actions"><button id="labToggle" class="back-link" type="button">LAB CONTROLS</button><a class="back-link" href="../index.html">EXIT EXPERIENCE ↗</a></div>
   </header>
   <main class="workspace">
     <aside class="side-panel library-panel">
@@ -45,9 +45,9 @@
       <p class="privacy-note">Camera frames are processed locally in your browser. No video is uploaded. Solid 3D hands use estimated webcam depth; true physical distance requires a depth sensor.</p>
     </aside>
     <section class="center-stage">
-      <div class="scene-label"><span>LIVE SIMULATION</span><i></i><span>OPEN PLAYGROUND</span></div>
+      <div class="scene-label"><span>FIRST-PERSON MAGIC SANDBOX</span><i></i><span>PROCEDURAL WORLD</span></div>
       <div class="center-hint" id="centerHint"><strong>YOUR WORLD IS READY.</strong><span>Enable your camera, then pinch an object with either hand.</span></div>
-      <div class="bottom-controls">
+      <div class="spell-dock" id="spellDock" aria-label="Magic abilities"><div class="spell-dock-label">SPELLS</div><button class="spell-button" data-spell="spark" title="Spark">✦<small>SPARK</small></button><button class="spell-button" data-spell="gust" title="Gust">〰<small>GUST</small></button><button class="spell-button" data-spell="pulse" title="Pulse">◎<small>PULSE</small></button><button class="spell-button selected" data-spell="slice" title="Arcane slice">ϟ<small>SLICE</small></button><button class="spell-button" data-spell="lift" title="Lift">✧<small>LIFT</small></button><button class="spell-button" data-spell="burst" title="Burst">✺<small>BURST</small></button></div><div class="magic-instructions" id="magicInstructions">OPEN YOUR HAND · SWIPE TO SLICE STONE STRUCTURES</div><div class="bottom-controls">
         <button id="resetScene">↺ RESET SCENE</button>
         <button id="pausePhysics">Ⅱ PAUSE PHYSICS</button>
         <span class="fps-readout" id="fpsReadout">-- FPS</span>

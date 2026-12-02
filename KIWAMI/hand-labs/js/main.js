@@ -1,13 +1,10 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
+import { createPalmDepthMapper, DEPTH_SENSITIVITY } from "./tracking-pipeline.js";
 import { createLandmarkDepthFusion } from "./depth-perception.js";
-import { createHandIntelligence } from "./hand-intelligence.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
-const WRIST_LOOKAHEAD_MS=25;
-
-const $ = id => document.getElementById(id), viewport = $("viewport");
+ const $ = id => document.getElementById(id), viewport = $("viewport");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcbd1d8);
 scene.fog = new THREE.Fog(0xcbd1d8, 34, 100);
@@ -194,8 +191,11 @@ function makeHand(label){
    const radius=radii[segmentIndex]??.045;
    const mesh=makeCapsule(radius);
    group.add(mesh);
-   return{mesh,radius,collision:createCapsuleProxy(radius+.025)};
-  })
+   return{mesh,radius};
+  }),
+  // One continuous collider per finger is substantially cheaper than three
+  // overlapping colliders per finger and still provides fingertip contact.
+  collision:createCapsuleProxy(.058,.18)
  }));
  const joints=Array.from({length:21},(_,i)=>{
   const tip=[4,8,12,16,20].includes(i);
@@ -233,8 +233,7 @@ function makeHand(label){
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
   velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",worldJointPositions:null,lastTime:0,lastSeenAt:0,trailPoints:[],
-  poseEstimator:createHandIntelligence({predictionMs:WRIST_LOOKAHEAD_MS,maxLostMs:190}),
-  pinchMetric:1,pinching:false,open:false,visible:false,
+   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
 }
@@ -242,7 +241,7 @@ function setHandCollidersEnabled(hand,enabled){
  const colliders=[
   hand.collisionRig.palm.collider,hand.collisionRig.palmVolume,
   hand.collisionRig.forearm.collider,
-  ...hand.fingerBones.flatMap(f=>f.segments.map(segment=>segment.collision.collider))
+  ...hand.fingerBones.map(f=>f.collision.collider)
  ];
  for(const collider of colliders)collider.setEnabled(enabled);
 }
@@ -256,22 +255,19 @@ function updateHandCollision(hand,forearmEnd,wrist){
  hand.collisionRig.palm.body.setNextKinematicRotation({x:palmRotation.x,y:palmRotation.y,z:palmRotation.z,w:palmRotation.w});
  syncCapsuleProxy(hand.collisionRig.forearm,forearmEnd,wrist);
  for(const finger of hand.fingerBones){
-  for(let i=0;i<finger.segments.length;i++){
-   const segment=finger.segments[i];
-   syncCapsuleProxy(segment.collision,hand.points[finger.chain[i]],hand.points[finger.chain[i+1]]);
-  }
+  syncCapsuleProxy(finger.collision,hand.points[finger.chain[1]],hand.points[finger.chain[3]]);
  }
 }
 function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  const basis=cameraBasis();
- const stableLandmarks=options.filtered?imageLandmarks:hand.poseEstimator.update(imageLandmarks,options.confidence??.78,now);
+ const stableLandmarks=imageLandmarks;
  const videoWidth=$("cameraVideo").videoWidth||640;
  // Use the raw observed palm span for range estimation. The pose filter is
  // scale-aware for articulation, but range must see the original apparent size.
  const targetDepth=hand.depthMapper.update(imageLandmarks,videoWidth);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
- const depthAlpha=1-Math.exp(-dt*2*Math.PI*1.5);
- hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
+ // The depth mapper already smooths its estimate; do not filter it twice.
+ hand.depth=targetDepth;
  const fusion=hand.depthFusion.update(stableLandmarks,worldLandmarks,hand.depth,camera);
  hand.lastDepthSource=fusion.source;
  hand.worldJointPositions=Array.isArray(worldLandmarks)&&worldLandmarks.length===21?worldLandmarks.map(p=>({x:p.x,y:p.y,z:p.z})):null;
@@ -284,7 +280,9 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
    state.derivative.lerp(rawVelocity,1-Math.exp(-dt*2*Math.PI*1.25));
    // Responsive adaptive filtering: steady joints stay calm, moving fingers
    // follow the measured pose without the sluggishness of double filtering.
-   const cutoff=(2.0+Math.min(8,state.derivative.length())*.22)*labSettings.smoothing;
+   // One lightweight filter only. A higher motion cutoff prevents the
+   // old estimator + renderer double-filter from making hands trail behind.
+   const cutoff=(10+Math.min(16,state.derivative.length())*.65)*labSettings.smoothing;
    hand.points[i].lerp(raw[i],1-Math.exp(-dt*2*Math.PI*cutoff));
   }
   hand.rawPoints[i].copy(raw[i]);
@@ -325,7 +323,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
    const predictedAngle=Math.min(.22,angle*Math.min(1,WRIST_LOOKAHEAD_MS/Math.max(1,dt*1000)));
    targetWristQuaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,predictedAngle));
   }
-  hand.wristQuaternion.slerp(targetWristQuaternion,1-Math.exp(-dt*2*Math.PI*9));
+  hand.wristQuaternion.slerp(targetWristQuaternion,1-Math.exp(-dt*2*Math.PI*14));
  }else{hand.wristQuaternion.copy(targetWristQuaternion);hand.wristQuaternionReady=true}
  hand.previousWristQuaternion.copy(targetWristQuaternion);
  hand.palmNormal.set(0,0,1).applyQuaternion(hand.wristQuaternion).normalize();
@@ -588,7 +586,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;setHandCollidersEnabled(hand,false);hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.depthFusion.reset();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
+ if(hand){hand.group.visible=false;hand.visible=false;setHandCollidersEnabled(hand,false);hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.depthMapper.recalibrate();hand.depthFusion.reset();hand.wristQuaternionReady=false}
  const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
  const stillHeld=held&&grabs[otherLabel]===held&&hands[otherLabel]?.visible;
  if(held&&!stillHeld){held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);held.body.setLinvel({x:0,y:0,z:0},true);held.twoHandVector=null}
@@ -676,24 +674,13 @@ function detectHands(){
   const hand=hands[label]||(hands[label]=makeHand(label));
   // Tasks Vision exposes handedness confidence, not per-keypoint visibility.
   // Estimate pose quality from 3D bone-length consistency instead.
-  const trackingConfidence=estimateLandmarkConfidence(hand?.lastMeasurementLandmarks,result.landmarks[i]);
-  if(trackingConfidence<OCCLUSION_CONFIDENCE_THRESHOLD){
-   if(hand?.visible){
-    const prediction=hand.poseEstimator.miss(now);
-    if(prediction){drawHand(hand,prediction,null,now,{filtered:true,predicted:true,confidence:trackingConfidence});setStatus(label,"Occlusion · predicting",true);continue}
-   }
-   continue;
-  }
-  hand.lastMeasurementLandmarks=result.landmarks[i].map(p=>({x:p.x,y:p.y,z:p.z}));
-  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now,trackingConfidence);
+  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now,1);
  }
  for(const label of ["Left","Right"]){
   if(seen.has(label))continue;
   const hand=hands[label];
-  if(hand?.visible){
-   const prediction=hand.poseEstimator.miss(now);
-   if(prediction){drawHand(hand,prediction,null,now,{filtered:true,predicted:true});setStatus(label,"Predicting · reacquiring…",true);continue}
-  }
+  // Never leave a predicted/stale hand rendered after its detection vanished.
+  // This removes the ghost-hand duplicate rather than drawing an old pose.
   hideHand(label);
  }
  updateHeldObjects();
@@ -707,8 +694,7 @@ function detectHands(){
  if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
  $("gestureReadout").textContent=["Left","Right"].map(k=>{
   const h=hands[k];if(!h?.visible)return k+": —";
-  const q=h.poseEstimator.getMetrics?.()?.quality;
-  return k+": "+h.gesture.toUpperCase()+(Number.isFinite(q)?" · Q "+Math.round(q*100)+"%":"");
+  return k+": "+h.gesture.toUpperCase();
  }).join("  /  ");
 }
 
@@ -800,7 +786,7 @@ $("speedRange").addEventListener("input",e=>{labSettings.timeScale=Number(e.targ
 $("pushRange").addEventListener("input",e=>{
  labSettings.handFriction=Number(e.target.value);$("pushValue").textContent=labSettings.handFriction.toFixed(2);
  for(const hand of Object.values(hands))if(hand){
-  const proxies=[hand.collisionRig.palm,hand.collisionRig.forearm,...hand.fingerBones.flatMap(f=>f.segments.map(segment=>segment.collision))];
+  const proxies=[hand.collisionRig.palm,hand.collisionRig.forearm,...hand.fingerBones.map(f=>f.collision)];
   for(const proxy of proxies)proxy.collider.setFriction(labSettings.handFriction);
   hand.collisionRig.palmVolume.setFriction(labSettings.handFriction);
  }

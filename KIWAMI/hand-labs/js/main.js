@@ -1,15 +1,17 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { createHandPoseEstimator, estimatePalmDepth } from "./tracking-pipeline.js";
+import { createHandPoseEstimator, createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+
+const WRIST_LOOKAHEAD_MS=25;
 
 const $ = id => document.getElementById(id), viewport = $("viewport");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcbd1d8);
 scene.fog = new THREE.Fog(0xcbd1d8, 34, 100);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 140);
-camera.position.set(0, 5.2, 13.5);
-camera.lookAt(0, 2.1, 0);
+camera.position.set(0, 3.5, 13.5);
+camera.lookAt(0, 2.6, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
@@ -142,6 +144,8 @@ function updatePalmGeometry(hand,points){
  const along=points[9].clone().sub(points[0]);
  const normal=new THREE.Vector3().crossVectors(across,along).normalize();
  if(normal.lengthSq()<.1)normal.set(0,0,1);
+ const toCamera=camera.position.clone().sub(center).normalize();
+ if(normal.dot(toCamera)<0)normal.negate();
  const frontOffset=normal.clone().multiplyScalar(.065);
  const backOffset=normal.clone().multiplyScalar(-.065);
  const attr=hand.palmGeometry.attributes.position;
@@ -206,14 +210,17 @@ function makeHand(label){
  };
  const trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x62e8ff,transparent:true,opacity:.72}));
  trailLine.visible=false;scene.add(trailLine);
+ const interactionLight=new THREE.PointLight(0x67eaff,0,2.8);
+ interactionLight.visible=false;scene.add(interactionLight);
  return {
-  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,
+  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,interactionLight,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
-  velocity:v3(0,0,0),depth:11.5,lastTime:0,lastSeenAt:0,trailPoints:[],
-  poseEstimator:createHandPoseEstimator({predictionMs:25,maxLostFrames:12}),
+  wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
+  velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),lastTime:0,lastSeenAt:0,trailPoints:[],
+  poseEstimator:createHandPoseEstimator({predictionMs:WRIST_LOOKAHEAD_MS,maxLostFrames:12}),
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
@@ -234,7 +241,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  const basis=cameraBasis();
  const stableLandmarks=options.filtered?imageLandmarks:hand.poseEstimator.update(imageLandmarks,options.confidence??.78,now);
  const videoWidth=$("cameraVideo").videoWidth||640;
- const targetDepth=estimatePalmDepth(stableLandmarks,videoWidth);
+ const targetDepth=hand.depthMapper.update(stableLandmarks,videoWidth);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
  const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
@@ -272,6 +279,25 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   }
  }
  updatePalmGeometry(hand,hand.points);
+ const across=hand.points[17].clone().sub(hand.points[5]).normalize();
+ const along=hand.points[9].clone().sub(hand.points[0]).normalize();
+ const normal=new THREE.Vector3().crossVectors(across,along).normalize();
+ const toCamera=camera.position.clone().sub(palmCenter).normalize();
+ if(normal.dot(toCamera)<0){across.negate();normal.negate()}
+ along.crossVectors(normal,across).normalize();
+ const targetWristQuaternion=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across,along,normal));
+ if(hand.wristQuaternionReady){
+  const delta=targetWristQuaternion.clone().multiply(hand.previousWristQuaternion.clone().invert());
+  const angle=2*Math.acos(clamp(delta.w,-1,1));
+  if(angle>.001&&angle<Math.PI){
+   const axis=new THREE.Vector3(delta.x,delta.y,delta.z).normalize();
+   const predictedAngle=Math.min(.22,angle*Math.min(1,WRIST_LOOKAHEAD_MS/Math.max(1,dt*1000)));
+   targetWristQuaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,predictedAngle));
+  }
+  hand.wristQuaternion.slerp(targetWristQuaternion,1-Math.exp(-dt*2*Math.PI*9));
+ }else{hand.wristQuaternion.copy(targetWristQuaternion);hand.wristQuaternionReady=true}
+ hand.previousWristQuaternion.copy(targetWristQuaternion);
+ hand.palmNormal.set(0,0,1).applyQuaternion(hand.wristQuaternion).normalize();
  for(let i=0;i<5;i++){
   const tipIndex=[4,8,12,16,20][i],previousIndex=[3,7,11,15,19][i];
   const tip=hand.points[tipIndex],direction=tip.clone().sub(hand.points[previousIndex]).normalize();
@@ -282,6 +308,8 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(hand.palmNormal,.043);
  }
  placeCapsule(hand.forearm,forearmEnd,wrist,.11);
+ // Cylinder local +Y follows wrist-to-palm; quaternion adds natural wrist roll.
+ hand.forearm.quaternion.copy(hand.wristQuaternion);
  updateHandCollision(hand,forearmEnd,wrist);
  const oldCenter=hand.palmCenter.clone();hand.palmCenter.copy(palmCenter);
  if(hand.lastTime){
@@ -289,6 +317,10 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   hand.velocity.lerp(measured,.42);hand.velocity.clampLength(0,7);
  }
  hand.interactionPoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
+ const nearby=nearest(hand.interactionPoint,1.25);
+ hand.interactionLight.position.copy(hand.palmCenter);
+ hand.interactionLight.intensity=hand.pinching?2.4:(nearby?1.0:0);
+ hand.interactionLight.visible=hand.pinching||!!nearby;
  if(labSettings.trails){
   hand.trailPoints.push(hand.palmCenter.clone());
   if(hand.trailPoints.length>22)hand.trailPoints.shift();
@@ -517,7 +549,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0}
+ if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
  const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
  const stillHeld=held&&grabs[otherLabel]===held&&hands[otherLabel]?.visible;
  if(held&&!stillHeld){held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);held.body.setLinvel({x:0,y:0,z:0},true);held.twoHandVector=null}
@@ -581,7 +613,19 @@ function detectHands(){
   const label=category==="Left"?"Right":category==="Right"?"Left":null;
   if(!label)continue;
   seen.add(label);
-  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now,result.handedness?.[i]?.[0]?.score??.75);
+  const hand=hands[label]||(hands[label]=makeHand(label));
+  // Tasks Vision exposes handedness confidence, not per-keypoint visibility.
+  // Estimate pose quality from 3D bone-length consistency instead.
+  const trackingConfidence=estimateLandmarkConfidence(hand?.lastMeasurementLandmarks,result.landmarks[i]);
+  if(trackingConfidence<OCCLUSION_CONFIDENCE_THRESHOLD){
+   if(hand?.visible){
+    const prediction=hand.poseEstimator.miss(now);
+    if(prediction){drawHand(hand,prediction,null,now,{filtered:true,predicted:true,confidence:trackingConfidence});setStatus(label,"Occlusion · predicting",true);continue}
+   }
+   continue;
+  }
+  hand.lastMeasurementLandmarks=result.landmarks[i].map(p=>({x:p.x,y:p.y,z:p.z}));
+  updateHandGesture(label,result.landmarks[i],result.worldLandmarks?.[i],now,trackingConfidence);
  }
  for(const label of ["Left","Right"]){
   if(seen.has(label))continue;

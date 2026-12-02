@@ -1,6 +1,21 @@
 // HAND-LABS predictive 3D pose estimator
 // Adaptive One-Euro filtering, confidence weighting, bone-length regularization,
 // short-horizon look-ahead and bounded tracking-loss persistence.
+export const DEPTH_SENSITIVITY=2.2;
+export const PREDICTION_SMOOTHING=.78;
+export const OCCLUSION_CONFIDENCE_THRESHOLD=.55;
+const BONE_EDGES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20]];
+export function estimateLandmarkConfidence(previous,current){
+ if(!current||current.length!==21||current.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.z)))return 0;
+ if(!previous||previous.length!==21)return 1;
+ const changes=BONE_EDGES.map(([a,b])=>{
+  const oldLength=Math.hypot(previous[a].x-previous[b].x,previous[a].y-previous[b].y,previous[a].z-previous[b].z);
+  const newLength=Math.hypot(current[a].x-current[b].x,current[a].y-current[b].y,current[a].z-current[b].z);
+  return Math.abs(newLength-oldLength)/Math.max(.008,oldLength);
+ }).sort((a,b)=>a-b);
+ const median=(changes[9]+changes[10])*.5;
+ return Math.exp(-3.2*median);
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const PARENTS=[-1,0,1,2,3,0,5,6,7,0,9,10,11,0,13,14,15,0,17,18,19];
 const CHILDREN=PARENTS.map((p,i)=>p>=0?i:-1).filter(i=>i>=0);
@@ -8,15 +23,21 @@ const alpha=(cutoff,dt)=>{const tau=1/(2*Math.PI*Math.max(.01,cutoff));return 1/
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const clonePoints=points=>points.map(p=>({x:p.x,y:p.y,z:p.z}));
 
-export function estimatePalmDepth(landmarks,videoWidth=640,horizontalFovDeg=60){
- const dx=landmarks[5].x-landmarks[17].x,dy=landmarks[5].y-landmarks[17].y;
- const palmPixels=Math.max(8,Math.hypot(dx,dy)*videoWidth);
- const focalPixels=videoWidth/(2*Math.tan(horizontalFovDeg*Math.PI/360));
- // 85 mm is an anatomical prior, not a user-specific measurement.
- const metricDepth=focalPixels*.085/palmPixels;
- const virtualDepth=8.5+(clamp(metricDepth,.25,.85)-.25)/.60*6;
- const relativeZ=[5,9,13,17].reduce((sum,i)=>sum+landmarks[i].z,0)/4;
- return clamp(virtualDepth+relativeZ*2.2,8.5,14.5);
+export function createPalmDepthMapper(sensitivity=DEPTH_SENSITIVITY){
+ let referencePalmWidth=0,depth=11.5;
+ return{
+  update(landmarks,videoWidth=640){
+   const palmWidth=Math.max(.025,Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y));
+   if(!referencePalmWidth)referencePalmWidth=palmWidth;
+   const scaleRatio=clamp(palmWidth/referencePalmWidth,.55,1.8);
+   const reach=Math.tanh((scaleRatio-1)*sensitivity);
+   const relativeZ=[5,9,13,17].reduce((sum,i)=>sum+landmarks[i].z,0)/4;
+   const target=clamp(11.5+reach*3.1+relativeZ*1.35,8.2,15.2);
+   depth+=(target-depth)*.18;
+   return depth;
+  },
+  recalibrate(){referencePalmWidth=0;depth=11.5}
+ };
 }
 
 export function createHandPoseEstimator({predictionMs=25,maxLostFrames=12}={}){
@@ -56,7 +77,8 @@ export function createHandPoseEstimator({predictionMs=25,maxLostFrames=12}={}){
  }
  function update(measurements,confidence=1,timestamp=performance.now()){
   const dt=lastTime?clamp((timestamp-lastTime)/1000,.001,.08):1/30;
-  const quality=clamp(confidence,.08,1);
+  const quality=clamp(confidence,0,1);
+  if(quality<OCCLUSION_CONFIDENCE_THRESHOLD)return miss(timestamp);
   const valid=measurements?.length===21&&measurements.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z));
   if(!valid)return miss(timestamp);
   if(!points){points=clonePoints(measurements);previousRaw=clonePoints(measurements);derivatives=measurements.map(()=>({x:0,y:0,z:0}));restLengths=null;lostFrames=0;lastTime=timestamp;return constrainBones(points)}
@@ -76,9 +98,9 @@ export function createHandPoseEstimator({predictionMs=25,maxLostFrames=12}={}){
  function miss(timestamp=performance.now()){
   if(!points||lostFrames>=maxLostFrames){reset();return null}
   const dt=lastTime?clamp((timestamp-lastTime)/1000,.001,.08):1/30;
-  lostFrames++;const decay=Math.pow(.78,lostFrames);
+  lostFrames++;const decay=Math.pow(PREDICTION_SMOOTHING,lostFrames);
   points=points.map((p,i)=>({x:p.x+derivatives[i].x*dt*decay,y:p.y+derivatives[i].y*dt*decay,z:p.z+derivatives[i].z*dt*decay}));
-  derivatives=derivatives.map(d=>({x:d.x*.78,y:d.y*.78,z:d.z*.78}));lastTime=timestamp;return constrainBones(points);
+  derivatives=derivatives.map(d=>({x:d.x*PREDICTION_SMOOTHING,y:d.y*PREDICTION_SMOOTHING,z:d.z*PREDICTION_SMOOTHING}));lastTime=timestamp;return constrainBones(points);
  }
  function reset(){points=null;derivatives=null;previousRaw=null;lastTime=0;lostFrames=0;restLengths=null}
  return{update,miss,reset,get lostFrames(){return lostFrames}};

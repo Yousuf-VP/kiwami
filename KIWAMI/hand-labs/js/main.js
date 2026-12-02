@@ -77,16 +77,6 @@ function cameraBasis(){
  return {forward,right,cameraUp};
 }
 
-// Estimate camera-to-hand distance from apparent palm width. MediaPipe's Z
-// supplies local finger depth; neither is treated as true sensor depth.
-function estimateHandDepth(landmarks){
- const dx=landmarks[5].x-landmarks[17].x;
- const dy=landmarks[5].y-landmarks[17].y;
- const palmWidth=Math.max(.035,Math.hypot(dx,dy));
- // NORMAL depth: a larger palm image means the real hand is closer,
- // so the virtual hand moves toward the virtual camera (smaller depth).
- return clamp((.17/palmWidth)*12,8.5,14.5);
-}
 function mapLandmark(p,depth,basis){
  const localDepth=clamp(depth+p.z*9.5,7.8,15.2);
  const halfHeight=localDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));

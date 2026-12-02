@@ -31,8 +31,12 @@ export function createPalmDepthMapper(sensitivity=DEPTH_SENSITIVITY){
    if(!referencePalmWidth)referencePalmWidth=palmWidth;
    const scaleRatio=clamp(palmWidth/referencePalmWidth,.55,1.8);
    const reach=Math.tanh((scaleRatio-1)*sensitivity);
-   const relativeZ=[5,9,13,17].reduce((sum,i)=>sum+landmarks[i].z,0)/4;
-   const target=clamp(11.5+reach*3.1+relativeZ*1.35,8.2,15.2);
+   // Apparent palm width is the primary monocular range cue: a larger palm
+   // means the physical hand is closer to the webcam. Map that monotonically
+   // to a larger camera-forward distance, pushing the virtual hand farther
+   // into the scene. Do not mix landmark-relative Z into root distance; it can
+   // reverse the intended direction for some hand poses.
+   const target=clamp(11.5+reach*4.0,7.6,15.5);
    depth+=(target-depth)*.18;
    return depth;
   },

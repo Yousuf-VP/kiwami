@@ -238,6 +238,14 @@ function makeHand(label){
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
  };
 }
+function setHandCollidersEnabled(hand,enabled){
+ const colliders=[
+  hand.collisionRig.palm.collider,hand.collisionRig.palmVolume,
+  hand.collisionRig.forearm.collider,
+  ...hand.fingerBones.flatMap(f=>f.segments.map(segment=>segment.collision.collider))
+ ];
+ for(const collider of colliders)collider.setEnabled(enabled);
+}
 function updateHandCollision(hand,forearmEnd,wrist){
  // Kinematic Rapier capsules follow the visible palm, finger bones and forearm.
  // Dynamic playground objects now receive real solver contacts from the hands.
@@ -357,6 +365,7 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  hand.lastTime=now;
  if(!options.predicted)hand.lastSeenAt=now;
  hand.visible=true;hand.group.visible=true;
+ setHandCollidersEnabled(hand,true);
 }
 
 function setStatus(label,message,active){
@@ -579,7 +588,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.depthFusion.reset();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
+ if(hand){hand.group.visible=false;hand.visible=false;setHandCollidersEnabled(hand,false);hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.depthFusion.reset();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
  const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
  const stillHeld=held&&grabs[otherLabel]===held&&hands[otherLabel]?.visible;
  if(held&&!stillHeld){held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);held.body.setLinvel({x:0,y:0,z:0},true);held.twoHandVector=null}
@@ -854,6 +863,10 @@ function animate(now){
  }
  renderer.render(scene,camera);
 }
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){hideHand("Left");hideHand("Right")}
+ else lastVideoTime=-1;
+});
 addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));

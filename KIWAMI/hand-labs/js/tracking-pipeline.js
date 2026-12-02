@@ -37,7 +37,7 @@ export function createPalmDepthMapper(sensitivity=DEPTH_SENSITIVITY){
    // into the scene. Do not mix landmark-relative Z into root distance; it can
    // reverse the intended direction for some hand poses.
    const target=clamp(11.5+reach*4.0,7.6,15.5);
-   depth+=(target-depth)*.18;
+   depth+=(target-depth)*.38;
    return depth;
   },
   recalibrate(){referencePalmWidth=0;depth=11.5}
@@ -45,15 +45,23 @@ export function createPalmDepthMapper(sensitivity=DEPTH_SENSITIVITY){
 }
 
 export function createHandPoseEstimator({predictionMs=25,maxLostFrames=12}={}){
- let points=null,derivatives=null,previousRaw=null,lastTime=0,lostFrames=0,restLengths=null;
+ let points=null,derivatives=null,previousRaw=null,lastTime=0,lostFrames=0,restLengths=null,restPalmWidth=null;
  const edges=CHILDREN.map(child=>[PARENTS[child],child]);
  function constrainBones(input){
-  if(!restLengths)restLengths=edges.map(([a,b])=>Math.max(.008,distance(input[a],input[b])));
+  if(!restLengths){
+   restLengths=edges.map(([a,b])=>Math.max(.008,distance(input[a],input[b])));
+   restPalmWidth=Math.max(.015,distance(input[5],input[17]));
+  }
+  // Scale every anatomical bone length with apparent palm size. This keeps
+  // the pose regularizer from freezing the hand's screen-space size when the
+  // real hand moves toward or away from the webcam.
+  const palmScale=clamp(distance(input[5],input[17])/restPalmWidth,.5,2.0);
   const out=clonePoints(input);
   for(let pass=0;pass<2;pass++)edges.forEach(([parent,child],i)=>{
    const a=out[parent],b=out[child],dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
    const len=Math.max(1e-5,Math.hypot(dx,dy,dz)),target=restLengths[i];
-   const bounded=clamp(len,target*.88,target*1.12),scale=bounded/len;
+   const scaledTarget=target*palmScale;
+   const bounded=clamp(len,scaledTarget*.88,scaledTarget*1.12),scale=bounded/len;
    b.x=a.x+dx*scale;b.y=a.y+dy*scale;b.z=a.z+dz*scale;
   });
   // Keep flexion angles within broad anatomical limits while preserving length.
@@ -106,6 +114,6 @@ export function createHandPoseEstimator({predictionMs=25,maxLostFrames=12}={}){
   points=points.map((p,i)=>({x:p.x+derivatives[i].x*dt*decay,y:p.y+derivatives[i].y*dt*decay,z:p.z+derivatives[i].z*dt*decay}));
   derivatives=derivatives.map(d=>({x:d.x*PREDICTION_SMOOTHING,y:d.y*PREDICTION_SMOOTHING,z:d.z*PREDICTION_SMOOTHING}));lastTime=timestamp;return constrainBones(points);
  }
- function reset(){points=null;derivatives=null;previousRaw=null;lastTime=0;lostFrames=0;restLengths=null}
+ function reset(){points=null;derivatives=null;previousRaw=null;lastTime=0;lostFrames=0;restLengths=null;restPalmWidth=null}
  return{update,miss,reset,get lostFrames(){return lostFrames}};
 }

@@ -145,7 +145,9 @@ function updatePalmGeometry(hand,points){
  const normal=new THREE.Vector3().crossVectors(across,along).normalize();
  if(normal.lengthSq()<.1)normal.set(0,0,1);
  const toCamera=camera.position.clone().sub(center).normalize();
- if(normal.dot(toCamera)<0)normal.negate();
+ // Palm normal points away from the viewer into the virtual play space.
+ // The dorsal/knuckle side therefore faces the first-person camera.
+ if(normal.dot(toCamera)>0)normal.negate();
  const frontOffset=normal.clone().multiplyScalar(.065);
  const backOffset=normal.clone().multiplyScalar(-.065);
  const attr=hand.palmGeometry.attributes.position;
@@ -241,9 +243,11 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  const basis=cameraBasis();
  const stableLandmarks=options.filtered?imageLandmarks:hand.poseEstimator.update(imageLandmarks,options.confidence??.78,now);
  const videoWidth=$("cameraVideo").videoWidth||640;
- const targetDepth=hand.depthMapper.update(stableLandmarks,videoWidth);
+ // Use the raw observed palm span for range estimation. The pose filter is
+ // scale-aware for articulation, but range must see the original apparent size.
+ const targetDepth=hand.depthMapper.update(imageLandmarks,videoWidth);
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
- const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
+ const depthAlpha=1-Math.exp(-dt*2*Math.PI*1.5);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
  const fusion=hand.depthFusion.update(stableLandmarks,worldLandmarks,hand.depth,camera);
  hand.lastDepthSource=fusion.source;
@@ -255,15 +259,15 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   else{
    const rawVelocity=raw[i].clone().sub(hand.rawPoints[i]).multiplyScalar(1/dt);
    state.derivative.lerp(rawVelocity,1-Math.exp(-dt*2*Math.PI*1.25));
-   const cutoff=(1.0+Math.min(5,state.derivative.length())*.12)*labSettings.smoothing;
+   // Responsive adaptive filtering: steady joints stay calm, moving fingers
+   // follow the measured pose without the sluggishness of double filtering.
+   const cutoff=(2.0+Math.min(8,state.derivative.length())*.22)*labSettings.smoothing;
    hand.points[i].lerp(raw[i],1-Math.exp(-dt*2*Math.PI*cutoff));
   }
   hand.rawPoints[i].copy(raw[i]);
  }
- if(hand.pinching){
-  const midpoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
-  hand.points[4].lerp(midpoint,.88);hand.points[8].lerp(midpoint,.88);
- }
+ // Keep the tracked thumb and index joints intact while pinching. The
+ // interaction anchor below uses their midpoint without deforming the hand.
  const wrist=hand.points[0];
  const palmCenter=hand.points[5].clone().add(hand.points[9]).add(hand.points[13]).add(hand.points[17]).multiplyScalar(.25);
  const armDirection=palmCenter.clone().sub(wrist).normalize();
@@ -286,7 +290,8 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  const along=hand.points[9].clone().sub(hand.points[0]).normalize();
  const normal=new THREE.Vector3().crossVectors(across,along).normalize();
  const toCamera=camera.position.clone().sub(palmCenter).normalize();
- if(normal.dot(toCamera)<0){across.negate();normal.negate()}
+ // Keep the palm facing into the scene and the back of the hand toward camera.
+ if(normal.dot(toCamera)>0){across.negate();normal.negate()}
  along.crossVectors(normal,across).normalize();
  const targetWristQuaternion=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across,along,normal));
  if(hand.wristQuaternionReady){
@@ -307,8 +312,10 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   const axisX=new THREE.Vector3().crossVectors(direction,hand.palmNormal).normalize();
   if(axisX.lengthSq()<.1)axisX.set(1,0,0);
   const nail=hand.nails[i];
-  nail.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axisX,direction,hand.palmNormal));
-  nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(hand.palmNormal,.043);
+  // Fingernails sit on the dorsal surface, opposite the palm normal.
+  const dorsalNormal=hand.palmNormal.clone().negate();
+  nail.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axisX,direction,dorsalNormal));
+  nail.position.copy(tip).addScaledVector(direction,-.105).addScaledVector(dorsalNormal,.043);
  }
  placeCapsule(hand.forearm,forearmEnd,wrist,.11);
  // Cylinder local +Y follows wrist-to-palm; quaternion adds natural wrist roll.

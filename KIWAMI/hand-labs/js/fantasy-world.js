@@ -156,6 +156,36 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     }
     return true;
   }
+  function castFromRay(origin,direction,swipe,spell="slice"){
+    if(spell==="slice"||spell==="burst")return sliceFromRay(origin,direction,swipe);
+    const rayDir=direction.clone().normalize();let chosen=null,best=Infinity;
+    for(const s of structures){
+      if(s.broken)continue;
+      const along=s.center.clone().sub(origin).dot(rayDir);
+      if(along<2||along>52)continue;
+      const closest=origin.clone().addScaledVector(rayDir,along);
+      const miss=closest.distanceTo(s.center);
+      if(miss<s.radius&&along<best){best=along;chosen=s}
+    }
+    if(!chosen)return false;
+    const normal=rayDir.clone().negate();
+    makeSlashEffect(chosen.center.clone(),normal);
+    if(spell==="gust"||spell==="lift"){
+      for(const d of debris){
+        const delta=d.mesh.position.clone().sub(chosen.center);
+        if(delta.length()<12){
+          const force=spell==="lift"?new THREE.Vector3(0,5,0):delta.normalize().multiplyScalar(5);
+          d.body.applyImpulse({x:force.x,y:force.y,z:force.z},true);
+        }
+      }
+    }
+    if(spell==="spark"||spell==="pulse"){
+      const flash=new THREE.PointLight(spell==="spark"?0x9deaff:0xc7a5ff,32,16);
+      flash.position.copy(chosen.center);scene.add(flash);
+      effects.push({ring:null,glow:flash,start:performance.now(),duration:520});
+    }
+    return true;
+  }
   function update(){
     const now=performance.now();
     for(let i=debris.length-1;i>=0;i--){
@@ -165,13 +195,13 @@ export function createFantasyWorld(THREE, scene, world, RAPIER) {
     }
     for(let i=effects.length-1;i>=0;i--){
       const e=effects[i],t=(now-e.start)/e.duration;
-      e.ring.scale.setScalar(1+t*2.8);e.ring.material.opacity=1-t;
+      if(e.ring){e.ring.scale.setScalar(1+t*2.8);e.ring.material.opacity=1-t;}
       e.glow.intensity=24*(1-t);
       if(t>=1){scene.remove(e.ring,e.glow);e.ring.geometry.dispose();e.ring.material.dispose();effects.splice(i,1)}
     }
   }
   return {
-    sliceFromRay, update,
+    sliceFromRay, castFromRay, update,
     get remainingStructures(){return structures.filter(s=>!s.broken).length},
     dispose(){group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()}})}
   };

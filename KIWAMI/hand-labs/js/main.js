@@ -548,11 +548,15 @@ function updateHeldObjects(){
   const rotation=new THREE.Quaternion(bodyRotation.x,bodyRotation.y,bodyRotation.z,bodyRotation.w);
   if(bothHolding){
    const span=other.interactionPoint.clone().sub(hand.interactionPoint);
-   if(item.twoHandVector){
-    const oldAngle=Math.atan2(item.twoHandVector.x,item.twoHandVector.z);
-    const newAngle=Math.atan2(span.x,span.z);
-    const delta=Math.atan2(Math.sin(newAngle-oldAngle),Math.cos(newAngle-oldAngle));
-    rotation.premultiply(new THREE.Quaternion().setFromAxisAngle(up,delta));
+   if(item.twoHandVector&&item.twoHandVector.lengthSq()>.0025&&span.lengthSq()>.0025){
+    // Two-hand rotation follows the full 3D hand-to-hand axis, not yaw alone.
+    // A bounded slerp avoids sudden flips when the hands cross or overlap.
+    const delta=new THREE.Quaternion().setFromUnitVectors(item.twoHandVector.clone().normalize(),span.clone().normalize());
+    const angle=2*Math.acos(clamp(delta.w,-1,1));
+    if(angle>.002){
+     const eased=new THREE.Quaternion().identity().slerp(delta,Math.min(.72,angle>2.5?.35:.72));
+     rotation.premultiply(eased);
+    }
    }
    item.twoHandVector=span.clone();
   }else item.twoHandVector=null;

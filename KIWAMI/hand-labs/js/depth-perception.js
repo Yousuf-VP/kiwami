@@ -20,7 +20,7 @@ export function createLandmarkDepthFusion({smoothing=.34,maxOffset=1.1}={}) {
     update(imageLandmarks,worldLandmarks,rootDepth,camera) {
       const valid=Array.isArray(worldLandmarks)&&worldLandmarks.length===21&&worldLandmarks.every(finitePoint);
       if(!valid) {
-        const fallback=(imageLandmarks||[]).map(p=>clamp((p?.z||0)*9.5,-maxOffset,maxOffset));
+        const fallback=(imageLandmarks||[]).map(p=>clamp((p?.z||0)*7.3,-maxOffset,maxOffset));
         offsets=Array.from({length:21},(_,i)=>fallback[i]??0);
         initialized=true;
         return {offsets,source:"MONOCULAR"};

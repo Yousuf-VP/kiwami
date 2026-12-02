@@ -101,23 +101,15 @@ function createWorld(){const geo=new THREE.PlaneGeometry(CONFIG.worldSize,CONFIG
  const cloudMat=new THREE.MeshStandardMaterial({color:0xf4f5e9,roughness:1,transparent:true,opacity:.62});for(let i=0;i<22;i++){const g=new THREE.Group();const x=(Math.random()-.5)*180,z=-40-Math.random()*130,y=35+Math.random()*20;for(let j=0;j<4;j++){const c=mesh(new THREE.SphereGeometry(2.2+Math.random()*2,10,8),cloudMat,g);c.position.set((j-1.5)*2.4,Math.random()*1.2,Math.random()*2);c.scale.set(1.5,.65,1)}g.position.set(x,y,z);g.scale.setScalar(.8+Math.random()*.9);scene.add(g);decor.push(g)}
  addLight();createFoliage();createGrassField();createTrees();createCastle(-17,-32,1.15);createCastle(28,-54,.72);createWall(-38,-14);createWall(12,-20);camera.position.set(0,getTerrainHeight(0,12)+1.72,12)}
 function createFoliage(){const colors=[0xffe9a8,0xffffff,0xe9a7a9,0xc9b5ed],flowerGeo=new THREE.SphereGeometry(.075,6,5),stemGeo=new THREE.CylinderGeometry(.012,.02,1,4),bladeGeo=new THREE.ConeGeometry(.055,1,4);const flowerMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),stemMat=mat(0x527d42),bladeMat=mat(0x477a42);const flowerMesh=new THREE.InstancedMesh(flowerGeo,flowerMat,520),stemMesh=new THREE.InstancedMesh(stemGeo,stemMat,520),bladeMesh=new THREE.InstancedMesh(bladeGeo,bladeMat,300);const dummy=new THREE.Object3D();let fi=0,bi=0;for(let i=0;i<520;i++){const x=(Math.random()-.5)*170,z=(Math.random()-.5)*160;if(Math.abs(x)<8&&z>0)continue;const y=getTerrainHeight(x,z),h=.18+Math.random()*.42;dummy.position.set(x,y+h*.5,z);dummy.scale.set(1,h,1);dummy.rotation.set(0,Math.random()*6.28,0);dummy.updateMatrix();stemMesh.setMatrixAt(fi,dummy.matrix);dummy.position.y=y+h;dummy.scale.setScalar(.8+Math.random()*.55);dummy.updateMatrix();flowerMesh.setMatrixAt(fi,dummy.matrix);flowerMesh.setColorAt(fi,new THREE.Color(colors[i%colors.length]));fi++}for(let i=0;i<300;i++){const x=(Math.random()-.5)*175,z=(Math.random()-.5)*155;if(Math.abs(x)<9&&z>0)continue;const y=getTerrainHeight(x,z),h=.48+Math.random()*.3;dummy.position.set(x,y+h*.5,z);dummy.scale.set(.8,h,1);dummy.rotation.set(0,Math.random()*6.28,(Math.random()-.5)*.65);dummy.updateMatrix();bladeMesh.setMatrixAt(bi++,dummy.matrix)}flowerMesh.count=stemMesh.count=fi;bladeMesh.count=bi;flowerMesh.instanceMatrix.needsUpdate=stemMesh.instanceMatrix.needsUpdate=bladeMesh.instanceMatrix.needsUpdate=true;scene.add(stemMesh,flowerMesh,bladeMesh);decor.push(stemMesh,flowerMesh,bladeMesh)}function createGrassField(){
- // Narrow, curved blades with a softly varied green palette; avoid the chunky card-like look.
- const positions=[],indices=[],levels=5;
- for(let k=0;k<=levels;k++){const t=k/levels,w=.17*Math.pow(1-t,.78),bend=t*t*.18;positions.push(-w,bend,t, w,bend,t, -w*.72+bend*.35,bend+.018,t+.18, w*.72+bend*.35,bend+.018,t+.18)}
- for(let k=0;k<levels;k++){const q=k*4;indices.push(q,q+2,q+1,q+1,q+2,q+3)}
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+ // Curved, tapered blades stand upright on the terrain; narrow profiles avoid a blocky card-like look.
+ const positions=[],indices=[],colors=[],levels=6;
+ for(let k=0;k<=levels;k++){const t=k/levels,w=.105*Math.pow(1-t,.78),bend=t*t*.12;positions.push(-w,t,bend,w,t,bend);const shade=.78+t*.28;colors.push(.78*shade,.91*shade,.68*shade,.78*shade,.91*shade,.68*shade)}
+ for(let k=0;k<levels;k++){const q=k*2;indices.push(q,q+2,q+1,q+1,q+2,q+3)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
  const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:1});
- const cols=[];for(let k=0;k<=levels;k++){const t=k/levels;for(let j=0;j<4;j++){const shade=.78+t*.3;cols.push(.78*shade,.91*shade,.68*shade)}}
- geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
  const count=33000,grass=new THREE.InstancedMesh(geo,material,count),o=new THREE.Object3D(),c=new THREE.Color();grass.instanceMatrix.setUsage(THREE.StaticDrawUsage);let n=0;
- for(let i=0;i<11000;i++){
-  const x=(Math.random()-.5)*174,z=(Math.random()-.5)*158;if(Math.abs(x)<8&&z>0)continue;
-  const y=getTerrainHeight(x,z)-.018,base=Math.random()*Math.PI*2;
-  for(let j=0;j<3;j++){
-   const angle=base+j*Math.PI/3+(Math.random()-.5)*.5,h=.38+Math.random()*.72,w=.55+Math.random()*.5;
-   o.position.set(x+(Math.random()-.5)*.16,y,z+(Math.random()-.5)*.16);o.rotation.set((Math.random()-.5)*.12,angle,(Math.random()-.5)*.12);o.scale.set(w*.46,h,w*.46);o.updateMatrix();grass.setMatrixAt(n,o.matrix);
-   c.setHSL(.245+(Math.random()-.5)*.035,.34+Math.random()*.22,.31+Math.random()*.13);grass.setColorAt(n,c);n++;
-  }
+ for(let i=0;i<11000;i++){const x=(Math.random()-.5)*174,z=(Math.random()-.5)*158;if(Math.abs(x)<8&&z>0)continue;const y=getTerrainHeight(x,z)-.018,base=Math.random()*Math.PI*2;
+  for(let j=0;j<3;j++){const angle=base+j*Math.PI/3+(Math.random()-.5)*.5,h=.38+Math.random()*.72,w=.7+Math.random()*.5;o.position.set(x+(Math.random()-.5)*.16,y,z+(Math.random()-.5)*.16);o.rotation.set((Math.random()-.5)*.12,angle,(Math.random()-.5)*.12);o.scale.set(w,h,w);o.updateMatrix();grass.setMatrixAt(n,o.matrix);c.setHSL(.245+(Math.random()-.5)*.035,.34+Math.random()*.22,.31+Math.random()*.13);grass.setColorAt(n,c);n++}
  }
  grass.count=n;grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;grass.frustumCulled=false;scene.add(grass);decor.push(grass);
 }

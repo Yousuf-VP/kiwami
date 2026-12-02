@@ -58,3 +58,8 @@
  .reach-card p{font-size:8px}
  .lab-actions button{font-size:6px}
 }
+
+/* Depth-perception status: deliberately compact so the existing panel layout stays intact. */
+.depth-readout{display:flex;flex-direction:column;gap:5px;margin:12px 0 14px;padding:10px 11px;border:1px solid rgba(128,190,214,.16);border-radius:8px;background:rgba(255,255,255,.035)}
+.depth-readout span{font-size:9px;letter-spacing:1.35px;color:var(--muted,#8794a3)}
+.depth-readout b{font-size:10px;letter-spacing:.55px;color:#8fdcf1;font-weight:700}.depth-readout small{font-size:9px;line-height:1.5;color:var(--muted,#8794a3);font-variant-numeric:tabular-nums}

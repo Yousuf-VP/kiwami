@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { createHandPoseEstimator, createPalmDepthMapper, estimateLandmarkConfidence, DEPTH_SENSITIVITY, OCCLUSION_CONFIDENCE_THRESHOLD } from "./tracking-pipeline.js";
+import { createLandmarkDepthFusion } from "./depth-perception.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const WRIST_LOOKAHEAD_MS=25;
@@ -79,8 +80,8 @@ function cameraBasis(){
  return {forward,right,cameraUp};
 }
 
-function mapLandmark(p,depth,basis){
- const localDepth=clamp(depth+p.z*9.5,7.8,15.2);
+function mapLandmark(p,depth,basis,depthOffset=0){
+ const localDepth=clamp(depth+p.z*2.2+depthOffset,7.8,15.2);
  const halfHeight=localDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const halfWidth=halfHeight*camera.aspect;
  // Match the mirrored selfie preview so virtual motion follows the user's view.
@@ -96,12 +97,11 @@ function mapLandmark(p,depth,basis){
   .addScaledVector(basis.cameraUp,y);
 }
 
-function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis){
- // Use image-space X/Y for the visible hand silhouette. MediaPipe world
- // landmarks can have a different handedness/origin convention; mixing those
- // axes with camera-space coordinates was flipping and stretching the mesh.
- // Image-space Z still supplies a modest local depth cue, not metric depth.
- return imageLandmarks.map(p=>mapLandmark(p,depth,basis));
+function mapHandLandmarks(imageLandmarks,worldLandmarks,depth,basis,depthFusion){
+ // Keep the proven mirrored image-space X/Y mapping. Fuse MediaPipe world-space
+ // Z only, so finger curvature gains 3D structure without flipping the hand.
+ const fusion=depthFusion.update(imageLandmarks,worldLandmarks,depth,camera);
+ return imageLandmarks.map((p,i)=>mapLandmark(p,depth,basis,fusion.offsets[i]||0));
 }
 function makeCapsule(radius=.04){
  const geometry=new THREE.CylinderGeometry(.82,1,1,12,1);
@@ -219,7 +219,7 @@ function makeHand(label){
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
   palmCenter:v3(0,0,0),palmNormal:v3(0,0,1),interactionPoint:v3(0,0,0),
   wristQuaternion:new THREE.Quaternion(),previousWristQuaternion:new THREE.Quaternion(),wristQuaternionReady:false,lastMeasurementLandmarks:null,
-  velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),lastTime:0,lastSeenAt:0,trailPoints:[],
+  velocity:v3(0,0,0),depth:11.5,depthMapper:createPalmDepthMapper(DEPTH_SENSITIVITY),depthFusion:createLandmarkDepthFusion(),lastDepthSource:"MONOCULAR",worldJointPositions:null,lastTime:0,lastSeenAt:0,trailPoints:[],
   poseEstimator:createHandPoseEstimator({predictionMs:WRIST_LOOKAHEAD_MS,maxLostFrames:12}),
   pinchMetric:1,pinching:false,open:false,visible:false,
   gesture:"none",gestureCandidate:"none",gestureCandidateSince:0,gestureConfidence:0
@@ -245,7 +245,10 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
  const dt=hand.lastTime?clamp((now-hand.lastTime)/1000,.001,.08):1/30;
  const depthAlpha=1-Math.exp(-dt*2*Math.PI*.9);
  hand.depth=hand.lastTime?THREE.MathUtils.lerp(hand.depth,targetDepth,depthAlpha):targetDepth;
- const raw=mapHandLandmarks(stableLandmarks,worldLandmarks,hand.depth,basis);
+ const fusion=hand.depthFusion.update(stableLandmarks,worldLandmarks,hand.depth,camera);
+ hand.lastDepthSource=fusion.source;
+ hand.worldJointPositions=Array.isArray(worldLandmarks)&&worldLandmarks.length===21?worldLandmarks.map(p=>({x:p.x,y:p.y,z:p.z})):null;
+ const raw=stableLandmarks.map((p,i)=>mapLandmark(p,hand.depth,basis,fusion.offsets[i]||0));
  for(let i=0;i<21;i++){
   const state=hand.filterStates[i];
   if(!hand.lastTime){hand.points[i].copy(raw[i]);state.derivative.set(0,0,0)}
@@ -549,7 +552,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
+ if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.depthFusion.reset();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
  const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
  const stillHeld=held&&grabs[otherLabel]===held&&hands[otherLabel]?.visible;
  if(held&&!stillHeld){held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);held.body.setLinvel({x:0,y:0,z:0},true);held.twoHandVector=null}
@@ -639,6 +642,11 @@ function detectHands(){
  updateHeldObjects();
  $("centerHint").style.opacity=seen.size?"0":"1";
  $("trackingBadge").textContent=seen.size+"/2 ACTIVE";
+ const depthSources=["Left","Right"].filter(k=>hands[k]?.visible).map(k=>hands[k].lastDepthSource);
+ $("depthReadout").textContent=depthSources.includes("MEDIAPIPE 3D")?"MEDIAPIPE 3D · RELATIVE DEPTH":"MONOCULAR · ESTIMATED RANGE";
+ const jointHand=["Right","Left"].map(k=>hands[k]).find(h=>h?.visible&&h.worldJointPositions);
+ if(jointHand){const tip=jointHand.worldJointPositions[8];$("joint3DReadout").textContent=`${jointHand.label.toUpperCase()} INDEX TIP · X ${(tip.x*1000).toFixed(0)}  Y ${(tip.y*1000).toFixed(0)}  Z ${(tip.z*1000).toFixed(0)} MM · WRIST ORIGIN`}
+ else $("joint3DReadout").textContent="3D JOINT COORDINATES · WAITING FOR WORLD LANDMARKS";
  if(seen.size===2)$("centerHint").innerHTML="<strong>BOTH HANDS TRACKED.</strong><span>Pinch to grab · move into objects to push · point to select · peace for slow motion · thumbs-up is recognition only.</span>";
  $("gestureReadout").textContent=["Left","Right"].map(k=>hands[k]?.visible?k+": "+hands[k].gesture.toUpperCase():k+": —").join("  /  ");
 }

@@ -9,8 +9,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcbd1d8);
 scene.fog = new THREE.Fog(0xcbd1d8, 34, 100);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 140);
-camera.position.set(0, 5.2, 13.5);
-camera.lookAt(0, 2.1, 0);
+camera.position.set(0, 3.5, 13.5);
+camera.lookAt(0, 2.6, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
@@ -209,8 +209,10 @@ function makeHand(label){
  };
  const trailLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x62e8ff,transparent:true,opacity:.72}));
  trailLine.visible=false;scene.add(trailLine);
+ const interactionLight=new THREE.PointLight(0x67eaff,0,2.8);
+ interactionLight.visible=false;scene.add(interactionLight);
  return {
-  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,
+  label,group,palm,palmGeometry,fingerBones,joints,nails,forearm,collisionRig,trailLine,interactionLight,
   points:Array.from({length:21},()=>v3(0,0,0)),
   rawPoints:Array.from({length:21},()=>v3(0,0,0)),
   filterStates:Array.from({length:21},()=>({derivative:v3(0,0,0)})),
@@ -312,6 +314,10 @@ function drawHand(hand,imageLandmarks,worldLandmarks,now,options={}){
   hand.velocity.lerp(measured,.42);hand.velocity.clampLength(0,7);
  }
  hand.interactionPoint=hand.points[4].clone().add(hand.points[8]).multiplyScalar(.5);
+ const nearby=nearest(hand.interactionPoint,1.25);
+ hand.interactionLight.position.copy(hand.palmCenter);
+ hand.interactionLight.intensity=hand.pinching?2.4:(nearby?1.0:0);
+ hand.interactionLight.visible=hand.pinching||!!nearby;
  if(labSettings.trails){
   hand.trailPoints.push(hand.palmCenter.clone());
   if(hand.trailPoints.length>22)hand.trailPoints.shift();
@@ -540,7 +546,7 @@ function updateHeldObjects(){
 }
 function hideHand(label){
  const hand=hands[label];
- if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0}
+ if(hand){hand.group.visible=false;hand.visible=false;hand.lastTime=0;hand.velocity.set(0,0,0);hand.trailLine.visible=false;hand.trailPoints.length=0;hand.interactionLight.visible=false;hand.poseEstimator.reset();hand.depthMapper.recalibrate();hand.lastMeasurementLandmarks=null;hand.wristQuaternionReady=false}
  const held=grabs[label],otherLabel=label==="Left"?"Right":"Left";
  const stillHeld=held&&grabs[otherLabel]===held&&hands[otherLabel]?.visible;
  if(held&&!stillHeld){held.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);held.body.setLinvel({x:0,y:0,z:0},true);held.twoHandVector=null}
@@ -604,7 +610,7 @@ function detectHands(){
   const label=category==="Left"?"Right":category==="Right"?"Left":null;
   if(!label)continue;
   seen.add(label);
-  const hand=hands[label];
+  const hand=hands[label]||(hands[label]=makeHand(label));
   // Tasks Vision exposes handedness confidence, not per-keypoint visibility.
   // Estimate pose quality from 3D bone-length consistency instead.
   const trackingConfidence=estimateLandmarkConfidence(hand?.lastMeasurementLandmarks,result.landmarks[i]);

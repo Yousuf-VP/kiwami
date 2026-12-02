@@ -2464,3 +2464,9 @@ a:focus-visible {
   .brand-logo-image { width: 35px; height: 35px; }
   .navbar { border-radius: 21px; }
 }
+
+
+/* HAND NINJA — custom 3D game thumbnail */
+.game-art.hand-ninja-art{padding:0;overflow:hidden;background:#080b19}
+.game-art.hand-ninja-art img{display:block;width:100%;height:100%;min-height:100%;object-fit:cover;object-position:center;transition:transform .55s cubic-bezier(.2,.7,.2,1);}
+.game-card:hover .game-art.hand-ninja-art img{transform:scale(1.045)}

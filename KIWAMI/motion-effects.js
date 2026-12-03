@@ -97,6 +97,27 @@
   const vignette = document.createElement("div");
   vignette.className = "motionverse-vignette";
 
+  // Add distinct, diagonal shooting stars on top of the ambient starfield.
+  // A small pooled set keeps the effect lightweight and avoids per-frame DOM work.
+  if (!reducedMotion) {
+    const shootingStars = document.createElement("div");
+    shootingStars.className = "motionverse-shooting-stars";
+    shootingStars.setAttribute("aria-hidden", "true");
+    const shootingStarCount = window.innerWidth <= 700 ? 5 : 9;
+
+    for (let index = 0; index < shootingStarCount; index++) {
+      const streak = document.createElement("span");
+      streak.className = "motionverse-shooting-star";
+      streak.style.setProperty("--shoot-x", (Math.random() * 78 - 12).toFixed(1) + "%");
+      streak.style.setProperty("--shoot-y", (Math.random() * 58 - 16).toFixed(1) + "%");
+      streak.style.setProperty("--shoot-length", (72 + Math.random() * 100).toFixed(0) + "px");
+      streak.style.setProperty("--shoot-duration", (8 + Math.random() * 8).toFixed(2) + "s");
+      streak.style.setProperty("--shoot-delay", (-Math.random() * 14).toFixed(2) + "s");
+      shootingStars.appendChild(streak);
+    }
+    stars.appendChild(shootingStars);
+  }
+
   // A first-person hyperspace tunnel: stars accelerate outward from one vanishing point.
   // Canvas keeps hundreds of streaks smooth without creating hundreds of DOM nodes.
   const warpCanvas = document.createElement("canvas");

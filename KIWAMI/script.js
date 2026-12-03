@@ -141,7 +141,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const clone = card.cloneNode(true);
       clone.setAttribute("data-marquee-clone", "true");
       clone.setAttribute("aria-hidden", "true");
-      clone.inert = true;
       clone.querySelectorAll("a, button, input, select, textarea, [tabindex]").forEach(control => {
         control.setAttribute("tabindex", "-1");
       });
@@ -251,7 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (supports3DCardHover) {
     document.querySelectorAll([
-      "#gamesTrack > .game-card:not([data-marquee-clone])",
+      "#gamesTrack > .game-card",
       ".experience-card",
       ".studio-panel",
       ".developer-card",

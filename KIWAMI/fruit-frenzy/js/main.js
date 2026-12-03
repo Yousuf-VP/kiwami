@@ -8,15 +8,16 @@ let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRa
 let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,cursorAnimationFrame=0,cursorLastFrame=0,cursorLastHitTest=0;
 let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
 let fpsFrames = 0, fpsStamp = performance.now();
-const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = 16, GESTURE_CONFIRM_FRAMES = 3;
-const DEFAULT_GAME_SETTINGS = Object.freeze({ sensitivity: 1, quality: "balanced", cameraPreview: true, reducedMotion: false });
+const isLowEndDevice=(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=3);
+const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = isLowEndDevice?32:16, GESTURE_CONFIRM_FRAMES = 3;
+const DEFAULT_GAME_SETTINGS = Object.freeze({ sensitivity: 1, quality: isLowEndDevice?"low":"balanced", cameraPreview: true, reducedMotion: false });
 let gameSettings = loadGameSettings();
 function loadGameSettings(){
  try{
   const saved=JSON.parse(localStorage.getItem("ff-settings")||"{}");
   return {...DEFAULT_GAME_SETTINGS,...saved,
    sensitivity:Math.max(.7,Math.min(1.5,Number(saved.sensitivity)||1)),
-   quality:["low","balanced","high"].includes(saved.quality)?saved.quality:"balanced",
+   quality:["low","balanced","high"].includes(saved.quality)?saved.quality:DEFAULT_GAME_SETTINGS.quality,
    cameraPreview:saved.cameraPreview!==false,reducedMotion:saved.reducedMotion===true
   };
  }catch(_){return {...DEFAULT_GAME_SETTINGS}}
@@ -31,27 +32,9 @@ function applyGameSettings(){
  if(cameraStream)$("cameraPreview").hidden=!gameSettings.cameraPreview;
 }
 
-const orientationGate=$("mobileLandscapeGate"),orientationGateText=$("landscapeGateText");
-const isTouchDevice=()=>((window.matchMedia&&matchMedia("(pointer: coarse)").matches)||navigator.maxTouchPoints>0);
-const isPortrait=()=>window.innerHeight>window.innerWidth;
-function updateMobileOrientation(){
- const blocked=isTouchDevice()&&isPortrait();
- document.body.classList.toggle("mobile-portrait-blocked",blocked);
- if(orientationGate)orientationGate.setAttribute("aria-hidden",String(!blocked));
- if(blocked&&gameplay?.isPlaying())gameplay.pause();
- return !blocked;
-}
-function requestLandscapeLock(){
- try{const orientation=screen.orientation;if(orientation&&typeof orientation.lock==="function")orientation.lock("landscape").catch(()=>{});}catch(_){}
-}
-if(orientationGate){
- $("landscapeGateOk").addEventListener("click",()=>{
-  if(!updateMobileOrientation())orientationGateText.textContent="Your screen is still in portrait. Rotate it to landscape, then tap OK.";else requestLandscapeLock();
- });
- addEventListener("resize",updateMobileOrientation,{passive:true});
- addEventListener("orientationchange",()=>setTimeout(updateMobileOrientation,120),{passive:true});
- updateMobileOrientation();
-}
+// HAND NINJA supports both portrait and landscape on touch devices.
+// Resize the 3D camera with the viewport; never block a phone orientation.
+addEventListener("resize",()=>{if(gameplay?.isPlaying()&&gameplay.state==="playing"){}},{passive:true});
 function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.classList.remove("show"),3000)}
 function setSystem(message,count="0 / 1"){$("systemState").textContent=message;$("handCount").textContent=count}
 function setCameraMessage(title,hint){$("cameraState").textContent=title;$("cameraHint").textContent=hint}
@@ -585,7 +568,6 @@ function openSettings(){
 function bindInterface(){
  $("cameraButton").addEventListener("click",enableCamera);$("cameraClose").addEventListener("click",()=>{stopCamera();showToast("Camera disconnected.")});
  $("playButton").addEventListener("click",()=>{
-  requestLandscapeLock();
   if(!gameplay){showToast("Game engine is still loading.");return}
   let seen=false;try{seen=localStorage.getItem("ff-tutorial-complete")==="1"}catch(_){}
   if(seen)gameplay.start();else startFirstRunTutorial();

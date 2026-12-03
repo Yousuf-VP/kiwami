@@ -2939,3 +2939,88 @@ a:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* KIWAMI — SHARED 3D DEPTH FOR EVERY HOMEPAGE PANEL */
+.kiwami-3d-panel {
+  position: relative;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  transition:
+    transform .46s cubic-bezier(.18,.82,.22,1),
+    box-shadow .42s ease,
+    border-color .32s ease;
+  will-change: transform;
+}
+.kiwami-3d-panel.is-3d-hover:not(.game-card) {
+  z-index: 6;
+  transform:
+    perspective(1250px)
+    rotateX(var(--card-tilt-x, 0deg))
+    rotateY(var(--card-tilt-y, 0deg))
+    translate3d(0, -15px, 28px);
+  border-color: rgba(150,240,255,.55);
+  box-shadow:
+    0 42px 76px rgba(0,0,0,.44),
+    0 20px 48px rgba(0,220,255,.16),
+    0 0 28px rgba(95,105,255,.10),
+    inset 0 1px 0 rgba(255,255,255,.16);
+}
+.kiwami-3d-panel.is-3d-hover:not(.game-card)::before {
+  content: "";
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.13), transparent 26%, transparent 72%, rgba(0,240,255,.08));
+  opacity: .9;
+  transform: translateZ(2px);
+}
+.kiwami-3d-panel.is-3d-hover::after,
+.games-viewport .games-track .game-card.is-3d-hover::after {
+  content: "";
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle 92px at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(0,0,0,.58) 0%,
+      rgba(0,0,0,.42) 19%,
+      rgba(0,0,0,.20) 37%,
+      rgba(255,255,255,.22) 49%,
+      rgba(255,255,255,.08) 58%,
+      transparent 76%
+    );
+  mix-blend-mode: soft-light;
+  transform: translateZ(4px);
+  transition: opacity .16s ease;
+}
+.kiwami-3d-panel.is-3d-hover:not(.game-card) > * {
+  transform-style: preserve-3d;
+}
+@media (max-width: 950px), (hover: none), (pointer: coarse) {
+  .kiwami-3d-panel,
+  .kiwami-3d-panel.is-3d-hover:not(.game-card) {
+    transform: none !important;
+    transform-style: flat;
+    will-change: auto;
+  }
+  .kiwami-3d-panel.is-3d-hover:not(.game-card)::before,
+  .kiwami-3d-panel.is-3d-hover::after {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiwami-3d-panel,
+  .kiwami-3d-panel::before,
+  .kiwami-3d-panel::after {
+    transition: none !important;
+    transform: none !important;
+  }
+}

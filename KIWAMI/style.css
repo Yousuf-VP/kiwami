@@ -3052,3 +3052,7 @@ a:focus-visible {
 @media(prefers-reduced-motion:reduce){
  .hand-cursor,.cursor-toggle{transition:none}
 }
+
+
+/* Use frame-controlled scrolling while the hand cursor is active. */
+html.hand-cursor-active{scroll-behavior:auto!important}

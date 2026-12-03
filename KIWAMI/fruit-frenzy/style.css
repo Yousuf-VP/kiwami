@@ -612,3 +612,47 @@ body.is-playing .game-dialog-actions button.secondary{
 /* Standard pointer input: mouse drag and touchscreen swipe */
 html,body{touch-action:none}
 .menu-panel button,.modal-card button{touch-action:manipulation}
+
+
+/* CINEMATIC BOMB FINALE + RESULTS REVEAL */
+.game-hud.bomb-finale::before{
+ content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
+ background:radial-gradient(circle at 50% 48%,rgba(255,180,82,.08),rgba(255,95,39,.12) 35%,rgba(8,4,8,.72) 100%);
+ animation:ffBombCharge 3s ease-in both;
+}
+.game-hud.bomb-finale .game-center-message{
+ top:48%;font:900 clamp(18px,4vw,34px) Orbitron,sans-serif;letter-spacing:.2em;
+ color:#fff0c8;text-shadow:0 0 12px #ffb04d,0 0 34px #ff5a28;
+ animation:ffBombWarning .55s ease-in-out infinite alternate;
+}
+.game-hud.game-over-reveal .game-overlay{background:radial-gradient(ellipse at 50% 45%,rgba(122,55,25,.42),rgba(4,4,9,.88) 70%);backdrop-filter:blur(17px)}
+.game-hud.game-over-reveal .game-dialog{
+ width:min(470px,100%);border:1px solid rgba(255,191,112,.52);
+ background:linear-gradient(150deg,rgba(49,24,20,.97),rgba(8,8,15,.985) 72%);
+ box-shadow:0 0 0 1px rgba(255,255,255,.04),0 0 45px rgba(255,112,47,.2),0 32px 100px #000d;
+ animation:ffGameOverReveal .72s cubic-bezier(.16,.86,.25,1) both;
+}
+.game-hud.game-over-reveal .game-dialog-kicker{color:#ffbd79;text-shadow:0 0 18px rgba(255,143,69,.48)}
+.game-hud.game-over-reveal .game-dialog h2{
+ font-size:clamp(34px,7vw,52px);letter-spacing:-.055em;
+ background:linear-gradient(180deg,#fff8df 0%,#ffc078 52%,#ff713d 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 5px 18px rgba(255,108,48,.3));
+}
+.game-hud.game-over-reveal .game-dialog p{color:#e2d0c5;font-size:14px}
+.game-hud.game-over-reveal .game-dialog-actions button{box-shadow:0 5px 20px rgba(255,91,42,.16)}
+@keyframes ffBombCharge{
+ 0%{opacity:0;filter:brightness(1)}
+ 48%{opacity:.65;filter:brightness(1.08)}
+ 82%{opacity:.92;filter:brightness(1.25)}
+ 100%{opacity:1;filter:brightness(1.55)}
+}
+@keyframes ffBombWarning{from{opacity:.72;transform:scale(.985)}to{opacity:1;transform:scale(1.025)}}
+@keyframes ffGameOverReveal{
+ 0%{opacity:0;transform:translateY(28px) scale(.9);filter:blur(12px)}
+ 65%{opacity:1;transform:translateY(-3px) scale(1.015);filter:blur(0)}
+ 100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@media(prefers-reduced-motion:reduce){
+ .game-hud.bomb-finale::before,.game-hud.bomb-finale .game-center-message,.game-hud.game-over-reveal .game-dialog{animation:none!important}
+}

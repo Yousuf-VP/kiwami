@@ -82,7 +82,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   outline.name="inkOutline";outline.scale.setScalar(scale);outline.renderOrder=(mesh.renderOrder||0)-1;mesh.add(outline);return mesh;
  }
 
- let state="menu",score=0,best=0,combo=0,bestCombo=0,sliced=0,elapsed=0,lastSlice=0,wave=0,lastPointer=null,lastPointerAt=0,audio=null,lastSound=0,hud,msgTimer=0,impactTimer=0;
+ let state="menu",score=0,best=0,combo=0,bestCombo=0,sliced=0,elapsed=0,lastSlice=0,wave=0,lastPointer=null,lastPointerAt=0,audio=null,lastSound=0,hud,msgTimer=0,impactTimer=0,bombFinale=null;
  let waveQueue=[],waveSpawnClock=0,waveActive=false,waveIntermission=0;
  try{best=Number(localStorage.getItem("ff-classic-best")||0)}catch(_){}
  function makeUI(){
@@ -107,12 +107,12 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function overlay(kicker,title,text,resume){hud.querySelector("#ffDialogKicker").textContent=kicker;hud.querySelector("#ffDialogTitle").textContent=title;hud.querySelector("#ffDialogText").textContent=text;hud.querySelector("#ffResume").hidden=!resume;hud.querySelector("#ffOverlay").hidden=false}
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
  function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;blade.visible=false;blade.geometry.dispose();blade.geometry=new THREE.BufferGeometry()}
- function clearAll(){fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
+ function clearAll(){clearBombFinale();hud.classList.remove("bomb-finale","game-over-reveal");fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
  function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
  function pause(){if(state!=="playing")return;state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
  function resume(){if(state!=="paused")return;state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
  function returnToMenu(){state="menu";document.body.classList.remove("is-playing","game-overlay-active");document.body.dataset.playMode="false";hideOverlay();clearAll();updateHud(true)}
- function endGame(reason){if(state!=="playing")return;waveQueue.length=0;waveActive=false;cinematicImpact(1.35);state="gameover";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();if(score>best){best=score;try{localStorage.setItem("ff-classic-best",String(best))}catch(_){}}
+ function endGame(reason){if(state!=="playing"&&state!=="bomb-finale")return;waveQueue.length=0;waveActive=false;cinematicImpact(1.35);state="gameover";hud.classList.remove("bomb-finale");hud.classList.add("game-over-reveal");document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();if(score>best){best=score;try{localStorage.setItem("ff-classic-best",String(best))}catch(_){}}
   updateHud(true);overlay("RUN COMPLETE · "+timeText(),"GAME OVER",reason+" Final score: "+score+" · Fruits sliced: "+sliced+" · Best combo: "+bestCombo+".",false)}
  function spawnWave(){
   if(state!=="playing"||waveActive)return;
@@ -190,8 +190,9 @@ export function createGameplay({THREE,scene,camera,renderer}){
  }
  function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0;return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
  function sliceFruit(i){
-  const f=fruits.splice(i,1)[0],p=f.mesh.position.clone();scene.remove(f.mesh);
-  if(f.type==="bomb"){bombDetonation(p);cinematicImpact(1.8);endGame("BOMB SLICED · THE RUN ENDS.");return}
+  const f=fruits.splice(i,1)[0],p=f.mesh.position.clone();
+  if(f.type==="bomb"){beginBombFinale(f.mesh,p);return}
+  scene.remove(f.mesh);
   // Fruit base materials are white because their colour lives in the texture.
   // Read the source fruit palette for the juice and impact particles instead.
   const fruitData=fruitTypes.find(t=>t.name===f.mesh.userData.fruitName);
@@ -289,6 +290,57 @@ export function createGameplay({THREE,scene,camera,renderer}){
   const osc=c.createOscillator(),filter=c.createBiquadFilter(),gain=c.createGain();osc.type="sawtooth";osc.frequency.setValueAtTime(460+Math.random()*90,s);osc.frequency.exponentialRampToValueAtTime(105+Math.random()*25,s+.3);filter.type="lowpass";filter.frequency.setValueAtTime(1250,s);filter.frequency.exponentialRampToValueAtTime(360,s+.3);gain.gain.setValueAtTime(.0001,s);gain.gain.exponentialRampToValueAtTime(.34,s+.035);gain.gain.exponentialRampToValueAtTime(.0001,s+.32);osc.connect(filter).connect(gain).connect(master);osc.start(s);osc.stop(s+.35);
   const n=Math.floor(c.sampleRate*.28),buf=c.createBuffer(1,n,c.sampleRate),data=buf.getChannelData(0);for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;f.type="bandpass";f.frequency.setValueAtTime(780,s);f.frequency.exponentialRampToValueAtTime(230,s+.27);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.16,s+.025);g.gain.exponentialRampToValueAtTime(.0001,s+.28);src.connect(f).connect(g).connect(master);src.start(s);src.stop(s+.29);master.gain.setValueAtTime(.0001,s+.36)}catch(_){}}
  function burst(p,color,count){const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});for(let i=0;i<count;i++){const mesh=new THREE.Mesh(particleGeo,mat);mesh.position.copy(p);const vel=new THREE.Vector3((Math.random()-.5)*7,Math.random()*6,(Math.random()-.5)*2);scene.add(mesh);particles.push({mesh,velocity:vel,life:.45+Math.random()*.4,max:.85})}}
+ function beginBombFinale(bombMesh,p){
+  if(bombFinale)clearBombFinale();
+  scene.add(bombMesh);bombMesh.position.copy(p);bombMesh.scale.setScalar(1);
+  const beams=[],glows=[],count=12;
+  for(let i=0;i<count;i++){
+   const y=-.72+(i%4)*.48,angle=i*2.3999632297,r=Math.sqrt(Math.max(.08,1-y*y));
+   const dir=new THREE.Vector3(Math.cos(angle)*r,y,Math.sin(angle)*r).normalize();
+   const origin=p.clone().addScaledVector(dir,.43);
+   const material=new THREE.MeshBasicMaterial({color:i%3===0?0xfff5cf:(i%2?0xffb44f:0xff713b),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.008,.026,1,8,1,true),material);
+   beam.position.copy(origin);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);scene.add(beam);
+   const glow=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),new THREE.MeshBasicMaterial({color:0xffd17a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+   glow.position.copy(origin);scene.add(glow);
+   beams.push({mesh:beam,origin,dir,start:.18+i*.16,material});glows.push({mesh:glow,start:.18+i*.16});
+  }
+  const aura=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),new THREE.MeshBasicMaterial({color:0xff8b3c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide}));
+  aura.position.copy(p);scene.add(aura);
+  bombFinale={mesh:bombMesh,position:p.clone(),beams,glows,aura,time:0,duration:3};
+  hud.classList.remove("game-over-reveal");hud.classList.add("bomb-finale");
+  message("BOMB OVERLOAD",3100);
+  state="bomb-finale";waveQueue.length=0;waveActive=false;clearTrail();
+  document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";
+ }
+ function updateBombFinale(dt){
+  if(!bombFinale)return;
+  const f=bombFinale;f.time=Math.min(f.duration,f.time+dt);const t=f.time;
+  const pulse=.5+.5*Math.sin(t*17);
+  f.mesh.scale.setScalar(1+Math.sin(t*12)*.025+t*.025);
+  f.mesh.rotation.y+=dt*.85;f.mesh.rotation.x+=dt*.38;
+  f.aura.material.opacity=.035+t*.095+pulse*.055;f.aura.scale.setScalar(1+t*.8+pulse*.12);
+  for(const b of f.beams){
+   const age=t-b.start;if(age<=0)continue;
+   const grow=Math.min(1,age/.72),flicker=.72+.28*Math.sin(t*23+b.start*8);
+   const length=(.18+grow*1.9)*flicker;
+   b.mesh.position.copy(b.origin).addScaledVector(b.dir,length*.48);
+   b.mesh.scale.set(1,length,1);b.material.opacity=Math.min(.95,age*2.1)*flicker;
+  }
+  for(const g of f.glows){const age=t-g.start;if(age>0){g.mesh.material.opacity=Math.min(.95,age*3)*(.65+.35*Math.sin(t*21+g.start*9));g.mesh.scale.setScalar(.65+Math.min(1,age)*.8)}}
+  if(t>=f.duration){
+   const p=f.position.clone();clearBombFinale();bombDetonation(p);cinematicImpact(1.8);
+   hud.classList.remove("bomb-finale");state="playing";endGame("BOMB SLICED · THE RUN ENDS.");
+  }
+ }
+ function clearBombFinale(){
+  if(!bombFinale)return;
+  scene.remove(bombFinale.mesh);scene.remove(bombFinale.aura);
+  bombFinale.aura.geometry.dispose();bombFinale.aura.material.dispose();
+  for(const b of bombFinale.beams){scene.remove(b.mesh);b.mesh.geometry.dispose();b.material.dispose()}
+  for(const g of bombFinale.glows){scene.remove(g.mesh);g.mesh.geometry.dispose();g.mesh.material.dispose()}
+  bombFinale=null;
+ }
  function bombDetonation(p){
   const gold=0xffd36b,hot=0xfff2c2,orange=0xff713e;
   // A bright central flash, followed by long radial light beams.
@@ -352,6 +404,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   bladeMaterial.uniforms.uPulse.value=t*.001;
  }
  function update(dt){
+  if(state==="bomb-finale")updateBombFinale(dt);
   if(state==="playing"){
    elapsed+=dt;
    if(waveActive&&waveQueue.length){

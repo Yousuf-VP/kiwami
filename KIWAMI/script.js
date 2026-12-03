@@ -250,7 +250,14 @@ document.addEventListener("DOMContentLoaded", () => {
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (supports3DCardHover) {
-    document.querySelectorAll("#gamesTrack > .game-card:not([data-marquee-clone])").forEach(card => {
+    document.querySelectorAll([
+      "#gamesTrack > .game-card:not([data-marquee-clone])",
+      ".experience-card",
+      ".studio-panel",
+      ".developer-card",
+      ".cta-panel"
+    ].join(", ")).forEach(card => {
+      card.classList.add("kiwami-3d-panel");
       const resetCard = () => {
         card.classList.remove("is-3d-hover");
         card.style.setProperty("--card-tilt-x", "0deg");
@@ -274,8 +281,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // The panel leans toward the cursor; the radial overlay reads as a
         // small, soft dent exactly where the pointer presses the surface.
-        card.style.setProperty("--card-tilt-x", `${(-normalizedY * 7).toFixed(2)}deg`);
-        card.style.setProperty("--card-tilt-y", `${(normalizedX * 8).toFixed(2)}deg`);
+        card.style.setProperty("--card-tilt-x", `${(-normalizedY * 8).toFixed(2)}deg`);
+        card.style.setProperty("--card-tilt-y", `${(normalizedX * 9).toFixed(2)}deg`);
         card.style.setProperty("--pointer-x", `${(localX * 100).toFixed(2)}%`);
         card.style.setProperty("--pointer-y", `${(localY * 100).toFixed(2)}%`);
       });

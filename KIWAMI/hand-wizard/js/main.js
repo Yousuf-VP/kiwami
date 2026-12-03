@@ -1,219 +1,298 @@
 import * as THREE from "three";
+import { FBXLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/FBXLoader.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $ = id => document.getElementById(id);
 const viewport = $("viewport");
 const video = $("cameraVideo");
 const button = $("cameraToggle");
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x182019);
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 30);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 40);
 camera.position.set(0, 0, 5.2);
 camera.lookAt(0, 0, 0);
 
-const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 viewport.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xf5e9d8, 0x4a3c30, 2.0));
-const key = new THREE.DirectionalLight(0xffe4c2, 2.5);
-key.position.set(-2.5, 3.5, 5);
-scene.add(key);
-const fill = new THREE.DirectionalLight(0xc4d8ff, 0.85);
-fill.position.set(3, -1, 3);
-scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xf5eee1, 0x40382f, 1.9));
+const keyLight = new THREE.DirectionalLight(0xffe5c8, 2.2);
+keyLight.position.set(-2.5, 3.5, 5);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xc8d8ff, 0.75);
+fillLight.position.set(3, -1, 3);
+scene.add(fillLight);
 
-const skin = new THREE.MeshStandardMaterial({color:0xc58d68, roughness:0.78, metalness:0.0});
-const skinLight = new THREE.MeshStandardMaterial({color:0xd5a17b, roughness:0.74});
-const sleeveMat = new THREE.MeshStandardMaterial({color:0x514536, roughness:0.92});
-const cuffMat = new THREE.MeshStandardMaterial({color:0x29251f, roughness:0.85});
-const jointGeo = new THREE.SphereGeometry(1, 12, 10);
-const segmentGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, false);
-
-function makeSegment(parent, material, radiusA, radiusB) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusA, radiusB, 1, 12), material);
-  mesh.frustumCulled = false;
-  parent.add(mesh);
-  return mesh;
-}
-function placeSegment(mesh, a, b, radiusScale=1) {
-  const start = new THREE.Vector3(a.x,a.y,a.z);
-  const end = new THREE.Vector3(b.x,b.y,b.z);
-  const delta = new THREE.Vector3().subVectors(end,start);
-  const length = Math.max(delta.length(),0.001);
-  mesh.position.copy(start).add(end).multiplyScalar(0.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-  mesh.scale.set(radiusScale,length,radiusScale);
-}
-function makeLimb(parent, radius, material) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius*0.78,radius,1,16),material);
-  parent.add(mesh);
-  return mesh;
-}
-
-function createHand(side) {
-  const group = new THREE.Group();
-  scene.add(group);
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1,24,18),skin);
-  palm.scale.set(0.205,0.255,0.075);
-  group.add(palm);
-
-  const fingerSegments = [];
-  const fingerJoints = [];
-  for(let i=0;i<20;i++){
-    const segment = makeSegment(group,skinLight,0.044,0.052);
-    fingerSegments.push(segment);
-  }
-  for(let i=0;i<21;i++){
-    const joint = new THREE.Mesh(jointGeo,skinLight);
-    joint.scale.setScalar(i===0?0.055:0.043);
-    group.add(joint);
-    fingerJoints.push(joint);
-  }
-
-  const forearm = makeLimb(group,0.145,sleeveMat);
-  const cuff = makeLimb(group,0.155,cuffMat);
-  const cuffRing = new THREE.Mesh(new THREE.TorusGeometry(0.151,0.018,8,24),skinLight);
-  group.add(cuffRing);
-  return {side,group,palm,fingerSegments,fingerJoints,forearm,cuff,cuffRing,seen:false};
-}
-
-const hands = {Left:createHand("Left"),Right:createHand("Right")};
-const fingerEdges = [
-  [0,1],[1,2],[2,3],[3,4],
-  [0,5],[5,6],[6,7],[7,8],
-  [0,9],[9,10],[10,11],[11,12],
-  [0,13],[13,14],[14,15],[15,16],
-  [0,17],[17,18],[18,19],[19,20]
-];
-const smooth = {Left:null,Right:null};
+let rig = null;
 let landmarker = null;
 let stream = null;
-let lastVideoTime = -1;
 let busy = false;
+let lastVideoTime = -1;
+const boneMap = new Map();
+const handRigs = {};
+const smoothLandmarks = { Left: null, Right: null };
+const fingerSpecs = [
+  { name: "Thumb", ids: [1, 2, 3, 4] },
+  { name: "Index", ids: [5, 6, 7, 8] },
+  { name: "Middle", ids: [9, 10, 11, 12] },
+  { name: "Ring", ids: [13, 14, 15, 16] },
+  { name: "Pinky", ids: [17, 18, 19, 20] }
+];
 
-function status(message){ $("status").textContent=message; }
-function hideHand(hand){ hand.group.visible=false; hand.seen=false; }
-function mapPoint(p, side, wrist) {
-  const mirrorX = 1-p.x;
-  const spread = (mirrorX-0.5)*3.35;
-  const vertical = (0.54-p.y)*2.45;
-  const depth = THREE.MathUtils.clamp(-p.z*1.2,-0.38,0.38);
-  const sideOffset = side==="Left"?-0.08:0.08;
-  return new THREE.Vector3(spread+sideOffset,vertical,depth);
-}
-function updateHand(hand, raw) {
-  const side=hand.side;
-  let filtered=smooth[side];
-  if(!filtered){ filtered=raw.map(p=>({x:p.x,y:p.y,z:p.z})); smooth[side]=filtered; }
-  raw.forEach((p,i)=>{
-    const f=filtered[i], a=0.38;
-    f.x+=(p.x-f.x)*a; f.y+=(p.y-f.y)*a; f.z+=(p.z-f.z)*a;
-  });
-  const points=filtered.map(p=>mapPoint(p,side,filtered[0]));
-  const wrist=points[0], palmBase=points[9];
-  hand.group.visible=true;
-  hand.seen=true;
-  hand.palm.position.copy(wrist).lerp(palmBase,0.48);
-  hand.palm.position.z-=0.025;
-  // Orient the palm plane to the tracked hand instead of rotating the entire model.
-  const across=new THREE.Vector3().subVectors(points[17],points[5]);
-  const up=new THREE.Vector3().subVectors(points[9],points[0]);
-  const normal=new THREE.Vector3().crossVectors(across,up).normalize();
-  const basis=new THREE.Matrix4().makeBasis(across.clone().normalize(),up.clone().normalize(),normal);
-  hand.palm.quaternion.setFromRotationMatrix(basis);
-
-  fingerEdges.forEach(([a,b],i)=>{
-    placeSegment(hand.fingerSegments[i],points[a],points[b],1);
-  });
-  points.forEach((p,i)=>hand.fingerJoints[i].position.copy(p));
-
-  const forearmEnd=new THREE.Vector3(wrist.x*0.72+(side==="Left"?-0.12:0.12),-1.75,Math.max(-0.05,wrist.z-0.08));
-  placeSegment(hand.forearm,wrist,forearmEnd,1);
-  const cuffStart=wrist.clone().lerp(forearmEnd,0.12);
-  const cuffEnd=wrist.clone().lerp(forearmEnd,0.25);
-  placeSegment(hand.cuff,cuffStart,cuffEnd,1);
-  hand.cuffRing.position.copy(cuffStart);
-  hand.cuffRing.quaternion.copy(hand.forearm.quaternion);
+function status(message) {
+  $("status").textContent = message;
 }
 
-function resize(){
-  const w=viewport.clientWidth||innerWidth,h=viewport.clientHeight||innerHeight;
-  camera.aspect=w/h;
+function getBone(name) {
+  return boneMap.get(name) || null;
+}
+
+function angleAt(a, b, c) {
+  const ab = new THREE.Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+  const cb = new THREE.Vector3(c.x - b.x, c.y - b.y, c.z - b.z);
+  const divisor = Math.max(1e-6, ab.length() * cb.length());
+  return Math.acos(THREE.MathUtils.clamp(ab.dot(cb) / divisor, -1, 1));
+}
+
+function setupHand(side) {
+  const wrist = getBone("J_" + side + "_Hand");
+  const chains = {};
+  for (const spec of fingerSpecs) {
+    const chain = [];
+    for (let i = 1; i <= 4; i++) {
+      const bone = getBone("J_" + side + "_Hand" + spec.name + i);
+      if (bone) {
+        chain.push({ bone, rest: bone.quaternion.clone() });
+      }
+    }
+    if (chain.length) chains[spec.name] = chain;
+  }
+  handRigs[side] = {
+    wrist,
+    wristRest: wrist ? wrist.quaternion.clone() : null,
+    chains,
+    roll: 0
+  };
+}
+
+function fitRig(object) {
+  rig = object;
+  rig.traverse(node => {
+    if (node.isBone) boneMap.set(node.name, node);
+    if (node.isMesh) {
+      node.frustumCulled = false;
+      node.castShadow = true;
+      node.receiveShadow = true;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      materials.filter(Boolean).forEach(material => {
+        material.side = THREE.DoubleSide;
+        material.needsUpdate = true;
+      });
+    }
+  });
+
+  // Keep BOTH original skinned hands and the original forearm geometry visible.
+  setupHand("Left");
+  setupHand("Right");
+
+  const bounds = new THREE.Box3().setFromObject(rig);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const largest = Math.max(size.x, size.y, size.z, 0.001);
+  const scale = 2.25 / largest;
+  rig.scale.setScalar(scale);
+  rig.position.set(-center.x * scale, -center.y * scale - 0.16, -center.z * scale);
+  scene.add(rig);
+  rig.updateMatrixWorld(true);
+
+  button.disabled = false;
+  button.textContent = "START HAND TRACKING";
+  status("Your rigged VR hands are loaded · camera off");
+}
+
+function loadRig() {
+  status("Loading your original VR hand model…");
+  const modelUrl = new URL("../../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx", import.meta.url);
+  new FBXLoader().load(
+    modelUrl.href,
+    fitRig,
+    undefined,
+    error => {
+      console.error("VR hand FBX failed to load:", error);
+      status("VR hand model failed to load · check connection");
+    }
+  );
+}
+
+function applyFingerPose(side, points) {
+  const hand = handRigs[side];
+  if (!hand) return;
+
+  let filtered = smoothLandmarks[side];
+  if (!filtered) {
+    filtered = points.map(point => ({ x: point.x, y: point.y, z: point.z }));
+    smoothLandmarks[side] = filtered;
+  } else {
+    points.forEach((point, index) => {
+      const target = filtered[index];
+      const alpha = 0.28;
+      target.x += (point.x - target.x) * alpha;
+      target.y += (point.y - target.y) * alpha;
+      target.z += (point.z - target.z) * alpha;
+    });
+  }
+
+  for (const spec of fingerSpecs) {
+    const chain = hand.chains[spec.name];
+    if (!chain) continue;
+
+    const ids = spec.ids;
+    const curls = [
+      Math.PI - angleAt(filtered[0], filtered[ids[0]], filtered[ids[1]]),
+      Math.PI - angleAt(filtered[ids[0]], filtered[ids[1]], filtered[ids[2]]),
+      Math.PI - angleAt(filtered[ids[1]], filtered[ids[2]], filtered[ids[3]])
+    ];
+
+    chain.forEach(({ bone, rest }, index) => {
+      const curlIndex = Math.min(index, 2);
+      const curl = THREE.MathUtils.clamp((curls[curlIndex] - 0.12) * 0.72, 0, 1.0);
+      const axis = spec.name === "Thumb"
+        ? new THREE.Vector3(0, 1, 0)
+        : new THREE.Vector3(1, 0, 0);
+      const target = rest.clone().multiply(
+        new THREE.Quaternion().setFromAxisAngle(axis, curl)
+      );
+      bone.quaternion.slerp(target, 0.24);
+    });
+  }
+
+  // Apply a small, smoothed wrist roll while leaving the skinned forearm anchored.
+  if (hand.wrist && hand.wristRest) {
+    const rawRoll = Math.atan2(filtered[5].y - filtered[17].y, filtered[5].x - filtered[17].x);
+    let delta = rawRoll - hand.roll;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    hand.roll += delta * 0.12;
+    const wristTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), hand.roll * 0.22);
+    const target = hand.wristRest.clone().multiply(wristTurn);
+    hand.wrist.quaternion.slerp(target, 0.18);
+  }
+}
+
+function resize() {
+  const width = viewport.clientWidth || window.innerWidth;
+  const height = viewport.clientHeight || window.innerHeight;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(w,h,false);
+  renderer.setSize(width, height, false);
 }
-window.addEventListener("resize",resize);
+window.addEventListener("resize", resize);
 resize();
 
-async function startTracking(){
-  if(busy)return;
-  busy=true;
-  button.disabled=true;
+async function startTracking() {
+  if (busy || !rig) return;
+  busy = true;
+  button.disabled = true;
   status("Starting camera…");
-  try{
-    if(!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access requires HTTPS or localhost");
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}}});
-    video.srcObject=stream;
-    await video.play();
-    status("Loading hand tracking…");
-    const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    landmarker=await HandLandmarker.createFromOptions(vision,{
-      baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},
-      runningMode:"VIDEO",numHands:2,
-      minHandDetectionConfidence:0.55,minHandPresenceConfidence:0.55,minTrackingConfidence:0.5
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera access requires HTTPS or localhost");
+    }
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }
     });
-    button.textContent="STOP TRACKING";
-    button.disabled=false;
+    video.srcObject = stream;
+    await video.play();
+
+    status("Preparing two-hand tracking…");
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    landmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      numHands: 2,
+      minHandDetectionConfidence: 0.55,
+      minHandPresenceConfidence: 0.55,
+      minTrackingConfidence: 0.5
+    });
+
+    button.textContent = "STOP HAND TRACKING";
+    button.disabled = false;
     status("Show both hands to the camera");
-  }catch(error){
-    console.error("HAND WIZARD camera/tracking error:",error);
-    status(error.message||"Could not start hand tracking");
-    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-    button.textContent="RETRY CAMERA";
-    button.disabled=false;
-    busy=false;
-    return;
+  } catch (error) {
+    console.error("HAND WIZARD tracking error:", error);
+    status(error.message || "Could not start hand tracking");
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    button.textContent = "RETRY CAMERA";
+    button.disabled = false;
   }
-  busy=false;
+  busy = false;
 }
-function stopTracking(){
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-  if(landmarker){landmarker.close();landmarker=null;}
-  video.pause();video.srcObject=null;
-  smooth.Left=null;smooth.Right=null;
-  hideHand(hands.Left);hideHand(hands.Right);
-  button.textContent="START HAND TRACKING";
-  status("3D hands ready · camera off");
+
+function stopTracking() {
+  if (stream) stream.getTracks().forEach(track => track.stop());
+  stream = null;
+  if (landmarker) landmarker.close();
+  landmarker = null;
+  video.pause();
+  video.srcObject = null;
+  smoothLandmarks.Left = null;
+  smoothLandmarks.Right = null;
+
+  for (const side of ["Left", "Right"]) {
+    const hand = handRigs[side];
+    if (!hand) continue;
+    for (const chain of Object.values(hand.chains)) {
+      chain.forEach(({ bone, rest }) => bone.quaternion.copy(rest));
+    }
+    if (hand.wrist && hand.wristRest) hand.wrist.quaternion.copy(hand.wristRest);
+    hand.roll = 0;
+  }
+
+  button.textContent = "START HAND TRACKING";
+  status("Your rigged VR hands are ready · camera off");
 }
-button.addEventListener("click",()=>{
-  if(stream) stopTracking();
+
+button.addEventListener("click", () => {
+  if (stream) stopTracking();
   else startTracking();
 });
 
-function animate(){
+function animate() {
   requestAnimationFrame(animate);
-  if(landmarker&&video.readyState>=2&&video.currentTime!==lastVideoTime){
-    lastVideoTime=video.currentTime;
-    try{
-      const result=landmarker.detectForVideo(video,performance.now());
-      hideHand(hands.Left);hideHand(hands.Right);
-      const landmarks=result.landmarks||[];
-      const handedness=result.handedness||[];
-      landmarks.forEach((points,index)=>{
-        const label=handedness[index]?.[0]?.categoryName;
-        const hand=hands[label==="Left"?"Left":"Right"];
-        updateHand(hand,points);
+  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    try {
+      const result = landmarker.detectForVideo(video, performance.now());
+      const landmarks = result.landmarks || [];
+      const handedness = result.handedness || [];
+      const detected = new Set();
+
+      landmarks.forEach((points, index) => {
+        const label = handedness[index]?.[0]?.categoryName === "Left" ? "Left" : "Right";
+        detected.add(label);
+        applyFingerPose(label, points);
       });
-      if(landmarks.length===0)status("No hands detected · move into view");
-      else if(landmarks.length===1)status("1 hand tracked · show the other");
-      else status("Both hands tracked");
-    }catch(error){console.warn("Hand tracking frame skipped:",error);}
+
+      if (landmarks.length === 0) status("No hands detected · move into view");
+      else if (landmarks.length === 1) status("1 hand tracked · show your other hand");
+      else status("Both VR hands tracking");
+    } catch (error) {
+      console.warn("Hand tracking frame skipped:", error);
+    }
   }
-  renderer.render(scene,camera);
+  renderer.render(scene, camera);
 }
 animate();

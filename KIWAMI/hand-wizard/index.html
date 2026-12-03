@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#10130f">
-  <title>HAND WIZARD — Hand Test</title>
+  <title>HAND WIZARD — First-Person Hand Test</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}
@@ -13,12 +13,12 @@
 </head>
 <body>
   <main id="test">
-    <div id="viewport"></div>
+    <div id="viewport" aria-label="First-person hand tracking view"></div>
     <a class="exit" href="../index.html">← KIWAMI</a>
-    <div class="title">HAND WIZARD <span>· SINGLE HAND TEST</span></div>
+    <div class="title">HAND WIZARD <span>· FIRST-PERSON HAND TEST</span></div>
     <div class="controls">
-      <button id="cameraToggle" type="button" disabled>LOADING HAND…</button>
-      <span id="status">Loading your hand model</span>
+      <button id="cameraToggle" type="button">START HAND TRACKING</button>
+      <span id="status">3D hands ready · camera off</span>
     </div>
     <video id="cameraVideo" playsinline muted></video>
   </main>

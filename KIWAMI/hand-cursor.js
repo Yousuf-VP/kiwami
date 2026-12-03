@@ -68,7 +68,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   function getTarget(x,y) {
     const element = document.elementFromPoint(x,y);
     if (!element) return null;
-    const target = element.closest("a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[role='button'],[tabindex]:not([tabindex='-1']),label");
+    const target = element.closest("a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[role='button'],[tabindex]:not([tabindex='-1']),label,.kiwami-3d-panel,.game-card");
     if (!target || target === button || target.closest(".hand-cursor-layer,[inert]")) return null;
     if (target.getAttribute("aria-hidden")==="true" || target.getAttribute("aria-disabled")==="true") return null;
     return target;

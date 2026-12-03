@@ -46,6 +46,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
   function stopTracking() {
     active = false;
+    document.documentElement.classList.remove("hand-cursor-active");
     if (animationFrame) cancelAnimationFrame(animationFrame);
     animationFrame = 0;
     previousFrame = 0;
@@ -236,6 +237,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       await video.play();
 
       active = true;
+      document.documentElement.classList.add("hand-cursor-active");
       button.disabled = false;
       setButtonState(true, "ON");
       layer.classList.add("active");

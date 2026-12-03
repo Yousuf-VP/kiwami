@@ -303,7 +303,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function updateBombFinale(dt){
   if(!bombFinale)return;const f=bombFinale;f.time+=dt;
   if(f.time>=.48&&f.stage==="rays"){f.stage="whiteout";hud.classList.remove("anime-impact");hud.classList.add("anime-whiteout")}
-  if(f.time>=.94&&f.stage==="whiteout"){
+  if(f.time>=1.30&&f.stage==="whiteout"){
    f.stage="aftermath";clearBombFinale();
    for(const item of fruits)scene.remove(item.mesh);fruits.length=0;
    for(const item of parts)scene.remove(item.mesh);parts.length=0;

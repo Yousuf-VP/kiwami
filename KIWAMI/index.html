@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="motion-effects.css">
   <script src="script.js" defer></script>
+  <script type="module" src="hand-cursor.js"></script>
   <script src="motion-effects.js" defer></script>
 </head>
 
@@ -42,9 +43,14 @@
         <a href="#developer" class="nav-link">Developer</a>
       </div>
 
-      <a class="nav-cta" href="#games">
-        Explore games <span aria-hidden="true">↗</span>
-      </a>
+      <div class="nav-actions">
+        <button class="cursor-toggle" id="handCursorToggle" type="button" aria-pressed="false" aria-label="Enable hand cursor controls">
+          <span class="cursor-toggle-icon" aria-hidden="true">✋</span><span class="cursor-toggle-label">CURSOR</span><span class="cursor-toggle-state" aria-hidden="true"></span>
+        </button>
+        <a class="nav-cta" href="#games">
+          Explore games <span aria-hidden="true">↗</span>
+        </a>
+      </div>
 
       <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">
         <span></span><span></span>

@@ -3023,3 +3023,36 @@ a:focus-visible {
     transform: none !important;
   }
 }
+
+
+/* HAND CURSOR — GLOBAL POINTER + EDGE SCROLL */
+.nav-actions{position:relative;z-index:2;display:flex;align-items:center;gap:10px}
+.cursor-toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 13px;border:1px solid rgba(0,240,255,.25);border-radius:7px;background:rgba(0,240,255,.055);color:var(--text);font:700 10px var(--font-display);letter-spacing:.1em;cursor:pointer;transition:border-color .25s,background .25s,box-shadow .25s,transform .25s}
+.cursor-toggle:hover,.cursor-toggle[aria-pressed="true"]{border-color:var(--cyan);background:rgba(0,240,255,.13);box-shadow:0 0 22px rgba(0,240,255,.14)}
+.cursor-toggle:active{transform:translateY(1px)}
+.cursor-toggle-icon{font-size:16px;line-height:1}
+.cursor-toggle-state{width:6px;height:6px;border-radius:50%;background:#667085;box-shadow:0 0 0 transparent;transition:.2s}
+.cursor-toggle[aria-pressed="true"] .cursor-toggle-state{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.hand-cursor-layer{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
+.hand-cursor{position:fixed;left:0;top:0;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(0,240,255,.85);border-radius:50%;background:rgba(0,12,24,.72);color:#eaffff;font-size:17px;line-height:1;box-shadow:0 0 18px rgba(0,240,255,.35),inset 0 0 10px rgba(0,240,255,.15);transform:translate3d(-50%,-50%,0);opacity:0;transition:opacity .18s,border-color .12s,box-shadow .12s}
+.hand-cursor.visible{opacity:1}
+.hand-cursor.hovering{border-color:#ff4da6;box-shadow:0 0 22px rgba(255,0,127,.42),inset 0 0 10px rgba(255,0,127,.18)}
+.hand-cursor.pressing{transform:translate3d(-50%,-50%,0) scale(.82);background:rgba(0,240,255,.28)}
+.hand-cursor-hint{position:fixed;left:16px;bottom:16px;padding:8px 11px;border:1px solid rgba(0,240,255,.22);border-radius:6px;background:rgba(4,9,18,.86);color:#c8faff;font:600 9px var(--font-display);letter-spacing:.08em;opacity:0;transition:opacity .2s}
+.hand-cursor-layer.active .hand-cursor-hint{opacity:1}
+.hand-cursor-video{position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none}
+@media(max-width:680px){
+ .nav-actions{gap:6px}
+ .cursor-toggle{min-height:39px;padding:0 9px;gap:5px;font-size:9px}
+ .cursor-toggle-icon{font-size:15px}
+ .cursor-toggle-label{font-size:8px}
+ .nav-cta{display:none}
+ .hand-cursor-hint{left:10px;bottom:10px;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .hand-cursor,.cursor-toggle{transition:none}
+}
+
+
+/* Use frame-controlled scrolling while the hand cursor is active. */
+html.hand-cursor-active{scroll-behavior:auto!important}

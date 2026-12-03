@@ -170,7 +170,7 @@ function prepareModel(object) {
 }
 
 function loadHands() {
-  const url = new URL("../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx", import.meta.url);
+  const url = new URL("../../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx", import.meta.url);
   new FBXLoader().load(
     url.href,
     prepareModel,

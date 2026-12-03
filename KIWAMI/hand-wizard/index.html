@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101714">
+  <meta name="description" content="HAND WIZARD — first-person hand rig and webcam tracking prototype by KIWAMI STUDIOS.">
+  <title>HAND WIZARD — KIWAMI STUDIOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <a class="brand" href="../index.html" aria-label="Back to KIWAMI">
+        <span class="brand-mark">K.</span>
+        <span>KIWAMI <small>STUDIOS</small></span>
+      </a>
+      <div class="experience-name"><span class="live-dot"></span> HAND WIZARD <b>HAND RIG LAB</b></div>
+      <a class="back-link" href="../index.html">EXIT EXPERIENCE ↗</a>
+    </header>
+
+    <section class="stage">
+      <div id="viewport" aria-label="3D hand preview"></div>
+      <div class="stage-vignette"></div>
+      <div class="scene-heading">
+        <span class="eyebrow">FIRST-PERSON CHARACTER SYSTEM</span>
+        <h1>THE HANDS OF A <em>WIZARD.</em></h1>
+        <p>Rig preview · live tracking prototype</p>
+      </div>
+      <div class="stage-footer">
+        <span id="modelStatus" class="status-pill"><i></i> LOADING FBX MODEL</span>
+        <span id="fpsReadout">-- FPS</span>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside class="control-panel">
+      <section class="panel-section">
+        <div class="section-kicker">01 / CHARACTER ASSET</div>
+        <h2>VR HANDS</h2>
+        <p class="muted">Using your uploaded rigged FBX directly from the shared KIWAMI assets folder.</p>
+        <div class="asset-row">
+          <span class="asset-icon">3D</span>
+          <span><b>Free Pack — VR Hands</b><small>FBX · Skinned mesh · Rigged</small></span>
+          <span id="assetState" class="asset-state">LOADING</span>
+        </div>
+        <div class="stats-grid">
+          <div><b id="meshCount">—</b><small>Meshes</small></div>
+          <div><b id="boneCount">—</b><small>Bones</small></div>
+          <div><b id="fingerCount">—</b><small>Finger joints</small></div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-kicker">02 / MOTION INPUT</div>
+        <h2>HAND TRACKING</h2>
+        <p class="muted">Allow camera access to move the model's hand roots and articulate its finger rig.</p>
+        <button id="cameraToggle" class="primary-button" type="button" disabled>WAITING FOR MODEL…</button>
+        <button id="recenterButton" class="secondary-button" type="button">RECENTER HANDS</button>
+        <div class="tracking-list">
+          <div class="tracking-item"><span id="leftDot" class="tracking-dot"></span><span><b>LEFT HAND</b><small id="leftState">Waiting for camera</small></span></div>
+          <div class="tracking-item"><span id="rightDot" class="tracking-dot"></span><span><b>RIGHT HAND</b><small id="rightState">Waiting for camera</small></span></div>
+        </div>
+        <div id="trackingStatus" class="tracking-status">CAMERA OFFLINE</div>
+        <p class="privacy-note">Camera frames are processed in your browser for hand tracking. This prototype does not upload camera video.</p>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-kicker">03 / RIG DIAGNOSTICS</div>
+        <h2>SKELETON MAP</h2>
+        <div id="rigReadout" class="rig-readout">Waiting for FBX skeleton…</div>
+        <button id="poseButton" class="secondary-button" type="button">RESET FINGER POSE</button>
+      </section>
+
+      <footer class="panel-footer">
+        <span>KIWAMI STUDIOS</span>
+        <span>HAND WIZARD / BUILD 001</span>
+      </footer>
+    </aside>
+  </main>
+
+  <video id="cameraVideo" playsinline muted></video>
+  <div id="cameraPreview" class="camera-preview" hidden>
+    <video id="previewVideo" playsinline muted></video>
+    <span>LIVE CAMERA · LOCAL</span>
+  </div>
+</body>
+</html>

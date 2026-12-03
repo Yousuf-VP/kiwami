@@ -240,6 +240,52 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* -------------------------
+     3D GAME CARD HOVER
+     Tilt the card toward the pointer and render a local pressed-in
+     highlight/shadow beneath it. Cloned marquee cards stay inert.
+  ------------------------- */
+
+  const supports3DCardHover =
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (supports3DCardHover) {
+    document.querySelectorAll("#gamesTrack > .game-card:not([data-marquee-clone])").forEach(card => {
+      const resetCard = () => {
+        card.classList.remove("is-3d-hover");
+        card.style.setProperty("--card-tilt-x", "0deg");
+        card.style.setProperty("--card-tilt-y", "0deg");
+        card.style.setProperty("--pointer-x", "50%");
+        card.style.setProperty("--pointer-y", "50%");
+      };
+
+      card.addEventListener("pointerenter", () => {
+        card.classList.add("is-3d-hover");
+      });
+
+      card.addEventListener("pointermove", event => {
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const localX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const localY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+        const normalizedX = (localX - 0.5) * 2;
+        const normalizedY = (localY - 0.5) * 2;
+
+        // The panel leans toward the cursor; the radial overlay reads as a
+        // small, soft dent exactly where the pointer presses the surface.
+        card.style.setProperty("--card-tilt-x", `${(-normalizedY * 7).toFixed(2)}deg`);
+        card.style.setProperty("--card-tilt-y", `${(normalizedX * 8).toFixed(2)}deg`);
+        card.style.setProperty("--pointer-x", `${(localX * 100).toFixed(2)}%`);
+        card.style.setProperty("--pointer-y", `${(localY * 100).toFixed(2)}%`);
+      });
+
+      card.addEventListener("pointerleave", resetCard);
+      card.addEventListener("pointercancel", resetCard);
+    });
+  }
+
+  /* -------------------------
      CURRENT YEAR
   ------------------------- */
 

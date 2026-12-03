@@ -28,13 +28,12 @@ function applyGameSettings(){
   const ratio=devicePixelRatio||1;
   const cap=gameSettings.quality==="low"?.85:gameSettings.quality==="high"?1.6:1.2;
   renderer.setPixelRatio(Math.min(ratio,cap));
+  renderer.shadowMap.enabled=gameSettings.quality!=="low";
  }
  if(cameraStream)$("cameraPreview").hidden=!gameSettings.cameraPreview;
 }
 
 // HAND NINJA supports both portrait and landscape on touch devices.
-// Resize the 3D camera with the viewport; never block a phone orientation.
-addEventListener("resize",()=>{if(gameplay?.isPlaying()&&gameplay.state==="playing"){}},{passive:true});
 function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.classList.remove("show"),3000)}
 function setSystem(message,count="0 / 1"){$("systemState").textContent=message;$("handCount").textContent=count}
 function setCameraMessage(title,hint){$("cameraState").textContent=title;$("cameraHint").textContent=hint}
@@ -195,8 +194,8 @@ async function initScene(){
  THREE=await import("three");
  const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0xe6b77f);scene.fog=new THREE.FogExp2(0xb9825d,.012);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});
+ renderer.shadowMap.enabled=gameSettings.quality!=="low";renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.physicallyCorrectLights=true;host.appendChild(renderer.domElement);

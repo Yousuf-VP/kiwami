@@ -122,19 +122,31 @@ function createDojoEnvironment(){
  // Sandy perimeter terrain surrounding the grassy dojo floor.
  const sandCanvas=document.createElement("canvas");sandCanvas.width=1024;sandCanvas.height=1024;
  const sandCtx=sandCanvas.getContext("2d"),sandBase=sandCtx.createLinearGradient(0,0,1024,1024);
- sandBase.addColorStop(0,"#c5a477");sandBase.addColorStop(.3,"#d2b487");sandBase.addColorStop(.62,"#b99568");sandBase.addColorStop(1,"#ddc397");
+ sandBase.addColorStop(0,"#d8c092");sandBase.addColorStop(.24,"#c7a777");sandBase.addColorStop(.55,"#e0c99b");sandBase.addColorStop(.78,"#b99568");sandBase.addColorStop(1,"#d9bd8c");
  sandCtx.fillStyle=sandBase;sandCtx.fillRect(0,0,1024,1024);
- for(let i=0;i<2600;i++){const x=Math.random()*1024,y=Math.random()*1024,r=8+Math.random()*58; sandCtx.fillStyle=i%3===0?"rgba(255,235,190,.11)":"rgba(94,66,39,.075)";sandCtx.beginPath();sandCtx.ellipse(x,y,r,r*(.28+Math.random()*.42),Math.random()*Math.PI,0,Math.PI*2);sandCtx.fill()}
- // Fine grains and gently curved wind-ripple marks.
- for(let i=0;i<42000;i++){const x=Math.random()*1024,y=Math.random()*1024,r=.25+Math.random()*.85,v=i%4===0?"rgba(255,244,214,.62)":"rgba(91,65,39,.28)";sandCtx.fillStyle=v;sandCtx.beginPath();sandCtx.arc(x,y,r,0,Math.PI*2);sandCtx.fill()}
- for(let row=0;row<54;row++){const y=row*20+Math.random()*8;sandCtx.beginPath();sandCtx.moveTo(0,y);sandCtx.bezierCurveTo(260,y-7+Math.random()*5,700,y+8-Math.random()*12,1024,y-3+Math.random()*7);sandCtx.strokeStyle=row%3===0?"rgba(255,239,202,.17)":"rgba(105,78,49,.09)";sandCtx.lineWidth=1+Math.random()*2.2;sandCtx.stroke()}
+ // Soft damp patches and pale dry-sand variation.
+ for(let i=0;i<1700;i++){const x=Math.random()*1024,y=Math.random()*1024,rx=12+Math.random()*75,ry=4+Math.random()*19;sandCtx.fillStyle=i%4===0?"rgba(255,242,210,.13)":"rgba(102,77,49,.065)";sandCtx.beginPath();sandCtx.ellipse(x,y,rx,ry,Math.random()*.4,0,Math.PI*2);sandCtx.fill()}
+ // Broad, gently curving beach ripple bands, layered like receding water marks.
+ for(let row=0;row<42;row++){
+  const y=row*25-12,phase=Math.random()*Math.PI*2,amp=5+Math.random()*9,period=180+Math.random()*180;
+  sandCtx.beginPath();
+  for(let x=0;x<=1024;x+=8){const yy=y+Math.sin(x/period*Math.PI*2+phase)*amp+Math.sin(x/78+phase*.7)*2.8;if(x===0)sandCtx.moveTo(x,yy);else sandCtx.lineTo(x,yy)}
+  sandCtx.strokeStyle=row%4===0?"rgba(255,246,220,.42)":row%3===0?"rgba(119,88,53,.2)":"rgba(255,237,199,.2)";
+  sandCtx.lineWidth=row%4===0?3.2:1.4+Math.random()*1.4;sandCtx.stroke();
+  if(row%2===0){sandCtx.beginPath();for(let x=0;x<=1024;x+=8){const yy=y+5+Math.sin(x/period*Math.PI*2+phase)*amp+Math.sin(x/78+phase*.7)*2.8;if(x===0)sandCtx.moveTo(x,yy);else sandCtx.lineTo(x,yy)}sandCtx.strokeStyle="rgba(112,81,50,.13)";sandCtx.lineWidth=2.4;sandCtx.stroke()}
+ }
+ // Small-scale wind ripples and individual grains.
+ for(let row=0;row<170;row++){const y=row*6+Math.random()*3,phase=Math.random()*6,period=55+Math.random()*65;sandCtx.beginPath();for(let x=0;x<=1024;x+=12){const yy=y+Math.sin(x/period*Math.PI*2+phase)*1.8;if(x===0)sandCtx.moveTo(x,yy);else sandCtx.lineTo(x,yy)}sandCtx.strokeStyle="rgba(126,96,61,.12)";sandCtx.lineWidth=.8;sandCtx.stroke()}
+ for(let i=0;i<52000;i++){const x=Math.random()*1024,y=Math.random()*1024,r=.25+Math.random()*.9;sandCtx.fillStyle=i%5===0?"rgba(255,248,226,.7)":"rgba(92,67,43,.32)";sandCtx.beginPath();sandCtx.arc(x,y,r,0,Math.PI*2);sandCtx.fill()}
+ // A few tiny shell and mineral flecks, kept subtle so the sand remains natural.
+ for(let i=0;i<240;i++){const x=Math.random()*1024,y=Math.random()*1024;sandCtx.save();sandCtx.translate(x,y);sandCtx.rotate(Math.random()*Math.PI);sandCtx.strokeStyle=i%3===0?"rgba(244,229,195,.62)":"rgba(139,116,83,.36)";sandCtx.lineWidth=.8;sandCtx.beginPath();sandCtx.arc(0,0,1.2+Math.random()*2.1,.15,Math.PI*.88);sandCtx.stroke();sandCtx.restore()}
  const sandBumpCanvas=document.createElement("canvas");sandBumpCanvas.width=512;sandBumpCanvas.height=512;const sandBumpCtx=sandBumpCanvas.getContext("2d");
  sandBumpCtx.fillStyle="#888";sandBumpCtx.fillRect(0,0,512,512);
- for(let i=0;i<28000;i++){const x=Math.random()*512,y=Math.random()*512,v=105+Math.random()*75;sandBumpCtx.fillStyle="rgb("+v+","+v+","+v+")";sandBumpCtx.beginPath();sandBumpCtx.arc(x,y,.3+Math.random()*.85,0,Math.PI*2);sandBumpCtx.fill()}
- for(let row=0;row<34;row++){const y=row*15;sandBumpCtx.beginPath();sandBumpCtx.moveTo(0,y);sandBumpCtx.quadraticCurveTo(256,y+3,512,y-2);sandBumpCtx.strokeStyle="rgba(35,35,35,.16)";sandBumpCtx.lineWidth=1.4;sandBumpCtx.stroke()}
+ for(let row=0;row<78;row++){const y=row*6.6,phase=Math.random()*6,period=28+Math.random()*42;sandBumpCtx.beginPath();for(let x=0;x<=512;x+=6){const yy=y+Math.sin(x/period*Math.PI*2+phase)*1.1;if(x===0)sandBumpCtx.moveTo(x,yy);else sandBumpCtx.lineTo(x,yy)}sandBumpCtx.strokeStyle="rgba(38,38,38,.24)";sandBumpCtx.lineWidth=1.2;sandBumpCtx.stroke()}
+ for(let i=0;i<22000;i++){const x=Math.random()*512,y=Math.random()*512,v=112+Math.random()*62;sandBumpCtx.fillStyle="rgb("+v+","+v+","+v+")";sandBumpCtx.beginPath();sandBumpCtx.arc(x,y,.25+Math.random()*.8,0,Math.PI*2);sandBumpCtx.fill()}
  const sandMap=new THREE.CanvasTexture(sandCanvas);sandMap.colorSpace=THREE.SRGBColorSpace;sandMap.anisotropy=8;
  const sandBump=new THREE.CanvasTexture(sandBumpCanvas);sandBump.colorSpace=THREE.NoColorSpace;sandBump.anisotropy=8;
- const sandMaterial=new THREE.MeshStandardMaterial({map:sandMap,bumpMap:sandBump,bumpScale:.055,roughness:.98,metalness:0});
+ const sandMaterial=new THREE.MeshStandardMaterial({map:sandMap,bumpMap:sandBump,bumpScale:.085,roughness:1,metalness:0});
  const sandGround=new THREE.Mesh(new THREE.PlaneGeometry(46,38),sandMaterial);sandGround.rotation.x=-Math.PI/2;sandGround.position.set(0,-3.56,-1);sandGround.receiveShadow=true;group.add(sandGround);
  // Natural grass ground: varied turf, tiny leaf litter and fine blade detail.
  const grassCanvas=document.createElement("canvas");grassCanvas.width=1024;grassCanvas.height=1024;

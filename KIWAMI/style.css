@@ -3004,7 +3004,7 @@ a:focus-visible {
 .kiwami-3d-panel.is-3d-hover:not(.game-card) > * {
   transform-style: preserve-3d;
 }
-@media (max-width: 950px), (hover: none), (pointer: coarse) {
+@media (hover: none), (pointer: coarse) {
   .kiwami-3d-panel,
   .kiwami-3d-panel.is-3d-hover:not(.game-card) {
     transform: none !important;

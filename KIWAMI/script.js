@@ -157,7 +157,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let offset = 0;
     let previousFrame = 0;
     let frameRequest = 0;
-    let hovered = false;
     let focused = false;
     let pauseUntil = 0;
     const pixelsPerSecond = 34;
@@ -191,8 +190,8 @@ document.addEventListener("DOMContentLoaded", () => {
     gamesPrev?.addEventListener("click", () => moveByCard(-1));
     gamesNext?.addEventListener("click", () => moveByCard(1));
 
-    gamesViewport.addEventListener("pointerenter", () => { hovered = true; });
-    gamesViewport.addEventListener("pointerleave", () => { hovered = false; });
+    // Keep the marquee moving while users inspect cards with the pointer.
+    // Keyboard focus and touch interaction still pause it briefly for usability.
     gamesViewport.addEventListener("focusin", () => { focused = true; });
     gamesViewport.addEventListener("focusout", () => {
       requestAnimationFrame(() => {
@@ -212,7 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const delta = previousFrame ? Math.min((now - previousFrame) / 1000, 0.05) : 0;
       previousFrame = now;
 
-      if (!reduceGameMotion && !hovered && !focused && now >= pauseUntil && cycleWidth > 0) {
+      if (!reduceGameMotion && !focused && now >= pauseUntil && cycleWidth > 0) {
         offset = (offset + pixelsPerSecond * delta) % cycleWidth;
         renderTrack();
       }
@@ -220,6 +219,9 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     measureLoop();
+    // Re-measure after images/fonts finish loading so the loop distance is exact.
+    window.addEventListener("load", measureLoop, { once: true });
+    if (document.fonts?.ready) document.fonts.ready.then(measureLoop);
     if ("ResizeObserver" in window) {
       const resizeObserver = new ResizeObserver(measureLoop);
       resizeObserver.observe(gamesViewport);

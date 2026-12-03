@@ -8,15 +8,16 @@ let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRa
 let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,cursorAnimationFrame=0,cursorLastFrame=0,cursorLastHitTest=0;
 let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
 let fpsFrames = 0, fpsStamp = performance.now();
-const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = 16, GESTURE_CONFIRM_FRAMES = 3;
-const DEFAULT_GAME_SETTINGS = Object.freeze({ sensitivity: 1, quality: "balanced", cameraPreview: true, reducedMotion: false });
+const isLowEndDevice=(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=3);
+const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = isLowEndDevice?32:16, GESTURE_CONFIRM_FRAMES = 3;
+const DEFAULT_GAME_SETTINGS = Object.freeze({ sensitivity: 1, quality: isLowEndDevice?"low":"balanced", cameraPreview: true, reducedMotion: false });
 let gameSettings = loadGameSettings();
 function loadGameSettings(){
  try{
   const saved=JSON.parse(localStorage.getItem("ff-settings")||"{}");
   return {...DEFAULT_GAME_SETTINGS,...saved,
    sensitivity:Math.max(.7,Math.min(1.5,Number(saved.sensitivity)||1)),
-   quality:["low","balanced","high"].includes(saved.quality)?saved.quality:"balanced",
+   quality:["low","balanced","high"].includes(saved.quality)?saved.quality:DEFAULT_GAME_SETTINGS.quality,
    cameraPreview:saved.cameraPreview!==false,reducedMotion:saved.reducedMotion===true
   };
  }catch(_){return {...DEFAULT_GAME_SETTINGS}}
@@ -27,31 +28,12 @@ function applyGameSettings(){
   const ratio=devicePixelRatio||1;
   const cap=gameSettings.quality==="low"?.85:gameSettings.quality==="high"?1.6:1.2;
   renderer.setPixelRatio(Math.min(ratio,cap));
+  renderer.shadowMap.enabled=gameSettings.quality!=="low";
  }
  if(cameraStream)$("cameraPreview").hidden=!gameSettings.cameraPreview;
 }
 
-const orientationGate=$("mobileLandscapeGate"),orientationGateText=$("landscapeGateText");
-const isTouchDevice=()=>((window.matchMedia&&matchMedia("(pointer: coarse)").matches)||navigator.maxTouchPoints>0);
-const isPortrait=()=>window.innerHeight>window.innerWidth;
-function updateMobileOrientation(){
- const blocked=isTouchDevice()&&isPortrait();
- document.body.classList.toggle("mobile-portrait-blocked",blocked);
- if(orientationGate)orientationGate.setAttribute("aria-hidden",String(!blocked));
- if(blocked&&gameplay?.isPlaying())gameplay.pause();
- return !blocked;
-}
-function requestLandscapeLock(){
- try{const orientation=screen.orientation;if(orientation&&typeof orientation.lock==="function")orientation.lock("landscape").catch(()=>{});}catch(_){}
-}
-if(orientationGate){
- $("landscapeGateOk").addEventListener("click",()=>{
-  if(!updateMobileOrientation())orientationGateText.textContent="Your screen is still in portrait. Rotate it to landscape, then tap OK.";else requestLandscapeLock();
- });
- addEventListener("resize",updateMobileOrientation,{passive:true});
- addEventListener("orientationchange",()=>setTimeout(updateMobileOrientation,120),{passive:true});
- updateMobileOrientation();
-}
+// HAND NINJA supports both portrait and landscape on touch devices.
 function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.classList.remove("show"),3000)}
 function setSystem(message,count="0 / 1"){$("systemState").textContent=message;$("handCount").textContent=count}
 function setCameraMessage(title,hint){$("cameraState").textContent=title;$("cameraHint").textContent=hint}
@@ -212,8 +194,8 @@ async function initScene(){
  THREE=await import("three");
  const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0xe6b77f);scene.fog=new THREE.FogExp2(0xb9825d,.012);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});
+ renderer.shadowMap.enabled=gameSettings.quality!=="low";renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.physicallyCorrectLights=true;host.appendChild(renderer.domElement);
@@ -585,7 +567,6 @@ function openSettings(){
 function bindInterface(){
  $("cameraButton").addEventListener("click",enableCamera);$("cameraClose").addEventListener("click",()=>{stopCamera();showToast("Camera disconnected.")});
  $("playButton").addEventListener("click",()=>{
-  requestLandscapeLock();
   if(!gameplay){showToast("Game engine is still loading.");return}
   let seen=false;try{seen=localStorage.getItem("ff-tutorial-complete")==="1"}catch(_){}
   if(seen)gameplay.start();else startFirstRunTutorial();

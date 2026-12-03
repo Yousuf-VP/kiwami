@@ -2752,3 +2752,60 @@ a:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* KIWAMI — CONTINUOUS SIDE-SCROLL GAME SHOWCASE */
+.games-viewport {
+  position: relative;
+  overflow: hidden !important;
+  padding: 14px 1px 24px;
+  margin: -13px -1px -24px;
+  touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
+}
+.games-track {
+  display: flex !important;
+  grid-template-columns: none !important;
+  grid-auto-columns: unset !important;
+  align-items: stretch;
+  gap: 0 !important;
+  width: max-content;
+  min-width: max-content;
+  will-change: transform;
+  transform-style: flat !important;
+}
+.games-track .game-card {
+  flex: 0 0 clamp(280px, 30vw, 360px);
+  width: clamp(280px, 30vw, 360px);
+  min-width: 0;
+  margin: 0 18px 0 0;
+}
+.games-track .game-card[data-marquee-clone="true"] {
+  pointer-events: none;
+  user-select: none;
+}
+.games-viewport:focus-within {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (max-width: 900px) {
+  .games-track .game-card {
+    flex-basis: clamp(285px, 43vw, 350px);
+    width: clamp(285px, 43vw, 350px);
+  }
+}
+@media (max-width: 680px) {
+  .games-viewport {
+    padding: 12px 0 22px;
+    margin: -11px 0 -22px;
+  }
+  .games-track .game-card {
+    flex-basis: min(82vw, 350px);
+    width: min(82vw, 350px);
+    margin-right: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .games-track { will-change: auto; }
+}

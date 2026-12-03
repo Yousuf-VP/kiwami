@@ -2782,7 +2782,6 @@ a:focus-visible {
   margin: 0 18px 0 0;
 }
 .games-track .game-card[data-marquee-clone="true"] {
-  pointer-events: none;
   user-select: none;
 }
 .games-viewport:focus-within {

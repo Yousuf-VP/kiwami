@@ -124,41 +124,170 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* -------------------------
-     GAME CAROUSEL
+     INFINITE GAME MARQUEE
   ------------------------- */
 
   const gamesViewport = document.getElementById("gamesViewport");
   const gamesTrack = document.getElementById("gamesTrack");
   const gamesPrev = document.getElementById("gamesPrev");
   const gamesNext = document.getElementById("gamesNext");
+  const reduceGameMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function getCardStep() {
-    if (!gamesViewport || !gamesTrack) return 300;
+  if (gamesViewport && gamesTrack) {
+    // Keep one authoritative set of cards; clones only create the seamless loop.
+    gamesTrack.querySelectorAll("[data-marquee-clone]").forEach(clone => clone.remove());
+    const originalCards = Array.from(gamesTrack.querySelectorAll(".game-card"));
+    const clones = originalCards.map(card => {
+      const clone = card.cloneNode(true);
+      clone.setAttribute("data-marquee-clone", "true");
+      clone.setAttribute("aria-hidden", "true");
+      clone.querySelectorAll("a, button, input, select, textarea, [tabindex]").forEach(control => {
+        control.setAttribute("tabindex", "-1");
+      });
+      return clone;
+    });
+    clones.forEach(clone => gamesTrack.appendChild(clone));
 
-    const card = gamesViewport.querySelector(".game-card");
-    if (!card) return 300;
+    gamesViewport.setAttribute("role", "region");
+    gamesViewport.setAttribute("aria-roledescription", "carousel");
+    gamesViewport.setAttribute("aria-label", "Featured games");
+    gamesTrack.setAttribute("aria-live", "off");
 
-    const styles = window.getComputedStyle(gamesTrack);
-    const gap = parseFloat(styles.columnGap) || 0;
+    let cycleWidth = 0;
+    let offset = 0;
+    let previousFrame = 0;
+    let frameRequest = 0;
+    let hovered = false;
+    let focused = false;
+    let pauseUntil = 0;
+    const pixelsPerSecond = 34;
 
-    return card.getBoundingClientRect().width + gap;
-  }
+    const measureLoop = () => {
+      const firstSetWidth = originalCards.reduce((total, card) => {
+        const style = window.getComputedStyle(card);
+        const margin = parseFloat(style.marginRight) || 0;
+        return total + card.getBoundingClientRect().width + margin;
+      }, 0);
+      cycleWidth = Math.max(0, firstSetWidth);
+      if (cycleWidth > 0) offset %= cycleWidth;
+      renderTrack();
+    };
 
-  if (gamesViewport && gamesPrev) {
-    gamesPrev.addEventListener("click", () => {
-      gamesViewport.scrollBy({
-        left: -getCardStep(),
-        behavior: "smooth"
+    const renderTrack = () => {
+      gamesTrack.style.transform = `translate3d(${-offset}px, 0, 0)`;
+    };
+
+    const moveByCard = direction => {
+      if (!originalCards.length) return;
+      const first = originalCards[0];
+      const step = first.getBoundingClientRect().width +
+        (parseFloat(window.getComputedStyle(first).marginRight) || 0);
+      if (!step) return;
+      offset = ((offset + direction * step) % Math.max(cycleWidth, 1) + Math.max(cycleWidth, 1)) % Math.max(cycleWidth, 1);
+      pauseUntil = performance.now() + 1800;
+      renderTrack();
+    };
+
+    gamesPrev?.addEventListener("click", () => moveByCard(-1));
+    gamesNext?.addEventListener("click", () => moveByCard(1));
+
+    gamesViewport.addEventListener("pointerenter", () => { hovered = true; });
+    gamesViewport.addEventListener("pointerleave", () => { hovered = false; });
+    gamesViewport.addEventListener("focusin", () => { focused = true; });
+    gamesViewport.addEventListener("focusout", () => {
+      requestAnimationFrame(() => {
+        focused = gamesViewport.contains(document.activeElement);
       });
     });
+    gamesViewport.addEventListener("touchstart", () => {
+      pauseUntil = performance.now() + 2400;
+    }, { passive: true });
+
+    const animate = now => {
+      if (document.hidden) {
+        previousFrame = 0;
+        frameRequest = 0;
+        return;
+      }
+      const delta = previousFrame ? Math.min((now - previousFrame) / 1000, 0.05) : 0;
+      previousFrame = now;
+
+      if (!reduceGameMotion && !hovered && !focused && now >= pauseUntil && cycleWidth > 0) {
+        offset = (offset + pixelsPerSecond * delta) % cycleWidth;
+        renderTrack();
+      }
+      frameRequest = requestAnimationFrame(animate);
+    };
+
+    measureLoop();
+    if ("ResizeObserver" in window) {
+      const resizeObserver = new ResizeObserver(measureLoop);
+      resizeObserver.observe(gamesViewport);
+      originalCards.forEach(card => resizeObserver.observe(card));
+    } else {
+      window.addEventListener("resize", measureLoop, { passive: true });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !frameRequest) {
+        previousFrame = 0;
+        frameRequest = requestAnimationFrame(animate);
+      }
+    });
+
+    if (!reduceGameMotion) frameRequest = requestAnimationFrame(animate);
   }
 
-  if (gamesViewport && gamesNext) {
-    gamesNext.addEventListener("click", () => {
-      gamesViewport.scrollBy({
-        left: getCardStep(),
-        behavior: "smooth"
+  /* -------------------------
+     3D GAME CARD HOVER
+     Tilt the card toward the pointer and render a local pressed-in
+     highlight/shadow beneath it. Cloned marquee cards stay inert.
+  ------------------------- */
+
+  const supports3DCardHover =
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (supports3DCardHover) {
+    document.querySelectorAll([
+      "#gamesTrack > .game-card",
+      ".experience-card",
+      ".studio-panel",
+      ".developer-card",
+      ".cta-panel"
+    ].join(", ")).forEach(card => {
+      card.classList.add("kiwami-3d-panel");
+      const resetCard = () => {
+        card.classList.remove("is-3d-hover");
+        card.style.setProperty("--card-tilt-x", "0deg");
+        card.style.setProperty("--card-tilt-y", "0deg");
+        card.style.setProperty("--pointer-x", "50%");
+        card.style.setProperty("--pointer-y", "50%");
+      };
+
+      card.addEventListener("pointerenter", () => {
+        card.classList.add("is-3d-hover");
       });
+
+      card.addEventListener("pointermove", event => {
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const localX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const localY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+        const normalizedX = (localX - 0.5) * 2;
+        const normalizedY = (localY - 0.5) * 2;
+
+        // The panel leans toward the cursor; the radial overlay reads as a
+        // small, soft dent exactly where the pointer presses the surface.
+        card.style.setProperty("--card-tilt-x", `${(-normalizedY * 8).toFixed(2)}deg`);
+        card.style.setProperty("--card-tilt-y", `${(normalizedX * 9).toFixed(2)}deg`);
+        card.style.setProperty("--pointer-x", `${(localX * 100).toFixed(2)}%`);
+        card.style.setProperty("--pointer-y", `${(localY * 100).toFixed(2)}%`);
+      });
+
+      card.addEventListener("pointerleave", resetCard);
+      card.addEventListener("pointercancel", resetCard);
     });
   }
 

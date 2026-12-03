@@ -83,52 +83,6 @@
     });
   }
 
-  // Scroll-linked 3D depth: keep the motion subtle and only update visible artwork.
-  // This runs on the homepage visuals only; game controls and embedded experiences are untouched.
-  if (!reducedMotion) {
-    const depthTargets = Array.from(document.querySelectorAll(
-      ".hero-logo-image, .studio-visual, .developer-visual, .experience-art, .game-card .game-art"
-    ));
-    const depthEntries = depthTargets.map((element) => ({
-      element,
-      rect: null,
-      visible: false
-    }));
-
-    const depthObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const item = depthEntries.find((candidate) => candidate.element === entry.target);
-        if (item) item.visible = entry.isIntersecting;
-      });
-    }, { rootMargin: "18% 0px 18% 0px", threshold: 0 });
-
-    depthEntries.forEach((item) => depthObserver.observe(item.element));
-
-    let depthFrame = 0;
-    const paintScrollDepth = () => {
-      depthFrame = 0;
-      const viewportHeight = Math.max(1, window.innerHeight);
-      depthEntries.forEach((item) => {
-        if (!item.visible) return;
-        const rect = item.element.getBoundingClientRect();
-        const centerOffset = (rect.top + rect.height * 0.5 - viewportHeight * 0.5) / viewportHeight;
-        const progress = Math.max(-1, Math.min(1, centerOffset));
-        const mobile = window.innerWidth <= 700;
-        const travel = mobile ? 10 : 22;
-        const tilt = mobile ? 1.4 : 3.2;
-        item.element.style.setProperty("--scroll-depth-y", (-progress * travel).toFixed(2) + "px");
-        item.element.style.setProperty("--scroll-depth-rotate", (progress * tilt).toFixed(2) + "deg");
-        item.element.style.setProperty("--scroll-depth-scale", (1.015 - Math.abs(progress) * .012).toFixed(3));
-      });
-    };
-    const queueScrollDepth = () => {
-      if (!depthFrame) depthFrame = requestAnimationFrame(paintScrollDepth);
-    };
-    window.addEventListener("scroll", queueScrollDepth, { passive: true });
-    window.addEventListener("resize", queueScrollDepth, { passive: true });
-    queueScrollDepth();
-  }
-
   // MotionVerse: layered purple nebula and a fine, slowly twinkling starfield.
   const scene = document.createElement("div");
   scene.className = "motionverse-scene";

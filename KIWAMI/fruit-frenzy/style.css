@@ -673,16 +673,16 @@ html,body{touch-action:none}
 .game-hud.anime-impact .anime-impact-ray{
  position:absolute;left:var(--impact-x);top:var(--impact-y);
  width:125vmax;height:var(--ray-height);
- transform-origin:0 50%;transform:rotate(var(--ray-angle)) scaleX(0);
+ transform-origin:0 50%;transform:translateY(-50%) rotate(var(--ray-angle)) scaleX(0);
  background:linear-gradient(90deg,#fff 0%,#fff 65%,rgba(255,255,255,.94) 100%);
- clip-path:polygon(0 50%,100% 0,91% 50%,100% 100%);
+ clip-path:polygon(0 50%,100% 0,100% 100%);
  opacity:0;filter:drop-shadow(0 0 5px rgba(255,255,255,.85));
  animation:animeRayShoot .34s cubic-bezier(.08,.8,.18,1) var(--ray-delay) both;
 }
 @keyframes animeRayShoot{
- 0%{opacity:0;transform:rotate(var(--ray-angle)) scaleX(0)}
+ 0%{opacity:0;transform:translateY(-50%) rotate(var(--ray-angle)) scaleX(0)}
  18%{opacity:1}
- 100%{opacity:1;transform:rotate(var(--ray-angle)) scaleX(1)}
+ 100%{opacity:1;transform:translateY(-50%) rotate(var(--ray-angle)) scaleX(1)}
 }
 .game-hud.anime-impact .anime-impact-rays::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--impact-x,50%) var(--impact-y,50%),#fff 0 1.2%,transparent 18%);animation:animeCoreFlash .48s ease-out both}
 .game-hud.anime-whiteout .anime-white-screen{background:#fff;opacity:1;animation:animeWhiteFade .78s ease-out both}

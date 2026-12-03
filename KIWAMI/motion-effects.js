@@ -33,55 +33,7 @@
     });
   }
 
-  // Pointer tilt is deliberately desktop-only; touch and webcam interaction stay untouched.
-  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  if (!reducedMotion && finePointer) {
-    document.querySelectorAll(".game-card").forEach((card) => {
-      let rect = null;
-      let frame = 0;
-      let latestX = 0;
-      let latestY = 0;
-
-      const paint = () => {
-        frame = 0;
-        if (!rect) return;
-        const x = Math.max(0, Math.min(1, (latestX - rect.left) / rect.width));
-        const y = Math.max(0, Math.min(1, (latestY - rect.top) / rect.height));
-        const rotateY = (x - .5) * 13;
-        const rotateX = (.5 - y) * 10;
-        card.style.setProperty("--card-rx", rotateX.toFixed(2) + "deg");
-        card.style.setProperty("--card-ry", rotateY.toFixed(2) + "deg");
-        card.style.setProperty("--pointer-x", (x * 100).toFixed(1) + "%");
-        card.style.setProperty("--pointer-y", (y * 100).toFixed(1) + "%");
-        card.classList.add("is-pointer-active");
-      };
-
-      card.addEventListener("pointerenter", (event) => {
-        rect = card.getBoundingClientRect();
-        latestX = event.clientX;
-        latestY = event.clientY;
-        card.classList.add("is-pointer-active");
-      });
-      card.addEventListener("pointermove", (event) => {
-        latestX = event.clientX;
-        latestY = event.clientY;
-        rect = card.getBoundingClientRect();
-        if (!frame) frame = requestAnimationFrame(paint);
-      });
-      const reset = () => {
-        if (frame) cancelAnimationFrame(frame);
-        frame = 0;
-        rect = null;
-        card.classList.remove("is-pointer-active");
-        card.style.setProperty("--card-rx", "2deg");
-        card.style.setProperty("--card-ry", "-2deg");
-        card.style.setProperty("--pointer-x", "50%");
-        card.style.setProperty("--pointer-y", "50%");
-      };
-      card.addEventListener("pointerleave", reset);
-      card.addEventListener("pointercancel", reset);
-    });
-  }
+  // Cards stay flat; ambient motion and scroll reveals remain active.
 
   // MotionVerse: layered purple nebula and a fine, slowly twinkling starfield.
   const scene = document.createElement("div");

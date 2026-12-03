@@ -33,6 +33,10 @@ let lastVideoTime = -1;
 let lastDetect = 0;
 let visibleHandRoot = null;
 let hiddenHandRoot = null;
+let modelHome = new THREE.Vector3();
+let smoothedLandmarks = null;
+let smoothedWrist = null;
+let smoothedRoll = 0;
 const bones = new Map();
 const fingerChains = {};
 const restPose = new Map();
@@ -92,10 +96,13 @@ function prepareModel(object) {
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
   const largestDimension = Math.max(size.x, size.y, size.z, 0.001);
-  const uniformScale = 2.1 / largestDimension;
+  const uniformScale = 1.55 / largestDimension;
 
   model.scale.setScalar(uniformScale);
   model.position.set(-center.x * uniformScale, -center.y * uniformScale, -center.z * uniformScale);
+  // The source FBX is authored upside-down relative to this front-facing test camera.
+  model.rotation.z = Math.PI;
+  modelHome.copy(model.position);
   scene.add(model);
   model.updateMatrixWorld(true);
 
@@ -119,114 +126,57 @@ function angleAt(a, b, c) {
   return Math.acos(THREE.MathUtils.clamp(ab.dot(cb)/divisor,-1,1));
 }
 
-function applyFingerPose(points) {
+function applyFingerPose(points, now) {
+  // Smooth landmark noise before calculating finger angles.
+  if (!smoothedLandmarks) {
+    smoothedLandmarks = points.map(point => ({ x: point.x, y: point.y, z: point.z }));
+  } else {
+    const landmarkAlpha = 0.24;
+    points.forEach((point, index) => {
+      const smooth = smoothedLandmarks[index];
+      smooth.x += (point.x - smooth.x) * landmarkAlpha;
+      smooth.y += (point.y - smooth.y) * landmarkAlpha;
+      smooth.z += (point.z - smooth.z) * landmarkAlpha;
+    });
+  }
+
+  const smoothPoints = smoothedLandmarks;
+  const wrist = smoothPoints[0];
+  if (!smoothedWrist) smoothedWrist = { x: wrist.x, y: wrist.y };
+  smoothedWrist.x += (wrist.x - smoothedWrist.x) * 0.20;
+  smoothedWrist.y += (wrist.y - smoothedWrist.y) * 0.20;
+
+  // Move the whole hand with the tracked wrist, keeping movement bounded and stable.
+  model.position.x = modelHome.x + (0.5 - smoothedWrist.x) * 1.05;
+  model.position.y = modelHome.y + (0.5 - smoothedWrist.y) * 0.78;
+
+  // Follow palm roll without abrupt frame-to-frame rotation.
+  const rawRoll = Math.atan2(smoothPoints[5].y - smoothPoints[17].y, smoothPoints[5].x - smoothPoints[17].x);
+  let rollDelta = rawRoll - smoothedRoll;
+  while (rollDelta > Math.PI) rollDelta -= Math.PI * 2;
+  while (rollDelta < -Math.PI) rollDelta += Math.PI * 2;
+  smoothedRoll += rollDelta * 0.16;
+  model.rotation.z = Math.PI - smoothedRoll;
+
   for (const spec of fingerSpecs) {
     const chain = fingerChains[spec.name];
     if (!chain) continue;
     const ids = spec.ids;
     const curls = [
-      Math.PI - angleAt(points[0], points[ids[0]], points[ids[1]]),
-      Math.PI - angleAt(points[ids[0]], points[ids[1]], points[ids[2]]),
-      Math.PI - angleAt(points[ids[1]], points[ids[2]], points[ids[3]])
+      Math.PI - angleAt(smoothPoints[0], smoothPoints[ids[0]], smoothPoints[ids[1]]),
+      Math.PI - angleAt(smoothPoints[ids[0]], smoothPoints[ids[1]], smoothPoints[ids[2]]),
+      Math.PI - angleAt(smoothPoints[ids[1]], smoothPoints[ids[2]], smoothPoints[ids[3]])
     ];
     chain.forEach((bone, index) => {
       const rest = restPose.get(bone);
       if (!rest) return;
-      bone.quaternion.copy(rest);
-      if (index < 3) bone.rotateX(THREE.MathUtils.clamp(curls[Math.min(index,2)],0,1.5)*0.55);
+      const target = rest.clone();
+      if (index < 3) {
+        const curl = THREE.MathUtils.clamp((curls[Math.min(index, 2)] - 0.10) * 0.78, 0, 1.05);
+        target.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), curl));
+      }
+      // Interpolate rotations instead of snapping each finger to a new angle.
+      bone.quaternion.slerp(target, 0.22);
     });
   }
 }
-
-function resetPose() {
-  for (const [bone, quaternion] of restPose) bone.quaternion.copy(quaternion);
-}
-
-async function toggleCamera() {
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
-    $("cameraVideo").srcObject = null;
-    resetPose();
-    $("cameraToggle").textContent = "ENABLE HAND TRACKING";
-    status("One hand loaded · camera off");
-    return;
-  }
-  $("cameraToggle").disabled = true;
-  status("Starting camera…");
-  try {
-    if (!landmarker) {
-      const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-      const options = {
-        baseOptions: {
-          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-          delegate: "GPU"
-        },
-        runningMode: "VIDEO",
-        numHands: 1,
-        minHandDetectionConfidence: 0.6,
-        minHandPresenceConfidence: 0.6,
-        minTrackingConfidence: 0.55
-      };
-      try {
-        landmarker = await HandLandmarker.createFromOptions(vision, options);
-      } catch (error) {
-        options.baseOptions.delegate = "CPU";
-        landmarker = await HandLandmarker.createFromOptions(vision, options);
-      }
-    }
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }
-    });
-    const video = $("cameraVideo");
-    video.srcObject = stream;
-    await video.play();
-    $("cameraToggle").textContent = "STOP TRACKING";
-    status("Show one hand to the camera");
-  } catch (error) {
-    console.error("HAND WIZARD camera error:", error);
-    status(error.name === "NotAllowedError" ? "Camera permission denied" : "Camera could not start");
-    $("cameraToggle").textContent = "ENABLE HAND TRACKING";
-    if (stream) stream.getTracks().forEach(track => track.stop());
-    stream = null;
-  } finally {
-    $("cameraToggle").disabled = false;
-  }
-}
-
-$("cameraToggle").addEventListener("click", toggleCamera);
-
-function animate(now) {
-  requestAnimationFrame(animate);
-  const video = $("cameraVideo");
-  if (stream && landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime && now-lastDetect > 30) {
-    lastVideoTime = video.currentTime;
-    lastDetect = now;
-    try {
-      const result = landmarker.detectForVideo(video, now);
-      if (result.landmarks.length) {
-        applyFingerPose(result.landmarks[0]);
-        status("One hand tracking");
-      } else {
-        resetPose();
-        status("Show one hand to the camera");
-      }
-    } catch (error) {
-      console.warn("Hand tracking frame skipped:", error);
-    }
-  }
-  renderer.render(scene, camera);
-}
-
-function resize() {
-  const width = Math.max(1, viewport.clientWidth);
-  const height = Math.max(1, viewport.clientHeight);
-  camera.aspect = width/height;
-  camera.updateProjectionMatrix();
-  renderer.setSize(width,height);
-}
-window.addEventListener("resize", resize);
-resize();
-loadModel();
-requestAnimationFrame(animate);

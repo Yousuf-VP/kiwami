@@ -899,3 +899,22 @@ body.is-playing,body.is-playing .scene-host,body.is-playing .scene-host canvas{t
  body.is-playing .scene-host{position:fixed;inset:0}
  body.is-playing .scene-host canvas{touch-action:none}
 }
+
+
+/* MOBILE-ONLY ACCESS GATE */
+.mobile-required{position:fixed;z-index:1000;inset:0;display:none;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,rgba(255,123,53,.18),transparent 50%),#09090d;text-align:center}
+.mobile-required-card{width:min(480px,100%);padding:clamp(26px,7vw,48px);border:1px solid rgba(255,255,255,.15);background:linear-gradient(145deg,rgba(28,23,26,.96),rgba(10,10,15,.98));box-shadow:0 24px 90px #0009}
+.mobile-required-mark{color:#ffad78;font:700 9px Orbitron,sans-serif;letter-spacing:.2em}
+.mobile-required-card h1{margin:25px 0 18px;font-size:clamp(48px,12vw,76px);line-height:.9}
+.mobile-required-card h1 em{color:var(--orange);font-style:normal}
+.mobile-required-card p{max-width:340px;margin:0 auto;color:#c3c0c0;font-size:14px;line-height:1.7}
+.mobile-required-note{display:block;margin-top:28px;color:#8c8790;font:600 8px Orbitron,sans-serif;letter-spacing:.15em}
+body.mobile-required{overflow:hidden}
+body.mobile-required #mobileRequired{display:grid}
+body.mobile-required #mobileRequired[hidden]{display:grid}
+/* Every in-game control remains reachable by the hand cursor and by touch. */
+.game-hud button,.game-hud a,.game-hud input,.game-hud select{pointer-events:auto}
+.game-overlay{pointer-events:auto}
+.game-dialog-actions button,.game-pause{min-width:44px;min-height:48px}
+.hand-hover{position:relative;z-index:2}
+@media(max-width:600px){.game-dialog-actions button,.game-pause{min-height:52px}.mobile-required-card{border-radius:14px}}

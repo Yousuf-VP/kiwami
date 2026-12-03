@@ -52,7 +52,7 @@ function getBone(name) {
   return bones.get(name) || null;
 }
 
-function configureHand(side) {
+function configureHand(side, captureFingerChains = false) {
   const root = getBone("J_" + side + "_Hand");
   if (root) {
     for (const spec of fingerSpecs) {
@@ -63,7 +63,7 @@ function configureHand(side) {
         chain.push(bone);
         restPose.set(bone, bone.quaternion.clone());
       }
-      if (chain.length) fingerChains[spec.name] = chain;
+      if (chain.length && captureFingerChains) fingerChains[spec.name] = chain;
     }
   }
   return root;
@@ -82,8 +82,8 @@ function prepareModel(object) {
     }
   });
 
-  visibleHandRoot = configureHand("Right");
-  hiddenHandRoot = configureHand("Left");
+  visibleHandRoot = configureHand("Right", true);
+  hiddenHandRoot = getBone("J_Left_Hand");
 
   // Hide the unused hand through its wrist bone. The visible hand keeps the FBX's original proportions.
   if (hiddenHandRoot) hiddenHandRoot.scale.setScalar(0.00001);
@@ -92,7 +92,7 @@ function prepareModel(object) {
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
   const largestDimension = Math.max(size.x, size.y, size.z, 0.001);
-  const uniformScale = 1.45 / largestDimension;
+  const uniformScale = 2.1 / largestDimension;
 
   model.scale.setScalar(uniformScale);
   model.position.set(-center.x * uniformScale, -center.y * uniformScale, -center.z * uniformScale);

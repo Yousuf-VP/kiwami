@@ -805,3 +805,97 @@ body.is-playing,body.is-playing .scene-host,body.is-playing .scene-host canvas{t
  .camera-preview{max-width:26vw}
  .modal-backdrop,.game-overlay{overscroll-behavior:contain}
 }
+
+
+
+/* =========================================================
+   HAND NINJA — PORTRAIT PHONE SUPPORT
+   Portrait is a first-class layout, not a rotate-your-phone gate.
+========================================================= */
+.mobile-landscape-gate{display:none!important}
+@media (orientation:portrait) and (max-width:900px) and (pointer:coarse){
+ html,body{width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
+ .topbar{height:58px;padding:0 15px}
+ .studio-mark{font-size:10px;gap:9px}
+ .mark-symbol{width:29px;height:29px;font-size:15px}
+ .topbar-center{display:none}
+ .back-link{font-size:7px;letter-spacing:.08em}
+ .game-shell{width:100%;min-height:calc(100svh - 58px);height:auto;display:flex;flex-direction:column;gap:17px;padding:clamp(18px,4svh,32px) 15px max(22px,env(safe-area-inset-bottom))}
+ .hero-copy{width:100%;padding:0;align-self:auto}
+ .eyebrow{font-size:7px;letter-spacing:.14em;gap:7px}
+ h1{font-size:clamp(48px,13vw,72px)!important;line-height:.82;margin:15px 0 10px;letter-spacing:-.075em}
+ h1 sup{font-size:9px;margin-left:6px}
+ .hero-description{font-size:13px;line-height:1.45;margin:0;max-width:320px}
+ .hero-meta{gap:7px 9px;margin-top:14px;font-size:6px;line-height:1.6;letter-spacing:.07em}
+ .hero-meta b{width:3px;height:3px}
+ .menu-panel{width:100%;align-self:stretch;padding:16px 14px;border-radius:12px}
+ .panel-kicker{font-size:8px;margin-bottom:12px}
+ .menu-action{min-height:56px;margin-bottom:7px;padding:0 10px;gap:10px;border-radius:9px}
+ .action-icon{width:31px;height:31px;flex:0 0 31px;font-size:13px}
+ .menu-action strong{font-size:9px;letter-spacing:.08em}
+ .menu-action small{font-size:7px;margin-top:4px}
+ .camera-connect{align-items:stretch;flex-direction:column;gap:10px}
+ .camera-label{font-size:7px}
+ .camera-copy strong{font-size:8px;margin-top:5px}
+ .camera-copy small{max-width:none;font-size:9px;line-height:1.45}
+ .camera-button{width:100%;min-height:46px;padding:12px 10px;font-size:8px}
+ .panel-divider{margin:13px 0}
+ .panel-foot{margin-top:12px;gap:8px;font-size:5.5px;line-height:1.5}
+ .status-strip{width:100%;min-height:0;margin-top:0;padding:13px 0 5px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+ .status-strip>div:not(.phase-note){gap:4px}
+ .status-label{font-size:6px}
+ .status-strip strong{font-size:8px}
+ .phase-note{width:auto;margin:0;grid-column:1/-1;font-size:7px}
+ .tracking-hud{top:68px;right:10px;min-width:0;max-width:48vw;padding:7px 9px;gap:7px}
+ .tracking-hud strong{font-size:7px}
+ .tracking-hud small{font-size:8px;line-height:1.3}
+ .camera-preview{right:10px;bottom:max(10px,env(safe-area-inset-bottom));width:clamp(88px,25vw,130px)}
+ .modal-backdrop{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow-y:auto}
+ .modal-card{width:100%;max-width:500px;max-height:calc(100svh - 24px);overflow-y:auto;padding:25px 19px}
+ .modal-card h2{font-size:clamp(22px,7vw,30px);margin:15px 0 18px}
+ .guide-row{gap:12px;padding:13px 0}
+ .guide-row strong{font-size:8px}
+ .guide-row p{font-size:11px;line-height:1.5;margin-top:5px}
+ .modal-footer{font-size:7px;line-height:1.5}
+ .toast{bottom:max(12px,env(safe-area-inset-bottom));font-size:10px}
+ body.is-playing .game-hud{padding:max(10px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+ .game-hud-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 36px;gap:5px;align-items:start}
+ .hud-stat{min-width:0;padding:8px 5px;text-align:center}
+ .hud-stat small{font-size:5.5px;letter-spacing:.04em;white-space:nowrap}
+ .hud-stat strong{font-size:clamp(10px,3.2vw,14px);margin-top:4px;letter-spacing:0}
+ .game-pause{width:36px;height:36px;min-height:44px;align-self:start;font-size:15px}
+ .game-hud-bottom{align-items:flex-end;gap:6px;font-size:6px;letter-spacing:.045em}
+ .game-hud-bottom span{padding:7px 8px;max-width:72%;line-height:1.35}
+ .game-center-message{top:23%;width:90%;font-size:clamp(10px,3vw,14px);line-height:1.4}
+ .game-overlay{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+ .game-dialog{width:100%;max-width:430px;max-height:calc(100svh - 20px);overflow-y:auto;padding:22px 17px}
+ .game-dialog-kicker{font-size:7px}
+ .game-dialog h2{font-size:clamp(24px,8vw,34px);margin:12px 0 8px}
+ .game-dialog p{font-size:11px;line-height:1.5;margin-bottom:15px}
+ .game-dialog-actions{grid-template-columns:1fr 1fr;gap:8px}
+ .game-dialog-actions button{min-height:46px;padding:8px 5px;font-size:8px;letter-spacing:.06em}
+ .game-dialog-actions button.secondary{grid-column:1/-1}
+ body.is-playing .tracking-hud{display:none}
+ body.is-playing .camera-preview{display:none}
+}
+@media (orientation:portrait) and (max-width:390px) and (pointer:coarse){
+ .topbar{height:54px}
+ .game-shell{min-height:calc(100svh - 54px);padding:17px 12px max(18px,env(safe-area-inset-bottom));gap:14px}
+ h1{font-size:clamp(44px,12vw,58px)!important;margin:12px 0 8px}
+ .hero-description{font-size:12px}
+ .hero-meta{font-size:5.5px;gap:6px}
+ .menu-panel{padding:13px 11px}
+ .menu-action{min-height:52px}
+ .panel-foot{font-size:5px}
+ .status-strip{gap:10px}
+ body.is-playing .game-hud{padding:8px}
+ .hud-stat{padding:7px 3px}
+ .hud-stat small{font-size:5px}
+ .game-hud-bottom{font-size:5.5px}
+ .game-dialog{padding:18px 14px}
+}
+@media (orientation:portrait) and (max-width:900px) and (pointer:coarse){
+ body.is-playing{height:100svh;min-height:100svh;overflow:hidden!important}
+ body.is-playing .scene-host{position:fixed;inset:0}
+ body.is-playing .scene-host canvas{touch-action:none}
+}

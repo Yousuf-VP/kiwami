@@ -9,6 +9,7 @@ let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,
 let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
 let fpsFrames = 0, fpsStamp = performance.now();
 const isLowEndDevice=(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=3);
+const mobileAccess=window.matchMedia("(pointer: coarse)").matches&&navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=900;
 const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = isLowEndDevice?32:16, GESTURE_CONFIRM_FRAMES = 3;
 const DEFAULT_GAME_SETTINGS = Object.freeze({ sensitivity: 1, quality: isLowEndDevice?"low":"balanced", cameraPreview: true, reducedMotion: false });
 let gameSettings = loadGameSettings();
@@ -343,9 +344,9 @@ function processHandFrames(){
     if(palmAnchorX!==null&&palmAnchorY!==null)moveHandCursor(palmAnchorX,palmAnchorY);
    }
    const pointing=isIndexPointing(points),fist=isFist(points);
-   if(gameplay&&isPlayMode())gameplay.setPointer(smoothedX,smoothedY,now);
+   if(gameplay&&isPlayMode()&&!openPalm)gameplay.setPointer(smoothedX,smoothedY,now);
    const playingNow=!!gameplay?.isPlaying?.();
-   const rawGesture=twoFingerBack&&!playingNow?"back":(openPalm&&!playingNow)?"palm":pointing?"point":fist?"fist":"open";
+   const rawGesture=twoFingerBack&&!playingNow?"back":openPalm?"palm":pointing?"point":fist?"fist":"open";
    if(rawGesture===pendingGesture)pendingGestureFrames++;
    else{pendingGesture=rawGesture;pendingGestureFrames=1}
    if(pendingGestureFrames>=GESTURE_CONFIRM_FRAMES)activeGesture=rawGesture;
@@ -464,15 +465,12 @@ function animateHandCursor(now){
   return;
  }
  const dt=Math.min(.05,Math.max(.001,(now-cursorLastFrame)/1000));cursorLastFrame=now;
- const showCursor=gameplay?.state!=="playing";
- cursor.classList.toggle("visible",showCursor);
- // Render independently at display refresh rate with a very short blend.
- // Most smoothing happens in the adaptive landmark filter; avoid double-filter lag.
+ // Keep hit-testing active during gameplay so the hand can operate HUD and dialog controls.
  const alpha=1-Math.exp(-dt*135);
  cursorVisualX+=(cursorTargetX-cursorVisualX)*alpha;
  cursorVisualY+=(cursorTargetY-cursorVisualY)*alpha;
  cursor.style.transform=`translate3d(${cursorVisualX}px,${cursorVisualY}px,0) translate(-50%,-50%)`;
- if(showCursor&&now-cursorLastHitTest>=50){
+ if(now-cursorLastHitTest>=50){
   cursorLastHitTest=now;
   const underPointer=document.elementFromPoint(cursorVisualX,cursorVisualY);
   const candidate=underPointer?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
@@ -482,9 +480,9 @@ function animateHandCursor(now){
    hoveredTarget=target;
    if(hoveredTarget)hoveredTarget.classList.add("hand-hover");
   }
- }else if(!showCursor&&hoveredTarget){
-  hoveredTarget.classList.remove("hand-hover");hoveredTarget=null;
  }
+ const showCursor=gameplay?.state!=="playing"||!!hoveredTarget;
+ cursor.classList.toggle("visible",showCursor);
  cursorAnimationFrame=requestAnimationFrame(animateHandCursor);
 }
 function resetHandCursor(){
@@ -494,20 +492,29 @@ function resetHandCursor(){
  if(hoveredTarget){hoveredTarget.classList.remove("hand-hover");hoveredTarget=null}
 }
 function triggerHandClick(){
- if(gameplay?.state==="playing")return;
  if(performance.now()-lastHandClickAt<CLICK_COOLDOWN_MS)return;
- lastHandClickAt=performance.now();
  const x=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorX:smoothedX;
  const y=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorY:smoothedY;
  if(x===null||y===null)return;
  const hit=document.elementFromPoint(x,y);
  const backdrop=$("modalBackdrop");
- if(tutorialActive){completeFirstRunTutorial();return}
- if(!backdrop.hidden&&hit===backdrop){closeModal();return}
+ if(tutorialActive){lastHandClickAt=performance.now();completeFirstRunTutorial();return}
+ if(backdrop&&!backdrop.hidden&&hit===backdrop){lastHandClickAt=performance.now();closeModal();return}
  const target=hit?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
  if(!target||target.disabled||target.getAttribute("aria-disabled")==="true")return;
+ lastHandClickAt=performance.now();
  cursor.classList.add("clicking");setTimeout(()=>cursor.classList.remove("clicking"),170);
- target.click();
+ // Make settings controls usable without a touchscreen tap.
+ if(target.matches('input[type="range"]')){
+  const rect=target.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(x-rect.left)/rect.width));
+  target.value=String(Number(target.min||0)+ratio*(Number(target.max||100)-Number(target.min||0)));
+  target.dispatchEvent(new Event("input",{bubbles:true}));target.dispatchEvent(new Event("change",{bubbles:true}));
+ }else if(target.matches("select")){
+  target.selectedIndex=(target.selectedIndex+1)%target.options.length;
+  target.dispatchEvent(new Event("change",{bubbles:true}));
+ }else{
+  target.click();
+ }
 }
 function stopCamera(){
  trackingActive=false;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
@@ -575,11 +582,16 @@ function bindInterface(){
  $("settingsButton").addEventListener("click",openSettings);
  $("modalClose").addEventListener("click",closeModal);$("modalBackdrop").addEventListener("pointerdown",e=>{if(tutorialActive){e.preventDefault();completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});$("modalBackdrop").addEventListener("click",e=>{if(tutorialActive){completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});addEventListener("keydown",e=>{if(e.key==="Escape"){if(tutorialActive)completeFirstRunTutorial();else closeModal()}});addEventListener("pagehide",stopCamera);
 }
-bindInterface();
-try {
- await initScene();
-} catch(error) {
- console.error("HAND NINJA graphics startup failed:",error);
- setSystem("GRAPHICS ERROR");
- showToast("Graphics could not start. The menu is still available; reload or try another browser.");
+if(mobileAccess){
+ bindInterface();
+ try {
+  await initScene();
+ } catch(error) {
+  console.error("HAND NINJA graphics startup failed:",error);
+  setSystem("GRAPHICS ERROR");
+  showToast("Graphics could not start. The menu is still available; reload or try another browser.");
+ }
+}else{
+ document.body.classList.add("mobile-required");
+ $("mobileRequired").hidden=false;
 }

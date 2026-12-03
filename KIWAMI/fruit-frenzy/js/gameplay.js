@@ -142,14 +142,30 @@ export function createGameplay({THREE,scene,camera,renderer}){
   scene.add(mesh);fruits.push({mesh,type:golden?"golden":"fruit",radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*3.1,14.4+Math.random()*3.2+Math.min(7.5,elapsed*.038),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
  }
  function createBomb(x,waveId){
-  const group=new THREE.Group(),bodyGeo=new THREE.SphereGeometry(.48,48,36);
-  const body=new THREE.Mesh(bodyGeo,new THREE.MeshPhysicalMaterial({color:0x24232c,roughness:.28,metalness:.12,clearcoat:.8,clearcoatRoughness:.14}));
-  const outline=new THREE.Mesh(bodyGeo,new THREE.MeshBasicMaterial({color:0x080606,side:THREE.BackSide}));outline.scale.setScalar(1.09);outline.renderOrder=-1;group.add(outline,body);
-  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.16,24),new THREE.MeshPhysicalMaterial({color:0x3b302b,roughness:.45,metalness:.25}));collar.position.y=.43;group.add(inkOutline(collar,1.12));
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.16,24,16),new THREE.MeshPhysicalMaterial({color:0x9b7957,roughness:.32,metalness:.18}));cap.scale.set(1,.55,1);cap.position.y=.53;group.add(inkOutline(cap,1.13));
-  const band=new THREE.Mesh(new THREE.TorusGeometry(.49,.045,16,64),new THREE.MeshToonMaterial({color:0xff7144,gradientMap:toonGradient,emissive:0x7a1c0c,emissiveIntensity:1.25}));band.rotation.x=Math.PI/2;group.add(inkOutline(band,1.13));
-  const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.028,.038,.28,14),new THREE.MeshPhysicalMaterial({color:0xe0b77d,roughness:.55}));fuse.position.set(.08,.68,0);fuse.rotation.z=-.42;group.add(inkOutline(fuse,1.2));
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),new THREE.MeshToonMaterial({color:0xffc45b,gradientMap:toonGradient,emissive:0x9a4300,emissiveIntensity:.55}));spark.position.set(.16,.83,0);group.add(inkOutline(spark,1.18));
+  // A fictional, non-functional arcade hazard with worn cast-metal styling.
+  const group=new THREE.Group(),bodyGeo=new THREE.SphereGeometry(.48,64,48);
+  const shellCanvas=document.createElement("canvas");shellCanvas.width=512;shellCanvas.height=256;
+  const shellCtx=shellCanvas.getContext("2d"),shellGrad=shellCtx.createLinearGradient(0,0,0,256);
+  shellGrad.addColorStop(0,"#55535a");shellGrad.addColorStop(.24,"#292a30");shellGrad.addColorStop(.58,"#17191f");shellGrad.addColorStop(1,"#454047");
+  shellCtx.fillStyle=shellGrad;shellCtx.fillRect(0,0,512,256);
+  for(let i=0;i<7200;i++){const px=Math.random()*512,py=Math.random()*256,v=70+Math.random()*100;shellCtx.fillStyle="rgba("+v+","+Math.max(45,v-12)+","+Math.max(38,v-20)+","+(.035+Math.random()*.12)+")";shellCtx.beginPath();shellCtx.arc(px,py,.25+Math.random()*1.35,0,Math.PI*2);shellCtx.fill()}
+  for(let i=0;i<90;i++){const px=Math.random()*512,py=Math.random()*256;shellCtx.strokeStyle=i%2?"rgba(205,190,164,.12)":"rgba(0,0,0,.2)";shellCtx.lineWidth=.5+Math.random()*1.1;shellCtx.beginPath();shellCtx.moveTo(px,py);shellCtx.lineTo(px+4+Math.random()*16,py-2+Math.random()*4);shellCtx.stroke()}
+  const shellMap=new THREE.CanvasTexture(shellCanvas);shellMap.colorSpace=THREE.SRGBColorSpace;shellMap.anisotropy=8;
+  const shellBump=new THREE.CanvasTexture(shellCanvas);shellBump.colorSpace=THREE.NoColorSpace;shellBump.anisotropy=8;
+  const shellMat=new THREE.MeshPhysicalMaterial({map:shellMap,bumpMap:shellBump,bumpScale:.018,color:0xffffff,roughness:.48,metalness:.68,clearcoat:.32,clearcoatRoughness:.36});
+  const body=new THREE.Mesh(bodyGeo,shellMat);
+  const outline=new THREE.Mesh(bodyGeo,new THREE.MeshBasicMaterial({color:0x08090d,side:THREE.BackSide}));outline.scale.setScalar(1.055);outline.renderOrder=-1;group.add(outline,body);
+  const bronze=new THREE.MeshPhysicalMaterial({color:0x9a7650,roughness:.38,metalness:.78,clearcoat:.24});
+  const darkBronze=new THREE.MeshStandardMaterial({color:0x342d2b,roughness:.62,metalness:.48});
+  const equator=new THREE.Mesh(new THREE.TorusGeometry(.477,.025,12,72),bronze);equator.rotation.x=Math.PI/2;group.add(equator);
+  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.145,.19,.13,32),darkBronze);collar.position.y=.435;group.add(collar);
+  const collarLip=new THREE.Mesh(new THREE.TorusGeometry(.15,.018,10,36),bronze);collarLip.position.y=.49;group.add(collarLip);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.145,32,20),new THREE.MeshPhysicalMaterial({color:0x98734e,roughness:.34,metalness:.72}));cap.scale.set(1,.5,1);cap.position.y=.52;group.add(cap);
+  // Small decorative studs make the casing read as a crafted game prop.
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,stud=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),bronze);stud.position.set(Math.cos(a)*.477,.0,Math.sin(a)*.477);group.add(stud)}
+  const warningBand=new THREE.Mesh(new THREE.TorusGeometry(.492,.035,14,72),new THREE.MeshPhysicalMaterial({color:0xb94b32,roughness:.42,metalness:.24,clearcoat:.5,emissive:0x3a0904,emissiveIntensity:.28}));warningBand.rotation.x=Math.PI/2;group.add(warningBand);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(.065,24,18),new THREE.MeshBasicMaterial({color:0xffb34e}));glow.position.set(.11,.69,0);group.add(glow);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(.115,20,16),new THREE.MeshBasicMaterial({color:0xff7a32,transparent:true,opacity:.22,depthWrite:false}));halo.position.copy(glow.position);group.add(halo);
   group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);fruits.push({mesh:group,type:"bomb",radius:.55,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.8,14.2+Math.random()*3+Math.min(7,elapsed*.034),0),angularVelocity:new THREE.Vector3((Math.random()-.5)*3.8,(Math.random()-.5)*3.8,(Math.random()-.5)*3.8)});
  }
  function screenToWorld(x,y){ndc.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(plane,hitPoint)?hitPoint.clone():null}

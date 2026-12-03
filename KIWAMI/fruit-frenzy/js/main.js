@@ -119,11 +119,19 @@ function createDojoEnvironment(){
   for(let y=0;y<4;y++){const r=new THREE.Mesh(new THREE.BoxGeometry(3.25,.075,.08),woodDark);r.position.set(x,.35+y*1.65,-10.22);group.add(r)}
   const stile=new THREE.Mesh(new THREE.BoxGeometry(.075,5.45,.08),woodDark);stile.position.set(x,2.85,-10.22);group.add(stile);
  }
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,27),wood);floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.52,-1);group.add(floor);
- for(let row=0;row<18;row++)for(let col=0;col<4;col++){
-  const plank=new THREE.Mesh(new THREE.BoxGeometry(8.35,.075,1.48),[wood,woodLight,woodDark][(row+col*2)%3]);plank.position.set(-12.5+col*8.4,-3.43,-12.5+row*1.48+(col%2)*.12);group.add(plank);
-  const seam=new THREE.Mesh(new THREE.BoxGeometry(8.3,.018,.035),woodDark);seam.position.set(plank.position.x,-3.385,plank.position.z+.72);group.add(seam);
- }
+ // Natural grass ground: varied turf, tiny leaf litter and fine blade detail.
+ const grassCanvas=document.createElement("canvas");grassCanvas.width=1024;grassCanvas.height=1024;
+ const gc=grassCanvas.getContext("2d"),base=gc.createLinearGradient(0,0,1024,1024);
+ base.addColorStop(0,"#405d32");base.addColorStop(.28,"#526f39");base.addColorStop(.58,"#354f2b");base.addColorStop(1,"#647846");gc.fillStyle=base;gc.fillRect(0,0,1024,1024);
+ for(let i=0;i<2400;i++){const x=Math.random()*1024,y=Math.random()*1024,r=10+Math.random()*65;gc.fillStyle=i%3===0?"rgba(151,164,86,.14)":"rgba(20,42,19,.13)";gc.beginPath();gc.ellipse(x,y,r,r*(.35+Math.random()*.7),Math.random()*Math.PI,0,Math.PI*2);gc.fill()}
+ for(let i=0;i<36000;i++){const x=Math.random()*1024,y=Math.random()*1024,len=3+Math.random()*15,lean=(Math.random()-.5)*9;gc.strokeStyle=i%7===0?"rgba(178,184,105,.5)":i%3===0?"rgba(28,67,27,.72)":"rgba(91,128,54,.72)";gc.lineWidth=.45+Math.random()*1.35;gc.beginPath();gc.moveTo(x,y);gc.quadraticCurveTo(x+lean*.45,y-len*.55,x+lean,y-len);gc.stroke()}
+ for(let i=0;i<2200;i++){const x=Math.random()*1024,y=Math.random()*1024,z=1.2+Math.random()*3.8;gc.fillStyle=i%4===0?"rgba(183,174,103,.42)":"rgba(20,53,24,.5)";gc.beginPath();gc.ellipse(x,y,z*1.8,z*.55,Math.random()*Math.PI,0,Math.PI*2);gc.fill()}
+ const bumpCanvas=document.createElement("canvas");bumpCanvas.width=512;bumpCanvas.height=512;const bc=bumpCanvas.getContext("2d");bc.fillStyle="#777";bc.fillRect(0,0,512,512);
+ for(let i=0;i<24000;i++){const x=Math.random()*512,y=Math.random()*512,v=90+Math.random()*100;bc.strokeStyle="rgb("+v+","+v+","+v+")";bc.lineWidth=.4+Math.random()*1.1;bc.beginPath();bc.moveTo(x,y);bc.lineTo(x+(Math.random()-.5)*2,y-2-Math.random()*7);bc.stroke()}
+ const grassMap=new THREE.CanvasTexture(grassCanvas);grassMap.colorSpace=THREE.SRGBColorSpace;grassMap.anisotropy=8;
+ const grassBump=new THREE.CanvasTexture(bumpCanvas);grassBump.colorSpace=THREE.NoColorSpace;grassBump.anisotropy=8;
+ const grassMaterial=new THREE.MeshStandardMaterial({map:grassMap,bumpMap:grassBump,bumpScale:.075,roughness:.96,metalness:0});
+ const grassGround=new THREE.Mesh(new THREE.PlaneGeometry(34,27),grassMaterial);grassGround.rotation.x=-Math.PI/2;grassGround.position.set(0,-3.535,-1);grassGround.receiveShadow=true;group.add(grassGround);
  const stage=new THREE.Mesh(new THREE.BoxGeometry(24,.28,10),woodDark);stage.position.set(0,-3.28,-3.1);group.add(stage);
  const mat=new THREE.Mesh(new THREE.BoxGeometry(23.8,.12,9.8),tatami);mat.position.set(0,-3.08,-3.1);group.add(mat);
  for(const x of [-6.1,6.1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.58,8.2,.72),redWood);p.position.set(x,.65,-8.2);group.add(p)}
@@ -197,11 +205,20 @@ async function initScene(){
   if(object.isMesh){object.castShadow=true;object.receiveShadow=true}
  });
 
- const fruitSkinCanvas=document.createElement("canvas");fruitSkinCanvas.width=256;fruitSkinCanvas.height=256;
- const fx=fruitSkinCanvas.getContext("2d");fx.fillStyle="#d98a42";fx.fillRect(0,0,256,256);
- for(let i=0;i<3200;i++){const x=Math.random()*256,y=Math.random()*256,r=.35+Math.random()*1.5;fx.fillStyle=i%3===0?"rgba(255,239,181,.3)":"rgba(76,37,21,.13)";fx.beginPath();fx.arc(x,y,r,0,Math.PI*2);fx.fill()}
- const fruitTexture=new THREE.CanvasTexture(fruitSkinCanvas);fruitTexture.colorSpace=THREE.SRGBColorSpace;fruitTexture.anisotropy=4;
- const fruitBump=new THREE.CanvasTexture(fruitSkinCanvas);
+ function makeLobbyFruitMaps(spec){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#"+spec.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,512,256);
+  const shade=ctx.createLinearGradient(0,0,0,256);shade.addColorStop(0,"rgba(255,255,255,.2)");shade.addColorStop(.5,"rgba(255,255,255,.025)");shade.addColorStop(1,"rgba(25,16,10,.2)");ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
+  for(let i=0;i<8500;i++){const x=Math.random()*512,y=Math.random()*256,z=.25+Math.random()*1.1;ctx.fillStyle=i%3===0?"rgba(255,245,214,.13)":"rgba(30,20,12,.075)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}
+  if(spec.type==="orange"){for(let i=0;i<6200;i++){const x=Math.random()*512,y=Math.random()*256,z=.35+Math.random()*1.1;ctx.fillStyle=i%2?"rgba(255,224,151,.28)":"rgba(110,49,8,.16)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}}
+  if(spec.type==="apple"){for(let i=0;i<180;i++){const x=Math.random()*512,y=Math.random()*256;ctx.strokeStyle="rgba(255,224,178,.13)";ctx.lineWidth=1+Math.random()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-8,y+60,x+12,y+150,x+2,y+256);ctx.stroke()}}
+  if(spec.type==="peach"){const blush=ctx.createRadialGradient(345,110,8,345,110,150);blush.addColorStop(0,"rgba(255,194,125,.42)");blush.addColorStop(1,"rgba(255,194,125,0)");ctx.fillStyle=blush;ctx.fillRect(0,0,512,256)}
+  if(spec.type==="pear"){for(let i=0;i<950;i++){const x=Math.random()*512,y=Math.random()*256;ctx.fillStyle="rgba(218,198,116,.35)";ctx.fillRect(x,y,.8,1.4)}}
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+  const bumpCanvas=document.createElement("canvas");bumpCanvas.width=512;bumpCanvas.height=256;const bc=bumpCanvas.getContext("2d");bc.fillStyle=spec.type==="orange"?"#999":"#858585";bc.fillRect(0,0,512,256);
+  for(let i=0;i<14000;i++){const x=Math.random()*512,y=Math.random()*256,v=90+Math.random()*90;bc.fillStyle="rgb("+v+","+v+","+v+")";bc.fillRect(x,y,.7,.7)}
+  const bumpMap=new THREE.CanvasTexture(bumpCanvas);bumpMap.colorSpace=THREE.NoColorSpace;bumpMap.anisotropy=8;return {map,bumpMap};
+ }
  const specs=[
  {type:"apple",color:0xe84343,scale:[.78,.82,.78],pos:[3.6,1.45,-1.8],leaf:0x5dba63},
  {type:"orange",color:0xffa927,scale:[.65,.72,.65],pos:[5.2,-.8,-3.4],leaf:0x4d9d4f},
@@ -210,9 +227,9 @@ async function initScene(){
  {type:"grapes",color:0x8144b9,scale:[.58,.8,.58],pos:[.5,2.5,-4.8],leaf:0x56a65c}
  ];
  function makeLobbyFruit(spec){
-  const group=new THREE.Group(),standard=(color,rough=.34)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.015});
-  const skin=standard(spec.color,spec.type==="orange"?.62:.3);
-  if(spec.type==="orange"){skin.map=fruitTexture;skin.bumpMap=fruitBump;skin.bumpScale=.045}
+  const group=new THREE.Group(),maps=makeLobbyFruitMaps(spec);
+  const roughness=spec.type==="orange"?.72:spec.type==="grapes"?.28:spec.type==="peach"?.58:.38;
+  const skin=new THREE.MeshPhysicalMaterial({...maps,color:0xffffff,roughness,metalness:0,clearcoat:spec.type==="grapes"?.5:.22,clearcoatRoughness:.28,bumpScale:spec.type==="orange"?.055:.022});
   if(spec.type==="apple"||spec.type==="pear"||spec.type==="peach"){
    const geo=new THREE.SphereGeometry(1,48,36),p=geo.attributes.position;
    for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),rad=1+.055*Math.cos(Math.atan2(z,x)*5)*(Math.max(0,y)*.8)+.035*Math.sin(y*7);p.setXYZ(j,x*rad,y+(spec.type==="apple"?-.045*Math.exp(-Math.pow((y-.92)*13,2)):0),z*rad)}
@@ -224,22 +241,22 @@ async function initScene(){
    const geo=new THREE.SphereGeometry(1,48,36),mesh=new THREE.Mesh(geo,skin);mesh.scale.set(spec.scale[0],spec.scale[1]*.92,spec.scale[2]);group.add(mesh);
    const cap=new THREE.Mesh(new THREE.CircleGeometry(.09,20),standard(0x6b8b3c,.8));cap.position.y=spec.scale[1]*.91;group.add(cap);
   }else{
-   const grapeMat=standard(spec.color,.24);
+   const grapeMat=new THREE.MeshPhysicalMaterial({...maps,color:0xffffff,roughness:.26,metalness:0,clearcoat:.62,clearcoatRoughness:.18,bumpScale:.018});
    for(let row=0;row<4;row++)for(let col=0;col<3;col++){
     const radius=.19-(row*.012);const grape=new THREE.Mesh(new THREE.SphereGeometry(radius,28,20),grapeMat);
     grape.position.set((col-1)*.22+(row%2)*.08,(1.5-row)*.2,((col+row)%2)*.1);group.add(grape);
    }
    const vine=new THREE.Mesh(new THREE.CylinderGeometry(.018,.026,.32,8),standard(0x65402a,.8));vine.position.y=.78;group.add(vine);
   }
-  const leafMat=standard(spec.leaf,.58);
+  const leafMat=new THREE.MeshStandardMaterial({color:spec.leaf,roughness:.82,side:THREE.DoubleSide});
   const leafGeo=new THREE.SphereGeometry(.2,24,16);
   const leaf=new THREE.Mesh(leafGeo,leafMat);leaf.scale.set(1.55,.22,.68);leaf.position.set(.19,spec.scale[1]+.08,.02);leaf.rotation.z=-.42;group.add(leaf);
-  const vein=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.34,6),standard(0xc3c77b,.65));vein.position.set(.18,spec.scale[1]+.09,.04);vein.rotation.z=-.42;group.add(vein);
+  const vein=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.34,6),new THREE.MeshStandardMaterial({color:0xc3c77b,roughness:.8}));vein.position.set(.18,spec.scale[1]+.09,.04);vein.rotation.z=-.42;group.add(vein);
   return group;
  }
  specs.forEach((s,i)=>{
   const group=makeLobbyFruit(s);
-  group.position.set(...s.pos);group.rotation.set(i*.3,i*.7,i*.2);group.userData.phase=i*1.7;group.userData.baseY=s.pos[1];addInkOutline(group,1.035);scene.add(group);floatingObjects.push(group);
+  group.position.set(...s.pos);group.rotation.set(i*.3,i*.7,i*.2);group.userData.phase=i*1.7;group.userData.baseY=s.pos[1];scene.add(group);floatingObjects.push(group);
  });
  const count=240,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*24;positions[i*3+1]=(Math.random()-.5)*13;positions[i*3+2]=-Math.random()*18-2}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));scene.add(new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffb27b,size:.025,transparent:true,opacity:.62})));

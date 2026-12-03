@@ -227,7 +227,7 @@ async function initScene(){
  {type:"grapes",color:0x8144b9,scale:[.58,.8,.58],pos:[.5,2.5,-4.8],leaf:0x56a65c}
  ];
  function makeLobbyFruit(spec){
-  const group=new THREE.Group(),maps=makeLobbyFruitMaps(spec);
+  const group=new THREE.Group(),standard=(color,rough=.34)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.015}),maps=makeLobbyFruitMaps(spec);
   const roughness=spec.type==="orange"?.72:spec.type==="grapes"?.28:spec.type==="peach"?.58:.38;
   const skin=new THREE.MeshPhysicalMaterial({...maps,color:0xffffff,roughness,metalness:0,clearcoat:spec.type==="grapes"?.5:.22,clearcoatRoughness:.28,bumpScale:spec.type==="orange"?.055:.022});
   if(spec.type==="apple"||spec.type==="pear"||spec.type==="peach"){

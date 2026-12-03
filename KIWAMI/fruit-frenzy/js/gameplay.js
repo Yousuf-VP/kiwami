@@ -293,17 +293,31 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function beginBombFinale(bombMesh,p){
   if(bombFinale)clearBombFinale();
   scene.add(bombMesh);bombMesh.position.copy(p);
-  const v=p.clone().project(camera),x=(v.x*.5+.5)*innerWidth,y=(-v.y*.5+.5)*innerHeight;
-  bombFinale={mesh:bombMesh,position:p.clone(),time:0,duration:1.72,screenX:x,screenY:y,stage:"rays"};
+  // Project the bomb into CSS pixels so the anime burst originates at its exact screen position.
+  const projected=p.clone().project(camera);
+  const x=(projected.x*.5+.5)*innerWidth,y=(-projected.y*.5+.5)*innerHeight;
+  bombFinale={mesh:bombMesh,position:p.clone(),time:0,duration:1.62,screenX:x,screenY:y,stage:"rays"};
   hud.classList.remove("game-over-reveal","bomb-finale","anime-whiteout","anime-aftermath");
   hud.style.setProperty("--impact-x",x+"px");hud.style.setProperty("--impact-y",y+"px");
+  // Rebuild individual wedges so each ray can launch with its own staggered delay.
+  const rayLayer=hud.querySelector(".anime-impact-rays");
+  rayLayer.replaceChildren();
+  const rayCount=24;
+  for(let i=0;i<rayCount;i++){
+   const ray=document.createElement("span");
+   ray.className="anime-impact-ray";
+   ray.style.setProperty("--ray-angle",(i*360/rayCount)+"deg");
+   ray.style.setProperty("--ray-delay",(i*14)+"ms");
+   ray.style.setProperty("--ray-height",(i%4===0?"8.5vmin":i%2===0?"5.5vmin":"3.8vmin"));
+   rayLayer.appendChild(ray);
+  }
   hud.classList.add("anime-impact");state="bomb-finale";waveQueue.length=0;waveActive=false;clearTrail();
   document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";playAnimeImpactSound();
  }
  function updateBombFinale(dt){
   if(!bombFinale)return;const f=bombFinale;f.time+=dt;
-  if(f.time>=.48&&f.stage==="rays"){f.stage="whiteout";hud.classList.remove("anime-impact");hud.classList.add("anime-whiteout")}
-  if(f.time>=1.30&&f.stage==="whiteout"){
+  if(f.time>=.66&&f.stage==="rays"){f.stage="whiteout";hud.classList.remove("anime-impact");hud.classList.add("anime-whiteout")}
+  if(f.time>=1.56&&f.stage==="whiteout"){
    f.stage="aftermath";clearBombFinale();
    for(const item of fruits)scene.remove(item.mesh);fruits.length=0;
    for(const item of parts)scene.remove(item.mesh);parts.length=0;

@@ -681,3 +681,127 @@ body.mobile-portrait-blocked .mobile-landscape-gate~*{visibility:hidden}
 @media(orientation:portrait) and (max-width:900px) and (pointer:coarse){
  body:not(.mobile-portrait-blocked) .mobile-landscape-gate{display:grid;position:fixed;inset:0;z-index:10000;place-items:center;background:#09090d}
 }
+
+
+
+/* =========================================================
+   HAND NINJA — MOBILE LANDSCAPE EXPERIENCE
+   Landscape is the primary phone layout. All controls remain
+   reachable inside safe areas and dialogs stay in the viewport.
+========================================================= */
+@media (orientation:landscape) and (max-width:950px) and (max-height:650px){
+ html,body{width:100%;height:100%;min-height:100%;overflow:hidden;overscroll-behavior:none}
+ .topbar{height:48px!important;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-right));}
+ .studio-mark{font-size:10px;gap:8px}
+ .mark-symbol{width:27px;height:27px;font-size:14px}
+ .topbar-center{font-size:7px;letter-spacing:.1em}
+ .back-link{font-size:7px;padding:7px 10px}
+ .game-shell{
+  width:100%;height:calc(100svh - 48px);min-height:0;
+  padding:clamp(9px,2.2vh,18px) clamp(18px,4vw,42px) max(8px,env(safe-area-inset-bottom));
+  grid-template-columns:minmax(0,1.08fr) minmax(285px,.92fr);
+  grid-template-rows:minmax(0,1fr) auto;column-gap:clamp(16px,3.6vw,42px);row-gap:8px;
+ }
+ .hero-copy{align-self:center;padding:0;min-width:0}
+ .eyebrow{font-size:8px;letter-spacing:.12em}
+ h1{font-size:clamp(44px,10vh,76px)!important;line-height:.78;margin:12px 0 9px;letter-spacing:-.06em}
+ h1 sup{font-size:9px;margin-left:5px}
+ .hero-description{font-size:clamp(11px,2.1vh,15px);margin:0;line-height:1.35}
+ .hero-meta{gap:7px;margin-top:12px;font-size:6px;line-height:1.5}
+ .hero-meta b{width:3px;height:3px}
+ .menu-panel{width:100%;align-self:center;padding:clamp(11px,2.2vh,17px);border-radius:16px}
+ .menu-panel:before{left:18px;right:18px}
+ .menu-panel:after{width:31px;height:31px;right:-9px;top:-15px;font-size:17px}
+ .panel-kicker{font-size:8px;margin-bottom:8px}
+ .menu-action{min-height:clamp(42px,9.2vh,54px);margin-bottom:6px;padding:0 10px;gap:9px;border-radius:10px}
+ .action-icon{width:27px;height:27px;flex:0 0 27px;font-size:12px}
+ .menu-action strong{font-size:9px}
+ .menu-action small{font-size:7px;margin-top:2px}
+ .action-arrow{font-size:14px}
+ .panel-divider{margin:9px 0}
+ .camera-connect{gap:8px;align-items:center}
+ .camera-label{font-size:7px}
+ .camera-copy strong{font-size:8px;margin-top:3px}
+ .camera-copy small{font-size:8px;max-width:150px;margin-top:3px}
+ .camera-button{min-height:42px;padding:8px 9px;font-size:7px;white-space:normal;max-width:48%}
+ .panel-foot{margin-top:8px;font-size:5.5px;gap:8px}
+ .status-strip{min-height:35px;padding-top:7px;gap:clamp(12px,3vw,30px)}
+ .status-strip>div:not(.phase-note){gap:2px}
+ .status-label{font-size:6px}
+ .status-strip strong{font-size:7px}
+ .phase-note{font-size:7px}
+ .tracking-hud{top:56px;right:10px;min-width:0;padding:7px 9px;gap:7px}
+ .tracking-hud strong{font-size:7px}
+ .tracking-hud small{font-size:8px}
+ .camera-preview{right:max(10px,env(safe-area-inset-right));bottom:max(9px,env(safe-area-inset-bottom));width:clamp(82px,14vw,116px)}
+ .modal-backdrop{padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom))}
+ .modal-card{width:min(620px,94vw);max-height:calc(100svh - 16px);overflow:auto;padding:18px 22px}
+ .modal-card h2{font-size:clamp(20px,4vh,28px);margin:10px 0 12px}
+ .guide-row{gap:12px;padding:9px 0}
+ .guide-row strong{font-size:8px}
+ .guide-row p{font-size:10px;line-height:1.4;margin-top:4px}
+ .modal-footer{margin-top:9px;font-size:7px}
+ .toast{bottom:max(10px,env(safe-area-inset-bottom));font-size:10px;padding:9px 13px}
+ .modal-backdrop.is-tutorial{overflow:hidden}
+ .modal-backdrop.is-tutorial .modal-card{min-height:100svh;max-height:100svh;padding:10px clamp(16px,4vw,36px);overflow:hidden}
+ .ff-tutorial-screen{min-height:100svh;max-height:100svh;justify-content:center;padding:9px 0}
+ .ff-tutorial-top{font-size:7px}
+ .ff-tutorial-hero{margin:clamp(8px,2vh,15px) 0}
+ .ff-tutorial-eyebrow{font-size:7px}
+ .ff-tutorial-hero h3{font-size:clamp(34px,8vh,62px);line-height:.8;margin:8px 0}
+ .ff-tutorial-hero p{font-size:10px;margin-top:8px}
+ .ff-tutorial-lessons{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .ff-tutorial-lessons article{min-height:0;padding:9px 10px}
+ .ff-tutorial-lessons article>b{font-size:6px;margin-bottom:7px}
+ .ff-tutorial-lessons article strong{font-size:8px}
+ .ff-tutorial-lessons article p{font-size:8px;line-height:1.35;margin-top:4px}
+ .ff-tutorial-bottom{margin-top:10px;gap:8px;font-size:7px}
+ .ff-tutorial-bottom>span:last-child{font-size:6px}
+ body.is-playing .game-hud{padding:max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .game-hud-top{display:grid;grid-template-columns:repeat(3,minmax(78px,1fr)) 42px;gap:7px;align-items:start}
+ .hud-stat{min-width:0;padding:7px 9px}
+ .hud-stat small{font-size:6px;letter-spacing:.1em}
+ .hud-stat strong{font-size:clamp(12px,3vh,18px);margin-top:3px}
+ .game-pause{width:42px;height:42px;min-height:42px;margin:0}
+ .game-hud-bottom{font-size:7px;letter-spacing:.08em;gap:8px}
+ .game-hud-bottom span{padding:7px 9px}
+ .game-center-message{top:19%;font-size:clamp(10px,2.5vh,15px)}
+ .game-overlay{padding:10px;overflow-y:auto;overscroll-behavior:contain}
+ .game-dialog{width:min(560px,90vw);max-height:calc(100svh - 20px);overflow-y:auto;padding:clamp(15px,3vh,23px) clamp(18px,3vw,30px)}
+ .game-dialog-kicker{font-size:7px}
+ .game-dialog h2{font-size:clamp(23px,5vh,34px);margin:8px 0}
+ .game-dialog p{font-size:10px;line-height:1.45;margin-bottom:12px}
+ .game-dialog-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .game-dialog-actions button{min-height:44px;padding:7px 5px;font-size:7px;letter-spacing:.06em}
+ .game-dialog-actions button.secondary{grid-column:auto}
+ body.is-playing .tracking-hud{left:max(10px,env(safe-area-inset-left));right:auto;top:auto;bottom:max(9px,env(safe-area-inset-bottom));max-width:180px;transform:none}
+ body.is-playing .camera-preview{right:max(10px,env(safe-area-inset-right));bottom:max(9px,env(safe-area-inset-bottom));width:clamp(82px,13vw,108px)}
+}
+@media (orientation:landscape) and (max-width:680px) and (max-height:430px){
+ .topbar{height:42px!important}
+ .game-shell{height:calc(100svh - 42px);padding:7px 12px 6px;grid-template-columns:minmax(0,1fr) minmax(250px,.94fr);column-gap:12px}
+ h1{font-size:clamp(38px,9vh,55px)!important;margin:8px 0 6px}
+ .hero-meta{margin-top:7px}
+ .menu-panel{padding:9px 11px}
+ .menu-action{min-height:39px;margin-bottom:4px}
+ .panel-divider{margin:6px 0}
+ .camera-copy small{display:none}
+ .camera-button{min-height:40px}
+ .status-strip{min-height:30px}
+ .tracking-hud{top:47px}
+ .ff-tutorial-hero{margin:6px 0}
+ .ff-tutorial-hero h3{font-size:clamp(30px,7vh,44px)}
+ .ff-tutorial-lessons article{padding:7px}
+ .ff-tutorial-lessons article p{font-size:7px}
+}
+@media (pointer:coarse){
+ button,a,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ button{cursor:pointer}
+ .menu-action,.camera-button,.game-pause,.game-dialog-actions button,.landscape-gate-card button{min-height:44px}
+ .menu-action{touch-action:manipulation}
+}
+body.is-playing,body.is-playing .scene-host,body.is-playing .scene-host canvas{touch-action:none;overscroll-behavior:none}
+@media (max-width:950px){
+ .camera-preview{max-width:26vw}
+ .modal-backdrop,.game-overlay{overscroll-behavior:contain}
+}

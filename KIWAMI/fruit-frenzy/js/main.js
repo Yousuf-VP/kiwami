@@ -41,9 +41,12 @@ function updateMobileOrientation(){
  if(blocked&&gameplay?.isPlaying())gameplay.pause();
  return !blocked;
 }
+function requestLandscapeLock(){
+ try{const orientation=screen.orientation;if(orientation&&typeof orientation.lock==="function")orientation.lock("landscape").catch(()=>{});}catch(_){}
+}
 if(orientationGate){
  $("landscapeGateOk").addEventListener("click",()=>{
-  if(!updateMobileOrientation())orientationGateText.textContent="Your screen is still in portrait. Rotate it to landscape, then tap OK.";
+  if(!updateMobileOrientation())orientationGateText.textContent="Your screen is still in portrait. Rotate it to landscape, then tap OK.";else requestLandscapeLock();
  });
  addEventListener("resize",updateMobileOrientation,{passive:true});
  addEventListener("orientationchange",()=>setTimeout(updateMobileOrientation,120),{passive:true});
@@ -582,6 +585,7 @@ function openSettings(){
 function bindInterface(){
  $("cameraButton").addEventListener("click",enableCamera);$("cameraClose").addEventListener("click",()=>{stopCamera();showToast("Camera disconnected.")});
  $("playButton").addEventListener("click",()=>{
+  requestLandscapeLock();
   if(!gameplay){showToast("Game engine is still loading.");return}
   let seen=false;try{seen=localStorage.getItem("ff-tutorial-complete")==="1"}catch(_){}
   if(seen)gameplay.start();else startFirstRunTutorial();

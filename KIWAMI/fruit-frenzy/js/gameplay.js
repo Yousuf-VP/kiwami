@@ -87,7 +87,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  try{best=Number(localStorage.getItem("ff-classic-best")||0)}catch(_){}
  function makeUI(){
   hud=document.createElement("section");hud.className="game-hud";hud.id="classicHud";
-  hud.innerHTML='<div class="game-hud-top"><div class="hud-stat"><small>SCORE</small><strong id="ffScore">000000</strong></div><div class="hud-stat"><small>BEST</small><strong id="ffBest">000000</strong></div><div class="hud-stat hud-combo-stat"><small>BEST COMBO</small><strong id="ffBestCombo">0</strong></div><button class="game-pause" id="ffPause" aria-label="Pause game">Ⅱ</button></div><div class="game-hud-bottom"><span id="ffCombo">SLICE FRUIT · AVOID BOMBS</span><span id="ffTime">00:00</span></div><div class="game-center-message" id="ffMessage"></div><div class="game-overlay" id="ffOverlay" hidden><div class="game-dialog"><div class="game-dialog-kicker" id="ffDialogKicker">CLASSIC MODE · DOJO</div><h2 id="ffDialogTitle">PAUSED</h2><p id="ffDialogText"></p><div class="game-dialog-actions"><button id="ffResume">RESUME</button><button id="ffRestart">RESTART</button><button id="ffMenu" class="secondary">MAIN MENU</button></div></div></div>';
+  hud.innerHTML='<div class="game-hud-top"><div class="hud-stat"><small>SCORE</small><strong id="ffScore">000000</strong></div><div class="hud-stat"><small>BEST</small><strong id="ffBest">000000</strong></div><div class="hud-stat hud-combo-stat"><small>BEST COMBO</small><strong id="ffBestCombo">0</strong></div><button class="game-pause" id="ffPause" aria-label="Pause game">Ⅱ</button></div><div class="game-hud-bottom"><span id="ffCombo">SLICE FRUIT · AVOID BOMBS</span><span id="ffTime">00:00</span></div><div class="game-center-message" id="ffMessage"></div><div class="anime-impact-rays" aria-hidden="true"></div><div class="anime-white-screen" aria-hidden="true"></div><div class="game-overlay" id="ffOverlay" hidden><div class="game-dialog"><div class="game-dialog-kicker" id="ffDialogKicker">CLASSIC MODE · DOJO</div><h2 id="ffDialogTitle">PAUSED</h2><p id="ffDialogText"></p><div class="game-dialog-actions"><button id="ffResume">RESUME</button><button id="ffRestart">RESTART</button><button id="ffMenu" class="secondary">MAIN MENU</button></div></div></div>';
   document.body.appendChild(hud);
   hud.querySelector("#ffPause").addEventListener("click",()=>state==="playing"?pause():state==="paused"?resume():null);
   hud.querySelector("#ffResume").addEventListener("click",resume);hud.querySelector("#ffRestart").addEventListener("click",start);hud.querySelector("#ffMenu").addEventListener("click",returnToMenu);
@@ -107,7 +107,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function overlay(kicker,title,text,resume){hud.querySelector("#ffDialogKicker").textContent=kicker;hud.querySelector("#ffDialogTitle").textContent=title;hud.querySelector("#ffDialogText").textContent=text;hud.querySelector("#ffResume").hidden=!resume;hud.querySelector("#ffOverlay").hidden=false}
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
  function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;blade.visible=false;blade.geometry.dispose();blade.geometry=new THREE.BufferGeometry()}
- function clearAll(){clearBombFinale();hud.classList.remove("bomb-finale","game-over-reveal");fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
+ function clearAll(){clearBombFinale();hud.classList.remove("bomb-finale","game-over-reveal","anime-impact","anime-whiteout","anime-aftermath");fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
  function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
  function pause(){if(state!=="playing")return;state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
  function resume(){if(state!=="paused")return;state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
@@ -292,104 +292,39 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function burst(p,color,count){const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});for(let i=0;i<count;i++){const mesh=new THREE.Mesh(particleGeo,mat);mesh.position.copy(p);const vel=new THREE.Vector3((Math.random()-.5)*7,Math.random()*6,(Math.random()-.5)*2);scene.add(mesh);particles.push({mesh,velocity:vel,life:.45+Math.random()*.4,max:.85})}}
  function beginBombFinale(bombMesh,p){
   if(bombFinale)clearBombFinale();
-  scene.add(bombMesh);bombMesh.position.copy(p);bombMesh.scale.setScalar(1);
-  const rays=[],sourceGlows=[];
-  const count=18;
-  for(let i=0;i<count;i++){
-   const y=-.92+(i/(count-1))*1.84;
-   const angle=i*2.3999632297;
-   const radius=Math.sqrt(Math.max(.04,1-y*y));
-   const dir=new THREE.Vector3(Math.cos(angle)*radius,y,Math.sin(angle)*radius).normalize();
-   const origin=p.clone().addScaledVector(dir,.39);
-   const delay=.12+(i%6)*.105+Math.floor(i/6)*.055;
-   const length=6.4;
-   const outerMat=new THREE.MeshBasicMaterial({color:0xff8a35,transparent:true,opacity:.23,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-   const coreMat=new THREE.MeshBasicMaterial({color:i%4===0?0xfff8df:0xffffc0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
-   // Broad tapered ray: the warm outer cone gives it volume, the bright inner cone gives it a hot centre.
-   const outer=new THREE.Mesh(new THREE.CylinderGeometry(.46,.075,length,16,1,true),outerMat);
-   const core=new THREE.Mesh(new THREE.CylinderGeometry(.19,.028,length*.98,12,1,true),coreMat);
-   outer.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
-   core.quaternion.copy(outer.quaternion);
-   scene.add(outer,core);
-   rays.push({outer,core,origin,dir,delay,length,speed:9.2});
-   const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),new THREE.MeshBasicMaterial({color:0xffd58a,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}));
-   glow.position.copy(origin);scene.add(glow);sourceGlows.push(glow);
-  }
-  const aura=new THREE.Mesh(new THREE.SphereGeometry(.64,32,24),new THREE.MeshBasicMaterial({color:0xff7a2b,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide}));
-  aura.position.copy(p);scene.add(aura);
-  const coreGlow=new THREE.Mesh(new THREE.SphereGeometry(.3,24,18),new THREE.MeshBasicMaterial({color:0xffefbf,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
-  coreGlow.position.copy(p);scene.add(coreGlow);
-  bombFinale={mesh:bombMesh,position:p.clone(),rays,sourceGlows,aura,coreGlow,time:0,duration:3};
-  hud.classList.remove("game-over-reveal");hud.classList.add("bomb-finale");
-  message("CRITICAL OVERLOAD",3100);
-  state="bomb-finale";waveQueue.length=0;waveActive=false;clearTrail();
-  document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";
+  scene.add(bombMesh);bombMesh.position.copy(p);
+  const v=p.clone().project(camera),x=(v.x*.5+.5)*innerWidth,y=(-v.y*.5+.5)*innerHeight;
+  bombFinale={mesh:bombMesh,position:p.clone(),time:0,duration:1.72,screenX:x,screenY:y,stage:"rays"};
+  hud.classList.remove("game-over-reveal","bomb-finale","anime-whiteout","anime-aftermath");
+  hud.style.setProperty("--impact-x",x+"px");hud.style.setProperty("--impact-y",y+"px");
+  hud.classList.add("anime-impact");state="bomb-finale";waveQueue.length=0;waveActive=false;clearTrail();
+  document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";playAnimeImpactSound();
  }
  function updateBombFinale(dt){
-  if(!bombFinale)return;
-  const f=bombFinale;f.time=Math.min(f.duration,f.time+dt);const t=f.time;
-  // The bomb stays centred while the charge intensifies; no rhythmic size/opacity pulsing.
-  f.mesh.scale.setScalar(1+t*.035);
-  f.mesh.rotation.y+=dt*.42;f.mesh.rotation.x+=dt*.18;
-  f.aura.material.opacity=.12+t*.12;
-  f.aura.scale.setScalar(1+t*1.25);
-  f.coreGlow.material.opacity=.42+t*.16;
-  f.coreGlow.scale.setScalar(1+t*.8);
-  for(const ray of f.rays){
-   const age=t-ray.delay;
-   if(age<=0){ray.outer.visible=false;ray.core.visible=false;continue}
-   ray.outer.visible=true;ray.core.visible=true;
-   // A long, thick ray segment continuously travels away from the source.
-   const travel=age*ray.speed;
-   const centre=travel+ray.length*.5;
-   ray.outer.position.copy(ray.origin).addScaledVector(ray.dir,centre);
-   ray.core.position.copy(ray.origin).addScaledVector(ray.dir,centre);
-   // Fade only at the far end of the three-second sequence, never pulse.
-   const fade=Math.min(1,Math.max(0,(f.duration-t)*1.8));
-   ray.outer.material.opacity=.24*fade;
-   ray.core.material.opacity=.88*fade;
-  }
-  for(const glow of f.sourceGlows)glow.material.opacity=.9;
-  if(t>=f.duration){
-   const p=f.position.clone();clearBombFinale();bombDetonation(p);cinematicImpact(2.15);
-   hud.classList.remove("bomb-finale");state="playing";endGame("BOMB SLICED · THE RUN ENDS.");
+  if(!bombFinale)return;const f=bombFinale;f.time+=dt;
+  if(f.time>=.48&&f.stage==="rays"){f.stage="whiteout";hud.classList.remove("anime-impact");hud.classList.add("anime-whiteout")}
+  if(f.time>=1.30&&f.stage==="whiteout"){
+   f.stage="aftermath";clearBombFinale();
+   for(const item of fruits)scene.remove(item.mesh);fruits.length=0;
+   for(const item of parts)scene.remove(item.mesh);parts.length=0;
+   for(const item of particles)scene.remove(item.mesh);particles.length=0;
+   hud.classList.remove("anime-whiteout");hud.classList.add("anime-aftermath");
+   playAftermathStrings();state="playing";endGame("BOMB HIT · THE RUN ENDS.");
   }
  }
- function clearBombFinale(){
-  if(!bombFinale)return;
-  scene.remove(bombFinale.mesh);scene.remove(bombFinale.aura);scene.remove(bombFinale.coreGlow);
-  bombFinale.aura.geometry.dispose();bombFinale.aura.material.dispose();
-  bombFinale.coreGlow.geometry.dispose();bombFinale.coreGlow.material.dispose();
-  for(const ray of bombFinale.rays){
-   scene.remove(ray.outer,ray.core);
-   ray.outer.geometry.dispose();ray.core.geometry.dispose();
-   ray.outer.material.dispose();ray.core.material.dispose();
-  }
-  for(const glow of bombFinale.sourceGlows){scene.remove(glow);glow.geometry.dispose();glow.material.dispose()}
-  bombFinale=null;
+ function clearBombFinale(){if(!bombFinale)return;scene.remove(bombFinale.mesh);bombFinale=null}
+ function playAnimeImpactSound(){
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();const c=audio;if(c.state==="suspended")c.resume();
+   const t=c.currentTime+.01,master=c.createGain();master.gain.setValueAtTime(.0001,t);master.gain.linearRampToValueAtTime(.72,t+.018);master.gain.exponentialRampToValueAtTime(.0001,t+.72);master.connect(c.destination);
+   const low=c.createOscillator(),lg=c.createGain();low.type="sine";low.frequency.setValueAtTime(92,t);low.frequency.exponentialRampToValueAtTime(31,t+.58);lg.gain.setValueAtTime(.9,t);lg.gain.exponentialRampToValueAtTime(.0001,t+.66);low.connect(lg).connect(master);low.start(t);low.stop(t+.68);
+   const n=Math.floor(c.sampleRate*.52),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++){const q=1-i/n;d[i]=(Math.random()*2-1)*q*q}
+   const src=c.createBufferSource(),filter=c.createBiquadFilter(),ng=c.createGain();src.buffer=buf;filter.type="lowpass";filter.frequency.setValueAtTime(1200,t);filter.frequency.exponentialRampToValueAtTime(110,t+.48);ng.gain.setValueAtTime(.55,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.5);src.connect(filter).connect(ng).connect(master);src.start(t);src.stop(t+.52);
+  }catch(_){}
  }
- function bombDetonation(p){
-  const gold=0xffd36b,hot=0xfff6d8,orange=0xff713e;
-  // Stylized arcade flash and expanding energy shockwave; visual-only effect.
-  const flash=new THREE.Mesh(new THREE.SphereGeometry(.72,24,18),new THREE.MeshBasicMaterial({color:hot,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
-  flash.position.copy(p);scene.add(flash);parts.push({mesh:flash,velocity:new THREE.Vector3(),spin:0,life:.42,max:.42});
-  const shock=new THREE.Mesh(new THREE.SphereGeometry(.8,32,24),new THREE.MeshBasicMaterial({color:0xffa64d,transparent:true,opacity:.78,wireframe:true,blending:THREE.AdditiveBlending,depthWrite:false}));
-  shock.position.copy(p);scene.add(shock);parts.push({mesh:shock,velocity:new THREE.Vector3(),spin:0,life:.72,max:.72,expand:true});
-  for(let i=0;i<34;i++){
-   const y=-.96+(i/33)*1.92,angle=i*2.3999632297,r=Math.sqrt(Math.max(.04,1-y*y));
-   const dir=new THREE.Vector3(Math.cos(angle)*r,y,Math.sin(angle)*r).normalize();
-   const length=4.2+Math.random()*3.4;
-   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.32,.045,length,14,1,true),new THREE.MeshBasicMaterial({color:i%4===0?hot:(i%2?gold:orange),transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-   beam.position.copy(p).addScaledVector(dir,length*.48);
-   beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
-   scene.add(beam);parts.push({mesh:beam,velocity:dir.clone().multiplyScalar(3.5+Math.random()*2.4),spin:(Math.random()-.5)*2,life:.72+Math.random()*.18,max:.9});
-  }
-  for(let i=0;i<3;i++){
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.62+i*.24,.045-i*.008,14,96),new THREE.MeshBasicMaterial({color:i===0?hot:orange,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
-   ring.position.copy(p);ring.rotation.set(Math.random()*.35,Math.random()*.35,Math.random()*.35);
-   scene.add(ring);parts.push({mesh:ring,velocity:new THREE.Vector3(),spin:i%2?4:-3,life:.7+i*.08,max:.86,expand:true});
-  }
-  burst(p,0xffc16a,110);
+ function playAftermathStrings(){
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();const c=audio;if(c.state==="suspended")c.resume();
+   [392,494,587,494,440,392].forEach((hz,i)=>{const t=c.currentTime+.12+i*.24,o=c.createOscillator(),g=c.createGain(),filter=c.createBiquadFilter();o.type="triangle";o.frequency.setValueAtTime(hz,t);filter.type="lowpass";filter.frequency.value=1800;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.075,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+.48);o.connect(filter).connect(g).connect(c.destination);o.start(t);o.stop(t+.5)});
+  }catch(_){}
  }
  function taperedSlashGeometry(points,width){
   // A centripetal Catmull-Rom ribbon restores the flexible, flowing curve.

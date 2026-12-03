@@ -663,3 +663,24 @@ html,body{touch-action:none}
 @media(prefers-reduced-motion:reduce){
  .game-hud.bomb-finale::before,.game-hud.bomb-finale .game-center-message,.game-hud.game-over-reveal .game-dialog{animation:none!important}
 }
+
+/* ANIME IMPACT FRAME — sharp radial wedges, hard whiteout, red ink title */
+.game-hud.anime-impact .anime-impact-rays,.game-hud.anime-whiteout .anime-white-screen{position:fixed;inset:0;z-index:8;pointer-events:none}
+.game-hud.anime-impact .anime-impact-rays{
+ background:repeating-conic-gradient(from 0deg at var(--impact-x,50%) var(--impact-y,50%),transparent 0deg 8deg,rgba(255,255,255,.98) 8.2deg 10deg,transparent 10.2deg 17deg);
+ clip-path:polygon(50% 50%,100% 0,100% 100%,0 100%,0 0);animation:animeRaysBurst .48s cubic-bezier(.08,.72,.18,1) both;mix-blend-mode:screen
+}
+.game-hud.anime-impact .anime-impact-rays::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--impact-x,50%) var(--impact-y,50%),#fff 0 1.2%,transparent 18%);animation:animeCoreFlash .48s ease-out both}
+.game-hud.anime-whiteout .anime-white-screen{background:#fff;opacity:1;animation:animeWhiteFade .78s ease-out both}
+.game-hud.anime-aftermath .game-overlay{z-index:12;background:rgba(255,255,255,.04);backdrop-filter:none;animation:animeAftermath .5s ease-out both}
+.game-hud.anime-aftermath .game-dialog{width:min(480px,92vw);border:0;border-radius:0;background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(246,233,220,.96));clip-path:polygon(3% 0,97% 2%,100% 12%,97% 90%,91% 100%,7% 97%,0 88%,2% 9%);box-shadow:0 14px 0 rgba(54,16,20,.2),0 28px 75px rgba(0,0,0,.3);animation:animeTitleDrop .62s cubic-bezier(.16,1.25,.3,1) both}
+.game-hud.anime-aftermath .game-dialog-kicker{color:#6c4c42}
+.game-hud.anime-aftermath .game-dialog h2{color:#c51e2c;background:none;-webkit-text-fill-color:#c51e2c;font-family:"Fredoka",sans-serif;font-size:clamp(42px,8vw,68px);font-weight:800;letter-spacing:-.07em;line-height:.95;text-shadow:3px 3px 0 #7c1721,-1px -1px 0 #7c1721,1px -1px 0 #7c1721,-1px 1px 0 #7c1721,5px 7px 0 rgba(90,18,28,.18);transform:rotate(-2deg)}
+.game-hud.anime-aftermath .game-dialog p{color:#392d2c}
+.game-hud.anime-aftermath .game-dialog-actions button{background:#c51e2c;color:white;border-color:#741720}
+@keyframes animeRaysBurst{0%{opacity:0;transform:scale(.12);filter:contrast(1.8)}32%{opacity:1;transform:scale(1.5);filter:contrast(1.4)}100%{opacity:1;transform:scale(3.4);filter:contrast(1)}}
+@keyframes animeCoreFlash{0%{opacity:1}55%{opacity:1}100%{opacity:0}}
+@keyframes animeWhiteFade{0%{opacity:1}38%{opacity:1}100%{opacity:0}}
+@keyframes animeAftermath{0%{background:rgba(255,255,255,.98)}100%{background:rgba(255,255,255,.04)}}
+@keyframes animeTitleDrop{0%{opacity:0;transform:translateY(-90px) rotate(-4deg) scale(.8)}72%{opacity:1;transform:translateY(7px) rotate(1deg) scale(1.025)}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.game-hud.anime-impact .anime-impact-rays,.game-hud.anime-impact .anime-impact-rays::after,.game-hud.anime-whiteout .anime-white-screen,.game-hud.anime-aftermath .game-dialog{animation:none!important}}

@@ -293,73 +293,103 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function beginBombFinale(bombMesh,p){
   if(bombFinale)clearBombFinale();
   scene.add(bombMesh);bombMesh.position.copy(p);bombMesh.scale.setScalar(1);
-  const beams=[],glows=[],count=12;
+  const rays=[],sourceGlows=[];
+  const count=18;
   for(let i=0;i<count;i++){
-   const y=-.72+(i%4)*.48,angle=i*2.3999632297,r=Math.sqrt(Math.max(.08,1-y*y));
-   const dir=new THREE.Vector3(Math.cos(angle)*r,y,Math.sin(angle)*r).normalize();
-   const origin=p.clone().addScaledVector(dir,.43);
-   const material=new THREE.MeshBasicMaterial({color:i%3===0?0xfff5cf:(i%2?0xffb44f:0xff713b),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.008,.026,1,8,1,true),material);
-   beam.position.copy(origin);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);scene.add(beam);
-   const glow=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),new THREE.MeshBasicMaterial({color:0xffd17a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
-   glow.position.copy(origin);scene.add(glow);
-   beams.push({mesh:beam,origin,dir,start:.18+i*.16,material});glows.push({mesh:glow,start:.18+i*.16});
+   const y=-.92+(i/(count-1))*1.84;
+   const angle=i*2.3999632297;
+   const radius=Math.sqrt(Math.max(.04,1-y*y));
+   const dir=new THREE.Vector3(Math.cos(angle)*radius,y,Math.sin(angle)*radius).normalize();
+   const origin=p.clone().addScaledVector(dir,.39);
+   const delay=.12+(i%6)*.105+Math.floor(i/6)*.055;
+   const length=6.4;
+   const outerMat=new THREE.MeshBasicMaterial({color:0xff8a35,transparent:true,opacity:.23,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+   const coreMat=new THREE.MeshBasicMaterial({color:i%4===0?0xfff8df:0xffffc0,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+   // Broad tapered ray: the warm outer cone gives it volume, the bright inner cone gives it a hot centre.
+   const outer=new THREE.Mesh(new THREE.CylinderGeometry(.46,.075,length,16,1,true),outerMat);
+   const core=new THREE.Mesh(new THREE.CylinderGeometry(.19,.028,length*.98,12,1,true),coreMat);
+   outer.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+   core.quaternion.copy(outer.quaternion);
+   scene.add(outer,core);
+   rays.push({outer,core,origin,dir,delay,length,speed:9.2});
+   const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),new THREE.MeshBasicMaterial({color:0xffd58a,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}));
+   glow.position.copy(origin);scene.add(glow);sourceGlows.push(glow);
   }
-  const aura=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),new THREE.MeshBasicMaterial({color:0xff8b3c,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide}));
+  const aura=new THREE.Mesh(new THREE.SphereGeometry(.64,32,24),new THREE.MeshBasicMaterial({color:0xff7a2b,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide}));
   aura.position.copy(p);scene.add(aura);
-  bombFinale={mesh:bombMesh,position:p.clone(),beams,glows,aura,time:0,duration:3};
+  const coreGlow=new THREE.Mesh(new THREE.SphereGeometry(.3,24,18),new THREE.MeshBasicMaterial({color:0xffefbf,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+  coreGlow.position.copy(p);scene.add(coreGlow);
+  bombFinale={mesh:bombMesh,position:p.clone(),rays,sourceGlows,aura,coreGlow,time:0,duration:3};
   hud.classList.remove("game-over-reveal");hud.classList.add("bomb-finale");
-  message("BOMB OVERLOAD",3100);
+  message("CRITICAL OVERLOAD",3100);
   state="bomb-finale";waveQueue.length=0;waveActive=false;clearTrail();
   document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";
  }
  function updateBombFinale(dt){
   if(!bombFinale)return;
   const f=bombFinale;f.time=Math.min(f.duration,f.time+dt);const t=f.time;
-  const pulse=.5+.5*Math.sin(t*17);
-  f.mesh.scale.setScalar(1+Math.sin(t*12)*.025+t*.025);
-  f.mesh.rotation.y+=dt*.85;f.mesh.rotation.x+=dt*.38;
-  f.aura.material.opacity=.035+t*.095+pulse*.055;f.aura.scale.setScalar(1+t*.8+pulse*.12);
-  for(const b of f.beams){
-   const age=t-b.start;if(age<=0)continue;
-   const grow=Math.min(1,age/.72),flicker=.72+.28*Math.sin(t*23+b.start*8);
-   const length=(.18+grow*1.9)*flicker;
-   b.mesh.position.copy(b.origin).addScaledVector(b.dir,length*.48);
-   b.mesh.scale.set(1,length,1);b.material.opacity=Math.min(.95,age*2.1)*flicker;
+  // The bomb stays centred while the charge intensifies; no rhythmic size/opacity pulsing.
+  f.mesh.scale.setScalar(1+t*.035);
+  f.mesh.rotation.y+=dt*.42;f.mesh.rotation.x+=dt*.18;
+  f.aura.material.opacity=.12+t*.12;
+  f.aura.scale.setScalar(1+t*1.25);
+  f.coreGlow.material.opacity=.42+t*.16;
+  f.coreGlow.scale.setScalar(1+t*.8);
+  for(const ray of f.rays){
+   const age=t-ray.delay;
+   if(age<=0){ray.outer.visible=false;ray.core.visible=false;continue}
+   ray.outer.visible=true;ray.core.visible=true;
+   // A long, thick ray segment continuously travels away from the source.
+   const travel=age*ray.speed;
+   const centre=travel+ray.length*.5;
+   ray.outer.position.copy(ray.origin).addScaledVector(ray.dir,centre);
+   ray.core.position.copy(ray.origin).addScaledVector(ray.dir,centre);
+   // Fade only at the far end of the three-second sequence, never pulse.
+   const fade=Math.min(1,Math.max(0,(f.duration-t)*1.8));
+   ray.outer.material.opacity=.24*fade;
+   ray.core.material.opacity=.88*fade;
   }
-  for(const g of f.glows){const age=t-g.start;if(age>0){g.mesh.material.opacity=Math.min(.95,age*3)*(.65+.35*Math.sin(t*21+g.start*9));g.mesh.scale.setScalar(.65+Math.min(1,age)*.8)}}
+  for(const glow of f.sourceGlows)glow.material.opacity=.9;
   if(t>=f.duration){
-   const p=f.position.clone();clearBombFinale();bombDetonation(p);cinematicImpact(1.8);
+   const p=f.position.clone();clearBombFinale();bombDetonation(p);cinematicImpact(2.15);
    hud.classList.remove("bomb-finale");state="playing";endGame("BOMB SLICED · THE RUN ENDS.");
   }
  }
  function clearBombFinale(){
   if(!bombFinale)return;
-  scene.remove(bombFinale.mesh);scene.remove(bombFinale.aura);
+  scene.remove(bombFinale.mesh);scene.remove(bombFinale.aura);scene.remove(bombFinale.coreGlow);
   bombFinale.aura.geometry.dispose();bombFinale.aura.material.dispose();
-  for(const b of bombFinale.beams){scene.remove(b.mesh);b.mesh.geometry.dispose();b.material.dispose()}
-  for(const g of bombFinale.glows){scene.remove(g.mesh);g.mesh.geometry.dispose();g.mesh.material.dispose()}
+  bombFinale.coreGlow.geometry.dispose();bombFinale.coreGlow.material.dispose();
+  for(const ray of bombFinale.rays){
+   scene.remove(ray.outer,ray.core);
+   ray.outer.geometry.dispose();ray.core.geometry.dispose();
+   ray.outer.material.dispose();ray.core.material.dispose();
+  }
+  for(const glow of bombFinale.sourceGlows){scene.remove(glow);glow.geometry.dispose();glow.material.dispose()}
   bombFinale=null;
  }
  function bombDetonation(p){
-  const gold=0xffd36b,hot=0xfff2c2,orange=0xff713e;
-  // A bright central flash, followed by long radial light beams.
-  const core=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),new THREE.MeshBasicMaterial({color:hot,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}));
-  core.position.copy(p);scene.add(core);parts.push({mesh:core,velocity:new THREE.Vector3(0,0,0),spin:0,life:.34,max:.34});
-  for(let i=0;i<28;i++){
-   const angle=(Math.PI*2*i/28)+(Math.random()-.5)*.12,length=3.2+Math.random()*3.0;
-   const dir=new THREE.Vector3(Math.cos(angle),Math.sin(angle),(.5-Math.random())*.28).normalize();
-   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.012,.09,length,12,1,true),new THREE.MeshBasicMaterial({color:i%3===0?hot:(i%2?gold:orange),transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  const gold=0xffd36b,hot=0xfff6d8,orange=0xff713e;
+  // Stylized arcade flash and expanding energy shockwave; visual-only effect.
+  const flash=new THREE.Mesh(new THREE.SphereGeometry(.72,24,18),new THREE.MeshBasicMaterial({color:hot,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
+  flash.position.copy(p);scene.add(flash);parts.push({mesh:flash,velocity:new THREE.Vector3(),spin:0,life:.42,max:.42});
+  const shock=new THREE.Mesh(new THREE.SphereGeometry(.8,32,24),new THREE.MeshBasicMaterial({color:0xffa64d,transparent:true,opacity:.78,wireframe:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  shock.position.copy(p);scene.add(shock);parts.push({mesh:shock,velocity:new THREE.Vector3(),spin:0,life:.72,max:.72,expand:true});
+  for(let i=0;i<34;i++){
+   const y=-.96+(i/33)*1.92,angle=i*2.3999632297,r=Math.sqrt(Math.max(.04,1-y*y));
+   const dir=new THREE.Vector3(Math.cos(angle)*r,y,Math.sin(angle)*r).normalize();
+   const length=4.2+Math.random()*3.4;
+   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.32,.045,length,14,1,true),new THREE.MeshBasicMaterial({color:i%4===0?hot:(i%2?gold:orange),transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
    beam.position.copy(p).addScaledVector(dir,length*.48);
    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
-   scene.add(beam);parts.push({mesh:beam,velocity:dir.clone().multiplyScalar(1.4+Math.random()*1.8),spin:(Math.random()-.5)*8,life:.48+Math.random()*.12,max:.60});
+   scene.add(beam);parts.push({mesh:beam,velocity:dir.clone().multiplyScalar(3.5+Math.random()*2.4),spin:(Math.random()-.5)*2,life:.72+Math.random()*.18,max:.9});
   }
-  for(let i=0;i<2;i++){
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.42+i*.3,.035-i*.006,12,80),new THREE.MeshBasicMaterial({color:i?orange:hot,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
-   ring.position.copy(p);ring.rotation.set(Math.random()*.4,Math.random()*.4,Math.random()*.4);
-   scene.add(ring);parts.push({mesh:ring,velocity:new THREE.Vector3(0,0,0),spin:i?7:-5,life:.5+i*.08,max:.58});
+  for(let i=0;i<3;i++){
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.62+i*.24,.045-i*.008,14,96),new THREE.MeshBasicMaterial({color:i===0?hot:orange,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
+   ring.position.copy(p);ring.rotation.set(Math.random()*.35,Math.random()*.35,Math.random()*.35);
+   scene.add(ring);parts.push({mesh:ring,velocity:new THREE.Vector3(),spin:i%2?4:-3,life:.7+i*.08,max:.86,expand:true});
   }
-  burst(p,0xffb34e,82);
+  burst(p,0xffc16a,110);
  }
  function taperedSlashGeometry(points,width){
   // A centripetal Catmull-Rom ribbon restores the flexible, flowing curve.
@@ -428,7 +458,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
    }
    updateBlade();cutWithRemainingTrail();updateHud();
   }
-  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.velocity.y-=8.2*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*p.spin;p.mesh.rotation.z+=dt*p.spin*.6;p.mesh.scale.setScalar(Math.max(.01,p.life/p.max));if(p.life<=0){scene.remove(p.mesh);parts.splice(i,1)}}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.velocity.y-=8.2*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*p.spin;p.mesh.rotation.z+=dt*p.spin*.6;p.mesh.scale.setScalar(p.expand?1+(1-p.life/p.max)*8:Math.max(.01,p.life/p.max));if(p.life<=0){scene.remove(p.mesh);parts.splice(i,1)}}
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=(p.gravity||5.5)*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);particles.splice(i,1)}else if(p.stretch){const fade=Math.max(.08,p.life/p.max);p.mesh.scale.set(p.stretch[0]*fade,p.stretch[1]*fade,p.stretch[2]*fade)}}
  }
  makeUI();updateHud(true);

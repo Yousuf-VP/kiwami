@@ -296,3 +296,68 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
     top: 10px;
   }
 }
+
+
+/* DISTINCT SHOOTING STARS — layered over the homepage cosmic starfield */
+.motionverse-shooting-stars {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.motionverse-shooting-star {
+  position: absolute;
+  top: var(--shoot-y);
+  left: var(--shoot-x);
+  display: block;
+  width: var(--shoot-length);
+  height: 2px;
+  border-radius: 999px;
+  opacity: 0;
+  transform: rotate(34deg);
+  transform-origin: right center;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(157, 139, 255, .12) 18%,
+    rgba(210, 196, 255, .72) 72%,
+    rgba(255, 255, 255, 1) 100%);
+  filter: drop-shadow(0 0 4px rgba(191, 163, 255, .9))
+          drop-shadow(0 0 11px rgba(117, 151, 255, .55));
+  animation: shooting-star-flight var(--shoot-duration) linear var(--shoot-delay) infinite;
+  will-change: transform, opacity;
+}
+.motionverse-shooting-star::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: #fff;
+  box-shadow: 0 0 7px 2px rgba(255,255,255,.9), 0 0 18px 5px rgba(175,151,255,.65);
+}
+@keyframes shooting-star-flight {
+  0%, 3% {
+    opacity: 0;
+    transform: translate3d(0,0,0) rotate(34deg);
+  }
+  6% { opacity: .95; }
+  18% {
+    opacity: 0;
+    transform: translate3d(82vw,66vh,0) rotate(34deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(82vw,66vh,0) rotate(34deg);
+  }
+}
+@media(max-width:700px) {
+  .motionverse-shooting-star { height: 1.5px; }
+  .motionverse-shooting-star::after { width: 4px; height: 4px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .motionverse-shooting-stars { display: none !important; }
+}

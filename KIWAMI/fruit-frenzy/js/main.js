@@ -49,7 +49,48 @@ function addInkOutline(root,scale=1.035){
 }
 function createDojoEnvironment(){
  const group=new THREE.Group(),toon=c=>new THREE.MeshToonMaterial({color:c});
- const wood=toon(0xb9784e),woodLight=toon(0xd49a65),woodDark=toon(0x704332),gold=toon(0xd9b96d),leaf=toon(0x80b96a);
+ // Procedural PBR surfaces for the dojo architecture. These are deliberately
+ // separate from the lobby/gameplay fruit materials below.
+ function makeSurface(base,kind,roughness=.72){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext("2d"),bumpCanvas=document.createElement("canvas");bumpCanvas.width=512;bumpCanvas.height=512;
+  const bctx=bumpCanvas.getContext("2d"),roughCanvas=document.createElement("canvas");roughCanvas.width=512;roughCanvas.height=512;
+  const rctx=roughCanvas.getContext("2d");
+  const grad=ctx.createLinearGradient(0,0,kind==="wood"?512:0,512);
+  grad.addColorStop(0,base);grad.addColorStop(.48,base);grad.addColorStop(1,base);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,512,512);
+  const image=bctx.createImageData(512,512);
+  for(let i=0;i<image.data.length;i+=4){const n=Math.random();let v=128+(n-.5)*(kind==="stone"?78:kind==="plaster"?42:kind==="fabric"?34:kind==="paper"?24:62);image.data[i]=image.data[i+1]=image.data[i+2]=v;image.data[i+3]=255}
+  bctx.putImageData(image,0,0);
+  rctx.fillStyle="#"+Math.round(roughness*255).toString(16).padStart(2,"0").repeat(3);rctx.fillRect(0,0,512,512);
+  if(kind==="wood"){
+   for(let i=0;i<1800;i++){const x=Math.random()*512,y=Math.random()*512,w=.3+Math.random()*2.4;ctx.strokeStyle=i%5===0?"rgba(255,220,172,.17)":"rgba(35,15,8,.13)";ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+(Math.random()-.5)*9,170,x+(Math.random()-.5)*12,340,x+(Math.random()-.5)*8,512);ctx.stroke()}
+   for(let i=0;i<24;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle="rgba(35,17,10,.19)";ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(x,y,2+Math.random()*5,8+Math.random()*22,Math.random(),0,Math.PI*2);ctx.stroke()}
+  }else if(kind==="plaster"||kind==="stone"){
+   for(let i=0;i<14500;i++){const x=Math.random()*512,y=Math.random()*512,r=.25+Math.random()*(kind==="stone"?3.2:1.8),a=.025+Math.random()*.09;ctx.fillStyle=i%2?"rgba(255,245,220,"+a+")":"rgba(48,34,28,"+a+")";ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+   if(kind==="stone")for(let i=0;i<90;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle="rgba(54,43,36,.16)";ctx.lineWidth=.7+Math.random()*1.4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*28,y+(Math.random()-.5)*18);ctx.stroke()}
+  }else{
+   for(let i=0;i<2400;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle=kind==="fabric"?"rgba(255,255,255,.09)":"rgba(255,255,255,.12)";ctx.lineWidth=kind==="fabric"?1.2:.55;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(kind==="fabric"?0:2),y+(kind==="fabric"?4:2));ctx.stroke()}
+   if(kind==="fabric")for(let y=0;y<512;y+=5){ctx.strokeStyle="rgba(45,24,22,.075)";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke()}
+  }
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=8;
+  const bumpMap=new THREE.CanvasTexture(bumpCanvas);bumpMap.colorSpace=THREE.NoColorSpace;bumpMap.wrapS=bumpMap.wrapT=THREE.RepeatWrapping;bumpMap.anisotropy=8;
+  const roughnessMap=new THREE.CanvasTexture(roughCanvas);roughnessMap.colorSpace=THREE.NoColorSpace;roughnessMap.wrapS=roughnessMap.wrapT=THREE.RepeatWrapping;roughnessMap.anisotropy=8;
+  return {map,bumpMap,roughnessMap};
+ }
+ const cedarSurface=makeSurface("#956044","wood",.48),lightCedarSurface=makeSurface("#c09265","wood",.54),darkCedarSurface=makeSurface("#493027","wood",.66);
+ const plasterSurface=makeSurface("#d2b18b","plaster",.88),paperSurface=makeSurface("#ead8b6","paper",.82);
+ const tatamiSurface=makeSurface("#9b8958","fabric",.78),stoneSurface=makeSurface("#81796d","stone",.9);
+ const bannerSurface=makeSurface("#842d37","fabric",.72),leafSurface=makeSurface("#547744","fabric",.62);
+ const wood=new THREE.MeshPhysicalMaterial({...cedarSurface,roughness:.48,metalness:0,bumpScale:.035});
+ const woodLight=new THREE.MeshPhysicalMaterial({...lightCedarSurface,roughness:.54,metalness:0,bumpScale:.028});
+ const woodDark=new THREE.MeshPhysicalMaterial({...darkCedarSurface,roughness:.66,metalness:0,bumpScale:.04});
+ const plaster=new THREE.MeshStandardMaterial({...plasterSurface,roughness:.9,bumpScale:.035});
+ const paper=new THREE.MeshStandardMaterial({...paperSurface,roughness:.84,bumpScale:.018,side:THREE.DoubleSide});
+ const tatami=new THREE.MeshStandardMaterial({...tatamiSurface,roughness:.8,bumpScale:.025});
+ const stone=new THREE.MeshStandardMaterial({...stoneSurface,roughness:.92,bumpScale:.055});
+ const gold=new THREE.MeshPhysicalMaterial({color:0xc9a85e,metalness:.78,roughness:.28,clearcoat:.35});
+ const leaf=new THREE.MeshStandardMaterial({...leafSurface,roughness:.72,bumpScale:.02,side:THREE.DoubleSide});
  const redWoodCanvas=document.createElement("canvas");redWoodCanvas.width=256;redWoodCanvas.height=512;
  const rw=redWoodCanvas.getContext("2d"),rwBase=rw.createLinearGradient(0,0,256,0);
  rwBase.addColorStop(0,"#3e1018");rwBase.addColorStop(.16,"#741b28");rwBase.addColorStop(.38,"#a52e3b");rwBase.addColorStop(.58,"#7e1d2b");rwBase.addColorStop(.78,"#b43b43");rwBase.addColorStop(1,"#4b121d");
@@ -70,21 +111,21 @@ function createDojoEnvironment(){
  const bambooBump=new THREE.CanvasTexture(bambooCanvas);bambooBump.wrapS=THREE.RepeatWrapping;bambooBump.wrapT=THREE.RepeatWrapping;
  const bamboo=new THREE.MeshStandardMaterial({map:bambooTexture,bumpMap:bambooBump,bumpScale:.065,roughness:.58,metalness:.015});
  const bambooNode=new THREE.MeshStandardMaterial({color:0xc0c887,roughness:.48,metalness:.025});
- const wall=new THREE.Mesh(new THREE.PlaneGeometry(32,15),toon(0xd7a875));wall.position.set(0,3,-10.8);group.add(wall);
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(32,15),plaster);wall.position.set(0,3,-10.8);group.add(wall);
  for(const x of [-14,-9,-4,1,6,11,16]){const p=new THREE.Mesh(new THREE.BoxGeometry(.32,13,.48),woodDark);p.position.set(x,2.8,-10.15);group.add(p)}
  for(const y of [-3.1,2.9,8.8]){const b=new THREE.Mesh(new THREE.BoxGeometry(32,.38,.5),woodDark);b.position.set(0,y,-10.1);group.add(b)}
  for(let col=0;col<8;col++){
-  const x=-13.2+col*3.75,panel=new THREE.Mesh(new THREE.PlaneGeometry(3.25,5.45),toon(0xf3d9a8));panel.position.set(x,2.85,-10.35);group.add(panel);
+  const x=-13.2+col*3.75,panel=new THREE.Mesh(new THREE.PlaneGeometry(3.25,5.45),paper);panel.position.set(x,2.85,-10.35);group.add(panel);
   for(let y=0;y<4;y++){const r=new THREE.Mesh(new THREE.BoxGeometry(3.25,.075,.08),woodDark);r.position.set(x,.35+y*1.65,-10.22);group.add(r)}
   const stile=new THREE.Mesh(new THREE.BoxGeometry(.075,5.45,.08),woodDark);stile.position.set(x,2.85,-10.22);group.add(stile);
  }
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,27),toon(0x986044));floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.52,-1);group.add(floor);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,27),wood);floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.52,-1);group.add(floor);
  for(let row=0;row<18;row++)for(let col=0;col<4;col++){
   const plank=new THREE.Mesh(new THREE.BoxGeometry(8.35,.075,1.48),[wood,woodLight,woodDark][(row+col*2)%3]);plank.position.set(-12.5+col*8.4,-3.43,-12.5+row*1.48+(col%2)*.12);group.add(plank);
-  const seam=new THREE.Mesh(new THREE.BoxGeometry(8.3,.018,.035),toon(0x3b251e));seam.position.set(plank.position.x,-3.385,plank.position.z+.72);group.add(seam);
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(8.3,.018,.035),woodDark);seam.position.set(plank.position.x,-3.385,plank.position.z+.72);group.add(seam);
  }
  const stage=new THREE.Mesh(new THREE.BoxGeometry(24,.28,10),woodDark);stage.position.set(0,-3.28,-3.1);group.add(stage);
- const mat=new THREE.Mesh(new THREE.BoxGeometry(23.8,.12,9.8),toon(0xb77b50));mat.position.set(0,-3.08,-3.1);group.add(mat);
+ const mat=new THREE.Mesh(new THREE.BoxGeometry(23.8,.12,9.8),tatami);mat.position.set(0,-3.08,-3.1);group.add(mat);
  for(const x of [-6.1,6.1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.58,8.2,.72),redWood);p.position.set(x,.65,-8.2);group.add(p)}
  const lintel=new THREE.Mesh(new THREE.BoxGeometry(14,.72,.95),redWood);lintel.position.set(0,4.25,-8.2);group.add(lintel);
  const cap=new THREE.Mesh(new THREE.BoxGeometry(15.2,.32,1.12),woodDark);cap.position.set(0,4.78,-8.2);group.add(cap);
@@ -98,16 +139,16 @@ function createDojoEnvironment(){
   }
  }
  for(const side of [-1,1]){
-  const lantern=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(.42,32,24),toon(0xffb75e));body.scale.set(.9,1.28,.82);lantern.add(body);
+  const lantern=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(.42,32,24),new THREE.MeshPhysicalMaterial({map:paperSurface.map,bumpMap:paperSurface.bumpMap,roughness:.78,metalness:0,bumpScale:.012,emissive:0x4b2410,emissiveIntensity:.08}));body.scale.set(.9,1.28,.82);lantern.add(body);
   for(const y of [-.5,.5]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.13,20),woodDark);c.position.y=y;lantern.add(c)}
   const ribs=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,8,40),redWoodEdge);ribs.scale.set(1,1.22,1);lantern.add(ribs);lantern.position.set(side*7.2,2.3,-5.2);group.add(lantern);
   const light=new THREE.PointLight(0xffb45d,5,8);light.position.copy(lantern.position);group.add(light);
-  const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.65,3.4),toon(0x9f303b));banner.position.set(side*4.1,2,-8.7);group.add(banner);
+  const banner=new THREE.Mesh(new THREE.PlaneGeometry(1.65,3.4),new THREE.MeshStandardMaterial({...bannerSurface,roughness:.76,bumpScale:.02,side:THREE.DoubleSide}));banner.position.set(side*4.1,2,-8.7);group.add(banner);
   const badge=new THREE.Mesh(new THREE.CircleGeometry(.46,32),gold);badge.position.set(side*4.1,2.18,-8.62);group.add(badge);
  }
  const count=90,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*26;positions[i*3+1]=Math.random()*9-2;positions[i*3+2]=-Math.random()*9-2}
  const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(positions,3));const petals=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffc1c8,size:.075,transparent:true,opacity:.72,depthWrite:false}));petals.name="sakuraDrift";group.add(petals);
- addInkOutline(group,1.018);group.visible=false;scene.add(group);return group;
+ group.visible=false;scene.add(group);return group;
 }
 async function initScene(){
  THREE=await import("three");

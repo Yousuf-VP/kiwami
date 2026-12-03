@@ -119,6 +119,23 @@ function createDojoEnvironment(){
   for(let y=0;y<4;y++){const r=new THREE.Mesh(new THREE.BoxGeometry(3.25,.075,.08),woodDark);r.position.set(x,.35+y*1.65,-10.22);group.add(r)}
   const stile=new THREE.Mesh(new THREE.BoxGeometry(.075,5.45,.08),woodDark);stile.position.set(x,2.85,-10.22);group.add(stile);
  }
+ // Sandy perimeter terrain surrounding the grassy dojo floor.
+ const sandCanvas=document.createElement("canvas");sandCanvas.width=1024;sandCanvas.height=1024;
+ const sandCtx=sandCanvas.getContext("2d"),sandBase=sandCtx.createLinearGradient(0,0,1024,1024);
+ sandBase.addColorStop(0,"#c5a477");sandBase.addColorStop(.3,"#d2b487");sandBase.addColorStop(.62,"#b99568");sandBase.addColorStop(1,"#ddc397");
+ sandCtx.fillStyle=sandBase;sandCtx.fillRect(0,0,1024,1024);
+ for(let i=0;i<2600;i++){const x=Math.random()*1024,y=Math.random()*1024,r=8+Math.random()*58; sandCtx.fillStyle=i%3===0?"rgba(255,235,190,.11)":"rgba(94,66,39,.075)";sandCtx.beginPath();sandCtx.ellipse(x,y,r,r*(.28+Math.random()*.42),Math.random()*Math.PI,0,Math.PI*2);sandCtx.fill()}
+ // Fine grains and gently curved wind-ripple marks.
+ for(let i=0;i<42000;i++){const x=Math.random()*1024,y=Math.random()*1024,r=.25+Math.random()*.85,v=i%4===0?"rgba(255,244,214,.62)":"rgba(91,65,39,.28)";sandCtx.fillStyle=v;sandCtx.beginPath();sandCtx.arc(x,y,r,0,Math.PI*2);sandCtx.fill()}
+ for(let row=0;row<54;row++){const y=row*20+Math.random()*8;sandCtx.beginPath();sandCtx.moveTo(0,y);sandCtx.bezierCurveTo(260,y-7+Math.random()*5,700,y+8-Math.random()*12,1024,y-3+Math.random()*7);sandCtx.strokeStyle=row%3===0?"rgba(255,239,202,.17)":"rgba(105,78,49,.09)";sandCtx.lineWidth=1+Math.random()*2.2;sandCtx.stroke()}
+ const sandBumpCanvas=document.createElement("canvas");sandBumpCanvas.width=512;sandBumpCanvas.height=512;const sandBumpCtx=sandBumpCanvas.getContext("2d");
+ sandBumpCtx.fillStyle="#888";sandBumpCtx.fillRect(0,0,512,512);
+ for(let i=0;i<28000;i++){const x=Math.random()*512,y=Math.random()*512,v=105+Math.random()*75;sandBumpCtx.fillStyle="rgb("+v+","+v+","+v+")";sandBumpCtx.beginPath();sandBumpCtx.arc(x,y,.3+Math.random()*.85,0,Math.PI*2);sandBumpCtx.fill()}
+ for(let row=0;row<34;row++){const y=row*15;sandBumpCtx.beginPath();sandBumpCtx.moveTo(0,y);sandBumpCtx.quadraticCurveTo(256,y+3,512,y-2);sandBumpCtx.strokeStyle="rgba(35,35,35,.16)";sandBumpCtx.lineWidth=1.4;sandBumpCtx.stroke()}
+ const sandMap=new THREE.CanvasTexture(sandCanvas);sandMap.colorSpace=THREE.SRGBColorSpace;sandMap.anisotropy=8;
+ const sandBump=new THREE.CanvasTexture(sandBumpCanvas);sandBump.colorSpace=THREE.NoColorSpace;sandBump.anisotropy=8;
+ const sandMaterial=new THREE.MeshStandardMaterial({map:sandMap,bumpMap:sandBump,bumpScale:.055,roughness:.98,metalness:0});
+ const sandGround=new THREE.Mesh(new THREE.PlaneGeometry(46,38),sandMaterial);sandGround.rotation.x=-Math.PI/2;sandGround.position.set(0,-3.56,-1);sandGround.receiveShadow=true;group.add(sandGround);
  // Natural grass ground: varied turf, tiny leaf litter and fine blade detail.
  const grassCanvas=document.createElement("canvas");grassCanvas.width=1024;grassCanvas.height=1024;
  const gc=grassCanvas.getContext("2d"),base=gc.createLinearGradient(0,0,1024,1024);

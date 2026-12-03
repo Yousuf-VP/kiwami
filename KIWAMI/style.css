@@ -2607,3 +2607,148 @@ a:focus-visible {
 @media(hover:hover) and (pointer:fine){.game-card:hover{transform:translateY(-4px)!important}}
 @media(max-width:680px){.game-card:hover{transform:none!important}}
 @media(prefers-reduced-motion:reduce){.game-card .game-play-button,.game-card .game-play-button::after,.game-card .game-play-button span{transition:none}}
+
+
+/* KIWAMI — SQUARE LIQUID-GLASS CONTROLS
+   Crisp geometry, transparent depth, and moving specular reflections.
+   Avoid the pill/bubble silhouette and the cloudy frosted-glass treatment. */
+:root {
+  --liquid-edge: rgba(210, 245, 255, .48);
+  --liquid-fill: rgba(95, 170, 220, .075);
+  --liquid-glow: rgba(0, 240, 255, .13);
+}
+.nav-cta,
+.button,
+.circle-control,
+.game-card .game-play-button,
+.menu-toggle {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 4px !important;
+  border: 1px solid var(--liquid-edge);
+  background:
+    linear-gradient(118deg,
+      rgba(255,255,255,.17) 0%,
+      rgba(255,255,255,.045) 24%,
+      rgba(0,240,255,.085) 52%,
+      rgba(48,92,222,.11) 76%,
+      rgba(255,255,255,.07) 100%);
+  background-size: 220% 220%;
+  color: #effcff;
+  -webkit-backdrop-filter: blur(3px) saturate(155%);
+  backdrop-filter: blur(3px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 1px 0 0 rgba(255,255,255,.10),
+    inset 0 -1px 0 rgba(0,0,0,.18),
+    0 7px 22px rgba(0,0,0,.22),
+    0 0 18px var(--liquid-glow);
+  text-shadow: 0 1px 8px rgba(0,0,0,.28);
+  transition:
+    transform .28s cubic-bezier(.2,.8,.2,1),
+    border-color .28s ease,
+    box-shadow .28s ease,
+    background-position .65s ease,
+    filter .28s ease;
+}
+.nav-cta::before,
+.button::before,
+.circle-control::before,
+.game-card .game-play-button::before,
+.menu-toggle::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  border-radius: 2px;
+  pointer-events: none;
+  background:
+    linear-gradient(112deg,
+      transparent 0 18%,
+      rgba(255,255,255,.20) 34%,
+      rgba(255,255,255,.035) 48%,
+      transparent 62%),
+    linear-gradient(180deg, rgba(255,255,255,.17), transparent 48%);
+  background-size: 240% 100%, 100% 100%;
+  background-position: 130% 0, 0 0;
+  transition: background-position .7s cubic-bezier(.2,.8,.2,1);
+}
+.nav-cta::after,
+.button::after,
+.circle-control::after,
+.game-card .game-play-button::after,
+.menu-toggle::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: .45;
+  background: radial-gradient(ellipse at 12% 0%, rgba(255,255,255,.18), transparent 48%);
+  transition: opacity .3s ease;
+}
+.nav-cta:hover,
+.button:hover,
+.circle-control:hover,
+.game-card .game-play-button:hover,
+.menu-toggle:hover {
+  border-color: rgba(190,250,255,.86);
+  background-position: 100% 50%;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.55),
+    inset 1px 0 0 rgba(255,255,255,.16),
+    0 10px 28px rgba(0,0,0,.28),
+    0 0 26px rgba(0,240,255,.20);
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+.nav-cta:hover::before,
+.button:hover::before,
+.circle-control:hover::before,
+.game-card .game-play-button:hover::before,
+.menu-toggle:hover::before {
+  background-position: -30% 0, 0 0;
+}
+.nav-cta:hover::after,
+.button:hover::after,
+.circle-control:hover::after,
+.game-card .game-play-button:hover::after,
+.menu-toggle:hover::after { opacity: .8; }
+.nav-cta:active,
+.button:active,
+.circle-control:active,
+.game-card .game-play-button:active,
+.menu-toggle:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.22), 0 3px 10px rgba(0,0,0,.2);
+}
+.button-primary,
+.button-quiet,
+.button-outline,
+.game-card .game-play-button,
+.game-card-blue .game-play-button,
+.game-card-pink .game-play-button {
+  border-radius: 4px !important;
+  color: #effcff;
+}
+.game-card-blue .game-play-button,
+.game-card-pink .game-play-button {
+  background:
+    linear-gradient(118deg, rgba(255,255,255,.17), rgba(255,255,255,.045) 30%,
+      rgba(0,240,255,.085) 65%, rgba(48,92,222,.11));
+}
+.circle-control {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px !important;
+}
+.menu-toggle { border-radius: 4px !important; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-cta, .button, .circle-control, .game-card .game-play-button, .menu-toggle,
+  .nav-cta::before, .button::before, .circle-control::before,
+  .game-card .game-play-button::before, .menu-toggle::before {
+    transition: none !important;
+  }
+}

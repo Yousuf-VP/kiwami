@@ -31,6 +31,24 @@ function applyGameSettings(){
  if(cameraStream)$("cameraPreview").hidden=!gameSettings.cameraPreview;
 }
 
+const orientationGate=$("mobileLandscapeGate"),orientationGateText=$("landscapeGateText");
+const isTouchDevice=()=>((window.matchMedia&&matchMedia("(pointer: coarse)").matches)||navigator.maxTouchPoints>0);
+const isPortrait=()=>window.innerHeight>window.innerWidth;
+function updateMobileOrientation(){
+ const blocked=isTouchDevice()&&isPortrait();
+ document.body.classList.toggle("mobile-portrait-blocked",blocked);
+ if(orientationGate)orientationGate.setAttribute("aria-hidden",String(!blocked));
+ if(blocked&&gameplay?.isPlaying())gameplay.pause();
+ return !blocked;
+}
+if(orientationGate){
+ $("landscapeGateOk").addEventListener("click",()=>{
+  if(!updateMobileOrientation())orientationGateText.textContent="Your screen is still in portrait. Rotate it to landscape, then tap OK.";
+ });
+ addEventListener("resize",updateMobileOrientation,{passive:true});
+ addEventListener("orientationchange",()=>setTimeout(updateMobileOrientation,120),{passive:true});
+ updateMobileOrientation();
+}
 function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.classList.remove("show"),3000)}
 function setSystem(message,count="0 / 1"){$("systemState").textContent=message;$("handCount").textContent=count}
 function setCameraMessage(title,hint){$("cameraState").textContent=title;$("cameraHint").textContent=hint}

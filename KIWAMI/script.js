@@ -270,7 +270,7 @@ document.addEventListener("DOMContentLoaded", () => {
     card.addEventListener("pointerenter",e=>{if(e.pointerType!=="touch")card.classList.add("is-3d-hover");});
     card.addEventListener("pointermove",e=>{
       if(e.pointerType==="touch"&&e.buttons===0)return;
-      movePanel(card,e.clientX,e.clientY,e.pointerType==="touch"?.48:1);
+      movePanel(card,e.clientX,e.clientY,e.pointerType === "touch" ? 0.48 : 1);
     });
     card.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")movePanel(card,e.clientX,e.clientY,.48);});
     card.addEventListener("pointerup",e=>{if(e.pointerType==="touch")window.setTimeout(()=>resetPanel(card),520);});

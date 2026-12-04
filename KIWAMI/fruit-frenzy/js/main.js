@@ -37,11 +37,12 @@ function applyGameSettings(){
 // HAND NINJA supports both portrait and landscape on touch devices.
 function showToast(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>toast.classList.remove("show"),3000)}
 function setSystem(message,count="0 / 1"){$("systemState").textContent=message;$("handCount").textContent=count}
-function setCameraMessage(title,hint){$("cameraState").textContent=title;$("cameraHint").textContent=hint}
-function setTrackingHUD(state,title,detail){
- const hud=$("trackingHud");if(!hud)return;
- hud.dataset.state=state;$("trackingTitle").textContent=title;$("trackingDetail").textContent=detail;
+function setCameraMessage(title,hint){
+ const gestureStatus=/HAND|PALM|POINT|FINGER|GESTURE|DETECTED|SEARCHING/i.test(title);
+ $("cameraState").textContent=gestureStatus?"CAMERA CONNECTED":title;
+ $("cameraHint").textContent=gestureStatus?"Hand controls are active.":hint;
 }
+function setTrackingHUD(){ /* Tracking remains active; the on-screen gesture HUD is intentionally removed. */ }
 
 function addInkOutline(root,scale=1.035){
  const meshes=[];root.traverse(o=>{if(o.isMesh&&!o.userData.inkOutline)meshes.push(o)});

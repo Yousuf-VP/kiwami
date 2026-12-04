@@ -3252,3 +3252,47 @@ input.hand-cursor-hover,textarea.hand-cursor-hover,select.hand-cursor-hover{bord
     filter: none;
   }
 }
+
+
+/* KIWAMI — DEFINITIVE HOVER COLOUR + CAROUSEL PAUSE */
+@media (hover:hover) and (pointer:fine) {
+  .games-viewport .games-track > .game-card:hover,
+  .games-viewport .games-track > .game-card.is-3d-hover {
+    border-color: rgba(0,235,255,.98) !important;
+    background: linear-gradient(145deg,rgba(0,235,255,.16),rgba(16,19,42,.96) 42%,rgba(5,7,14,.98)) !important;
+    box-shadow:
+      0 32px 65px rgba(0,0,0,.48),
+      0 0 0 1px rgba(0,235,255,.3),
+      0 0 24px rgba(0,235,255,.32),
+      0 0 58px rgba(0,110,255,.2),
+      inset 0 1px 0 rgba(255,255,255,.24) !important;
+  }
+  .games-viewport .games-track > .game-card-pink:hover,
+  .games-viewport .games-track > .game-card-pink.is-3d-hover {
+    border-color: rgba(255,65,160,.98) !important;
+    background: linear-gradient(145deg,rgba(255,45,145,.18),rgba(34,15,39,.96) 42%,rgba(8,7,17,.98)) !important;
+    box-shadow: 0 32px 65px rgba(0,0,0,.48),0 0 0 1px rgba(255,65,160,.32),0 0 28px rgba(255,45,145,.34),0 0 58px rgba(125,45,210,.2),inset 0 1px 0 rgba(255,255,255,.24) !important;
+  }
+  .games-viewport .games-track > .game-card-blue:hover,
+  .games-viewport .games-track > .game-card-blue.is-3d-hover {
+    border-color: rgba(105,165,255,.98) !important;
+    background: linear-gradient(145deg,rgba(70,120,255,.2),rgba(16,20,48,.96) 42%,rgba(5,7,14,.98)) !important;
+    box-shadow: 0 32px 65px rgba(0,0,0,.48),0 0 0 1px rgba(105,165,255,.3),0 0 28px rgba(75,125,255,.34),0 0 58px rgba(40,65,220,.2),inset 0 1px 0 rgba(255,255,255,.24) !important;
+  }
+  .games-viewport .games-track > .game-card-cyan:hover,
+  .games-viewport .games-track > .game-card-cyan.is-3d-hover {
+    border-color: rgba(105,255,245,.98) !important;
+    background: linear-gradient(145deg,rgba(0,235,220,.18),rgba(10,34,43,.96) 42%,rgba(5,7,14,.98)) !important;
+    box-shadow: 0 32px 65px rgba(0,0,0,.48),0 0 0 1px rgba(105,255,245,.3),0 0 28px rgba(0,235,220,.32),0 0 58px rgba(0,120,180,.2),inset 0 1px 0 rgba(255,255,255,.24) !important;
+  }
+  .games-viewport .games-track > .game-card:hover .game-card-content,
+  .games-viewport .games-track > .game-card.is-3d-hover .game-card-content {
+    background: linear-gradient(135deg,rgba(255,255,255,.065),rgba(255,255,255,0) 65%) !important;
+  }
+  .games-viewport .games-track > .game-card:hover::after,
+  .games-viewport .games-track > .game-card.is-3d-hover::after {
+    opacity: 1 !important;
+    background: radial-gradient(circle 180px at var(--pointer-x,50%) var(--pointer-y,50%),rgba(255,255,255,.23),rgba(0,235,255,.13) 32%,transparent 72%) !important;
+    mix-blend-mode: screen !important;
+  }
+}

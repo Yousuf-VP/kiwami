@@ -9,8 +9,7 @@ let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,
 let palmSince = 0, palmLatched = false, palmAnchorX = null, palmAnchorY = null, backSince = 0, backGestureLatched = false, pendingGesture = "none", pendingGestureFrames = 0, activeGesture = "none", hoveredTarget = null;
 let fpsFrames = 0, fpsStamp = performance.now();
 const isLowEndDevice=(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4)||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=3);
-const mobileAccess=window.matchMedia("(pointer: coarse)").matches&&navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=900;
-const floatingObjects = [], CLICK_COOLDOWN_MS = 480, INFERENCE_INTERVAL_MS = isLowEndDevice?32:16, GESTURE_CONFIRM_FRAMES = 3;
+const floatingObjects = [], CLICK_COOLDOWN_MS = 420, INFERENCE_INTERVAL_MS = isLowEndDevice?40:24, GESTURE_CONFIRM_FRAMES = 2;
 const DEFAULT_GAME_SETTINGS = Object.freeze({ sensitivity: 1, quality: isLowEndDevice?"low":"balanced", cameraPreview: true, reducedMotion: false });
 let gameSettings = loadGameSettings();
 function loadGameSettings(){
@@ -307,7 +306,7 @@ async function enableCamera(){
  if(!navigator.mediaDevices?.getUserMedia){showToast("Camera access requires HTTPS or localhost in a supported browser.");setCameraMessage("CAMERA UNAVAILABLE","Open this page over HTTPS and use a supported browser.");return}
  button.disabled=true;button.textContent="CONNECTING…";setCameraMessage("REQUESTING PERMISSION","Approve camera access in your browser.");
  try{
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:isLowEndDevice?480:640},height:{ideal:isLowEndDevice?360:480},frameRate:{ideal:30,max:30}}});
   video.srcObject=cameraStream;await video.play();$("cameraPreview").hidden=!gameSettings.cameraPreview;
   setCameraMessage("LOADING HAND TRACKER","Preparing the local hand-detection model.");setTrackingHUD("searching","LOADING TRACKER","Starting hand detection…");
   const {FilesetResolver,HandLandmarker}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
@@ -401,7 +400,7 @@ function updateIndexCursor(tip,now){
   const speed=Math.hypot(rawX-lastRawX,rawY-lastRawY)/dt;
   // Keep landmark filtering responsive; the render loop adds only a short visual blend.
   // A higher base cutoff prevents slow fingertip motion from feeling sticky.
-  const cutoff=38+Math.min(48,speed*.07);
+  const cutoff=58+Math.min(58,speed*.12);
   const alpha=1-Math.exp(-2*Math.PI*cutoff*dt);
   smoothedX+=(rawX-smoothedX)*alpha;
   smoothedY+=(rawY-smoothedY)*alpha;
@@ -467,7 +466,7 @@ function animateHandCursor(now){
  }
  const dt=Math.min(.05,Math.max(.001,(now-cursorLastFrame)/1000));cursorLastFrame=now;
  // Keep hit-testing active during gameplay so the hand can operate HUD and dialog controls.
- const alpha=1-Math.exp(-dt*135);
+ const alpha=1-Math.exp(-dt*190);
  cursorVisualX+=(cursorTargetX-cursorVisualX)*alpha;
  cursorVisualY+=(cursorTargetY-cursorVisualY)*alpha;
  cursor.style.transform=`translate3d(${cursorVisualX}px,${cursorVisualY}px,0) translate(-50%,-50%)`;
@@ -627,16 +626,11 @@ function bindInterface(){
  $("modalClose").addEventListener("click",closeModal);$("modalBackdrop").addEventListener("pointerdown",e=>{if(tutorialActive){e.preventDefault();completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});$("modalBackdrop").addEventListener("click",e=>{if(tutorialActive){completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});addEventListener("keydown",e=>{if(e.key==="Escape"){if(tutorialActive)completeFirstRunTutorial();else closeModal()}});addEventListener("pagehide",stopCamera);
 }
 runStudioIntro();
-if(mobileAccess){
- bindInterface();
- try {
-  await initScene();
- } catch(error) {
-  console.error("HAND NINJA graphics startup failed:",error);
-  setSystem("GRAPHICS ERROR");
-  showToast("Graphics could not start. The menu is still available; reload or try another browser.");
- }
-}else{
- document.body.classList.add("mobile-required");
- $("mobileRequired").hidden=false;
+bindInterface();
+try {
+ await initScene();
+} catch(error) {
+ console.error("HAND NINJA graphics startup failed:",error);
+ setSystem("GRAPHICS ERROR");
+ showToast("3D graphics could not start. Try updating your browser or enabling hardware acceleration.");
 }

@@ -3120,6 +3120,9 @@ input.hand-cursor-hover,textarea.hand-cursor-hover,select.hand-cursor-hover{bord
   html.kiwami-custom-cursor input,html.kiwami-custom-cursor textarea,html.kiwami-custom-cursor [contenteditable="true"] { caret-color:var(--cyan); }
 }
 @media (hover:none),(pointer:coarse) {
+  .games-viewport .games-track .game-card.is-3d-hover {
+    transform:perspective(1100px) rotateX(var(--card-tilt-x,0deg)) rotateY(var(--card-tilt-y,0deg)) translate3d(0,-5px,8px) !important;
+  }
   .kiwami-3d-panel.is-3d-hover:not(.game-card) {
     transform:perspective(1000px) rotateX(var(--card-tilt-x,0deg)) rotateY(var(--card-tilt-y,0deg)) translate3d(0,-5px,8px);
     will-change:transform;

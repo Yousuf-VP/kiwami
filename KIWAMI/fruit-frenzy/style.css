@@ -1041,3 +1041,166 @@ body.mobile-required #mobileRequired[hidden]{display:grid}
  .game-dialog-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  .game-dialog-actions button,.game-dialog-actions button.secondary{grid-column:auto;min-height:34px;padding:5px;font-size:6px;letter-spacing:.04em}
 }
+
+
+/* =========================================================
+   MOBILE MENU FIX — ALL CONTROLS VISIBLE AND TOUCH-REACHABLE
+========================================================= */
+.fullscreen-button{
+ display:none;position:fixed;z-index:29;top:14px;right:clamp(12px,3vw,34px);
+ display:flex;align-items:center;justify-content:center;gap:7px;
+ min-width:44px;min-height:42px;padding:0 12px;
+ border:1px solid rgba(255,150,95,.52);border-radius:3px;
+ background:rgba(12,10,13,.9);color:#ffd0b2;
+ font:700 8px Orbitron,sans-serif;letter-spacing:.08em;
+ box-shadow:0 5px 22px #0008;cursor:pointer;touch-action:manipulation;
+}
+.fullscreen-icon{font-size:19px;line-height:1}
+.fullscreen-button:active{background:rgba(255,123,53,.28);transform:scale(.97)}
+.fullscreen-button:focus-visible{outline:2px solid #ffad78;outline-offset:3px}
+body.is-playing .fullscreen-button{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+body.is-fullscreen .fullscreen-label{font-size:0}
+body.is-fullscreen .fullscreen-label:after{content:"EXIT";font-size:8px}
+.studio-intro{
+ position:fixed;z-index:2000;inset:0;display:grid;place-items:center;
+ background:#000;opacity:1;visibility:visible;pointer-events:auto;
+ transition:opacity .75s ease,visibility .75s ease;
+}
+.studio-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.studio-intro-mark{display:flex;align-items:center;gap:15px;color:#f7f5f2}
+.studio-intro-symbol{
+ width:38px;height:38px;display:grid;place-items:center;
+ border:1px solid rgba(255,139,74,.8);color:#ff9a5e;
+ font:800 21px Orbitron,sans-serif;transform:rotate(45deg);
+ text-shadow:0 0 22px rgba(255,123,53,.3);
+}
+.studio-intro-word{font:700 clamp(12px,2vw,17px) Orbitron,sans-serif;letter-spacing:.18em}
+.studio-intro-word i{display:block;margin-top:6px;color:#99949b;font:500 8px "DM Sans",sans-serif;letter-spacing:.42em}
+@media(prefers-reduced-motion:reduce){.studio-intro{transition:none}}
+@media (max-width:900px) and (pointer:coarse){
+ .fullscreen-button{display:flex;top:max(7px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:38px;padding:0 9px}
+ .topbar{padding-right:112px}
+ .topbar-center{display:none}
+ .game-shell{
+  width:100%;height:calc(100dvh - 56px);min-height:0;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(7px,1.6dvh,13px);
+  padding:clamp(7px,1.5dvh,12px) 12px max(7px,env(safe-area-inset-bottom));
+  overflow:hidden;
+ }
+ .hero-copy{padding:0;align-self:center}
+ .eyebrow{font-size:6px;letter-spacing:.12em}
+ h1{font-size:clamp(32px,7.2dvh,54px)!important;line-height:.8;margin:5px 0}
+ .hero-description{font-size:clamp(9px,1.7dvh,12px);margin:4px 0}
+ .hero-meta{margin-top:5px;gap:5px 8px;font-size:5px}
+ .menu-panel{
+  width:100%;max-width:none;min-height:0;align-self:stretch;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(8px,1.5dvh,12px);
+  overflow:visible;gap:0;
+ }
+ .panel-kicker{font-size:6px;margin-bottom:clamp(4px,.9dvh,7px)}
+ .menu-action{
+  flex:0 0 auto;width:100%;min-height:clamp(40px,7.3dvh,50px);
+  margin:0 0 clamp(3px,.65dvh,5px);padding:0 9px;gap:9px;
+  touch-action:manipulation;position:relative;z-index:4;
+ }
+ .action-icon{width:26px;height:26px;flex:0 0 26px;font-size:11px}
+ .menu-action strong{font-size:8px}
+ .menu-action small{font-size:6px;margin-top:2px}
+ .action-arrow{font-size:13px}
+ .panel-divider{flex:0 0 1px;margin:clamp(4px,.8dvh,7px) 0}
+ .camera-connect{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,44%);
+  align-items:center;gap:8px;min-width:0;
+ }
+ .camera-copy{min-width:0}
+ .camera-label{font-size:6px}
+ .camera-copy strong{font-size:7px;line-height:1.25;margin-top:3px}
+ .camera-copy small{display:block;font-size:7px;line-height:1.25;margin-top:3px;max-width:none}
+ .camera-button{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  width:100%;max-width:none;min-width:0;min-height:46px;
+  padding:7px 6px;white-space:normal;text-align:center;
+  font-size:clamp(6px,1.15vw,8px);line-height:1.25;
+  position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;
+ }
+ .camera-button span{margin-left:0}
+ .panel-foot{margin-top:clamp(5px,1dvh,8px);font-size:5px;gap:7px;line-height:1.25}
+ .status-strip{min-height:0;padding-top:6px;margin:0;gap:clamp(9px,2vw,17px)}
+ .status-strip>div:not(.phase-note){gap:2px}
+ .status-label{font-size:5px}
+ .status-strip strong{font-size:6px}
+ .phase-note{width:auto;margin-left:auto;font-size:5px}
+ .tracking-hud{top:58px;right:8px;max-width:44vw;min-width:0;padding:6px 8px;z-index:21}
+ .tracking-hud strong{font-size:6px}
+ .tracking-hud small{font-size:7px}
+ .camera-preview{right:8px;bottom:max(8px,env(safe-area-inset-bottom));width:clamp(76px,22vw,118px);z-index:22}
+ .menu-panel,.camera-connect,.camera-button,.menu-action{pointer-events:auto}
+ .modal-backdrop{z-index:40}
+ .toast{z-index:50}
+}
+@media (orientation:portrait) and (max-width:600px) and (pointer:coarse){
+ .topbar{height:48px;min-height:48px;padding-left:10px;padding-right:112px}
+ .studio-mark{font-size:8px;gap:7px}
+ .mark-symbol{width:23px;height:23px;font-size:12px}
+ .back-link{font-size:5px;letter-spacing:.05em}
+ .fullscreen-button{top:5px;right:7px;min-height:36px;min-width:96px}
+ .fullscreen-label{font-size:7px}
+ .game-shell{
+  height:calc(100dvh - 48px);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(5px,1dvh,8px);
+  padding:6px 10px max(5px,env(safe-area-inset-bottom));
+ }
+ .hero-copy{display:block}
+ .eyebrow{font-size:5px}
+ h1{font-size:clamp(29px,5.2dvh,40px)!important;margin:3px 0;line-height:.78}
+ .hero-description{font-size:8px;margin:2px 0}
+ .hero-meta{display:none}
+ .menu-panel{padding:7px 9px;border-radius:3px}
+ .panel-kicker{margin-bottom:4px;font-size:5px}
+ .menu-action{min-height:clamp(36px,6.1dvh,44px);margin-bottom:3px;padding:0 7px;gap:7px}
+ .action-icon{width:22px;height:22px;flex-basis:22px;font-size:9px}
+ .menu-action strong{font-size:7px}
+ .menu-action small{font-size:5px}
+ .panel-divider{margin:4px 0}
+ .camera-connect{grid-template-columns:minmax(0,1fr) minmax(112px,42%);gap:5px}
+ .camera-label{font-size:5px}
+ .camera-copy strong{font-size:6px}
+ .camera-copy small{font-size:6px}
+ .camera-button{min-height:40px;font-size:6px;padding:5px 4px}
+ .panel-foot{margin-top:4px;font-size:4px}
+ .status-strip{gap:8px;padding-top:4px}
+ .status-label{font-size:4px}
+ .status-strip strong{font-size:5px}
+ .phase-note{font-size:4px}
+}
+@media (orientation:landscape) and (max-width:950px) and (max-height:650px) and (pointer:coarse){
+ .fullscreen-button{top:max(5px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:32px;padding:0 7px}
+ .fullscreen-label{font-size:6px}
+ .topbar{padding-right:112px}
+ .game-shell{height:calc(100dvh - var(--hn-landscape-topbar));}
+ .menu-panel{overflow:visible}
+ .camera-connect{grid-template-columns:minmax(0,1fr) minmax(118px,44%);gap:6px}
+ .camera-copy small{display:block;font-size:5px}
+ .camera-button{max-width:none;min-height:36px;font-size:6px}
+ .menu-action{min-height:clamp(34px,7dvh,40px)}
+ .panel-foot{font-size:4px}
+}
+
+/* Keep the established two-column, single-screen landscape composition. */
+@media (orientation:landscape) and (max-width:950px) and (max-height:650px) and (pointer:coarse){
+ .game-shell{
+  grid-template-columns:minmax(0,1fr) minmax(0,.94fr)!important;
+  grid-template-rows:minmax(0,1fr) auto!important;
+  grid-template-areas:"hero menu" "status status"!important;
+  column-gap:clamp(10px,2.4vw,22px)!important;
+  row-gap:clamp(3px,.8dvh,7px)!important;
+ }
+ .hero-copy{grid-area:hero!important;align-self:center;padding:0}
+ .menu-panel{grid-area:menu!important;align-self:center;max-height:100%;overflow:visible}
+ .status-strip{grid-area:status!important}
+}
+
+@media(max-width:900px) and (pointer:coarse){body.is-playing .fullscreen-button{display:none}}

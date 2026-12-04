@@ -1047,7 +1047,7 @@ body.mobile-required #mobileRequired[hidden]{display:grid}
    MOBILE MENU FIX — ALL CONTROLS VISIBLE AND TOUCH-REACHABLE
 ========================================================= */
 .fullscreen-button{
- position:fixed;z-index:29;top:14px;right:clamp(12px,3vw,34px);
+ display:none;position:fixed;z-index:29;top:14px;right:clamp(12px,3vw,34px);
  display:flex;align-items:center;justify-content:center;gap:7px;
  min-width:44px;min-height:42px;padding:0 12px;
  border:1px solid rgba(255,150,95,.52);border-radius:3px;
@@ -1078,7 +1078,7 @@ body.is-fullscreen .fullscreen-label:after{content:"EXIT";font-size:8px}
 .studio-intro-word i{display:block;margin-top:6px;color:#99949b;font:500 8px "DM Sans",sans-serif;letter-spacing:.42em}
 @media(prefers-reduced-motion:reduce){.studio-intro{transition:none}}
 @media (max-width:900px) and (pointer:coarse){
- .fullscreen-button{top:max(7px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:38px;padding:0 9px}
+ .fullscreen-button{display:flex;top:max(7px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-height:38px;padding:0 9px}
  .topbar{padding-right:112px}
  .topbar-center{display:none}
  .game-shell{
@@ -1202,3 +1202,5 @@ body.is-fullscreen .fullscreen-label:after{content:"EXIT";font-size:8px}
  .menu-panel{grid-area:menu!important;align-self:center;max-height:100%;overflow:visible}
  .status-strip{grid-area:status!important}
 }
+
+@media(max-width:900px) and (pointer:coarse){body.is-playing .fullscreen-button{display:none}}

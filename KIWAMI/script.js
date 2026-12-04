@@ -278,12 +278,28 @@ document.addEventListener("DOMContentLoaded", () => {
     card.addEventListener("pointercancel",()=>resetPanel(card));
   });
 
-  // The webcam module emits coordinates directly; synthetic PointerEvents
-  // are not trusted browser input and cannot reproduce a real pointer stream.
+  // Webcam hand coordinates drive the same panel response as a physical pointer.
+  // Keep the active panel highlighted as well as its nested button/link target.
+  let virtualHoverPanel = null;
   document.addEventListener("kiwami:virtual-pointer",e=>{
     const d=e.detail||{},target=d.target;
-    if(target&&panels.includes(target))movePanel(target,d.x,d.y,.9);
-    else panels.forEach(card=>{if(card.classList.contains("is-3d-hover"))resetPanel(card);});
+    const panel = target?.closest?.(".kiwami-3d-panel") || (target && panels.includes(target) ? target : null);
+    if(panel && panels.includes(panel)) {
+      if(virtualHoverPanel && virtualHoverPanel !== panel) {
+        virtualHoverPanel.classList.remove("hand-cursor-hover");
+        resetPanel(virtualHoverPanel);
+      }
+      virtualHoverPanel = panel;
+      panel.classList.add("hand-cursor-hover");
+      movePanel(panel,d.x,d.y,.9);
+    } else {
+      if(virtualHoverPanel) virtualHoverPanel.classList.remove("hand-cursor-hover");
+      virtualHoverPanel = null;
+      panels.forEach(card=>{
+        card.classList.remove("hand-cursor-hover");
+        if(card.classList.contains("is-3d-hover"))resetPanel(card);
+      });
+    }
   });
 
   /* CUSTOM DESKTOP ARROW CURSOR */

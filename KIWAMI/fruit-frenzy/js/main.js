@@ -596,8 +596,10 @@ function bindInterface(){
     if(document.exitFullscreen)await document.exitFullscreen();
     else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
    }else{
-    if(root.requestFullscreen)await root.requestFullscreen({navigationUI:"hide"});
-    else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
+    if(root.requestFullscreen){
+     try{await root.requestFullscreen({navigationUI:"hide"})}
+     catch(_){await root.requestFullscreen()}
+    }else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
     else{showToast("Fullscreen is not supported by this browser. Try your browser's full-screen or install option.");return}
    }
   }catch(error){showToast("Fullscreen was blocked by the browser. Try its browser menu.");}

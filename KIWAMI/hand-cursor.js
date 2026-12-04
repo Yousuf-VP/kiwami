@@ -142,7 +142,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
     const target=getTarget(cursorX,cursorY);
     updateHover(target);
-    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target}}));
+    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:target?.closest(".kiwami-3d-panel")||target}}));
     if(pinching&&!pinchWasClosed)clickTarget(target);
     pinchWasClosed=pinching;
     scrollFromEdge(delta);

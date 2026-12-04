@@ -291,7 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pointer=document.createElement("div");
     pointer.className="kiwami-pointer";
     pointer.setAttribute("aria-hidden","true");
-    pointer.textContent="➤";
+    pointer.innerHTML='<svg viewBox="0 0 26 34" focusable="false"><path class="pointer-shape" d="M2.2 1.5 2.2 27.2 8.5 20.8 14.2 32 18.3 29.9 12.7 18.7 22.1 17.1Z"/></svg>';
     document.body.appendChild(pointer);
     document.documentElement.classList.add("kiwami-custom-cursor");
     document.addEventListener("pointermove",e=>{

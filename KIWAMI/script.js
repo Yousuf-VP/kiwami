@@ -158,6 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let previousFrame = 0;
     let frameRequest = 0;
     let focused = false;
+    let pointerInsideCarousel = false;
     let pauseUntil = 0;
     const pixelsPerSecond = 34;
 
@@ -190,8 +191,9 @@ document.addEventListener("DOMContentLoaded", () => {
     gamesPrev?.addEventListener("click", () => moveByCard(-1));
     gamesNext?.addEventListener("click", () => moveByCard(1));
 
-    // Keep the marquee moving while users inspect cards with the pointer.
-    // Keyboard focus and touch interaction still pause it briefly for usability.
+    // Pause the marquee while the pointer is anywhere over the carousel.
+    gamesViewport.addEventListener("pointerenter", e => { if(e.pointerType !== "touch") pointerInsideCarousel = true; });
+    gamesViewport.addEventListener("pointerleave", e => { if(e.pointerType !== "touch") pointerInsideCarousel = false; });
     gamesViewport.addEventListener("focusin", () => { focused = true; });
     gamesViewport.addEventListener("focusout", () => {
       requestAnimationFrame(() => {
@@ -211,7 +213,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const delta = previousFrame ? Math.min((now - previousFrame) / 1000, 0.05) : 0;
       previousFrame = now;
 
-      if (!reduceGameMotion && !focused && now >= pauseUntil && cycleWidth > 0) {
+      if (!reduceGameMotion && !focused && !pointerInsideCarousel && now >= pauseUntil && cycleWidth > 0) {
         offset = (offset + pixelsPerSecond * delta) % cycleWidth;
         renderTrack();
       }

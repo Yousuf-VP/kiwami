@@ -575,7 +575,44 @@ function openSettings(){
  $("ffReplayTutorial").addEventListener("click",()=>{try{localStorage.removeItem("ff-tutorial-complete")}catch(_){}closeModal();startFirstRunTutorial()});
  $("ffResetSettings").addEventListener("click",()=>{gameSettings={...DEFAULT_GAME_SETTINGS};saveGameSettings();applyGameSettings();openSettings();showToast("Settings restored to defaults.")});
 }
+
+function runStudioIntro(){
+ const intro=$("studioIntro");
+ if(!intro)return;
+ const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const holdMs=reduced?450:1350;
+ const fadeMs=reduced?0:800;
+ window.setTimeout(()=>intro.classList.add("is-leaving"),holdMs);
+ window.setTimeout(()=>intro.remove(),holdMs+fadeMs+80);
+}
+
 function bindInterface(){
+
+ $("fullscreenButton").addEventListener("click",async()=>{
+  const root=document.documentElement;
+  const isFullscreen=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  try{
+   if(isFullscreen){
+    if(document.exitFullscreen)await document.exitFullscreen();
+    else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+   }else{
+    if(root.requestFullscreen)await root.requestFullscreen({navigationUI:"hide"});
+    else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
+    else{showToast("Fullscreen is not supported by this browser. Try your browser's full-screen or install option.");return}
+   }
+  }catch(error){showToast("Fullscreen was blocked by the browser. Try its browser menu.");}
+ });
+ const syncFullscreen=()=>{
+  const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  document.body.classList.toggle("is-fullscreen",active);
+  const button=$("fullscreenButton");
+  button.setAttribute("aria-pressed",String(active));
+  button.setAttribute("aria-label",active?"Exit fullscreen":"Enter fullscreen");
+  button.querySelector(".fullscreen-icon").textContent=active?"⛶":"⛶";
+ };
+ document.addEventListener("fullscreenchange",syncFullscreen);
+ document.addEventListener("webkitfullscreenchange",syncFullscreen);
+
  $("cameraButton").addEventListener("click",enableCamera);$("cameraClose").addEventListener("click",()=>{stopCamera();showToast("Camera disconnected.")});
  $("playButton").addEventListener("click",()=>{
   if(!gameplay){showToast("Game engine is still loading.");return}
@@ -586,6 +623,7 @@ function bindInterface(){
  $("settingsButton").addEventListener("click",openSettings);
  $("modalClose").addEventListener("click",closeModal);$("modalBackdrop").addEventListener("pointerdown",e=>{if(tutorialActive){e.preventDefault();completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});$("modalBackdrop").addEventListener("click",e=>{if(tutorialActive){completeFirstRunTutorial();return}if(e.target===$("modalBackdrop"))closeModal()});addEventListener("keydown",e=>{if(e.key==="Escape"){if(tutorialActive)completeFirstRunTutorial();else closeModal()}});addEventListener("pagehide",stopCamera);
 }
+runStudioIntro();
 if(mobileAccess){
  bindInterface();
  try {

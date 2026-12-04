@@ -1,6 +1,7 @@
 export function createGameplay({THREE,scene,camera,renderer}){
  const now=()=>performance.now(),particleGeo=new THREE.SphereGeometry(.04,8,6);
  const fruits=[],parts=[],particles=[],trail=[],waveHits=new Map();
+ let bladeGeometryDirty=true;
  const bladeMaterial=new THREE.ShaderMaterial({
   uniforms:{uOpacity:{value:.92},uPulse:{value:1}},
   vertexShader:`varying vec2 vUv;
@@ -106,7 +107,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function cinematicImpact(power=1){if(!hud)return;hud.style.setProperty("--impact-power",String(Math.max(.35,Math.min(1.4,power))));hud.classList.remove("slice-impact");void hud.offsetWidth;hud.classList.add("slice-impact");clearTimeout(impactTimer);impactTimer=setTimeout(()=>hud.classList.remove("slice-impact"),260)}
  function overlay(kicker,title,text,resume){hud.querySelector("#ffDialogKicker").textContent=kicker;hud.querySelector("#ffDialogTitle").textContent=title;hud.querySelector("#ffDialogText").textContent=text;hud.querySelector("#ffResume").hidden=!resume;hud.querySelector("#ffOverlay").hidden=false}
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
- function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;blade.visible=false;blade.geometry.dispose();blade.geometry=new THREE.BufferGeometry()}
+ function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;bladeGeometryDirty=true;blade.visible=false;blade.geometry.dispose();blade.geometry=new THREE.BufferGeometry()}
  function clearAll(){hud.classList.remove("bomb-finale","game-over-reveal","anime-impact","anime-whiteout","anime-aftermath");fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
  function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
  function pause(){if(state!=="playing")return;state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
@@ -185,10 +186,10 @@ export function createGameplay({THREE,scene,camera,renderer}){
   // look like little geometric facets.
   // Light temporal filtering removes isolated landmark spikes without
   // making the blade noticeably lag behind the fingertip.
-  const alpha=distance>worldPerPixel*5?.9:.78;
+  const alpha=distance>worldPerPixel*5?.97:.93;
   const tracked=from.clone().lerp(p,alpha);
-  trail.push({point:tracked.clone(),time:t});
-  if(trail.length>64)trail.shift();
+  trail.push({point:tracked.clone(),time:t});bladeGeometryDirty=true;
+  if(trail.length>64){trail.shift();bladeGeometryDirty=true;}
   cutAlong(from,tracked);
   lastPointer=tracked.clone();lastPointerAt=t;
  }
@@ -320,19 +321,24 @@ export function createGameplay({THREE,scene,camera,renderer}){
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
  }
  function updateBlade(){
-  const t=now(),life=touchLayout?470:340;
-  while(trail.length&&t-trail[0].time>life)trail.shift();
-  const pts=trail.map(x=>x.point),show=pts.length>1;
+  const t=now(),life=touchLayout?330:250;
+  let expired=false;
+  while(trail.length&&t-trail[0].time>life){trail.shift();expired=true}
+  if(expired)bladeGeometryDirty=true;
+  const show=trail.length>1;
   blade.visible=show;if(!show)return;
   const age=Math.max(0,t-trail[trail.length-1].time);
   const fade=Math.pow(Math.max(0,1-age/life),touchLayout ? .9 : 1.0);
-  const recent=trail.slice(-12);
-  let speed=0;
-  if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,recent[recent.length-1].time-recent[0].time)}
-  const width=(touchLayout ? .072 : .064)+Math.min(.014,speed*.00022);
-  const old=blade.geometry;
-  blade.geometry=taperedSlashGeometry(pts,width);
-  old.dispose();
+  if(bladeGeometryDirty){
+   const pts=trail.map(x=>x.point),recent=trail.slice(-10);
+   let speed=0;
+   if(recent.length>1){const a=recent[0].point,b=recent[recent.length-1].point;speed=Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,recent[recent.length-1].time-recent[0].time)}
+   const width=(touchLayout ? .072 : .064)+Math.min(.014,speed*.00022);
+   const old=blade.geometry;
+   blade.geometry=taperedSlashGeometry(pts,width);
+   old.dispose();
+   bladeGeometryDirty=false;
+  }
   bladeMaterial.uniforms.uOpacity.value=.98*fade;
   bladeMaterial.uniforms.uPulse.value=t*.001;
  }

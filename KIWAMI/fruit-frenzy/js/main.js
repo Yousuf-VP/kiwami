@@ -367,10 +367,10 @@ function processHandFrames(){
    }else if(activeGesture==="palm"){
     backSince=0;backGestureLatched=false;
     if(!palmSince)palmSince=now;
-    if(!palmLatched&&now-palmSince>=110){triggerHandClick();palmLatched=true}
-    setTrackingHUD("detected",palmLatched?"OPEN PALM · CLICKED":"OPEN PALM · READY",gameplay?.state==="paused"?"Open palm selects RESUME, RESTART or MAIN MENU.":"Open palm selects RESTART or MAIN MENU.");
+    if(!palmLatched&&now-palmSince>=140){triggerHandClick();palmLatched=true}
+    setTrackingHUD("detected",palmLatched?"OPEN PALM · CLICKED":"OPEN PALM · READY",gameplay?.state==="paused"?"Open palm selects RESUME, RESTART or MAIN MENU.":"Hold your open palm over a highlighted control to click once. Close your hand to click again.");
     setSystem("PALM CLICK","1 / 1");
-    setCameraMessage("OPEN PALM CLICK READY","Hold all five fingers open over a control. Relax your hand to reset.");
+    setCameraMessage("OPEN PALM CLICK READY","Hold all five fingers open over a highlighted control for one click. Close your hand to re-arm.");
    }else{
     backSince=0;backGestureLatched=false;palmSince=0;palmLatched=false;
     setTrackingHUD("detected","HAND DETECTED","Index fingertip moves · full open palm clicks · two fingers go back");
@@ -497,10 +497,14 @@ function triggerHandClick(){
  const y=palmAnchorX!==null&&palmAnchorY!==null?palmAnchorY:smoothedY;
  if(x===null||y===null)return;
  const hit=document.elementFromPoint(x,y);
+ const hitTarget=hit?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
+ const hovered=hoveredTarget;
+ const hoveredRect=hovered?.getBoundingClientRect();
+ const hoveredIsUnderPalm=!!hoveredRect&&x>=hoveredRect.left&&x<=hoveredRect.right&&y>=hoveredRect.top&&y<=hoveredRect.bottom;
  const backdrop=$("modalBackdrop");
  if(tutorialActive){lastHandClickAt=performance.now();completeFirstRunTutorial();return}
  if(backdrop&&!backdrop.hidden&&hit===backdrop){lastHandClickAt=performance.now();closeModal();return}
- const target=hit?.closest("button,a,[role='button'],input,select,textarea,[data-hand-click]");
+ const target=hitTarget||(hoveredIsUnderPalm?hovered:null);
  if(!target||target.disabled||target.getAttribute("aria-disabled")==="true")return;
  lastHandClickAt=performance.now();
  cursor.classList.add("clicking");setTimeout(()=>cursor.classList.remove("clicking"),170);

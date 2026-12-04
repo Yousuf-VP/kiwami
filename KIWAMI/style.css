@@ -3003,18 +3003,6 @@ a:focus-visible {
 .kiwami-3d-panel.is-3d-hover:not(.game-card) > * {
   transform-style: preserve-3d;
 }
-@media (hover: none), (pointer: coarse) {
-  .kiwami-3d-panel,
-  .kiwami-3d-panel.is-3d-hover:not(.game-card) {
-    transform: none !important;
-    transform-style: flat;
-    will-change: auto;
-  }
-  .kiwami-3d-panel.is-3d-hover:not(.game-card)::before,
-  .kiwami-3d-panel.is-3d-hover::after {
-    display: none;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .kiwami-3d-panel,
   .kiwami-3d-panel::before,
@@ -3113,3 +3101,43 @@ input.hand-cursor-hover,textarea.hand-cursor-hover,select.hand-cursor-hover{bord
 @media(prefers-reduced-motion:reduce){
  .cursor-toggle[aria-pressed="true"] .cursor-toggle-state,.hand-cursor::before,.hand-cursor::after{animation:none}
 }
+
+
+/* KIWAMI CUSTOM ARROW CURSOR + TOUCH-AWARE 3D PANELS */
+.kiwami-pointer {
+  position: fixed; z-index: 10001; top: 0; left: 0; pointer-events: none;
+  color: #bafaff; font: 900 31px/1 Arial,sans-serif;
+  text-shadow: 0 0 7px rgba(0,240,255,.95),0 0 19px rgba(0,240,255,.55);
+  transform: translate3d(-3px,-3px,0) rotate(-8deg); opacity: 0;
+  transition: color .16s ease,filter .16s ease,opacity .12s ease,transform .12s ease;
+  filter: drop-shadow(0 0 5px rgba(0,240,255,.5)); will-change: left,top;
+}
+.kiwami-pointer.is-visible { opacity: 1; }
+.kiwami-pointer.is-hovering { color:#ff75bd;filter:drop-shadow(0 0 7px rgba(255,0,127,.9));transform:translate3d(-3px,-3px,0) rotate(-8deg) scale(1.13); }
+.kiwami-pointer.is-pressed { transform:translate3d(-3px,-3px,0) rotate(-8deg) scale(.84); }
+@media (hover:hover) and (pointer:fine) {
+  html.kiwami-custom-cursor,html.kiwami-custom-cursor body,html.kiwami-custom-cursor body * { cursor:none !important; }
+  html.kiwami-custom-cursor input,html.kiwami-custom-cursor textarea,html.kiwami-custom-cursor [contenteditable="true"] { caret-color:var(--cyan); }
+}
+@media (hover:none),(pointer:coarse) {
+  .games-viewport .games-track .game-card.is-3d-hover {
+    transform:perspective(1100px) rotateX(var(--card-tilt-x,0deg)) rotateY(var(--card-tilt-y,0deg)) translate3d(0,-5px,8px) !important;
+  }
+  .kiwami-3d-panel.is-3d-hover:not(.game-card) {
+    transform:perspective(1000px) rotateX(var(--card-tilt-x,0deg)) rotateY(var(--card-tilt-y,0deg)) translate3d(0,-5px,8px);
+    will-change:transform;
+  }
+  .kiwami-3d-panel.is-3d-hover::before,.kiwami-3d-panel.is-3d-hover::after { display:block; }
+  .kiwami-3d-panel.is-3d-hover::after {
+    background:radial-gradient(circle 78px at var(--pointer-x,50%) var(--pointer-y,50%),rgba(0,0,0,.36),rgba(255,255,255,.16) 48%,transparent 76%);
+  }
+}
+.hand-cursor {
+  width:auto !important;height:auto !important;border:0 !important;border-radius:0 !important;
+  background:transparent !important;color:#bafaff !important;font:900 31px/1 Arial,sans-serif !important;
+  text-shadow:0 0 8px rgba(0,240,255,.95),0 0 20px rgba(0,240,255,.6) !important;
+  box-shadow:none !important;transform:translate3d(-35%,-35%,0) rotate(-8deg) !important;
+}
+.hand-cursor.hovering { color:#ff75bd !important;text-shadow:0 0 9px rgba(255,0,127,.95),0 0 22px rgba(255,0,127,.65) !important; }
+.hand-cursor.pressing { transform:translate3d(-35%,-35%,0) rotate(-8deg) scale(.82) !important; }
+@media (prefers-reduced-motion:reduce) { .kiwami-pointer { transition:none; } }

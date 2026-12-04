@@ -14,7 +14,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   function buildOverlay() {
     layer = document.createElement("div");
     layer.className = "hand-cursor-layer";
-    layer.innerHTML = '<div class="hand-cursor" aria-hidden="true">☝</div><div class="hand-cursor-hint" role="status">INDEX FINGER TO AIM <span>·</span> PINCH TO ACTIVATE <span>·</span> REACH EDGE TO SCROLL</div>';
+    layer.innerHTML = '<div class="hand-cursor" aria-hidden="true">➤</div><div class="hand-cursor-hint" role="status">INDEX FINGER TO AIM <span>·</span> PINCH TO ACTIVATE <span>·</span> REACH EDGE TO SCROLL</div>';
     document.body.appendChild(layer);
     cursor = layer.querySelector(".hand-cursor");
     video = document.createElement("video");
@@ -126,7 +126,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
     if(!result.landmarks||!result.landmarks.length){
       cursor.classList.remove("visible","hovering","pressing");
-      updateHover(null); pinchWasClosed=false; previousFrame=0;
+      updateHover(null); document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}})); pinchWasClosed=false; previousFrame=0;
       return;
     }
 
@@ -142,6 +142,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
     const target=getTarget(cursorX,cursorY);
     updateHover(target);
+    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:target?.closest(".kiwami-3d-panel")||target}}));
     if(pinching&&!pinchWasClosed)clickTarget(target);
     pinchWasClosed=pinching;
     scrollFromEdge(delta);
@@ -158,6 +159,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     if(detector){detector.close();detector=null;}
     if(hoveredElement){hoveredElement.classList.remove("hand-cursor-hover");dispatchHover(hoveredElement,false);}
     hoveredElement=null;
+    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}}));
     if(layer){layer.remove();layer=null;cursor=null;}
     pinchWasClosed=false; setButtonState(false);
   }

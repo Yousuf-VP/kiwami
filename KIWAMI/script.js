@@ -240,57 +240,71 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!reduceGameMotion) frameRequest = requestAnimationFrame(animate);
   }
 
-  /* -------------------------
-     3D GAME CARD HOVER
-     Tilt the card toward the pointer and render a local pressed-in
-     highlight/shadow beneath it. Cloned marquee cards stay inert.
-  ------------------------- */
+  /* SHARED 3D PANEL INPUT: mouse, hand tracking, and touch */
+  const reducePanelMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const panelSelector = ["#gamesTrack > .game-card",".experience-card",".studio-panel",".developer-card",".cta-panel"].join(", ");
+  const panels = reducePanelMotion ? [] : Array.from(document.querySelectorAll(panelSelector));
 
-  const supports3DCardHover =
-    window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (supports3DCardHover) {
-    document.querySelectorAll([
-      "#gamesTrack > .game-card",
-      ".experience-card",
-      ".studio-panel",
-      ".developer-card",
-      ".cta-panel"
-    ].join(", ")).forEach(card => {
-      card.classList.add("kiwami-3d-panel");
-      const resetCard = () => {
-        card.classList.remove("is-3d-hover");
-        card.style.setProperty("--card-tilt-x", "0deg");
-        card.style.setProperty("--card-tilt-y", "0deg");
-        card.style.setProperty("--pointer-x", "50%");
-        card.style.setProperty("--pointer-y", "50%");
-      };
-
-      card.addEventListener("pointerenter", () => {
-        card.classList.add("is-3d-hover");
-      });
-
-      card.addEventListener("pointermove", event => {
-        const rect = card.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-
-        const localX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-        const localY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-        const normalizedX = (localX - 0.5) * 2;
-        const normalizedY = (localY - 0.5) * 2;
-
-        // The panel leans toward the cursor; the radial overlay reads as a
-        // small, soft dent exactly where the pointer presses the surface.
-        card.style.setProperty("--card-tilt-x", `${(-normalizedY * 8).toFixed(2)}deg`);
-        card.style.setProperty("--card-tilt-y", `${(normalizedX * 9).toFixed(2)}deg`);
-        card.style.setProperty("--pointer-x", `${(localX * 100).toFixed(2)}%`);
-        card.style.setProperty("--pointer-y", `${(localY * 100).toFixed(2)}%`);
-      });
-
-      card.addEventListener("pointerleave", resetCard);
-      card.addEventListener("pointercancel", resetCard);
+  function resetPanel(card) {
+    if (!card) return;
+    card.classList.remove("is-3d-hover");
+    card.style.setProperty("--card-tilt-x","0deg");
+    card.style.setProperty("--card-tilt-y","0deg");
+    card.style.setProperty("--pointer-x","50%");
+    card.style.setProperty("--pointer-y","50%");
+  }
+  function movePanel(card,x,y,intensity=1) {
+    if (!card || !panels.includes(card)) return;
+    const rect=card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const localX=Math.max(0,Math.min(1,(x-rect.left)/rect.width));
+    const localY=Math.max(0,Math.min(1,(y-rect.top)/rect.height));
+    card.classList.add("is-3d-hover");
+    card.style.setProperty("--card-tilt-x",`${((.5-localY)*16*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-tilt-y",`${((localX-.5)*18*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--pointer-x",`${(localX*100).toFixed(2)}%`);
+    card.style.setProperty("--pointer-y",`${(localY*100).toFixed(2)}%`);
+  }
+  panels.forEach(card => {
+    card.classList.add("kiwami-3d-panel");
+    card.addEventListener("pointerenter",e=>{if(e.pointerType!=="touch")card.classList.add("is-3d-hover");});
+    card.addEventListener("pointermove",e=>{
+      if(e.pointerType==="touch"&&e.buttons===0)return;
+      movePanel(card,e.clientX,e.clientY,e.pointerType === "touch" ? 0.48 : 1);
     });
+    card.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")movePanel(card,e.clientX,e.clientY,.48);});
+    card.addEventListener("pointerup",e=>{if(e.pointerType==="touch")window.setTimeout(()=>resetPanel(card),520);});
+    card.addEventListener("pointerleave",e=>{if(e.pointerType!=="touch")resetPanel(card);});
+    card.addEventListener("pointercancel",()=>resetPanel(card));
+  });
+
+  // The webcam module emits coordinates directly; synthetic PointerEvents
+  // are not trusted browser input and cannot reproduce a real pointer stream.
+  document.addEventListener("kiwami:virtual-pointer",e=>{
+    const d=e.detail||{},target=d.target;
+    if(target&&panels.includes(target))movePanel(target,d.x,d.y,.9);
+    else panels.forEach(card=>{if(card.classList.contains("is-3d-hover"))resetPanel(card);});
+  });
+
+  /* CUSTOM DESKTOP ARROW CURSOR */
+  if(window.matchMedia("(hover:hover) and (pointer:fine)").matches){
+    const pointer=document.createElement("div");
+    pointer.className="kiwami-pointer";
+    pointer.setAttribute("aria-hidden","true");
+    pointer.textContent="➤";
+    document.body.appendChild(pointer);
+    document.documentElement.classList.add("kiwami-custom-cursor");
+    document.addEventListener("pointermove",e=>{
+      if(e.pointerType!=="mouse")return;
+      pointer.style.left=`${e.clientX}px`;
+      pointer.style.top=`${e.clientY}px`;
+      pointer.classList.add("is-visible");
+      const under=document.elementFromPoint(e.clientX,e.clientY);
+      pointer.classList.toggle("is-hovering",Boolean(under&&under.closest("a,button,[role='button'],.kiwami-3d-panel")));
+    },{passive:true});
+    document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")pointer.classList.add("is-pressed");});
+    document.addEventListener("pointerup",()=>pointer.classList.remove("is-pressed"));
+    document.addEventListener("pointerleave",()=>pointer.classList.remove("is-visible"));
   }
 
   /* -------------------------

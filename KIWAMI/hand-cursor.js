@@ -14,7 +14,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   function buildOverlay() {
     layer = document.createElement("div");
     layer.className = "hand-cursor-layer";
-    layer.innerHTML = '<div class="hand-cursor" aria-hidden="true">➤</div><div class="hand-cursor-hint" role="status">INDEX FINGER TO AIM <span>·</span> PINCH TO ACTIVATE <span>·</span> REACH EDGE TO SCROLL</div>';
+    layer.innerHTML = '<div class="hand-cursor" aria-hidden="true"><svg viewBox="0 0 26 34" focusable="false"><path class="pointer-shape" d="M2.2 1.5 2.2 27.2 8.5 20.8 14.2 32 18.3 29.9 12.7 18.7 22.1 17.1Z"/></svg></div><div class="hand-cursor-hint" role="status">INDEX FINGER TO AIM <span>·</span> PINCH TO ACTIVATE <span>·</span> REACH EDGE TO SCROLL</div>';
     document.body.appendChild(layer);
     cursor = layer.querySelector(".hand-cursor");
     video = document.createElement("video");

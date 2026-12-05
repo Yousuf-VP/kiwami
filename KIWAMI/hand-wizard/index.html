@@ -128,25 +128,36 @@ function setHandVisible(hand,on){
  hand.visible=on;hand.group.visible=on;hand.upper.visible=on;hand.fore.visible=on;hand.elbow.visible=on;hand.wrist.visible=on;
 }
 function updateHand(hand,rawPoints){
- const pts=smoothPose(hand,rawPoints);
+ // Keep each assigned hand in its own screen half. Translate the complete landmark
+ // set together so the palm/fingers remain rigid and the forearms cannot swap sides.
+ const wristX=rawPoints[0].x;
+ const minSide=hand.sign<0?-.10:.10;
+ const maxSide=hand.sign<0?-.18:.18;
+ const correctedWristX=hand.sign<0?Math.min(wristX,maxSide):Math.max(wristX,minSide);
+ const sideOffset=correctedWristX-wristX;
+ const sideLocked=rawPoints.map(p=>({...p,x:p.x+sideOffset}));
+ const pts=smoothPose(hand,sideLocked);
  pts.forEach((p,i)=>hand.joints[i].position.copy(p));
  hand.bones.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
 
- // Shoulder anchor stays near the lower outer edge of the FPV camera.
- const shoulder=new THREE.Vector3(hand.sign*.35,1.25,-.16);
+ const shoulder=new THREE.Vector3(hand.sign*.42,1.25,-.16);
  const wristPoint=pts[0].clone();
- const outward=new THREE.Vector3(hand.sign*.85,-.75,-.1).normalize();
  const mid=shoulder.clone().add(wristPoint).multiplyScalar(.5);
- const elbowPoint=mid.add(outward.multiplyScalar(.28));
- elbowPoint.y=Math.min(elbowPoint.y,1.03);
+ const elbowPoint=new THREE.Vector3(
+  hand.sign*Math.max(.24,Math.abs(mid.x)+.16),
+  Math.min(mid.y-.22,1.00),
+  mid.z-.04
+ );
  if(!hand.armInitialized){
   hand.elbow.position.copy(elbowPoint);
   hand.wrist.position.copy(wristPoint);
   hand.armInitialized=true;
  }else{
-  hand.elbow.position.lerp(elbowPoint,.32);
-  hand.wrist.position.lerp(wristPoint,.42);
+  hand.elbow.position.lerp(elbowPoint,.38);
+  hand.wrist.position.lerp(wristPoint,.46);
  }
+ // A final side constraint prevents the elbow joint itself crossing the centreline.
+ hand.elbow.position.x=hand.sign*Math.max(.20,Math.abs(hand.elbow.position.x));
  placeSegment(hand.upper,shoulder,hand.elbow.position);
  placeSegment(hand.fore,hand.elbow.position,hand.wrist.position);
 }

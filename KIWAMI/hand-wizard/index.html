@@ -128,36 +128,31 @@ function setHandVisible(hand,on){
  hand.visible=on;hand.group.visible=on;hand.upper.visible=on;hand.fore.visible=on;hand.elbow.visible=on;hand.wrist.visible=on;
 }
 function updateHand(hand,rawPoints){
- // Keep each assigned hand in its own screen half. Translate the complete landmark
- // set together so the palm/fingers remain rigid and the forearms cannot swap sides.
- const wristX=rawPoints[0].x;
- const minSide=hand.sign<0?-.10:.10;
- const maxSide=hand.sign<0?-.18:.18;
- const correctedWristX=hand.sign<0?Math.min(wristX,maxSide):Math.max(wristX,minSide);
- const sideOffset=correctedWristX-wristX;
- const sideLocked=rawPoints.map(p=>({...p,x:p.x+sideOffset}));
- const pts=smoothPose(hand,sideLocked);
+ // Keep the tracked hand exactly where the camera sees it. Do not clamp or
+ // translate its wrist to a screen half: that made both palms bunch together.
+ const pts=smoothPose(hand,rawPoints);
  pts.forEach((p,i)=>hand.joints[i].position.copy(p));
  hand.bones.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
 
- const shoulder=new THREE.Vector3(hand.sign*.42,1.25,-.16);
+ const shoulder=new THREE.Vector3(hand.sign*.43,1.28,-.12);
  const wristPoint=pts[0].clone();
- const mid=shoulder.clone().add(wristPoint).multiplyScalar(.5);
- const elbowPoint=new THREE.Vector3(
-  hand.sign*Math.max(.24,Math.abs(mid.x)+.16),
-  Math.min(mid.y-.22,1.00),
-  mid.z-.04
- );
+ const shoulderToWrist=new THREE.Vector3().subVectors(wristPoint,shoulder);
+ const distance=shoulderToWrist.length();
+ // Bend the elbow outward from the body, with the amount adapting to reach.
+ const outward=new THREE.Vector3(hand.sign,0,0);
+ const elbowPoint=shoulder.clone().add(wristPoint).multiplyScalar(.5)
+  .addScaledVector(outward,THREE.MathUtils.clamp(distance*.22,.10,.30));
+ elbowPoint.y-=THREE.MathUtils.clamp(distance*.08,.03,.14);
+ elbowPoint.z-=.05;
+
  if(!hand.armInitialized){
   hand.elbow.position.copy(elbowPoint);
   hand.wrist.position.copy(wristPoint);
   hand.armInitialized=true;
  }else{
-  hand.elbow.position.lerp(elbowPoint,.38);
-  hand.wrist.position.lerp(wristPoint,.46);
+  hand.elbow.position.lerp(elbowPoint,.52);
+  hand.wrist.position.lerp(wristPoint,.62);
  }
- // A final side constraint prevents the elbow joint itself crossing the centreline.
- hand.elbow.position.x=hand.sign*Math.max(.20,Math.abs(hand.elbow.position.x));
  placeSegment(hand.upper,shoulder,hand.elbow.position);
  placeSegment(hand.fore,hand.elbow.position,hand.wrist.position);
 }

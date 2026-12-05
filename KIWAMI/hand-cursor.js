@@ -9,6 +9,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   let active = false, previousFrame = 0, hoveredElement = null;
   let openPalmWasOpen = false, lastClickAt = 0;
   let cursorX = innerWidth / 2, cursorY = innerHeight / 2;
+  let targetCursorX = cursorX, targetCursorY = cursorY;
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
   function buildOverlay() {
@@ -143,9 +144,14 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
     // Index fingertip controls pointer position; a folded index finger pauses it.
     if(indexExtended){
-      cursorX=clamp((1-tip.x)*innerWidth,0,innerWidth);
-      cursorY=clamp(tip.y*innerHeight,0,innerHeight);
-      cursor.style.left=cursorX+"px";cursor.style.top=cursorY+"px";
+      targetCursorX=clamp((1-tip.x)*innerWidth,0,innerWidth);
+      targetCursorY=clamp(tip.y*innerHeight,0,innerHeight);
+      // Low-latency smoothing removes camera jitter without making the pointer feel floaty.
+      const smoothing = .68;
+      cursorX += (targetCursorX-cursorX)*smoothing;
+      cursorY += (targetCursorY-cursorY)*smoothing;
+      cursor.style.setProperty("--hand-screen-x",cursorX+"px");
+      cursor.style.setProperty("--hand-screen-y",cursorY+"px");
       cursor.classList.add("visible");
       const target=getTarget(cursorX,cursorY);
       updateHover(target);
@@ -195,6 +201,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       active=true; document.documentElement.classList.add("hand-cursor-active");
       layer.classList.add("active"); setButtonState(true);
       lastVideoTime=-1;lastInference=0;previousFrame=0;
+      targetCursorX=cursorX=innerWidth/2; targetCursorY=cursorY=innerHeight/2;
+      cursor.style.setProperty("--hand-screen-x",cursorX+"px"); cursor.style.setProperty("--hand-screen-y",cursorY+"px");
       animationFrame=requestAnimationFrame(processFrame);
     } catch(error) {
       stopTracking(); console.error("KIWAMI hand cursor could not start:",error);

@@ -118,7 +118,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     if (!pointerTracking || !cursor) return;
     const dt = lastRenderTime ? Math.min((now - lastRenderTime) / 1000, 0.05) : 1 / 60;
     lastRenderTime = now;
-    const alpha = 1 - Math.exp(-22 * dt);
+    const alpha = 1 - Math.exp(-32 * dt);
     cursorX += (targetCursorX - cursorX) * alpha;
     cursorY += (targetCursorY - cursorY) * alpha;
     cursor.style.setProperty("--hand-screen-x", cursorX + "px");
@@ -200,14 +200,14 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     button.disabled=true; setButtonState(false,"STARTING"); buildOverlay();
     try {
       const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-      const options={runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5};
+      const options={runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.42,minHandPresenceConfidence:.42,minTrackingConfidence:.4};
       try {
         detector=await HandLandmarker.createFromOptions(vision,{...options,baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"}});
       } catch(gpuError) {
         console.warn("KIWAMI hand cursor GPU unavailable; using CPU.",gpuError);
         detector=await HandLandmarker.createFromOptions(vision,{...options,baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"CPU"}});
       }
-      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}});
+      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:540},frameRate:{ideal:30,max:30}}});
       video.srcObject=stream; await video.play();
       active=true; document.documentElement.classList.add("hand-cursor-active");
       layer.classList.add("active"); setButtonState(true);

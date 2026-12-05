@@ -91,8 +91,10 @@ const connections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],
 const jointGeo=new THREE.SphereGeometry(1,12,10);
 const jointMat=new THREE.MeshStandardMaterial({color:0xbceeff,emissive:0x28627a,emissiveIntensity:.65,metalness:.28,roughness:.26});
 const boneMat=new THREE.MeshStandardMaterial({color:0x9a80ff,emissive:0x33205f,emissiveIntensity:.7,metalness:.42,roughness:.3});
-const armMat=new THREE.MeshStandardMaterial({color:0x65518d,emissive:0x160f28,emissiveIntensity:.18,metalness:.18,roughness:.55});
-const armHighlight=new THREE.MeshStandardMaterial({color:0x9b83d0,emissive:0x26143e,emissiveIntensity:.25,metalness:.28,roughness:.38});
+const skinMat=new THREE.MeshStandardMaterial({color:0xc98f73,roughness:.78,metalness:0,emissive:0x160906,emissiveIntensity:.035});
+const skinJointMat=new THREE.MeshStandardMaterial({color:0xd6a087,roughness:.8,metalness:0});
+const armMat=skinMat;
+const armHighlight=skinJointMat;
 
 function makeSegment(material,radius){
  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,10,1),material);
@@ -112,10 +114,26 @@ function makeHand(sign){
  }
  connections.forEach(([a,b])=>{const m=makeSegment(boneMat,a===0?.027:.019);group.add(m);bones.push({mesh:m,a,b});});
  // Forearm and upper-arm segments are dynamically placed between shoulder, elbow and wrist.
- const upper=makeSegment(armMat,.095),fore=makeSegment(armHighlight,.075);
- const elbow=new THREE.Mesh(new THREE.SphereGeometry(.083,14,12),armMat);elbow.castShadow=true;camera.add(elbow);
- const wrist=new THREE.Mesh(new THREE.SphereGeometry(.055,14,12),armHighlight);wrist.castShadow=true;camera.add(wrist);
- return {group,joints,bones,upper,fore,elbow,wrist,sign,smoothed:null,armInitialized:false,visible:true};
+ // Skin layer: a rounded palm, continuous finger links and soft knuckle joints.
+ const skinGroup=new THREE.Group();group.add(skinGroup);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),skinMat);palm.scale.set(.115,.145,.052);palm.castShadow=true;palm.receiveShadow=true;skinGroup.add(palm);
+ const skinLinks=[],skinKnuckles=[];
+ connections.forEach(([a,b])=>{
+  const radius=(a===0||a===1||a===5||a===9||a===13||a===17)? .027 : .021;
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.88,radius,1,14,1),skinMat);
+  mesh.castShadow=true;mesh.receiveShadow=true;skinGroup.add(mesh);skinLinks.push({mesh,a,b});
+ });
+ for(let i=0;i<21;i++){
+  const r=i===0?.043:(i===1||i===5||i===9||i===13||i===17?.027:.021);
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),skinJointMat);
+  joint.castShadow=true;joint.receiveShadow=true;skinGroup.add(joint);skinKnuckles.push(joint);
+ }
+ const upper=makeSegment(armMat,.072),fore=makeSegment(armHighlight,.064);
+ const elbow=new THREE.Mesh(new THREE.SphereGeometry(.066,18,14),armMat);elbow.castShadow=true;camera.add(elbow);
+ const wrist=new THREE.Mesh(new THREE.SphereGeometry(.052,18,14),armHighlight);wrist.castShadow=true;camera.add(wrist);
+ // The neon skeleton remains available internally for tracking, but is not rendered.
+ joints.forEach(m=>m.visible=false);bones.forEach(({mesh})=>mesh.visible=false);
+ return {group,joints,bones,skinGroup,palm,skinLinks,skinKnuckles,upper,fore,elbow,wrist,sign,smoothed:null,armInitialized:false,visible:true};
 }
 const hands=[makeHand(-1),makeHand(1)];
 hands[0].group.position.x=-.0;hands[1].group.position.x=.0;
@@ -128,14 +146,29 @@ function smoothPose(hand,raw){
  return hand.smoothed.map(v3);
 }
 function setHandVisible(hand,on){
- hand.visible=on;hand.group.visible=on;hand.upper.visible=on;hand.fore.visible=on;hand.elbow.visible=on;hand.wrist.visible=on;
+ hand.visible=on;hand.group.visible=on;hand.skinGroup.visible=on;hand.upper.visible=on;hand.fore.visible=on;hand.elbow.visible=on;hand.wrist.visible=on;
 }
 function updateHand(hand,rawPoints){
  // Keep the tracked hand exactly where the camera sees it. Do not clamp or
  // translate its wrist to a screen half: that made both palms bunch together.
  const pts=smoothPose(hand,rawPoints);
+ // Keep landmark-driven joints hidden beneath the skin surface.
  pts.forEach((p,i)=>hand.joints[i].position.copy(p));
  hand.bones.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
+ hand.skinKnuckles.forEach((mesh,i)=>mesh.position.copy(pts[i]));
+ hand.skinLinks.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
+ // Fit the palm between the wrist and the finger roots, across the metacarpals.
+ const across=new THREE.Vector3().subVectors(pts[5],pts[17]).normalize();
+ const along=new THREE.Vector3().subVectors(pts[9],pts[0]).normalize();
+ const normal=new THREE.Vector3().crossVectors(across,along).normalize();
+ const palmBasis=new THREE.Matrix4().makeBasis(across,along,normal);
+ hand.palm.position.copy(pts[0]).lerp(pts[9],.48);
+ hand.palm.quaternion.setFromRotationMatrix(palmBasis);
+ hand.palm.scale.set(
+  Math.max(.075,pts[5].distanceTo(pts[17])*.68),
+  Math.max(.095,pts[0].distanceTo(pts[9])*.78),
+  .052
+ );
 
  const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12);
  const wristPoint=pts[0].clone();

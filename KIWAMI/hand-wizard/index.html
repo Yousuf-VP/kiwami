@@ -213,13 +213,12 @@ startButton.addEventListener("click",()=>stream?stopCamera():startCamera());
 
 function drawDebug(landmarksList){
  const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;
- ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w,0);ctx.scale(-1,1);
+ ctx.clearRect(0,0,w,h);
  landmarksList.forEach(landmarks=>{
   ctx.strokeStyle="rgba(172,143,255,.85)";ctx.lineWidth=2;
   connections.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(landmarks[a].x*w,landmarks[a].y*h);ctx.lineTo(landmarks[b].x*w,landmarks[b].y*h);ctx.stroke();});
   landmarks.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3.2,0,Math.PI*2);ctx.fillStyle="#a8f0ff";ctx.fill();});
  });
- ctx.restore();
 }
 function animate(){
  requestAnimationFrame(animate);

@@ -53,6 +53,12 @@ let busy = false;
 let lastVideoTime = -1;
 const boneMap = new Map();
 const handRigs = {};
+
+const proceduralArms = {};
+const armMaterial = new THREE.MeshStandardMaterial({ color: 0x292044, roughness: 0.72, metalness: 0.12 });
+const skinMaterial = new THREE.MeshStandardMaterial({ color: 0xc58b68, roughness: 0.86, metalness: 0.02 });
+const cuffMaterial = new THREE.MeshStandardMaterial({ color: 0x8e72e8, roughness: 0.38, metalness: 0.52, emissive: 0x25105e, emissiveIntensity: 0.45 });
+const runeMaterial = new THREE.MeshBasicMaterial({ color: 0x9b7bff });
 const smoothLandmarks = { Left: null, Right: null };
 const fingerSpecs = [
   { name: "Thumb", ids: [1, 2, 3, 4] },
@@ -105,6 +111,70 @@ function setupHand(side) {
   };
 }
 
+
+function makeArmPiece(radiusTop, radiusBottom, material) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, 1, 12, 1, false), material);
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function makeProceduralArms() {
+  for (const side of ["Left", "Right"]) {
+    const sign = side === "Left" ? -1 : 1;
+    const group = new THREE.Group();
+    const sleeve = makeArmPiece(0.115, 0.19, armMaterial);
+    const forearm = makeArmPiece(0.075, 0.115, skinMaterial);
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), armMaterial);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.025, 8, 24), cuffMaterial);
+    const rune = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 6, 24), runeMaterial);
+    cuff.rotation.x = Math.PI / 2;
+    rune.rotation.x = Math.PI / 2;
+    group.add(sleeve, forearm, elbow, cuff, rune);
+    camera.add(group);
+    proceduralArms[side] = {
+      group, sign, sleeve, forearm, elbow, cuff, rune,
+      elbowPoint: new THREE.Vector3(sign * 0.66, -0.62, -0.92),
+      wristPoint: new THREE.Vector3(sign * 0.32, -0.36, -1.62)
+    };
+  }
+}
+
+function placeArmPiece(mesh, start, end) {
+  const direction = new THREE.Vector3().subVectors(end, start);
+  const length = Math.max(0.001, direction.length());
+  mesh.position.copy(start).add(end).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  mesh.scale.set(1, length, 1);
+}
+
+function updateProceduralArms() {
+  if (!rig) return;
+  rig.updateMatrixWorld(true);
+  for (const side of ["Left", "Right"]) {
+    const arm = proceduralArms[side];
+    const hand = handRigs[side];
+    if (!arm || !hand?.wrist) continue;
+    const wristWorld = new THREE.Vector3();
+    hand.wrist.getWorldPosition(wristWorld);
+    const wrist = camera.worldToLocal(wristWorld);
+    arm.wristPoint.copy(wrist);
+    const elbow = arm.elbowPoint;
+    const sleeveEnd = elbow.clone().lerp(wrist, 0.58);
+    const sleeveStart = elbow.clone().lerp(sleeveEnd, 0.02);
+    const skinStart = sleeveEnd.clone().lerp(wrist, 0.02);
+    placeArmPiece(arm.sleeve, sleeveStart, sleeveEnd);
+    placeArmPiece(arm.forearm, skinStart, wrist);
+    arm.elbow.position.copy(elbow);
+    arm.cuff.position.copy(wrist);
+    arm.rune.position.copy(wrist);
+    const direction = wrist.clone().sub(elbow).normalize();
+    arm.cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction);
+    arm.rune.quaternion.copy(arm.cuff.quaternion);
+  }
+}
+
 function fitRig(object) {
   rig = object;
   rig.traverse(node => {
@@ -135,15 +205,17 @@ function fitRig(object) {
   rig.position.set(-center.x * scale, -center.y * scale - 0.18, -center.z * scale - 1.75);
   camera.add(rig);
   rig.updateMatrixWorld(true);
+  makeProceduralArms();
+  updateProceduralArms();
   console.info("HAND WIZARD VR rig loaded", { meshes: rig.getObjectByProperty("type", "SkinnedMesh") ? "skinned mesh found" : "no SkinnedMesh type", bones: [...boneMap.keys()] });
 
   button.disabled = false;
   button.textContent = "START HAND TRACKING";
-  status("First-person VR hands loaded · camera off");
+  status("Custom first-person arms + VR hands loaded · camera off");
 }
 
 function loadRig() {
-  status("Loading your original VR hand model…");
+  status("Building first-person arms and loading hand rig…");
   const modelUrl = new URL("../../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx", import.meta.url);
   new FBXLoader().load(
     modelUrl.href,
@@ -323,6 +395,7 @@ function animate() {
       console.warn("Hand tracking frame skipped:", error);
     }
   }
+  updateProceduralArms();
   motes.rotation.y += 0.00035;
   portal.rotation.z += 0.00018;
   renderer.render(scene, camera);

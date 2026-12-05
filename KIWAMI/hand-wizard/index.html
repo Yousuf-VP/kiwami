@@ -41,8 +41,7 @@ button:disabled{opacity:.6;cursor:wait}
 <video id="cameraVideo" autoplay playsinline muted></video>
 <script type="module">
 import * as THREE from "three";
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
-import { clone as cloneSkeleton } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js";
+import { FBXLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $=s=>document.querySelector(s);
@@ -140,36 +139,95 @@ function makeHand(sign){
  return {group,modelRoot,model:null,bones:{},forearm,fallback,sign,smoothed:null,lastPoints:null,visible:true};
 }
 const hands=[makeHand(-1),makeHand(1)];
-const handLoader=new GLTFLoader();
-const HAND_ASSET_URL="https://www.innerscene.com/api/library/posable-anatomical-right-hand-f6098b4f/download";
-function mapRigBones(root){
- const bones={};root.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,"");
-  const digit=n.includes("thumb")?"thumb":n.includes("index")?"index":n.includes("middle")?"middle":n.includes("ring")?"ring":(n.includes("little")||n.includes("pinky"))?"pinky":null;
-  if(!digit)return;const m=n.match(/([1-3])(?:[a-z]*)$/)||n.match(/([1-3])/);if(m)(bones[digit]??=[])[Number(m[1])-1]=o;
- });return bones;
+
+// Load the repository's rigged VR Hands asset as the actual first-person arms.
+// This FBX contains both left/right hand rigs and finger bones.
+const handLoader=new FBXLoader();
+const VR_HANDS_URL=new URL("../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx",import.meta.url).href;
+const vrRig={model:null,roots:{},rootRest:{},fingerBones:{Left:{},Right:{}},fingerRest:{Left:{},Right:{}},boneCount:0};
+const fingerSpecs=[
+ {name:"Thumb",ids:[1,2,3,4]},
+ {name:"Index",ids:[5,6,7,8]},
+ {name:"Middle",ids:[9,10,11,12]},
+ {name:"Ring",ids:[13,14,15,16]},
+ {name:"Pinky",ids:[17,18,19,20]}
+];
+function jointCurl(points,a,b,c){
+ const va=points[a].clone().sub(points[b]).normalize();
+ const vb=points[c].clone().sub(points[b]).normalize();
+ return THREE.MathUtils.clamp(Math.PI-Math.acos(THREE.MathUtils.clamp(va.dot(vb),-1,1)),0,1.55);
 }
-function attachHandAsset(gltf){
- hands.forEach((hand,i)=>{
-  const model=cloneSkeleton(gltf.scene);modelRootFit(model);
-  hand.modelRoot.add(model);hand.model=model;hand.bones=mapRigBones(model);hand.fallback.root.visible=false;
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.62,o.material.roughness??.7);o.material.metalness=0;}}});
-  hand.modelRoot.scale.x=hand.sign<0?-1:1;
-  if(hand.lastPoints)updateHand(hand,hand.lastPoints,true);
+function prepareVRHands(model){
+ vrRig.model=model;
+ model.name="KIWAMI_RIGGED_VR_ARMS";
+ model.traverse(o=>{
+  if(o.isBone)vrRig.boneCount++;
+  if(o.isMesh){
+   o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   mats.forEach(m=>{if(m){m.side=THREE.DoubleSide;m.roughness=Math.max(.58,m.roughness??.7);m.needsUpdate=true;}});
+  }
  });
- trackingMode.textContent=stream?"LIVE HAND TRACKING":"ANATOMICAL HAND PREVIEW";
- message.textContent="Anatomical hand model loaded. Start the camera to track all 21 landmarks.";
+ const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ const maxSpan=Math.max(size.x,size.y*.8,size.z*.45,.001),scale=1.08/maxSpan;
+ model.scale.setScalar(scale);
+ model.position.set(-center.x*scale,-center.y*scale-.11,-center.z*scale-.92);
+ camera.add(model);
+ model.updateMatrixWorld(true);
+ const bones=new Map();
+ model.traverse(o=>{if(o.isBone)bones.set(o.name,o);});
+ for(const side of ["Left","Right"]){
+  const root=bones.get("J_"+side+"_Hand");
+  if(root){vrRig.roots[side]=root;vrRig.rootRest[side]={position:root.position.clone(),quaternion:root.quaternion.clone(),scale:root.scale.clone()};}
+  for(const spec of fingerSpecs){
+   const chain=[];
+   for(let n=1;n<=4;n++){
+    const bone=bones.get("J_"+side+"_Hand"+spec.name+n);
+    if(bone){chain.push(bone);vrRig.fingerRest[side][bone.name]=bone.quaternion.clone();}
+   }
+   if(chain.length)vrRig.fingerBones[side][spec.name]=chain;
+  }
+ }
+ // The FBX supplies the full forearms, palms and individually rigged fingers.
+ // Hide procedural geometry so it cannot overlap or look like a second pair of hands.
+ hands.forEach(h=>{h.fallback.root.visible=false;h.forearm.visible=false;});
+ const leftCount=Object.keys(vrRig.fingerBones.Left).length,rightCount=Object.keys(vrRig.fingerBones.Right).length;
+ trackingMode.textContent="VR HAND RIG READY";
+ jointReadout.textContent=vrRig.boneCount+" BONES · "+(leftCount+rightCount)+" FINGER CHAINS";
+ message.textContent="Rigged VR arms loaded. Start the camera to drive each hand and finger.";
 }
-function modelRootFit(model){
- model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
- // Asset is authored in metres, with the wrist at the lower Y end.
- const scale=.1856/Math.max(size.y,.001);model.scale.setScalar(scale);
- model.position.set(0,size.y*scale*.5,0);
-}
-handLoader.load(HAND_ASSET_URL,attachHandAsset,undefined,err=>{
- console.warn("Hand Wizard anatomical GLB unavailable; using built-in articulated hand rig.",err);
- hands.forEach(hand=>{hand.fallback.root.visible=true;});
- message.textContent="Built-in articulated hands active. Camera tracking is available.";
+handLoader.load(VR_HANDS_URL,prepareVRHands,undefined,error=>{
+ console.error("KIWAMI VR hands FBX failed to load:",error);
+ message.textContent="VR hand asset failed to load. Check the FBX asset path in the browser console.";
 });
+function updateVRHand(hand,pts){
+ if(!vrRig.model)return;
+ const side=hand.sign<0?"Left":"Right",root=vrRig.roots[side],rest=vrRig.rootRest[side];
+ if(root&&rest){
+  const wrist=pts[0].clone();
+  const desired=wrist.clone();desired.z=Math.min(-.62,desired.z);
+  root.parent?.updateWorldMatrix(true,false);
+  const local=desired.clone();root.parent?.worldToLocal(local);
+  root.position.copy(local);
+  root.quaternion.copy(rest.quaternion);
+  const roll=Math.atan2(pts[5].y-pts[17].y,pts[5].x-pts[17].x);
+  root.rotateZ(THREE.MathUtils.clamp(-roll*.45,-.55,.55));
+ }
+ const chains=vrRig.fingerBones[side];
+ fingerSpecs.forEach(spec=>{
+  const chain=chains[spec.name]||[],ids=spec.ids;
+  const curls=[
+   jointCurl(pts,0,ids[0],ids[1]),
+   jointCurl(pts,ids[0],ids[1],ids[2]),
+   jointCurl(pts,ids[1],ids[2],ids[3])
+  ];
+  chain.forEach((bone,i)=>{
+   const restQ=vrRig.fingerRest[side][bone.name];if(!restQ)return;
+   bone.quaternion.copy(restQ);
+   if(i<3)bone.rotateX(curls[Math.min(i,2)]*(side==="Left"?-.72:.72));
+  });
+ });
+}
 function v3(p){return new THREE.Vector3(p.x,p.y,p.z);}
 function smoothPose(hand,raw){
  if(!hand.smoothed)hand.smoothed=raw.map(p=>({...p}));
@@ -180,6 +238,7 @@ function setHandVisible(hand,on){hand.visible=on;hand.group.visible=on;}
 function updateHand(hand,rawPoints,instant=false){
  hand.lastPoints=rawPoints;
  const pts=instant?rawPoints.map(v3):smoothPose(hand,rawPoints);
+ if(vrRig.model)updateVRHand(hand,pts);
  const knuckles=pts[5].clone().add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.25);
  const across=pts[5].clone().sub(pts[17]).normalize();
  const forward=knuckles.clone().sub(pts[0]).normalize();
@@ -226,6 +285,7 @@ function updateHand(hand,rawPoints,instant=false){
    }
   });
  }
+ if(vrRig.model)return;
  const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12),mid=shoulder.clone().lerp(wrist,.5);
  mid.x+=hand.sign*.12;mid.y-=.04;
  updateDynamicSurface(hand.forearm,[shoulder,shoulder.clone().lerp(mid,.5),mid,mid.clone().lerp(wrist,.5),wrist],[.055,.073,.067,.052,.037],[.052,.067,.061,.047,.034],20,24);

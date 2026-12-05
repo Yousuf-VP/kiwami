@@ -41,6 +41,8 @@ button:disabled{opacity:.6;cursor:wait}
 <video id="cameraVideo" autoplay playsinline muted></video>
 <script type="module">
 import * as THREE from "three";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
+import { clone as cloneSkeleton } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $=s=>document.querySelector(s);
@@ -87,143 +89,103 @@ const targets=[];
  cube.add(edges);
 });
 
-const connections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const jointGeo=new THREE.SphereGeometry(1,12,10);
-const jointMat=new THREE.MeshStandardMaterial({color:0xbceeff,emissive:0x28627a,emissiveIntensity:.65,metalness:.28,roughness:.26});
-const boneMat=new THREE.MeshStandardMaterial({color:0x9a80ff,emissive:0x33205f,emissiveIntensity:.7,metalness:.42,roughness:.3});
-const skinMat=new THREE.MeshStandardMaterial({color:0xc98f73,roughness:.78,metalness:0,emissive:0x160906,emissiveIntensity:.035});
-const skinJointMat=new THREE.MeshStandardMaterial({color:0xd6a087,roughness:.8,metalness:0});
-const armMat=skinMat;
-const armHighlight=skinJointMat;
 
-function makeSegment(material,radius){
- const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,10,1),material);
- mesh.castShadow=true;mesh.receiveShadow=true;camera.add(mesh);return mesh;
+const connections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const skinMat=new THREE.MeshStandardMaterial({color:0xc98f73,roughness:.76,metalness:0});
+function makeDynamicSurface(material,rings=18,sides=20){
+ const positions=new Float32Array((rings+1)*(sides+1)*3),indices=[];
+ for(let r=0;r<rings;r++)for(let q=0;q<sides;q++){const a=r*(sides+1)+q,b=a+sides+1;indices.push(a,b,a+1,b,b+1,a+1);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));geo.setIndex(indices);
+ const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
-function placeSegment(mesh,a,b){
- const delta=new THREE.Vector3().subVectors(b,a),length=delta.length();
- mesh.position.copy(a).add(b).multiplyScalar(.5);
- mesh.scale.set(1,Math.max(.001,length),1);
- mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-}
-function makeDynamicSurface(material, rings=12, sides=16){
- const positions=new Float32Array((rings+1)*(sides+1)*3);
- const indices=[];
- for(let r=0;r<rings;r++)for(let s=0;s<sides;s++){
-  const a=r*(sides+1)+s,b=a+sides+1;
-  indices.push(a,b,a+1,b,b+1,a+1);
- }
- const geo=new THREE.BufferGeometry();
- geo.setAttribute("position",new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
- geo.setIndex(indices);
- const mesh=new THREE.Mesh(geo,material);
- mesh.castShadow=true;mesh.receiveShadow=true;
- return mesh;
-}
-function updateDynamicSurface(mesh, controlPoints, widths, depths, rings=12, sides=16){
- const curve=new THREE.CatmullRomCurve3(controlPoints,false,"centripetal");
- const pos=mesh.geometry.attributes.position;
- const up=new THREE.Vector3(0,0,1), side=new THREE.Vector3(), normal=new THREE.Vector3();
+function updateDynamicSurface(mesh,points,widths,depths,rings=18,sides=20){
+ const curve=new THREE.CatmullRomCurve3(points,false,"centripetal"),pos=mesh.geometry.attributes.position;
  for(let r=0;r<=rings;r++){
-  const t=r/rings, center=curve.getPoint(t), tangent=curve.getTangent(t).normalize();
-  side.crossVectors(tangent,up);
+  const t=r/rings,c=curve.getPoint(t),tan=curve.getTangent(t).normalize();
+  let side=new THREE.Vector3().crossVectors(tan,new THREE.Vector3(0,0,1));
   if(side.lengthSq()<1e-5)side.set(1,0,0);else side.normalize();
-  normal.crossVectors(side,tangent).normalize();
-  const scaled=t*(widths.length-1),idx=Math.min(widths.length-2,Math.floor(scaled)),mix=scaled-idx;
-  const w=THREE.MathUtils.lerp(widths[idx],widths[idx+1],mix);
-  const d=THREE.MathUtils.lerp(depths[idx],depths[idx+1],mix);
-  for(let s=0;s<=sides;s++){
-   const a=s/sides*Math.PI*2;
-   const v=center.clone().addScaledVector(side,Math.cos(a)*w).addScaledVector(normal,Math.sin(a)*d);
-   const k=(r*(sides+1)+s)*3;pos.array[k]=v.x;pos.array[k+1]=v.y;pos.array[k+2]=v.z;
-  }
+  const normal=new THREE.Vector3().crossVectors(side,tan).normalize();
+  const x=t*(widths.length-1),i=Math.min(widths.length-2,Math.floor(x)),f=x-i;
+  const w=THREE.MathUtils.lerp(widths[i],widths[i+1],f),d=THREE.MathUtils.lerp(depths[i],depths[i+1],f);
+  for(let q=0;q<=sides;q++){const ang=q/sides*Math.PI*2,v=c.clone().addScaledVector(side,Math.cos(ang)*w).addScaledVector(normal,Math.sin(ang)*d),k=(r*(sides+1)+q)*3;pos.array[k]=v.x;pos.array[k+1]=v.y;pos.array[k+2]=v.z;}
  }
  pos.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();
 }
 function makeHand(sign){
  const group=new THREE.Group();camera.add(group);
- // Sculpted palm silhouette with a broad metacarpal arch, rounded heel,
- // and a thumb-side web instead of a featureless tube.
- const palmShape=new THREE.Shape();
- palmShape.moveTo(-.34,-.52);
- palmShape.bezierCurveTo(-.49,-.48,-.53,-.27,-.50,-.04);
- palmShape.bezierCurveTo(-.49,.20,-.46,.39,-.35,.48);
- palmShape.bezierCurveTo(-.25,.56,-.15,.51,-.10,.46);
- palmShape.bezierCurveTo(-.02,.54,.07,.55,.13,.46);
- palmShape.bezierCurveTo(.22,.55,.32,.52,.35,.42);
- palmShape.bezierCurveTo(.47,.39,.52,.26,.49,.08);
- palmShape.bezierCurveTo(.48,-.13,.45,-.36,.34,-.48);
- palmShape.bezierCurveTo(.19,-.58,-.18,-.59,-.34,-.52);
- const palmGeo=new THREE.ExtrudeGeometry(palmShape,{depth:.10,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.035,bevelThickness:.045,curveSegments:12});
- palmGeo.translate(0,0,-.05);
- const palm=new THREE.Mesh(palmGeo,skinMat);
- palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
- const fingerSpecs=[
-  {ids:[1,2,3,4],base:.022,tip:.009},
-  {ids:[5,6,7,8],base:.026,tip:.010},
-  {ids:[9,10,11,12],base:.027,tip:.010},
-  {ids:[13,14,15,16],base:.024,tip:.009},
-  {ids:[17,18,19,20],base:.021,tip:.008}
- ];
- const fingers=fingerSpecs.map(spec=>{
-  const mesh=makeDynamicSurface(skinMat,14,12);group.add(mesh);
-  return {...spec,mesh};
- });
- const forearm=makeDynamicSurface(armMat,18,20);group.add(forearm);
- const wrist=makeDynamicSurface(armHighlight,5,20);group.add(wrist);
- return {group,palm,fingers,forearm,wrist,sign,smoothed:null,visible:true};
+ const modelRoot=new THREE.Group();group.add(modelRoot);
+ const forearm=makeDynamicSurface(skinMat,20,24);group.add(forearm);
+ return {group,modelRoot,model:null,bones:{},forearm,sign,smoothed:null,lastPoints:null,visible:true};
 }
 const hands=[makeHand(-1),makeHand(1)];
-const v3=(p)=>new THREE.Vector3(p.x,p.y,p.z);
+const handLoader=new GLTFLoader();
+const HAND_ASSET_URL="https://www.innerscene.com/api/library/posable-anatomical-right-hand-f6098b4f/download";
+function mapRigBones(root){
+ const bones={};root.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const digit=n.includes("thumb")?"thumb":n.includes("index")?"index":n.includes("middle")?"middle":n.includes("ring")?"ring":(n.includes("little")||n.includes("pinky"))?"pinky":null;
+  if(!digit)return;const m=n.match(/([1-3])(?:[a-z]*)$/)||n.match(/([1-3])/);if(m)(bones[digit]??=[])[Number(m[1])-1]=o;
+ });return bones;
+}
+function attachHandAsset(gltf){
+ hands.forEach((hand,i)=>{
+  const model=cloneSkeleton(gltf.scene);modelRootFit(model);
+  hand.modelRoot.add(model);hand.model=model;hand.bones=mapRigBones(model);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.62,o.material.roughness??.7);o.material.metalness=0;}}});
+  hand.modelRoot.scale.x=hand.sign<0?-1:1;
+  if(hand.lastPoints)updateHand(hand,hand.lastPoints,true);
+ });
+ trackingMode.textContent=stream?"LIVE HAND TRACKING":"ANATOMICAL HAND PREVIEW";
+ message.textContent="Anatomical hand model loaded. Start the camera to track all 21 landmarks.";
+}
+function modelRootFit(model){
+ model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3());
+ // Asset is authored in metres, with the wrist at the lower Y end.
+ const scale=.1856/Math.max(size.y,.001);model.scale.setScalar(scale);
+ model.position.set(0,size.y*scale*.5,0);
+}
+handLoader.load(HAND_ASSET_URL,attachHandAsset,undefined,err=>{
+ console.warn("Hand Wizard anatomical GLB could not be loaded; retaining procedural forearm fallback.",err);
+ message.textContent="Hand model unavailable from asset host. Camera tracking remains available.";
+});
+function v3(p){return new THREE.Vector3(p.x,p.y,p.z);}
 function smoothPose(hand,raw){
  if(!hand.smoothed)hand.smoothed=raw.map(p=>({...p}));
- const alpha=.36;
- raw.forEach((p,i)=>{const s=hand.smoothed[i];s.x=THREE.MathUtils.lerp(s.x,p.x,alpha);s.y=THREE.MathUtils.lerp(s.y,p.y,alpha);s.z=THREE.MathUtils.lerp(s.z,p.z,alpha);});
+ raw.forEach((p,i)=>{const q=hand.smoothed[i];q.x=THREE.MathUtils.lerp(q.x,p.x,.42);q.y=THREE.MathUtils.lerp(q.y,p.y,.42);q.z=THREE.MathUtils.lerp(q.z,p.z,.42);});
  return hand.smoothed.map(v3);
 }
 function setHandVisible(hand,on){hand.visible=on;hand.group.visible=on;}
-function updateHand(hand,rawPoints){
- const pts=smoothPose(hand,rawPoints);
- const forward=new THREE.Vector3().subVectors(pts[9],pts[0]).normalize();
- const knuckleCenter=pts[5].clone().add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.25);
- const palmCenter=pts[0].clone().lerp(knuckleCenter,.52);
- // Orient and scale the sculpted palm to the live wrist/knuckle frame.
- const across=new THREE.Vector3().subVectors(pts[5],pts[17]).normalize();
- const palmNormal=new THREE.Vector3().crossVectors(across,forward).normalize();
- const palmUp=new THREE.Vector3().crossVectors(palmNormal,across).normalize();
- const palmFrame=new THREE.Matrix4().makeBasis(across,palmUp,palmNormal);
- hand.palm.position.copy(palmCenter);
- hand.palm.quaternion.setFromRotationMatrix(palmFrame);
- const palmWidth=pts[5].distanceTo(pts[17]);
- const palmLength=pts[0].distanceTo(knuckleCenter);
- hand.palm.scale.set(palmWidth*1.05,palmLength*1.08,1);
- // The fingers sink into the distal palm edge so their roots merge visually.
-
- // Finger roots begin slightly inside the palm shell. Their broad bases
- // overlap the palm, then taper through the tracked joints to rounded tips.
- hand.fingers.forEach((finger,index)=>{
-  const [a,b,c,d]=finger.ids;
-  const root=pts[a].clone().lerp(palmCenter,index===0?.40:.20);
-  const path=[root,pts[a],pts[b],pts[c],pts[d]];
-  const base=finger.base,tip=finger.tip;
-  // Subtle joint fullness and a rounded fingertip create phalange anatomy.
-  updateDynamicSurface(finger.mesh,path,
-   [base*1.22,base*1.08,base*.91,base*.70,tip*.82],
-   [base*1.04,base*.94,base*.80,base*.63,tip*.78],18,18);
- });
- const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12);
- const wristPoint=pts[0].clone();
- const distance=shoulder.distanceTo(wristPoint);
- const elbowPoint=shoulder.clone().add(wristPoint).multiplyScalar(.5);
- elbowPoint.x+=hand.sign*THREE.MathUtils.clamp(distance*.22,.10,.30);
- elbowPoint.y-=THREE.MathUtils.clamp(distance*.08,.03,.14);
- elbowPoint.z-=.05;
- const forePath=[shoulder,shoulder.clone().lerp(elbowPoint,.5),elbowPoint,elbowPoint.clone().lerp(wristPoint,.5),wristPoint];
- updateDynamicSurface(hand.forearm,forePath,[.055,.072,.066,.052,.038],[.052,.067,.061,.048,.035],18,20);
- updateDynamicSurface(hand.wrist,[pts[0].clone().addScaledVector(forward,-.10),pts[0].clone().addScaledVector(forward,-.045),pts[0]],[.037,.043,.035],[.028,.032,.026],5,20);
+function updateHand(hand,rawPoints,instant=false){
+ hand.lastPoints=rawPoints;
+ const pts=instant?rawPoints.map(v3):smoothPose(hand,rawPoints);
+ const knuckles=pts[5].clone().add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.25);
+ const across=pts[5].clone().sub(pts[17]).normalize();
+ const forward=knuckles.clone().sub(pts[0]).normalize();
+ const normal=new THREE.Vector3().crossVectors(across,forward).normalize();
+ const up=new THREE.Vector3().crossVectors(normal,across).normalize();
+ const frame=new THREE.Matrix4().makeBasis(across,up,normal);
+ const wrist=pts[0],palmCenter=wrist.clone().lerp(knuckles,.52);
+ if(hand.model){
+  hand.modelRoot.position.copy(wrist);
+  hand.modelRoot.quaternion.setFromRotationMatrix(frame);
+  const width=pts[5].distanceTo(pts[17]);
+  const baseScale=width/.1368;
+  hand.modelRoot.scale.set(hand.sign<0?-baseScale:baseScale,baseScale,baseScale);
+  const chains=[["thumb",[1,2,3,4]],["index",[5,6,7,8]],["middle",[9,10,11,12]],["ring",[13,14,15,16]],["pinky",[17,18,19,20]]];
+  chains.forEach(([name,ids])=>{
+   const chain=hand.bones[name]||[];
+   for(let j=0;j<Math.min(3,chain.length);j++){
+    const p0=pts[ids[j]],p1=pts[ids[j+1]],prev=pts[ids[Math.max(0,j-1)]];
+    const va=p0.clone().sub(prev).normalize(),vb=p1.clone().sub(p0).normalize();
+    const bend=Math.acos(THREE.MathUtils.clamp(va.dot(vb),-1,1));
+    // This asset's rig uses local Z for finger flexion.
+    chain[j].rotation.z=(hand.sign<0?-1:1)*THREE.MathUtils.clamp(bend,0,1.65);
+   }
+  });
+ }
+ const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12),mid=shoulder.clone().lerp(wrist,.5);
+ mid.x+=hand.sign*.12;mid.y-=.04;
+ updateDynamicSurface(hand.forearm,[shoulder,shoulder.clone().lerp(mid,.5),mid,mid.clone().lerp(wrist,.5),wrist],[.055,.073,.067,.052,.037],[.052,.067,.061,.047,.034],20,24);
 }
-hands.forEach((h,i)=>updateHand(h,demoPose(i===0?-1:1)));
-
 function worldFromLandmarks(landmarks){
  const wrist=landmarks[0];
  // Hand span estimates camera distance: a larger image-space hand is closer.

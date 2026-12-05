@@ -45,6 +45,18 @@ scene.add(playerRoot);
 playerRoot.add(camera);
 camera.position.set(0,1.58,0);
 camera.rotation.order='YXZ';
+// Procedural upper-body base for a coherent first-person humanoid silhouette.
+// The rigged rogue arms attach over these shoulder positions; the chest stays low in frame.
+const humanoidBase = new THREE.Group();
+camera.add(humanoidBase);
+const bodyMat = new THREE.MeshStandardMaterial({color:0x242033,roughness:0.88});
+const shoulderMat = new THREE.MeshStandardMaterial({color:0x342b48,roughness:0.78});
+const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.235,0.34,5,12),bodyMat);
+chest.position.set(0,-1.12,-0.34); humanoidBase.add(chest);
+for(const side of [-1,1]){
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
+  shoulder.position.set(side*0.235,-0.48,-0.32); shoulder.scale.set(1.05,0.92,0.88); humanoidBase.add(shoulder);
+}
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('#world').appendChild(renderer.domElement);
 
 // KIWAMI player character — the rigged hooded rogue stored with this game.
@@ -53,7 +65,10 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 const characterRoot = new THREE.Group();
 characterRoot.position.set(0, 0, 0);
 characterRoot.rotation.y = Math.PI;
-playerRoot.add(characterRoot);
+camera.add(characterRoot);
+// First-person humanoid mount: align the imported rig's shoulder line with the camera,
+// instead of leaving the avatar at the world origin several metres away.
+characterRoot.position.set(0, -1.58, -0.22);
 let characterMixer = null;
 let characterReady = false;
 
@@ -204,8 +219,9 @@ function aimRigBone(boneOrName,startWorld,endWorld,smooth=0.58){
 }
 function landmarkWorld(p){
   const depth=THREE.MathUtils.clamp(p.z,-.35,.35);
-  const viewH=2*.72*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const local=new THREE.Vector3((.5-p.x)*viewH*camera.aspect*.82,(.5-p.y)*viewH*.82,-.72-depth*.35);
+  // Place tracked wrists in the near first-person interaction plane.
+  const viewH=2*.48*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const local=new THREE.Vector3((.5-p.x)*viewH*camera.aspect*.90,(.5-p.y)*viewH*.90,-.48-depth*.22);
   return camera.localToWorld(local);
 }
 function findRigBone(side,part){
@@ -244,7 +260,7 @@ function poseRogueArm(side,landmarks){
   if(!upper||!fore||!hand)return;
   characterRoot.updateMatrixWorld(true);
   const shoulder=upper.getWorldPosition(new THREE.Vector3());
-  const wrist=landmarks?landmarkWorld(landmarks[0]):camera.localToWorld(new THREE.Vector3(side==='Left'?.30:-.30,-.31,-.72));
+  const wrist=landmarks?landmarkWorld(landmarks[0]):camera.localToWorld(new THREE.Vector3(side==='Left'?.24:-.24,-.30,-.48));
   const bend=side==='Left'?-1:1;
   const elbow=shoulder.clone().lerp(wrist,.53);
   elbow.x+=bend*.055; elbow.y-=.045; elbow.z+=.07;
@@ -367,7 +383,7 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
   character.updateMatrixWorld(true);
   const fitted = new THREE.Box3().setFromObject(character);
   character.position.y -= fitted.min.y;
-  // Keep the rogue beside the rune path so the tracked hands and objectives stay visible.
+  // Keep the humanoid's shoulder line centred on the first-person camera mount.
   const fittedCenter = characterRoot.worldToLocal(new THREE.Box3().setFromObject(character).getCenter(new THREE.Vector3()));
   character.position.x -= fittedCenter.x;
   character.position.z -= fittedCenter.z;

@@ -495,3 +495,127 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
 .game-card-cyan.hand-cursor-hover {
   transition-property: border-color, background, box-shadow, filter !important;
 }
+
+
+/* KIWAMI INTERACTION RESTORE — normal cursor + live 3D / neon edge response */
+.kiwami-pointer { display: none !important; }
+html.kiwami-custom-cursor,
+html.kiwami-custom-cursor body,
+html.kiwami-custom-cursor body * { cursor: auto !important; }
+
+.kiwami-3d-panel {
+  --card-rx: 0deg;
+  --card-ry: 0deg;
+  --card-lift: 0px;
+  --card-scale: 1;
+  position: relative;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  will-change: transform;
+}
+.kiwami-3d-panel.is-3d-hover,
+.kiwami-3d-panel.hand-cursor-hover {
+  transform:
+    perspective(1100px)
+    rotateX(var(--card-rx, 0deg))
+    rotateY(var(--card-ry, 0deg))
+    translate3d(0, calc(var(--card-lift, 0px) * -1), 0)
+    scale(var(--card-scale, 1)) !important;
+  filter: saturate(1.18) brightness(1.08);
+  z-index: 20;
+  transition: transform 0ms linear !important;
+}
+
+/* Animated, pointer-following neon edge. */
+.kiwami-3d-panel::before {
+  content: "";
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(
+    from var(--edge-angle, 0deg) at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    #00f0ff,
+    #526bff,
+    #ff007f,
+    #a855f7,
+    #00f0ff
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 120ms ease;
+}
+.kiwami-3d-panel.is-3d-hover::before,
+.kiwami-3d-panel.hand-cursor-hover::before { opacity: 1; }
+
+/* Soft moving light across the face of each panel. */
+.kiwami-3d-panel::after {
+  content: "";
+  position: absolute;
+  z-index: 25;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(255,255,255,.24),
+    rgba(0,240,255,.11) 20%,
+    transparent 62%
+  );
+  transition: opacity 120ms ease;
+}
+.kiwami-3d-panel.is-3d-hover::after,
+.kiwami-3d-panel.hand-cursor-hover::after { opacity: 1; }
+
+.game-card.is-3d-hover,
+.game-card.hand-cursor-hover {
+  border-color: rgba(0,240,255,.9) !important;
+  background: linear-gradient(135deg, rgba(0,240,255,.18), rgba(16,18,43,.98) 48%, rgba(5,7,14,.99)) !important;
+  box-shadow:
+    0 30px 65px rgba(0,0,0,.52),
+    0 0 0 1px rgba(0,240,255,.3),
+    0 0 28px rgba(0,240,255,.3),
+    0 0 60px rgba(92,75,255,.2),
+    inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.game-card-pink.is-3d-hover,
+.game-card-pink.hand-cursor-hover {
+  border-color: rgba(255,65,160,.98) !important;
+  background: linear-gradient(135deg, rgba(255,0,127,.2), rgba(34,15,39,.98) 48%, rgba(8,7,17,.99)) !important;
+  box-shadow: 0 30px 65px rgba(0,0,0,.52), 0 0 0 1px rgba(255,65,160,.34), 0 0 32px rgba(255,0,127,.34), 0 0 60px rgba(145,45,220,.2), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.game-card-blue.is-3d-hover,
+.game-card-blue.hand-cursor-hover {
+  border-color: rgba(105,165,255,.98) !important;
+  background: linear-gradient(135deg, rgba(70,120,255,.23), rgba(16,20,48,.98) 48%, rgba(5,7,14,.99)) !important;
+  box-shadow: 0 30px 65px rgba(0,0,0,.52), 0 0 0 1px rgba(105,165,255,.34), 0 0 32px rgba(75,125,255,.34), 0 0 60px rgba(40,65,220,.2), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.game-card-cyan.is-3d-hover,
+.game-card-cyan.hand-cursor-hover {
+  border-color: rgba(105,255,245,.98) !important;
+  background: linear-gradient(135deg, rgba(0,235,220,.2), rgba(10,34,43,.98) 48%, rgba(5,7,14,.99)) !important;
+  box-shadow: 0 30px 65px rgba(0,0,0,.52), 0 0 0 1px rgba(105,255,245,.34), 0 0 32px rgba(0,235,220,.32), 0 0 60px rgba(0,120,180,.2), inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+
+/* Match mouse and webcam hand input on compact screens too. */
+@media (max-width: 950px) {
+  .kiwami-3d-panel.is-3d-hover,
+  .kiwami-3d-panel.hand-cursor-hover {
+    transform:
+      perspective(1100px)
+      rotateX(var(--card-rx, 0deg))
+      rotateY(var(--card-ry, 0deg))
+      translate3d(0, calc(var(--card-lift, 0px) * -1), 0)
+      scale(var(--card-scale, 1)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiwami-3d-panel,
+  .kiwami-3d-panel::before,
+  .kiwami-3d-panel::after { transition: none !important; }
+}

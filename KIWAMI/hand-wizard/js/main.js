@@ -56,7 +56,6 @@ const handRigs = {};
 
 const proceduralArms = {};
 const armMaterial = new THREE.MeshStandardMaterial({ color: 0x292044, roughness: 0.72, metalness: 0.12 });
-const skinMaterial = new THREE.MeshStandardMaterial({ color: 0xc58b68, roughness: 0.86, metalness: 0.02 });
 const cuffMaterial = new THREE.MeshStandardMaterial({ color: 0x8e72e8, roughness: 0.38, metalness: 0.52, emissive: 0x25105e, emissiveIntensity: 0.45 });
 const runeMaterial = new THREE.MeshBasicMaterial({ color: 0x9b7bff });
 const smoothLandmarks = { Left: null, Right: null };
@@ -124,18 +123,18 @@ function makeProceduralArms() {
   for (const side of ["Left", "Right"]) {
     const sign = side === "Left" ? -1 : 1;
     const group = new THREE.Group();
-    const sleeve = makeArmPiece(0.115, 0.19, armMaterial);
-    const forearm = makeArmPiece(0.075, 0.115, skinMaterial);
-    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), armMaterial);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.025, 8, 24), cuffMaterial);
-    const rune = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 6, 24), runeMaterial);
-    cuff.rotation.x = Math.PI / 2;
-    rune.rotation.x = Math.PI / 2;
-    group.add(sleeve, forearm, elbow, cuff, rune);
+    // One continuous cloth sleeve runs from the lower screen edge to the tracked wrist.
+    // The original hand mesh remains visible beyond the cuff.
+    const sleeve = makeArmPiece(0.105, 0.19, armMaterial);
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 10), armMaterial);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 8, 24), cuffMaterial);
+    const rune = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.007, 6, 24), runeMaterial);
+    group.add(sleeve, elbow, cuff, rune);
     camera.add(group);
     proceduralArms[side] = {
-      group, sign, sleeve, forearm, elbow, cuff, rune,
-      elbowPoint: new THREE.Vector3(sign * 0.66, -0.62, -0.92),
+      group, sign, sleeve, elbow, cuff, rune,
+      // Arms now enter from the bottom corners instead of converging at the centre.
+      elbowPoint: new THREE.Vector3(sign * 0.88, -1.42, -1.05),
       wristPoint: new THREE.Vector3(sign * 0.32, -0.36, -1.62)
     };
   }
@@ -161,11 +160,8 @@ function updateProceduralArms() {
     const wrist = camera.worldToLocal(wristWorld);
     arm.wristPoint.copy(wrist);
     const elbow = arm.elbowPoint;
-    const sleeveEnd = elbow.clone().lerp(wrist, 0.58);
-    const sleeveStart = elbow.clone().lerp(sleeveEnd, 0.02);
-    const skinStart = sleeveEnd.clone().lerp(wrist, 0.02);
-    placeArmPiece(arm.sleeve, sleeveStart, sleeveEnd);
-    placeArmPiece(arm.forearm, skinStart, wrist);
+    const sleeveStart = elbow.clone().lerp(wrist, 0.025);
+    placeArmPiece(arm.sleeve, sleeveStart, wrist);
     arm.elbow.position.copy(elbow);
     arm.cuff.position.copy(wrist);
     arm.rune.position.copy(wrist);

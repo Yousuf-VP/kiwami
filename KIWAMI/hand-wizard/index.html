@@ -1,26 +1,36 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#10130f">
-  <title>HAND WIZARD — First-Person Hand Test</title>
-  <link rel="stylesheet" href="./style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c0b16">
+  <title>Hand Wizard — Skeleton Lab</title>
+  <link rel="stylesheet" href="./style.css?v=skeleton-lab-1">
   <script type="importmap">
-    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
   </script>
-  <script type="module" src="./js/main.js?v=procedural-hands-fix-2"></script>
 </head>
 <body>
-  <main id="test">
-    <div id="viewport" aria-label="First-person hand tracking view"></div>
-    <a class="exit" href="../index.html">← KIWAMI</a>
-    <div class="title">HAND WIZARD <span>· FIRST-PERSON HAND TEST</span></div>
-    <div class="controls">
-      <button id="cameraToggle" type="button" disabled>LOADING PROCEDURAL HANDS…</button>
-      <span id="status">Building custom procedural hands</span>
+  <header class="topbar">
+    <a class="back" href="../index.html">← KIWAMI</a>
+    <div class="brand"><span>HAND WIZARD</span><i> / </i> SKELETON LAB</div>
+    <div class="live-state"><span class="dot"></span><span id="stateText">DEMO SKELETON</span></div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="stage-glow"></div>
+    <div class="hud hud-left"><span class="hud-label">TRACKING MODE</span><strong id="modeText">STATIC PREVIEW</strong></div>
+    <div class="hud hud-right"><span class="hud-label">HAND JOINTS</span><strong id="jointCount">21 × 2</strong></div>
+    <div id="viewport" aria-label="3D skeleton hand preview"></div>
+    <div class="bottom-panel">
+      <div class="panel-copy">
+        <strong>HAND SKELETON</strong>
+        <span id="status">A live 3D joint-and-bone preview. Enable your camera to track your hands.</span>
+      </div>
+      <button id="cameraButton" type="button"><span class="camera-icon">◉</span> ENABLE CAMERA</button>
     </div>
     <video id="cameraVideo" playsinline muted></video>
   </main>
+  <script type="module" src="./js/main.js?v=skeleton-lab-1"></script>
 </body>
 </html>

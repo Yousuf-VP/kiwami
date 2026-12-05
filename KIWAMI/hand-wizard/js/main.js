@@ -10,9 +10,9 @@ const button = $("cameraToggle");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x182019);
 
-const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 40);
-camera.position.set(0, 0, 5.2);
-camera.lookAt(0, 0, 0);
+const camera = new THREE.PerspectiveCamera(58, 1, 0.05, 40);
+camera.position.set(0, 0, 0);
+camera.lookAt(0, 0, -1);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
@@ -73,9 +73,16 @@ function setupHand(side) {
     }
     if (chain.length) chains[spec.name] = chain;
   }
+  // The highest side-specific bone carries the complete forearm + hand.
+  // Moving this anchor lets the tracked arm follow the webcam hand in view space.
+  let anchor = wrist;
+  while (anchor?.parent?.isBone && anchor.parent !== rig) anchor = anchor.parent;
   handRigs[side] = {
     wrist,
     wristRest: wrist ? wrist.quaternion.clone() : null,
+    anchor,
+    anchorRest: anchor ? anchor.position.clone() : null,
+    anchorTarget: new THREE.Vector3(),
     chains,
     roll: 0
   };
@@ -107,13 +114,14 @@ function fitRig(object) {
   const largest = Math.max(size.x, size.y, size.z, 0.001);
   const scale = 2.25 / largest;
   rig.scale.setScalar(scale);
-  rig.position.set(-center.x * scale, -center.y * scale - 0.16, -center.z * scale);
-  scene.add(rig);
+  // Parent the original paired VR arms to the camera for a first-person view.
+  rig.position.set(-center.x * scale, -center.y * scale - 0.12, -center.z * scale - 1.35);
+  camera.add(rig);
   rig.updateMatrixWorld(true);
 
   button.disabled = false;
   button.textContent = "START HAND TRACKING";
-  status("Your rigged VR hands are loaded · camera off");
+  status("First-person VR hands loaded · camera off");
 }
 
 function loadRig() {
@@ -170,6 +178,19 @@ function applyFingerPose(side, points) {
       );
       bone.quaternion.slerp(target, 0.24);
     });
+  }
+
+  // Move each complete arm anchor to its live wrist position in camera space.
+  if (hand.anchor && hand.anchor.parent) {
+    const wristPoint = filtered[0];
+    const targetInCamera = new THREE.Vector3(
+      THREE.MathUtils.clamp((0.5 - wristPoint.x) * 1.55, -0.95, 0.95),
+      THREE.MathUtils.clamp((0.5 - wristPoint.y) * 1.12 - 0.28, -1.05, 0.62),
+      -1.28 + THREE.MathUtils.clamp(-wristPoint.z * 0.75, -0.24, 0.24)
+    );
+    const targetWorld = camera.localToWorld(targetInCamera);
+    hand.anchorTarget.copy(hand.anchor.parent.worldToLocal(targetWorld));
+    hand.anchor.position.lerp(hand.anchorTarget, 0.34);
   }
 
   // Apply a small, smoothed wrist roll while leaving the skinned forearm anchored.
@@ -258,11 +279,12 @@ function stopTracking() {
       chain.forEach(({ bone, rest }) => bone.quaternion.copy(rest));
     }
     if (hand.wrist && hand.wristRest) hand.wrist.quaternion.copy(hand.wristRest);
+    if (hand.anchor && hand.anchorRest) hand.anchor.position.copy(hand.anchorRest);
     hand.roll = 0;
   }
 
   button.textContent = "START HAND TRACKING";
-  status("Your rigged VR hands are ready · camera off");
+  status("First-person VR hands ready · camera off");
 }
 
 button.addEventListener("click", () => {

@@ -131,7 +131,8 @@ function setupFirstPersonRig(root) {
 }
 const _aimDelta = new THREE.Quaternion(), _parentQ = new THREE.Quaternion(), _inverseQ = new THREE.Quaternion();
 function aimRigBone(name,startWorld,endWorld){
-  const bone=rigBones[name],rest=rigRest[name];
+  const bone=typeof name==='string'?rigBones[name]:name;
+  const rest=bone&&rigRest[bone.name];
   if(!bone||!rest||!rest.direction)return;
   const parent=bone.parent;
   parent.getWorldQuaternion(_parentQ);
@@ -189,7 +190,7 @@ function poseRogueArm(side,landmarks){
       // position depends on the proximal joint that was just retargeted.
       characterRoot.updateMatrixWorld(true);
       const boneStart=bone.getWorldPosition(new THREE.Vector3());
-      aimRigBone(name,boneStart,b);
+      aimRigBone(bone,boneStart,b);
       characterRoot.updateMatrixWorld(true);
     }
   });

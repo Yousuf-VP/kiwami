@@ -54,6 +54,9 @@ scene.fog=new THREE.Fog(0x090914,7,22);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.03,80);
 camera.position.set(0,1.6,0);
 camera.lookAt(0,1.6,-1);
+// The camera owns the first-person hand meshes. Add it to the scene graph so
+// Three.js traverses and renders those camera-child meshes every frame.
+scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
 renderer.domElement.className="webgl";
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));

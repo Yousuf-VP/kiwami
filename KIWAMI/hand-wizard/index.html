@@ -142,7 +142,22 @@ function updateDynamicSurface(mesh, controlPoints, widths, depths, rings=12, sid
 }
 function makeHand(sign){
  const group=new THREE.Group();camera.add(group);
- const palm=makeDynamicSurface(skinMat,16,24);group.add(palm);
+ // Sculpted palm silhouette with a broad metacarpal arch, rounded heel,
+ // and a thumb-side web instead of a featureless tube.
+ const palmShape=new THREE.Shape();
+ palmShape.moveTo(-.34,-.52);
+ palmShape.bezierCurveTo(-.49,-.48,-.53,-.27,-.50,-.04);
+ palmShape.bezierCurveTo(-.49,.20,-.46,.39,-.35,.48);
+ palmShape.bezierCurveTo(-.25,.56,-.15,.51,-.10,.46);
+ palmShape.bezierCurveTo(-.02,.54,.07,.55,.13,.46);
+ palmShape.bezierCurveTo(.22,.55,.32,.52,.35,.42);
+ palmShape.bezierCurveTo(.47,.39,.52,.26,.49,.08);
+ palmShape.bezierCurveTo(.48,-.13,.45,-.36,.34,-.48);
+ palmShape.bezierCurveTo(.19,-.58,-.18,-.59,-.34,-.52);
+ const palmGeo=new THREE.ExtrudeGeometry(palmShape,{depth:.10,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.035,bevelThickness:.045,curveSegments:12});
+ palmGeo.translate(0,0,-.05);
+ const palm=new THREE.Mesh(palmGeo,skinMat);
+ palm.castShadow=true;palm.receiveShadow=true;group.add(palm);
  const fingerSpecs=[
   {ids:[1,2,3,4],base:.022,tip:.009},
   {ids:[5,6,7,8],base:.026,tip:.010},
@@ -170,33 +185,31 @@ function setHandVisible(hand,on){hand.visible=on;hand.group.visible=on;}
 function updateHand(hand,rawPoints){
  const pts=smoothPose(hand,rawPoints);
  const forward=new THREE.Vector3().subVectors(pts[9],pts[0]).normalize();
- // The palm's distal edge is the line joining the four finger knuckles.
- // Building the palm toward that whole line prevents the fingers from
- // appearing to grow out of a narrow, disconnected central stalk.
  const knuckleCenter=pts[5].clone().add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.25);
- const palmCenter=pts[0].clone().lerp(knuckleCenter,.58);
- const palmPath=[
-  pts[0].clone().lerp(palmCenter,.02),
-  pts[0].clone().lerp(palmCenter,.32),
-  pts[0].clone().lerp(palmCenter,.66),
-  palmCenter,
-  knuckleCenter
- ];
- updateDynamicSurface(hand.palm,palmPath,
-  [.032,.067,.094,.105,.092],
-  [.024,.034,.043,.046,.039],18,28);
+ const palmCenter=pts[0].clone().lerp(knuckleCenter,.52);
+ // Orient and scale the sculpted palm to the live wrist/knuckle frame.
+ const across=new THREE.Vector3().subVectors(pts[5],pts[17]).normalize();
+ const palmNormal=new THREE.Vector3().crossVectors(across,forward).normalize();
+ const palmUp=new THREE.Vector3().crossVectors(palmNormal,across).normalize();
+ const palmFrame=new THREE.Matrix4().makeBasis(across,palmUp,palmNormal);
+ hand.palm.position.copy(palmCenter);
+ hand.palm.quaternion.setFromRotationMatrix(palmFrame);
+ const palmWidth=pts[5].distanceTo(pts[17]);
+ const palmLength=pts[0].distanceTo(knuckleCenter);
+ hand.palm.scale.set(palmWidth*1.05,palmLength*1.08,1);
+ // The fingers sink into the distal palm edge so their roots merge visually.
+
  // Finger roots begin slightly inside the palm shell. Their broad bases
  // overlap the palm, then taper through the tracked joints to rounded tips.
  hand.fingers.forEach((finger,index)=>{
   const [a,b,c,d]=finger.ids;
-  const root=index===0
-   ? pts[a].clone().lerp(palmCenter,.48)
-   : pts[a].clone().lerp(palmCenter,.32);
+  const root=pts[a].clone().lerp(palmCenter,index===0?.40:.20);
   const path=[root,pts[a],pts[b],pts[c],pts[d]];
   const base=finger.base,tip=finger.tip;
+  // Subtle joint fullness and a rounded fingertip create phalange anatomy.
   updateDynamicSurface(finger.mesh,path,
-   [base*1.12,base,base*.83,base*.61,tip],
-   [base*.96,base*.86,base*.72,base*.54,tip*.94],16,16);
+   [base*1.22,base*1.08,base*.91,base*.70,tip*.82],
+   [base*1.04,base*.94,base*.80,base*.63,tip*.78],18,18);
  });
  const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12);
  const wristPoint=pts[0].clone();

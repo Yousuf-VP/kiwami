@@ -264,10 +264,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const localX=Math.max(0,Math.min(1,(x-rect.left)/rect.width));
     const localY=Math.max(0,Math.min(1,(y-rect.top)/rect.height));
     card.classList.add("is-3d-hover");
-    card.style.setProperty("--card-rx",`${((.5-localY)*25*intensity).toFixed(2)}deg`);
-    card.style.setProperty("--card-ry",`${((localX-.5)*27*intensity).toFixed(2)}deg`);
-    card.style.setProperty("--card-lift",`${(intensity*12).toFixed(1)}px`);
-    card.style.setProperty("--card-scale",`${(1+intensity*.018).toFixed(3)}`);
+    card.style.setProperty("--card-rx",`${((.5-localY)*31*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-ry",`${((localX-.5)*33*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-lift",`${(intensity*14).toFixed(1)}px`);
+    card.style.setProperty("--card-scale",`${(1+intensity*.022).toFixed(3)}`);
     card.style.setProperty("--pointer-x",`${(localX*100).toFixed(2)}%`);
     card.style.setProperty("--pointer-y",`${(localY*100).toFixed(2)}%`);
   }
@@ -284,12 +284,21 @@ document.addEventListener("DOMContentLoaded", () => {
     card.addEventListener("pointercancel",()=>resetPanel(card));
   });
 
+  // Drive mouse tilt from the document-level pointer stream. This avoids waiting
+  // for pointerleave/enter transitions on nested card content and updates every move.
+  document.addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const panel = hit?.closest?.(".kiwami-3d-panel");
+    if (panel && panels.includes(panel)) movePanel(panel, e.clientX, e.clientY, 1);
+  }, { passive: true });
+
   // Webcam hand coordinates drive the same panel response as a physical pointer.
   // Keep the active panel highlighted as well as its nested button/link target.
   let virtualHoverPanel = null;
   document.addEventListener("kiwami:virtual-pointer",e=>{
     const d=e.detail||{},target=d.target;
-    const panel = target?.closest?.(".kiwami-3d-panel") || (target && panels.includes(target) ? target : null);
+    const hit = Number.isFinite(d.x) && Number.isFinite(d.y) ? document.elementFromPoint(d.x,d.y) : null;\n    const panel = hit?.closest?.(".kiwami-3d-panel") || target?.closest?.(".kiwami-3d-panel") || (target && panels.includes(target) ? target : null);
     if(panel && panels.includes(panel)) {
       if(virtualHoverPanel && virtualHoverPanel !== panel) {
         virtualHoverPanel.classList.remove("hand-cursor-hover");
@@ -297,7 +306,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       virtualHoverPanel = panel;
       panel.classList.add("hand-cursor-hover");
-      movePanel(panel,d.x,d.y,.9);
+      movePanel(panel,d.x,d.y,1.12);
     } else {
       if(virtualHoverPanel) virtualHoverPanel.classList.remove("hand-cursor-hover");
       virtualHoverPanel = null;

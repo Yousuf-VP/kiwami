@@ -7,14 +7,14 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   let detector = null, stream = null, video = null, layer = null, cursor = null;
   let animationFrame = 0, lastInference = 0, lastVideoTime = -1;
   let active = false, previousFrame = 0, hoveredElement = null;
-  let pinchWasClosed = false, lastClickAt = 0;
+  let openPalmWasOpen = false, lastClickAt = 0;
   let cursorX = innerWidth / 2, cursorY = innerHeight / 2;
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 
   function buildOverlay() {
     layer = document.createElement("div");
     layer.className = "hand-cursor-layer";
-    layer.innerHTML = '<div class="hand-cursor" aria-hidden="true"><svg viewBox="0 0 26 34" focusable="false"><path class="pointer-shape" d="M2.2 1.5 2.2 27.2 8.5 20.8 14.2 32 18.3 29.9 12.7 18.7 22.1 17.1Z"/></svg></div><div class="hand-cursor-hint" role="status">INDEX FINGER TO AIM <span>·</span> PINCH TO ACTIVATE <span>·</span> REACH EDGE TO SCROLL</div>';
+    layer.innerHTML = '<div class="hand-cursor" aria-hidden="true"><svg viewBox="0 0 26 34" focusable="false"><path class="pointer-shape" d="M2.2 1.5 2.2 27.2 8.5 20.8 14.2 32 18.3 29.9 12.7 18.7 22.1 17.1Z"/></svg></div><div class="hand-cursor-hint" role="status">INDEX FINGER = MOVE <span>·</span> OPEN PALM = CLICK <span>·</span> REACH EDGE TO SCROLL</div>';
     document.body.appendChild(layer);
     cursor = layer.querySelector(".hand-cursor");
     video = document.createElement("video");
@@ -126,25 +126,39 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
     if(!result.landmarks||!result.landmarks.length){
       cursor.classList.remove("visible","hovering","pressing");
-      updateHover(null); document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}})); pinchWasClosed=false; previousFrame=0;
+      updateHover(null); document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}})); openPalmWasOpen=false; previousFrame=0;
       return;
     }
 
-    const hand=result.landmarks[0], tip=hand[8], thumb=hand[4];
+    const hand=result.landmarks[0], tip=hand[8], thumb=hand[4], wrist=hand[0];
     const palmScale=Math.hypot(hand[9].x-hand[0].x,hand[9].y-hand[0].y)||.1;
-    const pinchDistance=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)/palmScale;
-    const pinching=pinchDistance<.34;
+    const wristDistance = point => Math.hypot(point.x-wrist.x,point.y-wrist.y);
+    const fingerExtended = (tipIndex,pipIndex) => wristDistance(hand[tipIndex]) > wristDistance(hand[pipIndex]) * 1.12;
+    const indexExtended=fingerExtended(8,6);
+    const middleExtended=fingerExtended(12,10);
+    const ringExtended=fingerExtended(16,14);
+    const pinkyExtended=fingerExtended(20,18);
+    const thumbExtended=Math.hypot(thumb.x-hand[5].x,thumb.y-hand[5].y)>palmScale*.72;
+    const openPalm=indexExtended&&middleExtended&&ringExtended&&pinkyExtended&&thumbExtended;
 
-    cursorX=clamp((1-tip.x)*innerWidth,0,innerWidth);
-    cursorY=clamp(tip.y*innerHeight,0,innerHeight);
-    cursor.style.left=cursorX+"px"; cursor.style.top=cursorY+"px";
-    cursor.classList.add("visible");
+    // Index fingertip controls pointer position; a folded index finger pauses it.
+    if(indexExtended){
+      cursorX=clamp((1-tip.x)*innerWidth,0,innerWidth);
+      cursorY=clamp(tip.y*innerHeight,0,innerHeight);
+      cursor.style.left=cursorX+"px";cursor.style.top=cursorY+"px";
+      cursor.classList.add("visible");
+      const target=getTarget(cursorX,cursorY);
+      updateHover(target);
+      document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:target?.closest(".kiwami-3d-panel")||target}}));
+    }else{
+      cursor.classList.remove("visible","hovering");
+      updateHover(null);
+      document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}}));
+    }
 
-    const target=getTarget(cursorX,cursorY);
-    updateHover(target);
-    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:target?.closest(".kiwami-3d-panel")||target}}));
-    if(pinching&&!pinchWasClosed)clickTarget(target);
-    pinchWasClosed=pinching;
+    // One click on the transition into an open palm; holding the palm does not repeat.
+    if(openPalm&&!openPalmWasOpen&&indexExtended)clickTarget(getTarget(cursorX,cursorY));
+    openPalmWasOpen=openPalm;
     scrollFromEdge(delta);
   }
 
@@ -161,7 +175,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     hoveredElement=null;
     document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}}));
     if(layer){layer.remove();layer=null;cursor=null;}
-    pinchWasClosed=false; setButtonState(false);
+    openPalmWasOpen=false; setButtonState(false);
   }
 
   async function startTracking() {

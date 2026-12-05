@@ -111,7 +111,7 @@ function updateHand(side, rawPoints){
   if(arm){
     // Translate the complete skinned arm in first-person camera space from the tracked wrist.
     arm.root.position.x=THREE.MathUtils.damp(arm.root.position.x, (wrist.x-.5)*1.5+sign*.22, 10, 1/60);
-    arm.root.position.y=THREE.MathUtils.damp(arm.root.position.y, (0.5-wrist.y)*1.0-.25, 10, 1/60);
+    arm.root.position.y=THREE.MathUtils.damp(arm.root.position.y, (0.5-wrist.y)*1.0+.374, 10, 1/60);
     arm.root.position.z=-.82-wrist.z*.25;
   }
   // Estimate finger flex from landmark joint angles; use it to drive the custom skeleton.

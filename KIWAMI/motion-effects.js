@@ -84,7 +84,7 @@
     let pixelRatio = 1;
     let animationFrame = 0;
     let previousTime = 0;
-    const starCount = Math.min(360, Math.max(190, Math.floor((window.innerWidth * window.innerHeight) / 4300)));
+    const starCount = Math.min(190, Math.max(90, Math.floor((window.innerWidth * window.innerHeight) / 9000)));
     const starField = [];
 
     const randomStar = (initial = false) => ({
@@ -100,7 +100,7 @@
     for (let i = 0; i < starCount; i++) starField.push(randomStar(true));
 
     const resizeWarp = () => {
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.35);
       width = window.innerWidth;
       height = window.innerHeight;
       warpCanvas.width = Math.round(width * pixelRatio);
@@ -152,7 +152,7 @@
         context.lineTo(x, y);
         context.strokeStyle = `rgba(${color},${alpha})`;
         context.lineWidth = lineWidth;
-        context.shadowBlur = depth > .55 ? 7 : 2;
+        context.shadowBlur = depth > .72 ? 3 : 0;
         context.shadowColor = `rgba(183,135,255,${alpha * .8})`;
         context.stroke();
 

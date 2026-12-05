@@ -235,11 +235,28 @@ function animate(){
   const result=landmarker.detectForVideo(video,performance.now());
   const list=result.landmarks||[];
   drawDebug(list);
-  // Assign by mirrored screen position, not MediaPipe detection order. This keeps each arm on its own side.
-  const mapped=list.map(landmarks=>({landmarks,points:worldFromLandmarks(landmarks)}))
-   .sort((a,b)=>a.points[0].x-b.points[0].x);
+  // The webcam frames sent to MediaPipe are NOT mirrored (only the preview is).
+  // MediaPipe handedness assumes mirrored selfie input, so swap its labels here.
+  // This assigns a detected anatomical LEFT hand to the LEFT arm even when it is the only hand visible.
+  const mapped=list.map((landmarks,index)=>{
+   const label=result.handedness?.[index]?.[0]?.categoryName||"";
+   const side=label==="Left"?"right":label==="Right"?"left":null;
+   return {landmarks,points:worldFromLandmarks(landmarks),side};
+  });
+  const assigned={left:null,right:null};
+  mapped.forEach(item=>{
+   if(item.side&&!assigned[item.side])assigned[item.side]=item;
+  });
+  // Fallback for an unavailable/ambiguous handedness classification.
+  mapped.filter(item=>!item.side||assigned[item.side]!==item).forEach(item=>{
+   const preferred=item.points[0].x<0?"left":"right";
+   const alternate=preferred==="left"?"right":"left";
+   const side=!assigned[preferred]?preferred:(!assigned[alternate]?alternate:null);
+   if(side)assigned[side]=item;
+  });
   hands.forEach((h,i)=>{
-   if(mapped[i]){setHandVisible(h,true);updateHand(h,mapped[i].points);}
+   const item=i===0?assigned.left:assigned.right;
+   if(item){setHandVisible(h,true);updateHand(h,item.points);}
    else setHandVisible(h,false);
   });
   jointReadout.textContent=list.length?list.length+" HAND · "+(list.length*21)+" JOINTS":"NO HANDS DETECTED";

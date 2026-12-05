@@ -73,7 +73,7 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
   const fitted = new THREE.Box3().setFromObject(character);
   character.position.y -= fitted.min.y;
   // Keep the rogue beside the rune path so the tracked hands and objectives stay visible.
-  const fittedCenter = new THREE.Box3().setFromObject(character).getCenter(new THREE.Vector3());
+  const fittedCenter = characterRoot.worldToLocal(new THREE.Box3().setFromObject(character).getCenter(new THREE.Vector3()));
   character.position.x -= fittedCenter.x;
   character.position.z -= fittedCenter.z;
   if (gltf.animations?.length) {

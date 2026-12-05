@@ -106,7 +106,7 @@ const skinJointGeo=new THREE.SphereGeometry(1,12,10);
 
 function createSkinRig(sign){
  const root=new THREE.Group();camera.add(root);
- const rest=demoPose(sign).map(v3);
+ const rest=demoPose(sign).map(p=>new THREE.Vector3(p.x,p.y,p.z));
  const shoulder=new THREE.Vector3(sign*.43,-.42,-.12);
  const wrist=rest[0];
  const distance=shoulder.distanceTo(wrist);

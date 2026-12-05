@@ -101,8 +101,10 @@ function makeArmLoft(side, materials) {
   mesh.add(shoulder); mesh.bind(skeleton);
   const root=new THREE.Group();
   root.name=side+"_ArmRoot";
-  root.position.set(sign*.52,-.24,-.82);
+  root.position.set(sign*.49,.18,-.82);
+  root.scale.setScalar(.42);
   root.rotation.y=sign*.16;
+  root.rotation.z=-sign*.32;
   root.add(mesh);
 
   // Palm: a shallow, tapered, cupped loft rather than a primitive box.
@@ -142,7 +144,7 @@ function makeArmLoft(side, materials) {
     mesh.add(digit); digit.bind(skeleton); digitMeshes.push(digit);
   });
 
-  const cap=new THREE.Mesh(new THREE.CircleGeometry(.14,24),materials.cap);
+  const cap=new THREE.Mesh(new THREE.CircleGeometry(.14,24),materials.sleeve);
   cap.name=side+"_ShoulderInnerCap";
   cap.position.set(0,.02,0); cap.rotation.x=-Math.PI/2;
   mesh.add(cap);

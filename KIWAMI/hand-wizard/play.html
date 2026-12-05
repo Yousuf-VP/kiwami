@@ -39,14 +39,21 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 const $=s=>document.querySelector(s);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c0c8);scene.fog=new THREE.Fog(0xb9c0c8,70,190);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);camera.position.set(0,1.58,1.2);camera.lookAt(0,1.58,-2);scene.add(camera);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);
+const playerRoot=new THREE.Group();
+scene.add(playerRoot);
+playerRoot.add(camera);
+camera.position.set(0,1.58,0);
+camera.rotation.order='YXZ';
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('#world').appendChild(renderer.domElement);
 
 // KIWAMI player character — the rigged hooded rogue stored with this game.
+// The player root owns world movement and yaw. The camera is an eye-height
+// child of it; the rogue rig is a sibling, never a child of the camera.
 const characterRoot = new THREE.Group();
-characterRoot.position.set(0, -1.58, 0);
+characterRoot.position.set(0, 0, 0);
 characterRoot.rotation.y = Math.PI;
-camera.add(characterRoot);
+playerRoot.add(characterRoot);
 let characterMixer = null;
 let characterReady = false;
 
@@ -255,21 +262,17 @@ function updatePlayer(delta) {
     dz = (-Math.cos(cameraYaw) * f - Math.sin(cameraYaw) * r) * speed * delta;
   }
   let moved = false;
-  if (!collidesAt(characterRoot.position.x + dx, characterRoot.position.z)) { characterRoot.position.x += dx; moved ||= Math.abs(dx) > 0.0001; }
-  if (!collidesAt(characterRoot.position.x, characterRoot.position.z + dz)) { characterRoot.position.z += dz; moved ||= Math.abs(dz) > 0.0001; }
-  if (moved) characterRoot.rotation.y = Math.PI + cameraYaw;
+  if (!collidesAt(playerRoot.position.x + dx, playerRoot.position.z)) { playerRoot.position.x += dx; moved ||= Math.abs(dx) > 0.0001; }
+  if (!collidesAt(playerRoot.position.x, playerRoot.position.z + dz)) { playerRoot.position.z += dz; moved ||= Math.abs(dz) > 0.0001; }
   setCharacterMotion(moved, sprinting);
 }
 function updateFollowCamera() {
-  // True first-person camera: positioned at the rogue's eye height, with no third-person offset.
-  camera.position.set(characterRoot.position.x, characterRoot.position.y + 1.58, characterRoot.position.z);
-  const cosPitch = Math.cos(cameraPitch);
-  cameraTarget.set(
-    camera.position.x - Math.sin(cameraYaw) * cosPitch * 10,
-    camera.position.y + Math.sin(cameraPitch) * 10,
-    camera.position.z - Math.cos(cameraYaw) * cosPitch * 10
-  );
-  camera.lookAt(cameraTarget);
+  // Eye camera stays at a fixed local height. Player translation/yaw are
+  // applied once by playerRoot; pitch belongs only to the camera.
+  playerRoot.position.y = 0;
+  playerRoot.rotation.y = cameraYaw;
+  camera.position.set(0, 1.58, 0);
+  camera.rotation.set(cameraPitch, 0, 0, 'YXZ');
 }
 renderer.domElement.addEventListener('click', () => {
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.();
@@ -326,7 +329,9 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
     if (idleAction) { activeCharacterAction = idleAction; idleAction.play(); }
   }
   characterReady = true;
-  $('#message').textContent = 'First-person trial ready. Click the world, use WASD, hold SHIFT to sprint, and move the mouse to look.';
+  const fingerCount = Object.keys(rigFingerBones).length;
+  console.info('KIWAMI rig diagnostic:', { skinnedMeshes: isolatedCount, fingerJoints: fingerCount, expectedFingerJoints: 30, fingerBones: Object.keys(rigFingerBones) });
+  $('#message').textContent = 'First-person trial ready. ' + fingerCount + '/30 finger joints detected. Click the world, use WASD, hold SHIFT to sprint, and move the mouse to look.';
 }, undefined, (error) => {
   console.error('Hand Wizard character failed to load:', error);
   $('#message').textContent = 'Character asset could not load. The trial is still playable.';

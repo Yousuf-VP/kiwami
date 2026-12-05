@@ -405,3 +405,44 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
 .kiwami-3d-panel.is-3d-hover::after,.kiwami-3d-panel.hand-cursor-hover::after,.game-card:hover::after {opacity:1!important}
 @media(max-width:950px){.kiwami-3d-panel.is-3d-hover,.kiwami-3d-panel.hand-cursor-hover{transform:translateY(-4px) scale(1.008)!important}}
 @media(prefers-reduced-motion:reduce){.kiwami-3d-panel,.kiwami-3d-panel.is-3d-hover,.kiwami-3d-panel.hand-cursor-hover{transform:none!important}}
+
+
+/* KIWAMI PERFORMANCE PASS — immediate, stronger 3D response */
+.kiwami-3d-panel,
+.game-card {
+  transition:
+    transform 70ms linear,
+    border-color 110ms ease,
+    box-shadow 110ms ease,
+    filter 110ms ease !important;
+  will-change: transform;
+}
+.kiwami-3d-panel.is-3d-hover,
+.kiwami-3d-panel.hand-cursor-hover {
+  transform:
+    perspective(1050px)
+    rotateX(var(--card-rx,0deg))
+    rotateY(var(--card-ry,0deg))
+    translateY(calc(var(--card-lift,0px) * -1))
+    scale(var(--card-scale,1)) !important;
+}
+.kiwami-pointer {
+  left: 0 !important; top: 0 !important;
+  transform: translate3d(var(--pointer-screen-x,0px),var(--pointer-screen-y,0px),0) translate3d(-3px,-3px,0) rotate(-8deg);
+  transition: opacity .08s linear,filter .08s linear,transform .08s linear !important;
+  will-change: transform;
+}
+.kiwami-pointer.is-hovering { transform: translate3d(var(--pointer-screen-x,0px),var(--pointer-screen-y,0px),0) translate3d(-3px,-3px,0) rotate(-8deg) scale(1.12); }
+.kiwami-pointer.is-pressed { transform: translate3d(var(--pointer-screen-x,0px),var(--pointer-screen-y,0px),0) translate3d(-3px,-3px,0) rotate(-8deg) scale(.86); }
+.hand-cursor {
+  left: 0 !important; top: 0 !important;
+  transform: translate3d(var(--hand-screen-x,50vw),var(--hand-screen-y,50vh),0) translate3d(-3px,-2px,0) !important;
+  transition: transform 45ms linear,filter 80ms linear !important;
+  will-change: transform;
+}
+.hand-cursor.pressing {
+  transform: translate3d(var(--hand-screen-x,50vw),var(--hand-screen-y,50vh),0) translate3d(-3px,-2px,0) scale(.88) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiwami-3d-panel,.game-card,.kiwami-pointer,.hand-cursor { transition:none !important; }
+}

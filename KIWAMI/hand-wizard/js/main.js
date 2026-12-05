@@ -150,7 +150,7 @@ window.addEventListener("resize",resize);
 resize();
 
 async function startTracking(){
-  if(busy||!handObjects.Left) return;
+  if(busy||!armSystem?.arms?.Left||!armSystem?.arms?.Right) return;
   busy=true;
   button.disabled=true;
   status("Starting camera…");

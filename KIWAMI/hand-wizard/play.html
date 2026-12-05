@@ -212,10 +212,16 @@ function poseRogueArm(side,landmarks){
       for(let joint=1;joint<=3;joint++){
         const bone=rigFingerBones[side+finger+joint];
         if(!bone)continue;
+        // Drive each phalanx from its matching MediaPipe segment.
+        // The rig's pivot can sit a few millimetres away from the camera landmark,
+        // so using the landmark pair (rather than the model pivot) prevents a
+        // near-zero direction vector that makes a finger appear frozen.
         characterRoot.updateMatrixWorld(true);
-        const a=landmarkWorld(landmarks[ids[joint-1]]);
-        const b=landmarkWorld(landmarks[ids[joint]]);
-        aimRigBone(bone,bone.getWorldPosition(new THREE.Vector3()),b,0.68);
+        const segmentStart = landmarkWorld(landmarks[ids[joint-1]]);
+        const segmentEnd = landmarkWorld(landmarks[ids[joint]]);
+        if (segmentStart.distanceToSquared(segmentEnd) > 0.00001) {
+          aimRigBone(bone, segmentStart, segmentEnd, 0.88);
+        }
       }
     }
   }else{
@@ -330,8 +336,8 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
   }
   characterReady = true;
   const fingerCount = Object.keys(rigFingerBones).length;
-  console.info('KIWAMI rig diagnostic:', { skinnedMeshes: isolatedCount, fingerJoints: fingerCount, expectedFingerJoints: 30, fingerBones: Object.keys(rigFingerBones) });
-  $('#message').textContent = 'First-person trial ready. ' + fingerCount + '/30 finger joints detected. Click the world, use WASD, hold SHIFT to sprint, and move the mouse to look.';
+  console.info('KIWAMI rig diagnostic:', { fingerJoints: fingerCount, expectedFingerJoints: 30, fingerBones: Object.keys(rigFingerBones) });
+  $('#message').textContent = 'First-person rogue rig ready. ' + fingerCount + '/30 finger joints detected. Start hand tracking to articulate each finger; WASD moves, SHIFT sprints, mouse looks.';
 }, undefined, (error) => {
   console.error('Hand Wizard character failed to load:', error);
   $('#message').textContent = 'Character asset could not load. The trial is still playable.';

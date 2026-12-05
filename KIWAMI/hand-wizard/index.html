@@ -106,38 +106,59 @@ function placeSegment(mesh,a,b){
  mesh.scale.set(1,Math.max(.001,length),1);
  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
 }
+function makeDynamicSurface(material, rings=12, sides=16){
+ const positions=new Float32Array((rings+1)*(sides+1)*3);
+ const indices=[];
+ for(let r=0;r<rings;r++)for(let s=0;s<sides;s++){
+  const a=r*(sides+1)+s,b=a+sides+1;
+  indices.push(a,b,a+1,b,b+1,a+1);
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));
+ geo.setIndex(indices);
+ const mesh=new THREE.Mesh(geo,material);
+ mesh.castShadow=true;mesh.receiveShadow=true;
+ return mesh;
+}
+function updateDynamicSurface(mesh, controlPoints, widths, depths, rings=12, sides=16){
+ const curve=new THREE.CatmullRomCurve3(controlPoints,false,"centripetal");
+ const pos=mesh.geometry.attributes.position;
+ const up=new THREE.Vector3(0,0,1), side=new THREE.Vector3(), normal=new THREE.Vector3();
+ for(let r=0;r<=rings;r++){
+  const t=r/rings, center=curve.getPoint(t), tangent=curve.getTangent(t).normalize();
+  side.crossVectors(tangent,up);
+  if(side.lengthSq()<1e-5)side.set(1,0,0);else side.normalize();
+  normal.crossVectors(side,tangent).normalize();
+  const scaled=t*(widths.length-1),idx=Math.min(widths.length-2,Math.floor(scaled)),mix=scaled-idx;
+  const w=THREE.MathUtils.lerp(widths[idx],widths[idx+1],mix);
+  const d=THREE.MathUtils.lerp(depths[idx],depths[idx+1],mix);
+  for(let s=0;s<=sides;s++){
+   const a=s/sides*Math.PI*2;
+   const v=center.clone().addScaledVector(side,Math.cos(a)*w).addScaledVector(normal,Math.sin(a)*d);
+   const k=(r*(sides+1)+s)*3;pos.array[k]=v.x;pos.array[k+1]=v.y;pos.array[k+2]=v.z;
+  }
+ }
+ pos.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();
+}
 function makeHand(sign){
  const group=new THREE.Group();camera.add(group);
- const joints=[],bones=[];
- for(let i=0;i<21;i++){
-  const m=new THREE.Mesh(jointGeo,jointMat);m.scale.setScalar(i===0?.045:.031);m.castShadow=true;group.add(m);joints.push(m);
- }
- connections.forEach(([a,b])=>{const m=makeSegment(boneMat,a===0?.027:.019);group.add(m);bones.push({mesh:m,a,b});});
- // Forearm and upper-arm segments are dynamically placed between shoulder, elbow and wrist.
- // Skin layer: a rounded palm, continuous finger links and soft knuckle joints.
- const skinGroup=new THREE.Group();group.add(skinGroup);
- const palm=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),skinMat);palm.scale.set(.115,.145,.052);palm.castShadow=true;palm.receiveShadow=true;skinGroup.add(palm);
- const skinLinks=[],skinKnuckles=[];
- connections.forEach(([a,b])=>{
-  const radius=(a===0||a===1||a===5||a===9||a===13||a===17)? .027 : .021;
-  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.88,radius,1,14,1),skinMat);
-  mesh.castShadow=true;mesh.receiveShadow=true;skinGroup.add(mesh);skinLinks.push({mesh,a,b});
+ const palm=makeDynamicSurface(skinMat,16,24);group.add(palm);
+ const fingerSpecs=[
+  {ids:[1,2,3,4],base:.022,tip:.009},
+  {ids:[5,6,7,8],base:.026,tip:.010},
+  {ids:[9,10,11,12],base:.027,tip:.010},
+  {ids:[13,14,15,16],base:.024,tip:.009},
+  {ids:[17,18,19,20],base:.021,tip:.008}
+ ];
+ const fingers=fingerSpecs.map(spec=>{
+  const mesh=makeDynamicSurface(skinMat,14,12);group.add(mesh);
+  return {...spec,mesh};
  });
- for(let i=0;i<21;i++){
-  const r=i===0?.043:(i===1||i===5||i===9||i===13||i===17?.027:.021);
-  const joint=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),skinJointMat);
-  joint.castShadow=true;joint.receiveShadow=true;skinGroup.add(joint);skinKnuckles.push(joint);
- }
- const upper=makeSegment(armMat,.072),fore=makeSegment(armHighlight,.064);
- const elbow=new THREE.Mesh(new THREE.SphereGeometry(.066,18,14),armMat);elbow.castShadow=true;camera.add(elbow);
- const wrist=new THREE.Mesh(new THREE.SphereGeometry(.052,18,14),armHighlight);wrist.castShadow=true;camera.add(wrist);
- // The neon skeleton remains available internally for tracking, but is not rendered.
- joints.forEach(m=>m.visible=false);bones.forEach(({mesh})=>mesh.visible=false);
- return {group,joints,bones,skinGroup,palm,skinLinks,skinKnuckles,upper,fore,elbow,wrist,sign,smoothed:null,armInitialized:false,visible:true};
+ const forearm=makeDynamicSurface(armMat,18,20);group.add(forearm);
+ const wrist=makeDynamicSurface(armHighlight,5,20);group.add(wrist);
+ return {group,palm,fingers,forearm,wrist,sign,smoothed:null,visible:true};
 }
 const hands=[makeHand(-1),makeHand(1)];
-hands[0].group.position.x=-.0;hands[1].group.position.x=.0;
-
 const v3=(p)=>new THREE.Vector3(p.x,p.y,p.z);
 function smoothPose(hand,raw){
  if(!hand.smoothed)hand.smoothed=raw.map(p=>({...p}));
@@ -145,53 +166,41 @@ function smoothPose(hand,raw){
  raw.forEach((p,i)=>{const s=hand.smoothed[i];s.x=THREE.MathUtils.lerp(s.x,p.x,alpha);s.y=THREE.MathUtils.lerp(s.y,p.y,alpha);s.z=THREE.MathUtils.lerp(s.z,p.z,alpha);});
  return hand.smoothed.map(v3);
 }
-function setHandVisible(hand,on){
- hand.visible=on;hand.group.visible=on;hand.skinGroup.visible=on;hand.upper.visible=on;hand.fore.visible=on;hand.elbow.visible=on;hand.wrist.visible=on;
-}
+function setHandVisible(hand,on){hand.visible=on;hand.group.visible=on;}
 function updateHand(hand,rawPoints){
- // Keep the tracked hand exactly where the camera sees it. Do not clamp or
- // translate its wrist to a screen half: that made both palms bunch together.
  const pts=smoothPose(hand,rawPoints);
- // Keep landmark-driven joints hidden beneath the skin surface.
- pts.forEach((p,i)=>hand.joints[i].position.copy(p));
- hand.bones.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
- hand.skinKnuckles.forEach((mesh,i)=>mesh.position.copy(pts[i]));
- hand.skinLinks.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
- // Fit the palm between the wrist and the finger roots, across the metacarpals.
  const across=new THREE.Vector3().subVectors(pts[5],pts[17]).normalize();
- const along=new THREE.Vector3().subVectors(pts[9],pts[0]).normalize();
- const normal=new THREE.Vector3().crossVectors(across,along).normalize();
- const palmBasis=new THREE.Matrix4().makeBasis(across,along,normal);
- hand.palm.position.copy(pts[0]).lerp(pts[9],.48);
- hand.palm.quaternion.setFromRotationMatrix(palmBasis);
- hand.palm.scale.set(
-  Math.max(.075,pts[5].distanceTo(pts[17])*.68),
-  Math.max(.095,pts[0].distanceTo(pts[9])*.78),
-  .052
- );
-
+ const forward=new THREE.Vector3().subVectors(pts[9],pts[0]).normalize();
+ const palmCenter=pts[0].clone().lerp(pts[9],.48);
+ // A single rounded, flattened palm shell: its width and depth taper smoothly
+ // from the wrist into the metacarpal arch.
+ const palmPath=[
+  pts[0].clone().lerp(palmCenter,.05),
+  pts[0].clone().lerp(palmCenter,.36),
+  pts[0].clone().lerp(palmCenter,.70),
+  palmCenter,
+  pts[9].clone().lerp(palmCenter,.08)
+ ];
+ updateDynamicSurface(hand.palm,palmPath,[.035,.075,.105,.105,.065],[.022,.035,.043,.042,.03],16,24);
+ // Each finger is one continuous tapered tube following all four tracked joints.
+ hand.fingers.forEach((finger,index)=>{
+  const [a,b,c,d]=finger.ids;
+  const path=[pts[a],pts[b],pts[c],pts[d]];
+  const base=finger.base,tip=finger.tip;
+  updateDynamicSurface(finger.mesh,path,[base,base*.82,base*.61,tip],[base*.82,base*.72,base*.55,tip*.92],14,12);
+ });
  const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12);
  const wristPoint=pts[0].clone();
- const shoulderToWrist=new THREE.Vector3().subVectors(wristPoint,shoulder);
- const distance=shoulderToWrist.length();
- // Bend the elbow outward from the body, with the amount adapting to reach.
- const outward=new THREE.Vector3(hand.sign,0,0);
- const elbowPoint=shoulder.clone().add(wristPoint).multiplyScalar(.5)
-  .addScaledVector(outward,THREE.MathUtils.clamp(distance*.22,.10,.30));
+ const distance=shoulder.distanceTo(wristPoint);
+ const elbowPoint=shoulder.clone().add(wristPoint).multiplyScalar(.5);
+ elbowPoint.x+=hand.sign*THREE.MathUtils.clamp(distance*.22,.10,.30);
  elbowPoint.y-=THREE.MathUtils.clamp(distance*.08,.03,.14);
  elbowPoint.z-=.05;
-
- if(!hand.armInitialized){
-  hand.elbow.position.copy(elbowPoint);
-  hand.wrist.position.copy(wristPoint);
-  hand.armInitialized=true;
- }else{
-  hand.elbow.position.lerp(elbowPoint,.52);
-  hand.wrist.position.lerp(wristPoint,.62);
- }
- placeSegment(hand.upper,shoulder,hand.elbow.position);
- placeSegment(hand.fore,hand.elbow.position,hand.wrist.position);
+ const forePath=[shoulder,shoulder.clone().lerp(elbowPoint,.5),elbowPoint,elbowPoint.clone().lerp(wristPoint,.5),wristPoint];
+ updateDynamicSurface(hand.forearm,forePath,[.055,.072,.066,.052,.038],[.052,.067,.061,.048,.035],18,20);
+ updateDynamicSurface(hand.wrist,[pts[0].clone().addScaledVector(forward,-.10),pts[0].clone().addScaledVector(forward,-.045),pts[0]],[.037,.043,.035],[.028,.032,.026],5,20);
 }
+hands.forEach((h,i)=>updateHand(h,demoPose(i===0?-1:1)));
 
 function worldFromLandmarks(landmarks){
  const wrist=landmarks[0];

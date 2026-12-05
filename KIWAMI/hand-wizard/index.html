@@ -112,7 +112,7 @@ function makeHand(sign){
  const upper=makeSegment(armMat,.095),fore=makeSegment(armHighlight,.075);
  const elbow=new THREE.Mesh(new THREE.SphereGeometry(.083,14,12),armMat);elbow.castShadow=true;scene.add(elbow);
  const wrist=new THREE.Mesh(new THREE.SphereGeometry(.055,14,12),armHighlight);wrist.castShadow=true;scene.add(wrist);
- return {group,joints,bones,upper,fore,elbow,wrist,sign,smoothed:null,visible:true};
+ return {group,joints,bones,upper,fore,elbow,wrist,sign,smoothed:null,armInitialized:false,visible:true};
 }
 const hands=[makeHand(-1),makeHand(1)];
 hands[0].group.position.x=-.0;hands[1].group.position.x=.0;
@@ -139,8 +139,14 @@ function updateHand(hand,rawPoints){
  const mid=shoulder.clone().add(wristPoint).multiplyScalar(.5);
  const elbowPoint=mid.add(outward.multiplyScalar(.28));
  elbowPoint.y=Math.min(elbowPoint.y,1.03);
- hand.elbow.position.lerp(elbowPoint,.38);
- hand.wrist.position.lerp(wristPoint,.42);
+ if(!hand.armInitialized){
+  hand.elbow.position.copy(elbowPoint);
+  hand.wrist.position.copy(wristPoint);
+  hand.armInitialized=true;
+ }else{
+  hand.elbow.position.lerp(elbowPoint,.32);
+  hand.wrist.position.lerp(wristPoint,.42);
+ }
  placeSegment(hand.upper,shoulder,hand.elbow.position);
  placeSegment(hand.fore,hand.elbow.position,hand.wrist.position);
 }
@@ -174,7 +180,7 @@ function demoPose(sign){
  ];
  fingers.forEach(f=>f.ids.forEach((id,i)=>{
   const t=(i+1)/4;
-  points[id]={x:points[0].x+THREE.MathUtils.lerp(f.base[0],f.tip[0],t),y:1.05+THREE.MathUtils.lerp(f.base[1],f.tip[1],t),z:-1.35};
+  points[id]={x:points[0].x+sign*THREE.MathUtils.lerp(f.base[0],f.tip[0],t),y:1.05+THREE.MathUtils.lerp(f.base[1],f.tip[1],t),z:-1.35};
  }));
  return points;
 }
@@ -203,7 +209,7 @@ function stopCamera(resetButton=true){
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
  if(landmarker){landmarker.close();landmarker=null;}
  video.pause();preview.pause();video.srcObject=null;preview.srcObject=null;
- hands.forEach((h,i)=>{setHandVisible(h,true);h.smoothed=null;updateHand(h,demoPose(i===0?-1:1));});
+ hands.forEach((h,i)=>{setHandVisible(h,true);h.smoothed=null;h.armInitialized=false;updateHand(h,demoPose(i===0?-1:1));});
  ctx.clearRect(0,0,debug.width,debug.height);
  message.textContent="Camera stopped. Static skeleton preview is active.";
  topStatus.textContent="DEMO MODE";trackingMode.textContent="SKELETON PREVIEW";jointReadout.textContent="42 JOINTS · 2 HANDS";
@@ -229,8 +235,11 @@ function animate(){
   const result=landmarker.detectForVideo(video,performance.now());
   const list=result.landmarks||[];
   drawDebug(list);
+  // Assign by mirrored screen position, not MediaPipe detection order. This keeps each arm on its own side.
+  const mapped=list.map(landmarks=>({landmarks,points:worldFromLandmarks(landmarks)}))
+   .sort((a,b)=>a.points[0].x-b.points[0].x);
   hands.forEach((h,i)=>{
-   if(list[i]){setHandVisible(h,true);updateHand(h,worldFromLandmarks(list[i]));}
+   if(mapped[i]){setHandVisible(h,true);updateHand(h,mapped[i].points);}
    else setHandVisible(h,false);
   });
   jointReadout.textContent=list.length?list.length+" HAND · "+(list.length*21)+" JOINTS":"NO HANDS DETECTED";

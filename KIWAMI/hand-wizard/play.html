@@ -122,13 +122,33 @@ function setupFirstPersonRig(root) {
     node.skeleton.bones.forEach(b=>{rigBones[b.name]=b;});
   });
   if(!found||!isolatedCount){console.error('Rogue GLB did not expose isolatable skinned arm geometry.');return;}
-  const aliases={Thumb:['thumb'],Index:['index'],Middle:['middle'],Ring:['ring'],Pinky:['pinky','little']};
+  // Support Blender, Mixamo and common GLB naming conventions. Do not
+  // require the joint number to be the final character (exporters often append
+  // suffixes such as "_end", ".001" or "_L").
+  const aliases={Thumb:['thumb'],Index:['index'],Middle:['middle'],Ring:['ring'],Pinky:['pinky','little','small']};
+  const normalizedName=name=>name.toLowerCase().replace(/[^a-z0-9]/g,'');
+  function sideMatches(name,side){
+    const n=normalizedName(name);
+    return side==='Left'
+      ? (n.includes('left') || /(?:^|mixamorig)l(?:hand|arm|forearm|thumb|index|middle|ring|pinky)/.test(n))
+      : (n.includes('right') || /(?:^|mixamorig)r(?:hand|arm|forearm|thumb|index|middle|ring|pinky)/.test(n));
+  }
+  function jointMatches(name,joint){
+    const n=normalizedName(name);
+    return new RegExp('(?:^|[^0-9])0?'+joint+'(?:$|[^0-9])').test(n) ||
+      new RegExp('(thumb|index|middle|ring|pinky|little|small)0?'+joint).test(n);
+  }
   for(const side of ['Left','Right']) for(const [finger,tokens] of Object.entries(aliases)) {
     for(let joint=1;joint<=3;joint++) {
       const matches=Object.entries(rigBones).filter(([name])=>{
-        const n=name.toLowerCase().replace(/[^a-z0-9]/g,'');
-        return n.includes(side.toLowerCase()) && tokens.some(t=>n.includes(t)) && n.endsWith(String(joint));
-      }).sort((a,b)=>a[0].length-b[0].length);
+        const n=normalizedName(name);
+        return sideMatches(name,side) && tokens.some(t=>n.includes(t)) && jointMatches(name,joint);
+      }).sort((a,b)=>{
+        const aName=normalizedName(a[0]),bName=normalizedName(b[0]);
+        const aScore=(aName.includes('hand')?0:1)+(aName.length*.001);
+        const bScore=(bName.includes('hand')?0:1)+(bName.length*.001);
+        return aScore-bScore;
+      });
       if(matches.length) rigFingerBones[side+finger+joint]=matches[0][1];
     }
   }
@@ -336,8 +356,12 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
   }
   characterReady = true;
   const fingerCount = Object.keys(rigFingerBones).length;
-  console.info('KIWAMI rig diagnostic:', { fingerJoints: fingerCount, expectedFingerJoints: 30, fingerBones: Object.keys(rigFingerBones) });
-  $('#message').textContent = 'First-person rogue rig ready. ' + fingerCount + '/30 finger joints detected. Start hand tracking to articulate each finger; WASD moves, SHIFT sprints, mouse looks.';
+  const missingFingerBones = [];
+  for(const side of ['Left','Right']) for(const finger of ['Thumb','Index','Middle','Ring','Pinky']) for(let joint=1;joint<=3;joint++){
+    if(!rigFingerBones[side+finger+joint]) missingFingerBones.push(side+finger+joint);
+  }
+  console.info('KIWAMI rig diagnostic:', { fingerJoints: fingerCount, expectedFingerJoints: 30, fingerBones: Object.keys(rigFingerBones), missingFingerBones });
+  $('#message').textContent = 'Rogue rig ready · ' + fingerCount + '/30 finger joints mapped. ' + (fingerCount===30?'All fingers are rigged for live tracking.':'Some GLB finger bones need mapping.') + ' Start hand tracking; WASD moves, SHIFT sprints, mouse looks.';
 }, undefined, (error) => {
   console.error('Hand Wizard character failed to load:', error);
   $('#message').textContent = 'Character asset could not load. The trial is still playable.';

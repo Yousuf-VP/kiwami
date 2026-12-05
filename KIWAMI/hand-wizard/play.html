@@ -173,8 +173,13 @@ function poseRogueArm(side,landmarks){
       const a=landmarkWorld(landmarks[ids[joint-1]]);
       const b=landmarkWorld(landmarks[ids[joint]]);
       if(a.distanceToSquared(b)<1e-7)continue;
+
+      // Refresh the hierarchy after every phalanx. A distal joint's world
+      // position depends on the proximal joint that was just retargeted.
+      characterRoot.updateMatrixWorld(true);
       const boneStart=bone.getWorldPosition(new THREE.Vector3());
       aimRigBone(name,boneStart,b);
+      characterRoot.updateMatrixWorld(true);
     }
   });
   characterRoot.updateMatrixWorld(true);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createProceduralArmPair } from "./procedural-arms.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 
 const $ = id => document.getElementById(id);
@@ -61,7 +62,7 @@ const skinMaterial = new THREE.MeshStandardMaterial({color:0xc58b68, roughness:0
 const gloveMaterial = new THREE.MeshStandardMaterial({color:0x33264e, roughness:0.58, metalness:0.12});
 const cuffMaterial = new THREE.MeshStandardMaterial({color:0x9a7aff, roughness:0.32, metalness:0.55, emissive:0x321477, emissiveIntensity:0.5});
 const runeMaterial = new THREE.MeshBasicMaterial({color:0xb7a0ff});
-const handObjects = {};
+let armSystem = null;
 const smoothed = {Left:null, Right:null};
 let landmarker = null;
 let stream = null;
@@ -73,64 +74,6 @@ const fingerChains = [
 ];
 
 function status(message){ $("status").textContent = message; }
-
-function makeSegment(radiusA, radiusB, material){
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusA,radiusB,1,12,1),material);
-  mesh.frustumCulled = false;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  camera.add(mesh);
-  return mesh;
-}
-
-function setBetween(mesh, a, b){
-  const direction = new THREE.Vector3().subVectors(b,a);
-  const length = Math.max(0.001,direction.length());
-  mesh.position.copy(a).add(b).multiplyScalar(0.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
-  mesh.scale.set(1,length,1);
-}
-
-function makeHand(side){
-  const sign = side === "Left" ? -1 : 1;
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.245,0.285,0.075),skinMaterial);
-  palm.castShadow = true;
-  palm.receiveShadow = true;
-  camera.add(palm);
-
-  const knuckles = [];
-  const joints = [];
-  const segments = [];
-  for(let f=0;f<5;f++){
-    knuckles.push(new THREE.Mesh(new THREE.SphereGeometry(f===0?0.047:0.039,12,10),skinMaterial));
-    camera.add(knuckles[f]);
-    const ids = fingerChains[f];
-    const fingerParts = [];
-    const fingerJoints = [];
-    for(let j=0;j<3;j++){
-      fingerParts.push(makeSegment(f===0?0.034:0.027, f===0?0.029:0.023, skinMaterial));
-      const joint = new THREE.Mesh(new THREE.SphereGeometry(f===0?0.03:0.024,10,8),skinMaterial);
-      camera.add(joint);
-      fingerJoints.push(joint);
-    }
-    // Fingertip is a rounded end cap.
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.027,12,10),skinMaterial);
-    camera.add(tip);
-    fingerParts.push(tip);
-    segments.push(fingerParts);
-    joints.push(fingerJoints);
-  }
-
-  // A custom tapered sleeve, elbow and glowing cuff form the forearm.
-  const sleeve = makeSegment(0.105,0.175,sleeveMaterial);
-  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.15,14,10),sleeveMaterial);
-  camera.add(elbow);
-  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.105,0.022,8,24),cuffMaterial);
-  const rune = new THREE.Mesh(new THREE.TorusGeometry(0.13,0.007,6,24),runeMaterial);
-  camera.add(cuff,rune);
-
-  handObjects[side] = {side,sign,palm,knuckles,joints,segments,sleeve,elbow,cuff,rune};
-}
 
 function defaultLandmarks(side){
   const sign = side === "Left" ? -1 : 1;
@@ -151,67 +94,49 @@ function landmarkToView(point){
 }
 
 function updateHand(side, rawPoints){
-  let points = smoothed[side];
+  let points=smoothed[side];
   if(!points){
     points=rawPoints.map(p=>({x:p.x,y:p.y,z:p.z}));
     smoothed[side]=points;
   }else{
     rawPoints.forEach((p,i)=>{
-      points[i].x += (p.x-points[i].x)*0.38;
-      points[i].y += (p.y-points[i].y)*0.38;
-      points[i].z += (p.z-points[i].z)*0.38;
+      points[i].x+=(p.x-points[i].x)*0.38;
+      points[i].y+=(p.y-points[i].y)*0.38;
+      points[i].z+=(p.z-points[i].z)*0.38;
     });
   }
-
-  const hand=handObjects[side];
-  const p=points.map(landmarkToView);
-  const wrist=p[0];
-  const indexBase=p[5];
-  const middleBase=p[9];
-  const pinkyBase=p[17];
-
-  // Palm follows the wrist and knuckle plane.
-  const across=new THREE.Vector3().subVectors(indexBase,pinkyBase).normalize();
-  const up=new THREE.Vector3().subVectors(middleBase,wrist).normalize();
-  const normal=new THREE.Vector3().crossVectors(across,up).normalize();
-  const basis=new THREE.Matrix4().makeBasis(across,up,normal);
-  hand.palm.position.copy(wrist).lerp(middleBase,0.48);
-  hand.palm.quaternion.setFromRotationMatrix(basis);
-  hand.palm.scale.set(
-    Math.max(0.72,Math.min(1.35, p[5].distanceTo(p[17])/0.18)),
-    Math.max(0.78,Math.min(1.3, p[9].distanceTo(wrist)/0.24)),
-    1
-  );
-
-  fingerChains.forEach((ids,f)=>{
-    const chain=hand.segments[f];
-    const knuckle=hand.knuckles[f];
-    knuckle.position.copy(p[ids[0]]);
-    for(let j=0;j<3;j++){
-      setBetween(chain[j],p[ids[j]],p[ids[j+1]]);
-      hand.joints[f][j].position.copy(p[ids[j+1]]);
-    }
-    chain[3].position.copy(p[ids[3]]);
-  });
-
-  // Forearm follows the tracked wrist from a stable lower-screen elbow position.
-  const elbow=new THREE.Vector3(hand.sign*0.72,-1.35,-1.12);
-  hand.elbow.position.copy(elbow);
-  setBetween(hand.sleeve,elbow.clone().lerp(wrist,0.04),wrist);
-  hand.cuff.position.copy(wrist);
-  hand.rune.position.copy(wrist);
-  hand.cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),wrist.clone().sub(elbow).normalize());
-  hand.rune.quaternion.copy(hand.cuff.quaternion);
+  const wrist=points[0];
+  const sign=side==="Left"?-1:1;
+  const arm=armSystem?.arms[side];
+  if(arm){
+    // Translate the complete skinned arm in first-person camera space from the tracked wrist.
+    arm.root.position.x=THREE.MathUtils.damp(arm.root.position.x, (wrist.x-.5)*1.5+sign*.22, 10, 1/60);
+    arm.root.position.y=THREE.MathUtils.damp(arm.root.position.y, (0.5-wrist.y)*1.0-.25, 10, 1/60);
+    arm.root.position.z=-.82-wrist.z*.25;
+  }
+  // Estimate finger flex from landmark joint angles; use it to drive the custom skeleton.
+  const flex=[];
+  for(let f=0;f<5;f++){
+    const ids=fingerChains[f];
+    const a=points[ids[0]], b=points[ids[1]], c=points[ids[2]], d=points[ids[3]];
+    const v1={x:a.x-b.x,y:a.y-b.y,z:a.z-b.z};
+    const v2={x:c.x-b.x,y:c.y-b.y,z:c.z-b.z};
+    const dot=v1.x*v2.x+v1.y*v2.y+v1.z*v2.z;
+    const mag=Math.max(1e-5,Math.hypot(v1.x,v1.y,v1.z)*Math.hypot(v2.x,v2.y,v2.z));
+    const angle=Math.acos(THREE.MathUtils.clamp(dot/mag,-1,1));
+    flex.push(THREE.MathUtils.clamp((Math.PI-angle)/2.2,0,1));
+  }
+  const grip=flex.slice(1).reduce((a,b)=>a+b,0)/4;
+  armSystem?.updateHandPose(side,grip,flex[1],flex[0]);
 }
 
 function initializeHands(){
-  makeHand("Left");
-  makeHand("Right");
+  armSystem=createProceduralArmPair(camera);
   updateHand("Left",defaultLandmarks("Left"));
   updateHand("Right",defaultLandmarks("Right"));
   button.disabled=false;
   button.textContent="START HAND TRACKING";
-  status("Custom-built hands ready · no hand model assets");
+  status("Custom skinned arms ready · no hand model assets");
 }
 
 function resize(){

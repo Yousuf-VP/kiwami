@@ -318,6 +318,7 @@ function addHandSegment(group,a,b,radius,material){
 }
 function createFirstPersonHand(side){
   const hand=new THREE.Group();hand.visible=true;hand.position.set(side*.34,-.28,-.72);hand.scale.setScalar(1.2);hand.renderOrder=50;
+  hand.userData.fingerRoots=[];
   hand.rotation.set(-.12,side*.15,side*-.10);camera.add(hand);
   const palm=new THREE.Mesh(new THREE.BoxGeometry(.21,.24,.085),gloveMat);palm.renderOrder=50;
   palm.position.set(0,0,0);palm.renderOrder=50;hand.add(palm);
@@ -341,7 +342,7 @@ function createFirstPersonHand(side){
   rune.position.set(0,.005,-.043);hand.add(rune);
   const glowOrb=new THREE.Mesh(new THREE.SphereGeometry(.03,12,10),new THREE.MeshBasicMaterial({color:0x82eaff,depthTest:false,depthWrite:false}));glowOrb.renderOrder=52;
   glowOrb.position.set(0,.005,-.05);hand.add(glowOrb);
-  hand.userData.fingerRoots=[];firstPersonHands.push(hand);
+  firstPersonHands.push(hand);
 }
 createFirstPersonHand(-1);
 createFirstPersonHand(1);

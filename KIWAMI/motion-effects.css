@@ -446,3 +446,35 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
 @media (prefers-reduced-motion: reduce) {
   .kiwami-3d-panel,.game-card,.kiwami-pointer,.hand-cursor { transition:none !important; }
 }
+
+
+/* HAND CONTROL FIX — preserve full 3D tilt and the per-card neon colour shift
+   at every viewport width, including compact desktop windows. */
+@media (max-width: 950px) {
+  .kiwami-3d-panel.is-3d-hover,
+  .kiwami-3d-panel.hand-cursor-hover {
+    transform:
+      perspective(1050px)
+      rotateX(var(--card-rx,0deg))
+      rotateY(var(--card-ry,0deg))
+      translateY(calc(var(--card-lift,0px) * -1))
+      scale(var(--card-scale,1)) !important;
+  }
+}
+.kiwami-3d-panel.hand-cursor-hover {
+  filter: saturate(1.2) brightness(1.08) !important;
+}
+.game-card.hand-cursor-hover,
+.game-card-pink.hand-cursor-hover,
+.game-card-blue.hand-cursor-hover,
+.game-card-cyan.hand-cursor-hover {
+  transition:
+    transform 55ms linear,
+    border-color 90ms ease,
+    background 90ms ease,
+    box-shadow 90ms ease,
+    filter 90ms ease !important;
+}
+.hand-cursor {
+  transition: filter 70ms linear !important;
+}

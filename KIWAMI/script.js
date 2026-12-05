@@ -250,8 +250,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function resetPanel(card) {
     if (!card) return;
     card.classList.remove("is-3d-hover");
-    card.style.setProperty("--card-tilt-x","0deg");
-    card.style.setProperty("--card-tilt-y","0deg");
+    card.style.setProperty("--card-rx","0deg");
+    card.style.setProperty("--card-ry","0deg");
+    card.style.setProperty("--card-lift","0px");
+    card.style.setProperty("--card-scale","1");
     card.style.setProperty("--pointer-x","50%");
     card.style.setProperty("--pointer-y","50%");
   }
@@ -262,8 +264,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const localX=Math.max(0,Math.min(1,(x-rect.left)/rect.width));
     const localY=Math.max(0,Math.min(1,(y-rect.top)/rect.height));
     card.classList.add("is-3d-hover");
-    card.style.setProperty("--card-tilt-x",`${((.5-localY)*16*intensity).toFixed(2)}deg`);
-    card.style.setProperty("--card-tilt-y",`${((localX-.5)*18*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-rx",`${((.5-localY)*17*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-ry",`${((localX-.5)*19*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-lift",`${(intensity*9).toFixed(1)}px`);
+    card.style.setProperty("--card-scale",`${(1+intensity*.012).toFixed(3)}`);
     card.style.setProperty("--pointer-x",`${(localX*100).toFixed(2)}%`);
     card.style.setProperty("--pointer-y",`${(localY*100).toFixed(2)}%`);
   }

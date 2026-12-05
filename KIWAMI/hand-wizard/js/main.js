@@ -60,9 +60,9 @@ function setHandPose(hand,points){
  });
 }
 
-function demoHand(offset){
+function demoHand(){
  const p=Array.from({length:21},()=>({x:0,y:0,z:0}));
- const wrist={x:offset,y:-.72,z:0};p[0]=wrist;
+ const wrist={x:0,y:-.72,z:0};p[0]=wrist;
  const fingers=[
   {ids:[1,2,3,4],x:-.48,y:-.36,dx:-.13,dy:.17},
   {ids:[5,6,7,8],x:-.30,y:-.05,dx:-.045,dy:.22},
@@ -71,12 +71,12 @@ function demoHand(offset){
   {ids:[17,18,19,20],x:.32,y:-.12,dx:.045,dy:.18}
  ];
  for(const f of fingers){
-  f.ids.forEach((id,i)=>p[id]={x:offset+f.x+f.dx*i,y:f.y+f.dy*i-.2,z:0});
+  f.ids.forEach((id,i)=>p[id]={x:f.x+f.dx*i,y:f.y+f.dy*i-.2,z:0});
  }
- p[1]={x:offset-.36,y:-.42,z:0};
- p[2]={x:offset-.43,y:-.30,z:0};
- p[3]={x:offset-.50,y:-.20,z:0};
- p[4]={x:offset-.56,y:-.11,z:0};
+ p[1]={x:-.36,y:-.42,z:0};
+ p[2]={x:-.43,y:-.30,z:0};
+ p[3]={x:-.50,y:-.20,z:0};
+ p[4]={x:-.56,y:-.11,z:0};
  return p;
 }
 
@@ -89,9 +89,9 @@ function landmarkPoints(landmarks){
 }
 
 const left=createHand(),right=createHand();
-left.group.position.x=-1.2;right.group.position.x=1.2;
-setHandPose(left,demoHand(-1.15));
-setHandPose(right,demoHand(1.15));
+left.group.position.x=-1.15;right.group.position.x=1.15;
+setHandPose(left,demoHand());
+setHandPose(right,demoHand());
 left.group.rotation.z=.12;right.group.rotation.z=-.12;
 
 let landmarker=null,stream=null,lastVideoTime=-1,detecting=false;
@@ -120,7 +120,7 @@ function disableCamera(){
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
  if(landmarker)landmarker.close();landmarker=null;
  video.pause();video.srcObject=null;
- setHandPose(left,demoHand(-1.15));setHandPose(right,demoHand(1.15));
+ setHandPose(left,demoHand());setHandPose(right,demoHand());
  button.textContent="ENABLE CAMERA";status.textContent="Static skeleton preview — camera is off.";
  stateText.textContent="DEMO SKELETON";modeText.textContent="STATIC PREVIEW";
 }

@@ -478,3 +478,20 @@ main, .site-header, .site-footer, .hand-cursor-launcher { position: relative; z-
 .hand-cursor {
   transition: filter 70ms linear !important;
 }
+
+
+/* REAL-TIME TILT — never ease the card's transform behind the pointer. */
+.kiwami-3d-panel,
+.game-card {
+  transition-property: border-color, background, box-shadow, filter !important;
+}
+.kiwami-3d-panel.is-3d-hover,
+.kiwami-3d-panel.hand-cursor-hover {
+  transition: transform 0ms linear !important;
+}
+.game-card.hand-cursor-hover,
+.game-card-pink.hand-cursor-hover,
+.game-card-blue.hand-cursor-hover,
+.game-card-cyan.hand-cursor-hover {
+  transition-property: border-color, background, box-shadow, filter !important;
+}

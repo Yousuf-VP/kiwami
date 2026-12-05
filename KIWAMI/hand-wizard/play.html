@@ -45,7 +45,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 // KIWAMI player character — the rigged hooded rogue stored with this game.
 const characterRoot = new THREE.Group();
 characterRoot.position.set(0, 0, 1.2);
-characterRoot.rotation.y = 0;
+characterRoot.rotation.y = Math.PI;
 scene.add(characterRoot);
 let characterMixer = null;
 let characterReady = false;
@@ -80,7 +80,7 @@ function updatePlayer(delta) {
   let moved = false;
   if (!collidesAt(characterRoot.position.x + dx, characterRoot.position.z)) { characterRoot.position.x += dx; moved ||= Math.abs(dx) > 0.0001; }
   if (!collidesAt(characterRoot.position.x, characterRoot.position.z + dz)) { characterRoot.position.z += dz; moved ||= Math.abs(dz) > 0.0001; }
-  if (moved) characterRoot.rotation.y = Math.atan2(-dx, -dz);
+  if (moved) characterRoot.rotation.y = Math.atan2(dx, dz);
   setCharacterMotion(moved);
 }
 function updateFollowCamera(delta) {

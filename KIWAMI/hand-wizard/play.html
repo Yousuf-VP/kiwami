@@ -35,11 +35,58 @@ button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
 <video id="camera" autoplay playsinline muted></video>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 const $=s=>document.querySelector(s);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080713);scene.fog=new THREE.FogExp2(0x080713,.035);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,100);camera.position.set(0,1.65,4.5);camera.lookAt(0,1.55,-2);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('#world').appendChild(renderer.domElement);
+
+// KIWAMI player character — the rigged hooded rogue stored with this game.
+const characterRoot = new THREE.Group();
+characterRoot.position.set(-2.55, 0, -0.75);
+characterRoot.rotation.y = Math.PI;
+scene.add(characterRoot);
+let characterMixer = null;
+let characterReady = false;
+const characterLoader = new GLTFLoader();
+characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
+  const character = gltf.scene;
+  character.traverse((node) => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+      if (node.material) {
+        node.material.side = THREE.FrontSide;
+        if ('roughness' in node.material) node.material.roughness = Math.max(0.48, node.material.roughness ?? 0.7);
+      }
+    }
+  });
+  characterRoot.add(character);
+  // Normalize the imported asset to a consistent in-world height.
+  character.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(character);
+  const size = bounds.getSize(new THREE.Vector3());
+  const height = Math.max(size.y, 0.001);
+  character.scale.setScalar(1.82 / height);
+  character.updateMatrixWorld(true);
+  const fitted = new THREE.Box3().setFromObject(character);
+  character.position.y -= fitted.min.y;
+  // Keep the rogue beside the rune path so the tracked hands and objectives stay visible.
+  const fittedCenter = new THREE.Box3().setFromObject(character).getCenter(new THREE.Vector3());
+  character.position.x -= fittedCenter.x;
+  character.position.z -= fittedCenter.z;
+  if (gltf.animations?.length) {
+    characterMixer = new THREE.AnimationMixer(character);
+    characterMixer.clipAction(gltf.animations[0]).play();
+  }
+  characterReady = true;
+  $('#message').textContent = 'The rogue has entered the chamber. Start the camera to cast spells.';
+}, undefined, (error) => {
+  console.error('Hand Wizard character failed to load:', error);
+  $('#message').textContent = 'Character asset could not load. The trial is still playable.';
+});
+
 scene.add(new THREE.HemisphereLight(0xc9c2ff,0x171225,1.45));
 const moon=new THREE.DirectionalLight(0xc8c1ff,2.2);moon.position.set(-4,8,5);scene.add(moon);
 const glow=new THREE.PointLight(0x8756ff,28,16);glow.position.set(0,3,-3);scene.add(glow);
@@ -68,7 +115,8 @@ function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if
 $('#start').addEventListener('click',()=>stream?stop():start());
 $('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();});
 function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
-function animate(){requestAnimationFrame(animate);const t=performance.now()*.001;castCooldown=Math.max(0,castCooldown-.016);runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,performance.now()),list=result.landmarks||[];drawDebug(list);const sorted=list.map(l=>({l,x:l[0].x})).sort((a,b)=>b.x-a.x);handViews.forEach((v,i)=>{if(sorted[i]){const g=poseHand(v,sorted[i].l);if(g.pinch)tryCast(v);v.orb.visible=g.open;v.orb.scale.setScalar(g.open?1.25:0.55);}else v.group.visible=false;});if(list.length)$('#message').textContent='Hands detected. Pinch thumb and index finger near a rune to charge it.';else $('#message').textContent='Show your hands to the camera to begin casting.';}renderer.render(scene,camera);}
+let previousFrame=performance.now();
+function animate(){requestAnimationFrame(animate);const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;const t=now*.001;if(characterMixer)characterMixer.update(delta);castCooldown=Math.max(0,castCooldown-.016);runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,performance.now()),list=result.landmarks||[];drawDebug(list);const sorted=list.map(l=>({l,x:l[0].x})).sort((a,b)=>b.x-a.x);handViews.forEach((v,i)=>{if(sorted[i]){const g=poseHand(v,sorted[i].l);if(g.pinch)tryCast(v);v.orb.visible=g.open;v.orb.scale.setScalar(g.open?1.25:0.55);}else v.group.visible=false;});if(list.length)$('#message').textContent='Hands detected. Pinch thumb and index finger near a rune to charge it.';else $('#message').textContent='Show your hands to the camera to begin casting.';}renderer.render(scene,camera);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();animate();
 </script>
 </body>

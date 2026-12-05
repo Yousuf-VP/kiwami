@@ -169,25 +169,34 @@ function smoothPose(hand,raw){
 function setHandVisible(hand,on){hand.visible=on;hand.group.visible=on;}
 function updateHand(hand,rawPoints){
  const pts=smoothPose(hand,rawPoints);
- const across=new THREE.Vector3().subVectors(pts[5],pts[17]).normalize();
  const forward=new THREE.Vector3().subVectors(pts[9],pts[0]).normalize();
- const palmCenter=pts[0].clone().lerp(pts[9],.48);
- // A single rounded, flattened palm shell: its width and depth taper smoothly
- // from the wrist into the metacarpal arch.
+ // The palm's distal edge is the line joining the four finger knuckles.
+ // Building the palm toward that whole line prevents the fingers from
+ // appearing to grow out of a narrow, disconnected central stalk.
+ const knuckleCenter=pts[5].clone().add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.25);
+ const palmCenter=pts[0].clone().lerp(knuckleCenter,.58);
  const palmPath=[
-  pts[0].clone().lerp(palmCenter,.05),
-  pts[0].clone().lerp(palmCenter,.36),
-  pts[0].clone().lerp(palmCenter,.70),
+  pts[0].clone().lerp(palmCenter,.02),
+  pts[0].clone().lerp(palmCenter,.32),
+  pts[0].clone().lerp(palmCenter,.66),
   palmCenter,
-  pts[9].clone().lerp(palmCenter,.08)
+  knuckleCenter
  ];
- updateDynamicSurface(hand.palm,palmPath,[.035,.075,.105,.105,.065],[.022,.035,.043,.042,.03],16,24);
- // Each finger is one continuous tapered tube following all four tracked joints.
+ updateDynamicSurface(hand.palm,palmPath,
+  [.032,.067,.094,.105,.092],
+  [.024,.034,.043,.046,.039],18,28);
+ // Finger roots begin slightly inside the palm shell. Their broad bases
+ // overlap the palm, then taper through the tracked joints to rounded tips.
  hand.fingers.forEach((finger,index)=>{
   const [a,b,c,d]=finger.ids;
-  const path=[pts[a],pts[b],pts[c],pts[d]];
+  const root=index===0
+   ? pts[a].clone().lerp(palmCenter,.48)
+   : pts[a].clone().lerp(palmCenter,.32);
+  const path=[root,pts[a],pts[b],pts[c],pts[d]];
   const base=finger.base,tip=finger.tip;
-  updateDynamicSurface(finger.mesh,path,[base,base*.82,base*.61,tip],[base*.82,base*.72,base*.55,tip*.92],14,12);
+  updateDynamicSurface(finger.mesh,path,
+   [base*1.12,base,base*.83,base*.61,tip],
+   [base*.96,base*.86,base*.72,base*.54,tip*.94],16,16);
  });
  const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12);
  const wristPoint=pts[0].clone();

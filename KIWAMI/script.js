@@ -264,10 +264,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const localX=Math.max(0,Math.min(1,(x-rect.left)/rect.width));
     const localY=Math.max(0,Math.min(1,(y-rect.top)/rect.height));
     card.classList.add("is-3d-hover");
-    card.style.setProperty("--card-rx",`${((.5-localY)*17*intensity).toFixed(2)}deg`);
-    card.style.setProperty("--card-ry",`${((localX-.5)*19*intensity).toFixed(2)}deg`);
-    card.style.setProperty("--card-lift",`${(intensity*9).toFixed(1)}px`);
-    card.style.setProperty("--card-scale",`${(1+intensity*.012).toFixed(3)}`);
+    card.style.setProperty("--card-rx",`${((.5-localY)*25*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-ry",`${((localX-.5)*27*intensity).toFixed(2)}deg`);
+    card.style.setProperty("--card-lift",`${(intensity*12).toFixed(1)}px`);
+    card.style.setProperty("--card-scale",`${(1+intensity*.018).toFixed(3)}`);
     card.style.setProperty("--pointer-x",`${(localX*100).toFixed(2)}%`);
     card.style.setProperty("--pointer-y",`${(localY*100).toFixed(2)}%`);
   }
@@ -318,8 +318,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.documentElement.classList.add("kiwami-custom-cursor");
     document.addEventListener("pointermove",e=>{
       if(e.pointerType!=="mouse")return;
-      pointer.style.left=`${e.clientX}px`;
-      pointer.style.top=`${e.clientY}px`;
+      pointer.style.setProperty("--pointer-screen-x",`${e.clientX}px`);
+      pointer.style.setProperty("--pointer-screen-y",`${e.clientY}px`);
       pointer.classList.add("is-visible");
       const under=document.elementFromPoint(e.clientX,e.clientY);
       pointer.classList.toggle("is-hovering",Boolean(under&&under.closest("a,button,[role='button'],.kiwami-3d-panel")));

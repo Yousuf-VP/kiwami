@@ -7,6 +7,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   let detector = null, stream = null, video = null, layer = null, cursor = null;
   let animationFrame = 0, lastInference = 0, lastVideoTime = -1;
   let active = false, previousFrame = 0, hoveredElement = null;
+  let pointerTracking = false, lastRenderTime = 0;
   let openPalmWasOpen = false, lastClickAt = 0;
   let cursorX = innerWidth / 2, cursorY = innerHeight / 2;
   let targetCursorX = cursorX, targetCursorY = cursorY;
@@ -113,11 +114,29 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     window.scrollBy(0,direction*560*strength*strength*deltaSeconds);
   }
 
+  function renderVirtualPointer(now) {
+    if (!pointerTracking || !cursor) return;
+    const dt = lastRenderTime ? Math.min((now - lastRenderTime) / 1000, 0.05) : 1 / 60;
+    lastRenderTime = now;
+    const alpha = 1 - Math.exp(-22 * dt);
+    cursorX += (targetCursorX - cursorX) * alpha;
+    cursorY += (targetCursorY - cursorY) * alpha;
+    cursor.style.setProperty("--hand-screen-x", cursorX + "px");
+    cursor.style.setProperty("--hand-screen-y", cursorY + "px");
+    cursor.classList.add("visible");
+    const target = getTarget(cursorX, cursorY);
+    updateHover(target);
+    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", {
+      detail: { x: cursorX, y: cursorY, target: target?.closest(".kiwami-3d-panel") || target }
+    }));
+  }
+
   function processFrame(now) {
     if(!active||!video||!detector)return;
     animationFrame=requestAnimationFrame(processFrame);
-    if(document.hidden||video.readyState<2||video.currentTime===lastVideoTime)return;
-    if(now-lastInference<1000/30)return;
+    if(document.hidden||video.readyState<2)return;
+    renderVirtualPointer(now);
+    if(video.currentTime===lastVideoTime || now-lastInference<1000/30)return;
     const delta=previousFrame?Math.min((now-previousFrame)/1000,.05):0;
     previousFrame=now; lastInference=now; lastVideoTime=video.currentTime;
 
@@ -146,17 +165,9 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     if(indexExtended){
       targetCursorX=clamp((1-tip.x)*innerWidth,0,innerWidth);
       targetCursorY=clamp(tip.y*innerHeight,0,innerHeight);
-      // Low-latency smoothing removes camera jitter without making the pointer feel floaty.
-      const smoothing = .68;
-      cursorX += (targetCursorX-cursorX)*smoothing;
-      cursorY += (targetCursorY-cursorY)*smoothing;
-      cursor.style.setProperty("--hand-screen-x",cursorX+"px");
-      cursor.style.setProperty("--hand-screen-y",cursorY+"px");
-      cursor.classList.add("visible");
-      const target=getTarget(cursorX,cursorY);
-      updateHover(target);
-      document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:target?.closest(".kiwami-3d-panel")||target}}));
+      pointerTracking = true;
     }else{
+      pointerTracking = false;
       cursor.classList.remove("visible","hovering");
       updateHover(null);
       document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}}));
@@ -172,7 +183,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     active=false;
     document.documentElement.classList.remove("hand-cursor-active");
     if(animationFrame)cancelAnimationFrame(animationFrame);
-    animationFrame=0; previousFrame=0;
+    animationFrame=0; previousFrame=0; pointerTracking=false; lastRenderTime=0;
     if(stream)stream.getTracks().forEach(track=>track.stop());
     stream=null;
     if(video){video.pause();video.srcObject=null;video.remove();video=null;}
@@ -200,7 +211,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       video.srcObject=stream; await video.play();
       active=true; document.documentElement.classList.add("hand-cursor-active");
       layer.classList.add("active"); setButtonState(true);
-      lastVideoTime=-1;lastInference=0;previousFrame=0;
+      lastVideoTime=-1;lastInference=0;previousFrame=0;lastRenderTime=0;pointerTracking=false;
       targetCursorX=cursorX=innerWidth/2; targetCursorY=cursorY=innerHeight/2;
       cursor.style.setProperty("--hand-screen-x",cursorX+"px"); cursor.style.setProperty("--hand-screen-y",cursorY+"px");
       animationFrame=requestAnimationFrame(processFrame);

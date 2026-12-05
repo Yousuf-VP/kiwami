@@ -166,7 +166,9 @@ function worldFromLandmarks(landmarks){
  const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
  const depth=THREE.MathUtils.clamp(2.05-span*4.0,0.72,1.75);
  const points=landmarks.map(p=>{
-  const z=THREE.MathUtils.clamp(depth+p.z*1.35,.55,2.2);
+  // Reverse MediaPipe camera-depth so the tracked palm normal points away
+  // from the player: the viewer sees the back of the hand, FPS-style.
+  const z=THREE.MathUtils.clamp(depth-p.z*1.35,.55,2.2);
   const planeH=2*z*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
   const planeW=planeH*camera.aspect;
   // Reverse x for a mirrored, selfie-style first-person view.

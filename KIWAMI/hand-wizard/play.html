@@ -421,7 +421,20 @@ const baseplateGrid=new THREE.GridHelper(200,100,0x454b54,0x68717b);baseplateGri
 const runeGroup=new THREE.Group();scene.add(runeGroup);
 const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x4c25a6,emissiveIntensity:.9,metalness:.45,roughness:.24});
 for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4.2);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.36,1),runeMat.clone());g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.025,8,64),new THREE.MeshBasicMaterial({color:0xb9a1ff}));ring.rotation.x=.9;g.add(ring);const halo=new THREE.PointLight(0x936aff,2,3);g.add(halo);runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0,halo});}const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const handViews=[0,1].map(()=>{const group=new THREE.Group();group.renderOrder=60;camera.add(group);const joints=Array.from({length:21},()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.027,10,8),new THREE.MeshBasicMaterial({color:0x9cecff,depthTest:false}));m.renderOrder=60;group.add(m);return m;});const bones=links.map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,1,7),new THREE.MeshBasicMaterial({color:0x9d87ee,depthTest:false}));m.renderOrder=60;group.add(m);return m;});const orb=new THREE.Mesh(new THREE.SphereGeometry(.11,18,14),new THREE.MeshBasicMaterial({color:0x9cecff,depthTest:false}));orb.renderOrder=61;group.add(orb);return{group,joints,bones,orb,points:null,open:false,wasPinch:false};});
+// Reliable procedural first-person hands. These are built locally and do not
+// depend on the external rogue GLB loading or its skin weights.
+const handViews=[0,1].map((handIndex)=> {
+  const group=new THREE.Group(); group.renderOrder=60; camera.add(group);
+  const skin=new THREE.MeshStandardMaterial({color:0xb88768,roughness:.72,metalness:0});
+  const shadow=new THREE.MeshStandardMaterial({color:0x533d3a,roughness:.82});
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),skin); palm.scale.set(.105,.145,.047); group.add(palm);
+  const joints=Array.from({length:21},()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.022,12,10),skin);m.renderOrder=61;group.add(m);return m;});
+  const bones=links.map(([a,b])=>{const radius=(a===0||b===0)? .025 : .014;const m=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,10),skin);m.renderOrder=61;group.add(m);return m;});
+  const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,1,16),skin);group.add(forearm);
+  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.055,16),shadow);group.add(cuff);
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),new THREE.MeshBasicMaterial({color:0x9cecff,transparent:true,opacity:.0}));group.add(orb);
+  return{group,joints,bones,palm,forearm,cuff,orb,points:null,open:false,wasPinch:false,handIndex};
+});
 
 // First-person visuals come exclusively from the imported, rigged rogue GLB.
 
@@ -431,7 +444,36 @@ function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>
 function pinch(l){return dist(l[4],l[8])<.055}
 function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist(l[tip-2],l[0])*.92)n++;return n>=3}
 function toWorld(p){const z=-.92;const h=2*Math.abs(z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));return new THREE.Vector3((.5-p.x)*h*camera.aspect*.82,(.5-p.y)*h*.82,z-p.z*.28);}
-function poseHand(view,l){const pts=l.map(toWorld);view.points=pts.map(p=>camera.localToWorld(p.clone()));view.group.visible=false;pts.forEach((p,i)=>view.joints[i].position.copy(p));links.forEach(([a,b],i)=>{const A=pts[a],B=pts[b],d=B.clone().sub(A);const m=view.bones[i];m.position.copy(A).add(B).multiplyScalar(.5);m.scale.set(1,d.length(),1);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());});const palm=pts[0].clone().lerp(pts[9],.5);view.orb.position.copy(palm);view.open=handOpen(l);return{open:view.open,pinch:pinch(l),fist:fist(l),palm};}
+function poseHand(view,l){
+  const pts=l.map(toWorld); view.points=pts.map(p=>camera.localToWorld(p.clone()));
+  view.group.visible=true;
+  const wrist=pts[0],middle=pts[9],indexBase=pts[5],pinkyBase=pts[17];
+  const palmCenter=wrist.clone().lerp(middle,.52);
+  view.palm.position.copy(palmCenter);
+  view.palm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),middle.clone().sub(wrist).normalize());
+  const across=pinkyBase.distanceTo(indexBase);
+  view.palm.scale.set(Math.max(.075,across*.40),Math.max(.11,wrist.distanceTo(middle)*.57),.047);
+  pts.forEach((p,i)=>view.joints[i].position.copy(p));
+  links.forEach(([a,b],i)=>{
+    const A=pts[a],B=pts[b],d=B.clone().sub(A),m=view.bones[i];
+    m.position.copy(A).add(B).multiplyScalar(.5);
+    m.scale.set(1,Math.max(.001,d.length()),1);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());
+  });
+  // Extend a forearm from the wrist toward the lower edge of the first-person view.
+  const side= view.handIndex===0 ? -1 : 1;
+  const armEnd=wrist.clone().add(new THREE.Vector3(side*.10,-.43,.035));
+  const armDir=armEnd.clone().sub(wrist);
+  view.forearm.position.copy(wrist).add(armEnd).multiplyScalar(.5);
+  view.forearm.scale.set(1,armDir.length(),1);
+  view.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),armDir.normalize());
+  view.cuff.position.copy(wrist);
+  view.cuff.quaternion.copy(view.forearm.quaternion);
+  const palmWorld=palmCenter.clone();
+  view.orb.position.copy(palmWorld);
+  view.open=handOpen(l);
+  return{open:view.open,pinch:pinch(l),fist:fist(l),palm:palmCenter};
+}
 function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Open palm to gather energy · Pinch to cast';}
 function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=1.45;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge+=.38;best.core.material.emissiveIntensity=1.5+best.charge*4;best.group.scale.setScalar(1+best.charge*.12);castCooldown=.35;if(best.charge>=1){best.active=true;best.core.material.color.set(0x7ef4ff);best.core.material.emissive.set(0x24bce8);best.ring.material.color.set(0x7ef4ff);best.halo.color.set(0x44eaff);score++;burst(best.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! All three runes are awakened.':'Rune awakened. Find the next one.';}else $('#message').textContent='Arcane energy connected — cast again to awaken the rune.';}}
@@ -441,7 +483,7 @@ $('#start').addEventListener('click',()=>stream?stop():start());
 $('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();});
 function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
 let previousFrame=performance.now();
-function animate(){requestAnimationFrame(animate);const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);updateRogueArms();castCooldown=Math.max(0,castCooldown-.016);runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,performance.now()),list=result.landmarks||[];drawDebug(list);trackedRigHands.Left=null;trackedRigHands.Right=null;list.forEach((l,i)=>{const label=result.handedness?.[i]?.[0]?.categoryName;const side=label==='Left'?'Left':label==='Right'?'Right':(l[0].x>.5?'Left':'Right');trackedRigHands[side]=l;const view=handViews[side==='Left'?0:1];const g=poseHand(view,l);if(g.pinch)tryCast(view);});handViews.forEach(v=>{v.group.visible=false;});if(list.length)$('#message').textContent='Hand tracking active. The imported rogue rig is following your wrist and finger landmarks.';else $('#message').textContent='Show your hands to the camera to begin casting.';}renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);updateRogueArms();castCooldown=Math.max(0,castCooldown-.016);runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,performance.now()),list=result.landmarks||[];drawDebug(list);trackedRigHands.Left=null;trackedRigHands.Right=null;list.forEach((l,i)=>{const label=result.handedness?.[i]?.[0]?.categoryName;const side=label==='Left'?'Left':label==='Right'?'Right':(l[0].x>.5?'Left':'Right');trackedRigHands[side]=l;const view=handViews[side==='Left'?0:1];const g=poseHand(view,l);if(g.pinch)tryCast(view);});if(list.length)$('#message').textContent='Hand tracking active. The imported rogue rig is following your wrist and finger landmarks.';else $('#message').textContent='Show your hands to the camera to begin casting.';}renderer.render(scene,camera);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();animate();
 </script>
 </body>

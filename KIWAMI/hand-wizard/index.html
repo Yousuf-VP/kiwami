@@ -111,11 +111,33 @@ function updateDynamicSurface(mesh,points,widths,depths,rings=18,sides=20){
  }
  pos.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();
 }
+function makeFallbackHand(){
+ const root=new THREE.Group();
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),skinMat);
+ palm.scale.set(.072,.105,.027);palm.castShadow=true;root.add(palm);
+ const segmentMaterial=skinMat;
+ const digitChains=[[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20]];
+ const segments=[],joints=[];
+ digitChains.forEach((ids,digit)=>{
+  for(let i=0;i<ids.length-1;i++){
+   const radius=digit===0?.012:(digit===4?.0085:.0095);
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.78,radius,1,12,1),segmentMaterial);
+   mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);segments.push({mesh,a:ids[i],b:ids[i+1]});
+  }
+  ids.slice(1).forEach((id,i)=>{
+   const radius=digit===0?.012:(digit===4?.009:.010);
+   const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),segmentMaterial);
+   joint.castShadow=true;root.add(joint);joints.push({mesh:joint,id});
+  });
+ });
+ return {root,palm,segments,joints};
+}
 function makeHand(sign){
  const group=new THREE.Group();camera.add(group);
  const modelRoot=new THREE.Group();group.add(modelRoot);
  const forearm=makeDynamicSurface(skinMat,20,24);group.add(forearm);
- return {group,modelRoot,model:null,bones:{},forearm,sign,smoothed:null,lastPoints:null,visible:true};
+ const fallback=makeFallbackHand();group.add(fallback.root);
+ return {group,modelRoot,model:null,bones:{},forearm,fallback,sign,smoothed:null,lastPoints:null,visible:true};
 }
 const hands=[makeHand(-1),makeHand(1)];
 const handLoader=new GLTFLoader();
@@ -129,7 +151,7 @@ function mapRigBones(root){
 function attachHandAsset(gltf){
  hands.forEach((hand,i)=>{
   const model=cloneSkeleton(gltf.scene);modelRootFit(model);
-  hand.modelRoot.add(model);hand.model=model;hand.bones=mapRigBones(model);
+  hand.modelRoot.add(model);hand.model=model;hand.bones=mapRigBones(model);hand.fallback.root.visible=false;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.62,o.material.roughness??.7);o.material.metalness=0;}}});
   hand.modelRoot.scale.x=hand.sign<0?-1:1;
   if(hand.lastPoints)updateHand(hand,hand.lastPoints,true);
@@ -144,8 +166,9 @@ function modelRootFit(model){
  model.position.set(0,size.y*scale*.5,0);
 }
 handLoader.load(HAND_ASSET_URL,attachHandAsset,undefined,err=>{
- console.warn("Hand Wizard anatomical GLB could not be loaded; retaining procedural forearm fallback.",err);
- message.textContent="Hand model unavailable from asset host. Camera tracking remains available.";
+ console.warn("Hand Wizard anatomical GLB unavailable; using built-in articulated hand rig.",err);
+ hands.forEach(hand=>{hand.fallback.root.visible=true;});
+ message.textContent="Built-in articulated hands active. Camera tracking is available.";
 });
 function v3(p){return new THREE.Vector3(p.x,p.y,p.z);}
 function smoothPose(hand,raw){
@@ -164,6 +187,27 @@ function updateHand(hand,rawPoints,instant=false){
  const up=new THREE.Vector3().crossVectors(normal,across).normalize();
  const frame=new THREE.Matrix4().makeBasis(across,up,normal);
  const wrist=pts[0],palmCenter=wrist.clone().lerp(knuckles,.52);
+ // Always render a local articulated hand. This is independent of the optional remote GLB,
+ // so a missing asset host can never leave the player with only a floating forearm.
+ if(!hand.model){
+  const acrossFallback=pts[5].clone().sub(pts[17]).normalize();
+  const forwardFallback=knuckles.clone().sub(wrist).normalize();
+  const normalFallback=new THREE.Vector3().crossVectors(acrossFallback,forwardFallback).normalize();
+  const upFallback=new THREE.Vector3().crossVectors(normalFallback,acrossFallback).normalize();
+  const fallbackFrame=new THREE.Matrix4().makeBasis(acrossFallback,upFallback,normalFallback);
+  hand.fallback.palm.position.copy(palmCenter);
+  hand.fallback.palm.quaternion.setFromRotationMatrix(fallbackFrame);
+  const palmWidth=Math.max(.075,pts[5].distanceTo(pts[17])*.78);
+  hand.fallback.palm.scale.set(palmWidth*.5,Math.max(.075,wrist.distanceTo(knuckles)*.43),.026);
+  const yAxis=new THREE.Vector3(0,1,0);
+  hand.fallback.segments.forEach(({mesh,a,b})=>{
+   const start=pts[a],end=pts[b],delta=end.clone().sub(start),length=Math.max(.008,delta.length());
+   mesh.position.copy(start).add(end).multiplyScalar(.5);
+   mesh.quaternion.setFromUnitVectors(yAxis,delta.normalize());
+   mesh.scale.set(1,length,1);
+  });
+  hand.fallback.joints.forEach(({mesh,id})=>mesh.position.copy(pts[id]));
+ }
  if(hand.model){
   hand.modelRoot.position.copy(wrist);
   hand.modelRoot.quaternion.setFromRotationMatrix(frame);

@@ -8,7 +8,7 @@ import * as THREE from "three";
 const FINGERS = ["Thumb","Index","Middle","Ring","Pinky"];
 const clamp01 = v => Math.max(0, Math.min(1, v));
 
-function loftGeometry(rings, radialSegments=12) {
+function loftGeometry(rings, radialSegments=12, boneCount=1) {
   const positions=[], indices=[], skinIndices=[], skinWeights=[];
   for (let r=0; r<rings.length; r++) {
     const ring=rings[r];
@@ -20,8 +20,12 @@ function loftGeometry(rings, radialSegments=12) {
         ring.center[2]+Math.sin(a)*ring.rz
       );
       const t=ring.t;
-      const b0=ring.bones[0], b1=ring.bones[1] ?? b0;
-      const w=ring.blend ?? 0;
+      const maxBone=Math.max(0,boneCount-1);
+      const raw0=Number.isInteger(ring.bones[0])?ring.bones[0]:0;
+      const raw1=Number.isInteger(ring.bones[1])?ring.bones[1]:raw0;
+      const b0=THREE.MathUtils.clamp(raw0,0,maxBone);
+      const b1=THREE.MathUtils.clamp(raw1,0,maxBone);
+      const w=THREE.MathUtils.clamp(ring.blend ?? 0,0,1);
       skinIndices.push(b0,b1,0,0);
       skinWeights.push(1-w,w,0,0);
     }
@@ -89,7 +93,7 @@ function makeArmLoft(side, materials) {
     {center:[0,-.84,0],rx:.082,rz:.06,bones:[3,4],blend:.5},
     {center:[0,-.89,0],rx:.085,rz:.058,bones:[4,4],blend:0}
   ];
-  const geo=loftGeometry(armRings,16);
+  const geo=loftGeometry(armRings,16,bones.length);
   const mesh=new THREE.SkinnedMesh(geo,materials.sleeve);
   mesh.name=side+"_ProceduralArm";
   mesh.frustumCulled=false;
@@ -108,7 +112,7 @@ function makeArmLoft(side, materials) {
     {center:[0,-1.10,-.008],rx:.126,rz:.032,bones:[4,4],blend:0},
     {center:[0,-1.18,0],rx:.105,rz:.03,bones:[4,4],blend:0}
   ];
-  const palm=new THREE.SkinnedMesh(loftGeometry(palmRings,16),materials.glove);
+  const palm=new THREE.SkinnedMesh(loftGeometry(palmRings,16,bones.length),materials.glove);
   palm.name=side+"_Palm";
   mesh.add(palm); palm.bind(skeleton);
 
@@ -133,7 +137,7 @@ function makeArmLoft(side, materials) {
       }
     }
     rings.push({center:[fingerOffsets[i][0],-1.16-count*.085, fingerOffsets[i][2]],rx:.012,rz:.01,bones:[bones.indexOf(rootBone)+count-1,bones.indexOf(rootBone)+count-1],blend:0});
-    const digit=new THREE.SkinnedMesh(loftGeometry(rings,10),materials.glove);
+    const digit=new THREE.SkinnedMesh(loftGeometry(rings,10,bones.length),materials.glove);
     digit.name=side+"_"+name+"_Mesh";
     mesh.add(digit); digit.bind(skeleton); digitMeshes.push(digit);
   });

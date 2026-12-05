@@ -131,13 +131,15 @@ function createSkinRig(sign){
  const positions=[],normals=[],indices=[],skinIndices=[],skinWeights=[];
  let vertexOffset=0;
  function appendPart(geometry,matrix,boneA,boneB,weightFn){
+  const localPos=geometry.attributes.position;
+  const weights=Array.from({length:localPos.count},(_,i)=>THREE.MathUtils.clamp(weightFn?weightFn(i,geometry):.5,0,1));
   geometry.applyMatrix4(matrix);
   const pos=geometry.attributes.position,normal=geometry.attributes.normal;
   for(let i=0;i<pos.count;i++){
    positions.push(pos.getX(i),pos.getY(i),pos.getZ(i));
    const n=new THREE.Vector3(normal.getX(i),normal.getY(i),normal.getZ(i)).transformDirection(matrix);
    normals.push(n.x,n.y,n.z);
-   const t=THREE.MathUtils.clamp(weightFn?weightFn(i,geometry):.5,0,1);
+   const t=weights[i];
    skinIndices.push(boneA,boneB,0,0);
    skinWeights.push(1-t,t,0,0);
   }
@@ -208,16 +210,13 @@ function createSkinRig(sign){
   const marker=new THREE.Mesh(skinJointGeo,skinDebugMat);
   marker.scale.setScalar(i===21?.035:.018);debugSkeleton.add(marker);return marker;
  });
- const debugLines=[];
- connections.forEach(([a,b])=>{
-  const line=new THREE.Line(new THREE.BufferGeometry(),skinDebugMat);
-  debugSkeleton.add(line);debugLines.push({line,a,b});
- });
- const debugArm=[];
- [[22,21],[21,0]].forEach(([a,b])=>{
-  const line=new THREE.Line(new THREE.BufferGeometry(),skinDebugMat);
-  debugSkeleton.add(line);debugArm.push({line,a,b});
- });
+ function makeDebugLine(){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));
+  const line=new THREE.Line(g,skinDebugMat);debugSkeleton.add(line);return line;
+ }
+ const debugLines=connections.map(([a,b])=>({line:makeDebugLine(),a,b}));
+ const debugArm=[[22,21],[21,0]].map(([a,b])=>({line:makeDebugLine(),a,b}));
  debugSkeleton.visible=false;
  return {root,bones,skeleton,mesh,debugSkeleton,debugBones,debugLines,debugArm,restDirections,restQuaternions,sign};
 }
@@ -239,12 +238,14 @@ function updateSkin(skin,pts,elbowPoint,shoulder){
  });
  skin.skeleton.update();
  skin.debugBones.forEach((marker,i)=>marker.position.copy(all[i]));
- skin.debugLines.forEach(({line,a,b})=>{
-  line.geometry.dispose();line.geometry=new THREE.BufferGeometry().setFromPoints([all[a],all[b]]);
- });
- skin.debugArm.forEach(({line,a,b})=>{
-  line.geometry.dispose();line.geometry=new THREE.BufferGeometry().setFromPoints([all[a],all[b]]);
- });
+ const updateLine=({line,a,b})=>{
+  const attr=line.geometry.attributes.position;
+  attr.setXYZ(0,all[a].x,all[a].y,all[a].z);
+  attr.setXYZ(1,all[b].x,all[b].y,all[b].z);
+  attr.needsUpdate=true;
+ };
+ skin.debugLines.forEach(updateLine);
+ skin.debugArm.forEach(updateLine);
 }
 function makeSegment(material,radius){
  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,10,1),material);
@@ -269,6 +270,7 @@ function makeHand(sign){
  const wrist=new THREE.Mesh(new THREE.SphereGeometry(.055,14,12),armHighlight);wrist.castShadow=true;camera.add(wrist);
  return {group,joints,bones,skin:createSkinRig(sign),upper,fore,elbow,wrist,sign,smoothed:null,armInitialized:false,visible:true};
 }
+let skeletonDebugVisible=false;
 const hands=[makeHand(-1),makeHand(1)];
 hands[0].group.position.x=-.0;hands[1].group.position.x=.0;
 hands.forEach(h=>setHandVisible(h,true));
@@ -356,7 +358,6 @@ function demoPose(sign){
 }
 hands.forEach((h,i)=>updateHand(h,demoPose(i===0?-1:1)));
 
-let skeletonDebugVisible=false;
 function setSkeletonDebug(on){
  skeletonDebugVisible=on;
  hands.forEach(h=>{h.skin.debugSkeleton.visible=on&&h.visible;});

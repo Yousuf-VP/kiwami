@@ -145,7 +145,9 @@ function landmarkWorld(p){
 }
 function findRigBone(side,part){
   const n=side.toLowerCase()+part.toLowerCase();
-  return Object.entries(rigBones).find(([name])=>name.toLowerCase().replace(/[^a-z0-9]/g,'').includes(n))?.[1]||null;
+  const matches=Object.entries(rigBones).filter(([name])=>name.toLowerCase().replace(/[^a-z0-9]/g,'').includes(n));
+  matches.sort((a,b)=>a[0].length-b[0].length);
+  return matches[0]?.[1]||null;
 }
 function orientHandFromLandmarks(side,hand,landmarks){
   const indexBase=landmarkWorld(landmarks[5]),pinkyBase=landmarkWorld(landmarks[17]);

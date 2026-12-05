@@ -2,7 +2,7 @@ import { createGameplay } from "./gameplay.js";
 
 const $ = (id) => document.getElementById(id);
 const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cursorProgress"), toast = $("toast");
-let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null, lightingCycle = null;
+let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
 let trackingActive = false, lastVideoTime = -1, lastInferenceAt = 0, lastHandClickAt = 0, toastTimeout = 0;
 let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0, filteredVelocityX = 0, filteredVelocityY = 0;
 let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,cursorAnimationFrame=0,cursorLastFrame=0,cursorLastHitTest=0;
@@ -212,33 +212,7 @@ async function initScene(){
  const rim=new THREE.DirectionalLight(0xff875f,2.1);rim.position.set(4,5,-7);scene.add(rim);
  const lanternGlow=new THREE.PointLight(0xffa957,18,15,2);lanternGlow.position.set(-7.2,2.3,-5.2);scene.add(lanternGlow);
  const lanternGlowRight=new THREE.PointLight(0xffa957,18,15,2);lanternGlowRight.position.set(7.2,2.3,-5.2);scene.add(lanternGlowRight);
-
- // Visible stylized sun disc and soft atmospheric halo, placed in front of the dojo wall.
- const sunGroup=new THREE.Group();
- const sunHalo=new THREE.Mesh(new THREE.PlaneGeometry(5.8,5.8),new THREE.ShaderMaterial({
-  transparent:true,depthWrite:false,toneMapped:false,
-  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-  fragmentShader:`varying vec2 vUv;void main(){float d=length(vUv-.5)*2.0;float glow=pow(max(0.0,1.0-d),2.2);float haze=pow(max(0.0,1.0-d*.72),5.0);gl_FragColor=vec4(1.0,.57,.19,glow*.28+haze*.25);}`
- }));
- sunGroup.add(sunHalo);
- const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(1.02,64),new THREE.MeshBasicMaterial({color:0xffd36d,toneMapped:false,depthWrite:false}));
- sunDisc.position.z=.025;sunGroup.add(sunDisc);
- const sunRim=new THREE.Mesh(new THREE.TorusGeometry(1.12,.055,12,64),new THREE.MeshBasicMaterial({color:0xffedac,toneMapped:false,transparent:true,opacity:.9}));
- sunRim.position.z=.04;sunGroup.add(sunRim);
- sunGroup.position.set(-9.1,7.15,-9.62);sunGroup.renderOrder=1;scene.add(sunGroup);
- // Soft moon disc and halo for the night half of the cycle.
- const moonGroup=new THREE.Group();
- const moonHalo=new THREE.Mesh(new THREE.CircleGeometry(1.65,48),new THREE.MeshBasicMaterial({color:0x789bd5,transparent:true,opacity:.16,depthWrite:false,toneMapped:false}));moonHalo.scale.set(1.8,1.8,1);moonGroup.add(moonHalo);
- const moonDisc=new THREE.Mesh(new THREE.CircleGeometry(.82,64),new THREE.MeshBasicMaterial({color:0xdceaff,toneMapped:false,depthWrite:false}));moonDisc.position.z=.025;moonGroup.add(moonDisc);
- const moonRim=new THREE.Mesh(new THREE.TorusGeometry(.91,.035,10,64),new THREE.MeshBasicMaterial({color:0x9fc8ff,toneMapped:false,transparent:true,opacity:.75}));moonRim.position.z=.04;moonGroup.add(moonRim);
- moonGroup.position.set(9.1,7.15,-9.6);moonGroup.renderOrder=1;moonGroup.visible=false;scene.add(moonGroup);
- const sunLight=new THREE.DirectionalLight(0xffd18a,2.35);
- sunLight.position.set(-9,14,7);sunLight.target.position.set(0,-1,-3);sunLight.castShadow=true;
- sunLight.shadow.mapSize.set(2048,2048);sunLight.shadow.camera.left=-18;sunLight.shadow.camera.right=18;
- sunLight.shadow.camera.top=15;sunLight.shadow.camera.bottom=-13;sunLight.shadow.camera.near=.5;sunLight.shadow.camera.far=45;
- sunLight.shadow.bias=-.00022;sunLight.shadow.normalBias=.03;scene.add(sunLight,sunLight.target);
- lightingCycle={duration:240,hemisphere:scene.children.find(o=>o.isHemisphereLight),ambient,key,fill,rim,lanternGlow,lanternGlowRight,sunLight,sunGroup,moonGroup,sunDisc,sunRim,moonDisc,moonRim,moonHalo,dayBackground:new THREE.Color(0xe6b77f),nightBackground:new THREE.Color(0x101a35),dayFog:new THREE.Color(0xb9825d),nightFog:new THREE.Color(0x263451)};
- dojoEnvironment=createDojoEnvironment();
+dojoEnvironment=createDojoEnvironment();
  // Enable shadow reception/casting on existing scene meshes only; no models
  // or gameplay objects are added or reshaped by this lighting pass.
  scene.traverse(object=>{
@@ -305,25 +279,7 @@ async function initScene(){
  window.fruitFrenzyGame=gameplay;
  addEventListener("resize",resizeScene);animateScene();
 }
-function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}
-function updateDayNight(t){
- if(!lightingCycle)return;
- const p=(t%lightingCycle.duration)/lightingCycle.duration;
- const daylight=THREE.MathUtils.clamp(.5+.5*Math.cos(p*Math.PI*2),0,1),night=1-daylight;
- const smooth=daylight*daylight*(3-2*daylight),L=lightingCycle;
- scene.background.copy(L.nightBackground).lerp(L.dayBackground,smooth);scene.fog.color.copy(L.nightFog).lerp(L.dayFog,smooth);scene.fog.density=.014-night*.002;
- L.hemisphere.intensity=.48+smooth*.92;L.hemisphere.color.set(0x8aa4dc).lerp(new THREE.Color(0xffe8cc),smooth);L.hemisphere.groundColor.set(0x171b36).lerp(new THREE.Color(0x493044),smooth);
- L.ambient.intensity=.16+smooth*.34;L.ambient.color.set(0x9fb9e8).lerp(new THREE.Color(0xffd9b0),smooth);
- L.key.intensity=.42+smooth*2.73;L.key.color.set(0x8aaeff).lerp(new THREE.Color(0xffd09a),smooth);L.fill.intensity=.35+smooth*.7;L.rim.intensity=.65+smooth*1.45;
- L.sunLight.intensity=.08+smooth*2.27;L.sunLight.color.set(0x9bbcff).lerp(new THREE.Color(0xffd18a),smooth);
- L.lanternGlow.intensity=5+night*16;L.lanternGlowRight.intensity=5+night*16;
- L.sunGroup.visible=daylight>.025;L.moonGroup.visible=night>.025;
- const arc=Math.sin(p*Math.PI*2);L.sunGroup.position.set(-9.1+18*p,2.1+Math.max(0,arc)*5.2,-9.62);L.moonGroup.position.set(9.1-18*p,2.1+Math.max(0,-arc)*5.2,-9.6);
- const sunOpacity=THREE.MathUtils.smoothstep(daylight,.02,.3),moonOpacity=THREE.MathUtils.smoothstep(night,.02,.3);
- L.sunDisc.material.transparent=true;L.sunDisc.material.opacity=sunOpacity;L.sunRim.material.opacity=sunOpacity*.9;
- L.moonDisc.material.transparent=true;L.moonDisc.material.opacity=moonOpacity;L.moonRim.material.opacity=moonOpacity*.75;L.moonHalo.material.opacity=moonOpacity*.16;
-}
-function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");updateDayNight(t);floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){const a=petals.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i)+delta*(.12+(i%7)*.015),y=a.getY(i)-delta*(.1+(i%5)*.018);if(x>13)x=-13;if(y< -3)y=8;a.setXY(i,x,y)}a.needsUpdate=true}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
+function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){const a=petals.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i)+delta*(.12+(i%7)*.015),y=a.getY(i)-delta*(.1+(i%5)*.018);if(x>13)x=-13;if(y< -3)y=8;a.setXY(i,x,y)}a.needsUpdate=true}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
 
 async function enableCamera(){
  const button=$("cameraButton");

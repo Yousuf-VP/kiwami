@@ -290,7 +290,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.pointerType !== "mouse") return;
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     const panel = hit?.closest?.(".kiwami-3d-panel");
-    if (panel && panels.includes(panel)) movePanel(panel, e.clientX, e.clientY, 1);
+    if (panel && panels.includes(panel)) {
+      movePanel(panel, e.clientX, e.clientY, 1);
+      panel.classList.add("is-3d-hover");
+    }
   }, { passive: true });
 
   // Webcam hand coordinates drive the same panel response as a physical pointer.
@@ -317,27 +320,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
   });
-
-  /* CUSTOM DESKTOP ARROW CURSOR */
-  if(window.matchMedia("(hover:hover) and (pointer:fine)").matches){
-    const pointer=document.createElement("div");
-    pointer.className="kiwami-pointer";
-    pointer.setAttribute("aria-hidden","true");
-    pointer.innerHTML='<svg viewBox="0 0 26 34" focusable="false"><path class="pointer-shape" d="M2.2 1.5 2.2 27.2 8.5 20.8 14.2 32 18.3 29.9 12.7 18.7 22.1 17.1Z"/></svg>';
-    document.body.appendChild(pointer);
-    document.documentElement.classList.add("kiwami-custom-cursor");
-    document.addEventListener("pointermove",e=>{
-      if(e.pointerType!=="mouse")return;
-      pointer.style.setProperty("--pointer-screen-x",`${e.clientX}px`);
-      pointer.style.setProperty("--pointer-screen-y",`${e.clientY}px`);
-      pointer.classList.add("is-visible");
-      const under=document.elementFromPoint(e.clientX,e.clientY);
-      pointer.classList.toggle("is-hovering",Boolean(under&&under.closest("a,button,[role='button'],.kiwami-3d-panel")));
-    },{passive:true});
-    document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")pointer.classList.add("is-pressed");});
-    document.addEventListener("pointerup",()=>pointer.classList.remove("is-pressed"));
-    document.addEventListener("pointerleave",()=>pointer.classList.remove("is-visible"));
-  }
 
   /* -------------------------
      CURRENT YEAR

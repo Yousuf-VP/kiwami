@@ -176,8 +176,10 @@ function poseRogueArm(side,landmarks){
 }
 function updateRogueArms(){
   if(!characterReady||!Object.keys(rigBones).length)return;
-  poseRogueArm('Left',trackedRigHands.Left);
-  poseRogueArm('Right',trackedRigHands.Right);
+  // Never force the imported arms into a guessed startup pose: that caused the
+  // two forearms to cross before tracking had supplied real wrist coordinates.
+  if(trackedRigHands.Left)poseRogueArm('Left',trackedRigHands.Left);
+  if(trackedRigHands.Right)poseRogueArm('Right',trackedRigHands.Right);
 }
 
 let idleAction = null, moveAction = null, sprintAction = null, activeCharacterAction = null;
@@ -361,7 +363,7 @@ function driveVisibleHand(hand,l){
   const fingerTips=[8,12,16,20],fingerBases=[5,9,13,17];
   hand.userData.fingerRoots.forEach((root,i)=>{
     const tip=l[fingerTips[i]],base=l[fingerBases[i]],mid=l[fingerTips[i]-1];
-    const curl=THREE.MathUtils.clamp((dist(base,mid)-dist(base,tip)*.48)*9,0,1.35);
+    const ax=base.x-mid.x,ay=base.y-mid.y,az=(base.z||0)-(mid.z||0),cx=tip.x-mid.x,cy=tip.y-mid.y,cz=(tip.z||0)-(mid.z||0);const denom=Math.hypot(ax,ay,az)*Math.hypot(cx,cy,cz);const angle=denom>1e-6?Math.acos(THREE.MathUtils.clamp((ax*cx+ay*cy+az*cz)/denom,-1,1)):Math.PI;const curl=THREE.MathUtils.clamp((Math.PI-angle)/1.9,0,1.35);
     root.rotation.x=THREE.MathUtils.lerp(root.rotation.x,curl,.32);
     root.userData.joint.rotation.x=THREE.MathUtils.lerp(root.userData.joint.rotation.x,curl*.72,.32);
   });

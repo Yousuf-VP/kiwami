@@ -94,6 +94,49 @@ const boneMat=new THREE.MeshStandardMaterial({color:0x9a80ff,emissive:0x33205f,e
 const armMat=new THREE.MeshStandardMaterial({color:0x65518d,emissive:0x160f28,emissiveIntensity:.18,metalness:.18,roughness:.55});
 const armHighlight=new THREE.MeshStandardMaterial({color:0x9b83d0,emissive:0x26143e,emissiveIntensity:.25,metalness:.28,roughness:.38});
 
+// Procedural skin layer: the existing 21-point rig remains the source of truth.
+// Overlapping capsules and joint volumes create a continuous, soft hand silhouette.
+const skinMat=new THREE.MeshStandardMaterial({color:0xc98f72,roughness:.78,metalness:0,side:THREE.DoubleSide});
+const palmMat=new THREE.MeshStandardMaterial({color:0xd29a7d,roughness:.82,metalness:0,side:THREE.DoubleSide});
+const skinJointGeo=new THREE.SphereGeometry(1,16,12);
+const skinCapsules=connections.map(([a,b])=>{
+ const radius=(a===0||b===0)?.043:([1,2,3,4].includes(b)?.025:.027);
+ const geometry=new THREE.CapsuleGeometry(radius,1,5,10);
+ const mesh=new THREE.Mesh(geometry,skinMat);
+ mesh.castShadow=true;mesh.receiveShadow=true;camera.add(mesh);
+ return {mesh,a,b,radius};
+});
+const skinJoints=Array.from({length:21},(_,i)=>{
+ const mesh=new THREE.Mesh(skinJointGeo,skinMat);
+ const radius=i===0?.052:([4,8,12,16,20].includes(i)?.032:.029);
+ mesh.scale.setScalar(radius);mesh.castShadow=true;mesh.receiveShadow=true;camera.add(mesh);
+ return mesh;
+});
+const palmGeometry=new THREE.BufferGeometry();
+palmGeometry.setAttribute("position",new THREE.BufferAttribute(new Float32Array(7*3),3));
+palmGeometry.setIndex([0,1,2,0,2,3,0,3,4,0,4,5,0,5,6,0,6,1]);
+const palmMesh=new THREE.Mesh(palmGeometry,palmMat);
+palmMesh.castShadow=true;palmMesh.receiveShadow=true;camera.add(palmMesh);
+const palmIndices=[0,5,9,13,17,0];
+
+function updateSkin(hand,pts){
+ // Palm fan follows wrist and all four MCP knuckles in 3D.
+ const perimeter=[pts[0],pts[5],pts[9],pts[13],pts[17]];
+ const center=perimeter.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(1/perimeter.length);
+ const positions=palmGeometry.attributes.position;
+ positions.setXYZ(0,center.x,center.y,center.z);
+ perimeter.forEach((p,i)=>positions.setXYZ(i+1,p.x,p.y,p.z));
+ positions.needsUpdate=true;palmGeometry.computeVertexNormals();palmGeometry.computeBoundingSphere();
+ skinCapsules.forEach(({mesh,a,b,radius})=>{
+  const delta=new THREE.Vector3().subVectors(pts[b],pts[a]);
+  const length=delta.length();
+  mesh.position.copy(pts[a]).add(pts[b]).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+  mesh.scale.set(1,length/(1+2*radius),1);
+ });
+ skinJoints.forEach((mesh,i)=>mesh.position.copy(pts[i]));
+}
+
 function makeSegment(material,radius){
  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,10,1),material);
  mesh.castShadow=true;mesh.receiveShadow=true;camera.add(mesh);return mesh;
@@ -119,6 +162,7 @@ function makeHand(sign){
 }
 const hands=[makeHand(-1),makeHand(1)];
 hands[0].group.position.x=-.0;hands[1].group.position.x=.0;
+hands.forEach(h=>setHandVisible(h,true));
 
 const v3=(p)=>new THREE.Vector3(p.x,p.y,p.z);
 function smoothPose(hand,raw){
@@ -128,14 +172,22 @@ function smoothPose(hand,raw){
  return hand.smoothed.map(v3);
 }
 function setHandVisible(hand,on){
- hand.visible=on;hand.group.visible=on;hand.upper.visible=on;hand.fore.visible=on;hand.elbow.visible=on;hand.wrist.visible=on;
+ hand.visible=on;
+ // Hide the neon joint-and-bone debug geometry; the tracked skin mesh is rendered instead.
+ hand.group.visible=false;
+ skinCapsules.forEach(({mesh})=>mesh.visible=on);
+ skinJoints.forEach(mesh=>mesh.visible=on);
+ palmMesh.visible=on;
+ hand.upper.visible=on;hand.fore.visible=on;hand.elbow.visible=on;hand.wrist.visible=on;
 }
 function updateHand(hand,rawPoints){
  // Keep the tracked hand exactly where the camera sees it. Do not clamp or
  // translate its wrist to a screen half: that made both palms bunch together.
  const pts=smoothPose(hand,rawPoints);
+ // Keep the original landmark rig updating underneath the skin surface.
  pts.forEach((p,i)=>hand.joints[i].position.copy(p));
  hand.bones.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
+ updateSkin(hand,pts);
 
  const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12);
  const wristPoint=pts[0].clone();

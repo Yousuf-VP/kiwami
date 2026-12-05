@@ -424,7 +424,7 @@ for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4
 // Reliable procedural first-person hands. These are built locally and do not
 // depend on the external rogue GLB loading or its skin weights.
 const handViews=[0,1].map((handIndex)=> {
-  const group=new THREE.Group(); group.renderOrder=60; camera.add(group);
+  const group=new THREE.Group(); group.renderOrder=60; group.visible=false; camera.add(group);
   const skin=new THREE.MeshStandardMaterial({color:0xb88768,roughness:.72,metalness:0});
   const shadow=new THREE.MeshStandardMaterial({color:0x533d3a,roughness:.82});
   const palm=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),skin); palm.scale.set(.105,.145,.047); group.add(palm);

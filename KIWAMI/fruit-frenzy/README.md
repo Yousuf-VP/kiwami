@@ -35,7 +35,7 @@ Classic is the first playable mode. Time Attack, Zen and Challenge remain planne
 
 ## Phase 1 — Hand input foundation
 
-- Dedicated game page at /fruit-frenzy/.
+- Dedicated game page at /hand-ninja/.
 - Premium 3D perspective scene with floating fruit forms and atmospheric lighting.
 - Explicit camera permission flow.
 - Single-hand MediaPipe tracking.
@@ -69,7 +69,7 @@ Classic is the first playable mode. Time Attack, Zen and Challenge remain planne
 
 ## Run locally
 
-Camera access requires a secure context: use HTTPS or localhost. Open KIWAMI/fruit-frenzy/ through a local static server, or deploy the static site. No build step is required.
+Camera access requires a secure context: use HTTPS or localhost. Open KIWAMI/hand-ninja/ through a local static server, or deploy the static site. No build step is required.
 
 The browser downloads Three.js and MediaPipe from CDNs. A network connection is needed on first load. The MediaPipe model is fetched from Google's public model storage.
 

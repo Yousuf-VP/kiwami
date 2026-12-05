@@ -66,7 +66,35 @@ const ARM_BONE_NAMES = new Set([
   'RightShoulder','RightArm','RightForeArm','RightHand',
   ...['Left','Right'].flatMap(s=>['Thumb','Index','Middle','Ring','Pinky'].flatMap(f=>[1,2,3].map(n=>s+f+n)))
 ]);
-function isolateRigArms(skinnedMesh) {
+// The source GLB has a valid 54-bone hierarchy and all 30 finger bones,
+ // but its WEIGHTS_0 values are malformed: many are negative or do not sum
+ // to one. Three.js cannot deform the skin reliably with those values.
+ function repairSkinWeights(skinnedMesh) {
+   const weights=skinnedMesh.geometry.attributes.skinWeight;
+   const joints=skinnedMesh.geometry.attributes.skinIndex;
+   if(!weights||!joints)return false;
+   let repaired=0,zeroFallbacks=0;
+   for(let v=0;v<weights.count;v++){
+     const values=[];let sum=0;
+     for(let q=0;q<4;q++){
+       const raw=weights.getComponent(v,q);
+       const value=Number.isFinite(raw)?Math.max(0,raw):0;
+       values.push(value);sum+=value;
+     }
+     if(sum<1e-8){values[0]=1;values[1]=values[2]=values[3]=0;sum=1;zeroFallbacks++;}
+     let changed=false;
+     for(let q=0;q<4;q++){
+       const normalized=values[q]/sum;
+       if(Math.abs(weights.getComponent(v,q)-normalized)>1e-5)changed=true;
+       weights.setComponent(v,q,normalized);
+     }
+     if(changed)repaired++;
+   }
+   weights.needsUpdate=true;
+   console.info('KIWAMI skin-weight repair:',{vertices:weights.count,repaired,zeroFallbacks});
+   return true;
+ }
+ function isolateRigArms(skinnedMesh) {
   const source = skinnedMesh.geometry.toNonIndexed();
   const attrs = source.attributes, indices = attrs.skinIndex, weights = attrs.skinWeight;
   if (!indices || !weights) return false;
@@ -109,6 +137,8 @@ function setupFirstPersonRig(root) {
     node.visible=false;
     if(!node.isSkinnedMesh)return;
     found=true;
+    // Repair malformed source weights before extracting arm triangles.
+    repairSkinWeights(node);
     // Never fall back to the complete avatar in first person: that exposes the
     // torso/hood as a huge black foreground shape. Only isolated rigged arms render.
     if(!isolateRigArms(node)) {

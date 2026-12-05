@@ -298,7 +298,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let virtualHoverPanel = null;
   document.addEventListener("kiwami:virtual-pointer",e=>{
     const d=e.detail||{},target=d.target;
-    const hit = Number.isFinite(d.x) && Number.isFinite(d.y) ? document.elementFromPoint(d.x,d.y) : null;\n    const panel = hit?.closest?.(".kiwami-3d-panel") || target?.closest?.(".kiwami-3d-panel") || (target && panels.includes(target) ? target : null);
+    const hit = Number.isFinite(d.x) && Number.isFinite(d.y) ? document.elementFromPoint(d.x,d.y) : null;
+    const panel = hit?.closest?.(".kiwami-3d-panel") || target?.closest?.(".kiwami-3d-panel") || (target && panels.includes(target) ? target : null);
     if(panel && panels.includes(panel)) {
       if(virtualHoverPanel && virtualHoverPanel !== panel) {
         virtualHoverPanel.classList.remove("hand-cursor-hover");

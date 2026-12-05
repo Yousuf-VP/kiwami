@@ -13,6 +13,23 @@ scene.background = new THREE.Color(0x182019);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.05, 40);
 camera.position.set(0, 0, 0);
 camera.lookAt(0, 0, -1);
+scene.add(camera); // Required: camera-parented first-person arms render only when camera is in the scene graph.
+
+// Arcane chamber environment: distant portal, floating motes, and a softly lit floor.
+const environment = new THREE.Group();
+scene.add(environment);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 64), new THREE.MeshStandardMaterial({color:0x171a35, roughness:0.82, metalness:0.18}));
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, -2.35, -4); environment.add(floor);
+const portal = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.035, 12, 96), new THREE.MeshBasicMaterial({color:0x8d69ff}));
+portal.position.set(0, 0.05, -7.5); environment.add(portal);
+const portalInner = new THREE.Mesh(new THREE.CircleGeometry(1.31, 64), new THREE.MeshBasicMaterial({color:0x17102d, transparent:true, opacity:0.72, side:THREE.DoubleSide}));
+portalInner.position.set(0, 0.05, -7.53); environment.add(portalInner);
+const moteCount = 150;
+const motePositions = new Float32Array(moteCount * 3);
+for(let i=0;i<moteCount;i++){motePositions[i*3]=(Math.random()-0.5)*13;motePositions[i*3+1]=(Math.random()-0.35)*7;motePositions[i*3+2]=-1-Math.random()*12;}
+const moteGeometry = new THREE.BufferGeometry(); moteGeometry.setAttribute("position",new THREE.BufferAttribute(motePositions,3));
+const motes = new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:0xb7a2ff,size:0.035,transparent:true,opacity:0.8})); environment.add(motes);
+const portalLight = new THREE.PointLight(0x8060ff, 3.2, 12); portalLight.position.set(0,0.3,-6); environment.add(portalLight);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
@@ -115,9 +132,10 @@ function fitRig(object) {
   const scale = 2.25 / largest;
   rig.scale.setScalar(scale);
   // Parent the original paired VR arms to the camera for a first-person view.
-  rig.position.set(-center.x * scale, -center.y * scale - 0.12, -center.z * scale - 1.35);
+  rig.position.set(-center.x * scale, -center.y * scale - 0.18, -center.z * scale - 1.75);
   camera.add(rig);
   rig.updateMatrixWorld(true);
+  console.info("HAND WIZARD VR rig loaded", { meshes: rig.getObjectByProperty("type", "SkinnedMesh") ? "skinned mesh found" : "no SkinnedMesh type", bones: [...boneMap.keys()] });
 
   button.disabled = false;
   button.textContent = "START HAND TRACKING";
@@ -180,18 +198,8 @@ function applyFingerPose(side, points) {
     });
   }
 
-  // Move each complete arm anchor to its live wrist position in camera space.
-  if (hand.anchor && hand.anchor.parent) {
-    const wristPoint = filtered[0];
-    const targetInCamera = new THREE.Vector3(
-      THREE.MathUtils.clamp((0.5 - wristPoint.x) * 1.55, -0.95, 0.95),
-      THREE.MathUtils.clamp((0.5 - wristPoint.y) * 1.12 - 0.28, -1.05, 0.62),
-      -1.28 + THREE.MathUtils.clamp(-wristPoint.z * 0.75, -0.24, 0.24)
-    );
-    const targetWorld = camera.localToWorld(targetInCamera);
-    hand.anchorTarget.copy(hand.anchor.parent.worldToLocal(targetWorld));
-    hand.anchor.position.lerp(hand.anchorTarget, 0.34);
-  }
+  // Keep the complete paired arm model fixed in first-person space. Moving a shared
+  // skeleton root per hand can translate both arms out of view on some FBX rigs.
 
   // Apply a small, smoothed wrist roll while leaving the skinned forearm anchored.
   if (hand.wrist && hand.wristRest) {
@@ -315,6 +323,8 @@ function animate() {
       console.warn("Hand tracking frame skipped:", error);
     }
   }
+  motes.rotation.y += 0.00035;
+  portal.rotation.z += 0.00018;
   renderer.render(scene, camera);
 }
 loadRig();

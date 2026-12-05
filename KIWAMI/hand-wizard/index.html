@@ -93,7 +93,7 @@ const armHighlight=new THREE.MeshStandardMaterial({color:0x9b83d0,emissive:0x261
 
 function makeSegment(material,radius){
  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,10,1),material);
- mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+ mesh.castShadow=true;mesh.receiveShadow=true;camera.add(mesh);return mesh;
 }
 function placeSegment(mesh,a,b){
  const delta=new THREE.Vector3().subVectors(b,a),length=delta.length();
@@ -102,7 +102,7 @@ function placeSegment(mesh,a,b){
  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
 }
 function makeHand(sign){
- const group=new THREE.Group();scene.add(group);
+ const group=new THREE.Group();camera.add(group);
  const joints=[],bones=[];
  for(let i=0;i<21;i++){
   const m=new THREE.Mesh(jointGeo,jointMat);m.scale.setScalar(i===0?.045:.031);m.castShadow=true;group.add(m);joints.push(m);
@@ -110,8 +110,8 @@ function makeHand(sign){
  connections.forEach(([a,b])=>{const m=makeSegment(boneMat,a===0?.027:.019);group.add(m);bones.push({mesh:m,a,b});});
  // Forearm and upper-arm segments are dynamically placed between shoulder, elbow and wrist.
  const upper=makeSegment(armMat,.095),fore=makeSegment(armHighlight,.075);
- const elbow=new THREE.Mesh(new THREE.SphereGeometry(.083,14,12),armMat);elbow.castShadow=true;scene.add(elbow);
- const wrist=new THREE.Mesh(new THREE.SphereGeometry(.055,14,12),armHighlight);wrist.castShadow=true;scene.add(wrist);
+ const elbow=new THREE.Mesh(new THREE.SphereGeometry(.083,14,12),armMat);elbow.castShadow=true;camera.add(elbow);
+ const wrist=new THREE.Mesh(new THREE.SphereGeometry(.055,14,12),armHighlight);wrist.castShadow=true;camera.add(wrist);
  return {group,joints,bones,upper,fore,elbow,wrist,sign,smoothed:null,armInitialized:false,visible:true};
 }
 const hands=[makeHand(-1),makeHand(1)];
@@ -134,7 +134,7 @@ function updateHand(hand,rawPoints){
  pts.forEach((p,i)=>hand.joints[i].position.copy(p));
  hand.bones.forEach(({mesh,a,b})=>placeSegment(mesh,pts[a],pts[b]));
 
- const shoulder=new THREE.Vector3(hand.sign*.43,1.28,-.12);
+ const shoulder=new THREE.Vector3(hand.sign*.43,-.42,-.12);
  const wristPoint=pts[0].clone();
  const shoulderToWrist=new THREE.Vector3().subVectors(wristPoint,shoulder);
  const distance=shoulderToWrist.length();
@@ -168,15 +168,15 @@ function worldFromLandmarks(landmarks){
   const planeW=planeH*camera.aspect;
   // Reverse x for a mirrored, selfie-style first-person view.
   const x=(.5-p.x)*planeW;
-  const y=1.6+(.5-p.y)*planeH;
+  const y=(.5-p.y)*planeH;
   return new THREE.Vector3(x,y,-z);
  });
  // Keep the wrist and all finger landmarks in front of the view camera.
  return points.map(p=>({x:p.x,y:p.y,z:p.z}));
 }
 function demoPose(sign){
- const points=Array.from({length:21},()=>({x:0,y:0,z:-1.35}));
- points[0]={x:sign*.42,y:1.05,z:-1.35};
+ const points=Array.from({length:21},()=>({x:0,y:-.28,z:-1.35}));
+ points[0]={x:sign*.42,y:-.28,z:-1.35};
  const fingers=[
   {ids:[1,2,3,4],base:[-.25,-.08],tip:[-.60,.16]},
   {ids:[5,6,7,8],base:[-.20,.13],tip:[-.25,.82]},
@@ -186,7 +186,7 @@ function demoPose(sign){
  ];
  fingers.forEach(f=>f.ids.forEach((id,i)=>{
   const t=(i+1)/4;
-  points[id]={x:points[0].x+sign*THREE.MathUtils.lerp(f.base[0],f.tip[0],t),y:1.05+THREE.MathUtils.lerp(f.base[1],f.tip[1],t),z:-1.35};
+  points[id]={x:points[0].x+sign*THREE.MathUtils.lerp(f.base[0],f.tip[0],t),y:-.28+THREE.MathUtils.lerp(f.base[1],f.tip[1],t),z:-1.35};
  }));
  return points;
 }

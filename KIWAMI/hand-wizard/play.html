@@ -241,9 +241,7 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
     }
   });
   characterRoot.add(character);
-  // Render only the rogue's original skinned arm/hand geometry in first person.
-  setupFirstPersonRig(character);
-  // Normalize the imported asset to a consistent in-world height.
+  // Normalize the complete imported avatar before isolating its first-person arms.
   character.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(character);
   const size = bounds.getSize(new THREE.Vector3());
@@ -256,6 +254,8 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
   const fittedCenter = characterRoot.worldToLocal(new THREE.Box3().setFromObject(character).getCenter(new THREE.Vector3()));
   character.position.x -= fittedCenter.x;
   character.position.z -= fittedCenter.z;
+  // Keep the original rogue skeleton, but render only its real skinned arms and hands.
+  setupFirstPersonRig(character);
   if (gltf.animations?.length) {
     characterMixer = new THREE.AnimationMixer(character);
     const clips = gltf.animations;

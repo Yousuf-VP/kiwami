@@ -188,8 +188,8 @@ function poseRogueArm(side,landmarks){
   if(landmarks){
     orientHandFromLandmarks(side,hand,landmarks);
     const fingerDefs=[
-      ['Thumb',[0,1,2,3,4]],['Index',[0,5,6,7,8]],['Middle',[0,9,10,11,12]],
-      ['Ring',[0,13,14,15,16]],['Pinky',[0,17,18,19,20]]
+      ['Thumb',[1,2,3,4]],['Index',[5,6,7,8]],['Middle',[9,10,11,12]],
+      ['Ring',[13,14,15,16]],['Pinky',[17,18,19,20]]
     ];
     for(const [finger,ids] of fingerDefs){
       for(let joint=1;joint<=3;joint++){

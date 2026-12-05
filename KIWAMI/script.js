@@ -321,6 +321,88 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+
+  /* GAME CARD TILT — delegated directly to the carousel, including loop clones.
+     This is intentionally independent from the shared panel registry. */
+  const gameViewport = document.getElementById("gamesViewport");
+  let activeGameCard = null;
+
+  function tiltGameCard(card, clientX, clientY, intensity = 1) {
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    const rx = ((0.5 - py) * 25 * intensity).toFixed(2);
+    const ry = ((px - 0.5) * 29 * intensity).toFixed(2);
+    card.classList.add("is-3d-hover");
+    card.style.setProperty("--card-rx", rx + "deg");
+    card.style.setProperty("--card-ry", ry + "deg");
+    card.style.setProperty("--card-lift", (12 * intensity) + "px");
+    card.style.setProperty("--card-scale", (1 + 0.018 * intensity).toFixed(3));
+    card.style.setProperty("--pointer-x", (px * 100).toFixed(2) + "%");
+    card.style.setProperty("--pointer-y", (py * 100).toFixed(2) + "%");
+    card.style.setProperty("transform",
+      "perspective(1050px) rotateX(" + rx + "deg) rotateY(" + ry +
+      "deg) translate3d(0,-" + (12 * intensity) +
+      "px,0) scale(" + (1 + 0.018 * intensity).toFixed(3) + ")", "important");
+    activeGameCard = card;
+  }
+
+  function resetGameCard(card) {
+    if (!card) return;
+    card.classList.remove("is-3d-hover", "hand-cursor-hover");
+    ["--card-rx","--card-ry","--card-lift","--card-scale","--pointer-x","--pointer-y"].forEach((name, index) => {
+      card.style.removeProperty(name);
+    });
+    card.style.removeProperty("transform");
+    if (activeGameCard === card) activeGameCard = null;
+  }
+
+  if (gameViewport) {
+    gameViewport.addEventListener("pointermove", e => {
+      if (e.pointerType === "touch") return;
+      const card = e.target.closest?.(".game-card");
+      if (!card || !gameViewport.contains(card)) {
+        if (activeGameCard) resetGameCard(activeGameCard);
+        return;
+      }
+      if (activeGameCard && activeGameCard !== card) resetGameCard(activeGameCard);
+      tiltGameCard(card, e.clientX, e.clientY, 1);
+    }, { passive: true });
+
+    gameViewport.addEventListener("pointerleave", () => {
+      if (activeGameCard) resetGameCard(activeGameCard);
+    });
+
+    gameViewport.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "touch") return;
+      const card = e.target.closest?.(".game-card");
+      if (card) tiltGameCard(card, e.clientX, e.clientY, 0.55);
+    }, { passive: true });
+
+    gameViewport.addEventListener("pointerup", e => {
+      if (e.pointerType === "touch" && activeGameCard) {
+        const card = activeGameCard;
+        window.setTimeout(() => resetGameCard(card), 420);
+      }
+    }, { passive: true });
+  }
+
+  document.addEventListener("kiwami:virtual-pointer", e => {
+    const d = e.detail || {};
+    const hit = Number.isFinite(d.x) && Number.isFinite(d.y)
+      ? document.elementFromPoint(d.x, d.y) : null;
+    const card = hit?.closest?.("#gamesViewport .game-card");
+    if (card && gameViewport?.contains(card)) {
+      if (activeGameCard && activeGameCard !== card) resetGameCard(activeGameCard);
+      card.classList.add("hand-cursor-hover");
+      tiltGameCard(card, d.x, d.y, 1.08);
+    } else if (activeGameCard && gameViewport?.contains(activeGameCard)) {
+      resetGameCard(activeGameCard);
+    }
+  });
+
   /* -------------------------
      CURRENT YEAR
   ------------------------- */

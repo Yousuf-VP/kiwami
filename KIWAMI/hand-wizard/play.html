@@ -77,7 +77,7 @@ function updatePlayer(delta) {
   if (inputLength > 0) {
     const f = forward / inputLength, r = strafe / inputLength;
     dx = (-Math.sin(cameraYaw) * f + Math.cos(cameraYaw) * r) * speed * delta;
-    dz = (-Math.cos(cameraYaw) * f - Math.sin(cameraYaw) * r) * moveSpeed * delta;
+    dz = (-Math.cos(cameraYaw) * f - Math.sin(cameraYaw) * r) * speed * delta;
   }
   let moved = false;
   if (!collidesAt(characterRoot.position.x + dx, characterRoot.position.z)) { characterRoot.position.x += dx; moved ||= Math.abs(dx) > 0.0001; }
@@ -170,6 +170,50 @@ const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emis
 for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.65,-3.2);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.36,1),runeMat.clone());g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.025,8,64),new THREE.MeshBasicMaterial({color:0xb9a1ff}));ring.rotation.x=.9;g.add(ring);const halo=new THREE.PointLight(0x936aff,2,3);g.add(halo);runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0,halo});}
 const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const handViews=[0,1].map(()=>{const group=new THREE.Group();camera.add(group);const joints=Array.from({length:21},()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.027,10,8),new THREE.MeshStandardMaterial({color:0x9cecff,emissive:0x287bba,emissiveIntensity:1.2}));group.add(m);return m;});const bones=links.map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,1,7),new THREE.MeshStandardMaterial({color:0x9d87ee,emissive:0x43258d,emissiveIntensity:.8}));group.add(m);return m;});const orb=new THREE.Mesh(new THREE.SphereGeometry(.11,18,14),new THREE.MeshBasicMaterial({color:0x9cecff}));group.add(orb);return{group,joints,bones,orb,points:null,open:false,wasPinch:false};});
+
+// Permanent first-person wizard hands. These are real Three.js meshes attached to
+// the view camera, so they render immediately and do not depend on webcam permission.
+const firstPersonHands = [];
+const gloveMat = new THREE.MeshStandardMaterial({color:0x30204f,roughness:.48,metalness:.22});
+const gloveLightMat = new THREE.MeshStandardMaterial({color:0x9cecff,emissive:0x287bba,emissiveIntensity:1.1,roughness:.3,metalness:.25});
+const cuffMat = new THREE.MeshStandardMaterial({color:0x7952bd,roughness:.55,metalness:.3});
+function addHandSegment(group,a,b,radius,material){
+  const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,delta.length(),10),material);
+  mesh.position.copy(start).add(end).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+  group.add(mesh);
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius,10,8),material);
+  joint.position.copy(end);group.add(joint);
+}
+function createFirstPersonHand(side){
+  const hand=new THREE.Group();hand.position.set(side*.39,-.31,-.78);
+  hand.rotation.set(-.12,side*.15,side*-.10);camera.add(hand);
+  const palm=new THREE.Mesh(new THREE.BoxGeometry(.19,.22,.075),gloveMat);
+  palm.position.set(0,0,0);hand.add(palm);
+  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.22,12),cuffMat);
+  cuff.rotation.x=Math.PI/2;cuff.position.set(0,-.16,.105);hand.add(cuff);
+  // Four separated fingers, each built from two visible articulated segments.
+  const fingerXs=[-.073,-.025,.025,.073],lengths=[.145,.18,.17,.135];
+  fingerXs.forEach((x,i)=>{
+    const len=lengths[i],spread=x*1.15;
+    addHandSegment(hand,[x,.095,0],[x+spread*.12,.095+len*.55,-.005],.022,gloveMat);
+    addHandSegment(hand,[x+spread*.12,.095+len*.55,-.005],[x+spread*.2,.095+len,-.012],.018,gloveMat);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.019,10,8),gloveLightMat);
+    tip.position.set(x+spread*.2,.095+len,-.012);hand.add(tip);
+  });
+  // Thumb angles outward from the palm.
+  addHandSegment(hand,[side*.075,-.015,0],[side*.145,.035,-.012],.026,gloveMat);
+  addHandSegment(hand,[side*.145,.035,-.012],[side*.17,.095,-.02],.021,gloveMat);
+  const rune=new THREE.Mesh(new THREE.TorusGeometry(.047,.009,8,24),gloveLightMat);
+  rune.position.set(0,.005,-.043);hand.add(rune);
+  const glowOrb=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:0x82eaff}));
+  glowOrb.position.set(0,.005,-.05);hand.add(glowOrb);
+  firstPersonHands.push(hand);
+}
+createFirstPersonHand(-1);
+createFirstPersonHand(1);
+
 const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,score=0,castCooldown=0;
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
 function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>dist(l[tip-2],l[0])*1.13)n++;return n>=3}
@@ -186,7 +230,7 @@ $('#start').addEventListener('click',()=>stream?stop():start());
 $('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();});
 function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
 let previousFrame=performance.now();
-function animate(){requestAnimationFrame(animate);const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);castCooldown=Math.max(0,castCooldown-.016);runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,performance.now()),list=result.landmarks||[];drawDebug(list);const sorted=list.map(l=>({l,x:l[0].x})).sort((a,b)=>b.x-a.x);handViews.forEach((v,i)=>{if(sorted[i]){const g=poseHand(v,sorted[i].l);if(g.pinch)tryCast(v);v.orb.visible=g.open;v.orb.scale.setScalar(g.open?1.25:0.55);}else v.group.visible=false;});if(list.length)$('#message').textContent='First-person hands active. Pinch thumb and index finger near a rune to charge it.';else $('#message').textContent='Show your hands to the camera to begin casting.';}renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);castCooldown=Math.max(0,castCooldown-.016);runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});firstPersonHands.forEach((h,i)=>{h.position.y=-.31+Math.sin(t*1.8+i*Math.PI)*.008;h.rotation.z=(i===0?-.10:.10)+Math.sin(t*1.4+i)*.012;});if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,performance.now()),list=result.landmarks||[];drawDebug(list);const sorted=list.map(l=>({l,x:l[0].x})).sort((a,b)=>b.x-a.x);handViews.forEach((v,i)=>{if(sorted[i]){const g=poseHand(v,sorted[i].l);if(g.pinch)tryCast(v);v.orb.visible=g.open;v.orb.scale.setScalar(g.open?1.25:0.55);}else v.group.visible=false;});if(list.length)$('#message').textContent='First-person hands active. Pinch thumb and index finger near a rune to charge it.';else $('#message').textContent='Show your hands to the camera to begin casting.';}renderer.render(scene,camera);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();animate();
 </script>
 </body>

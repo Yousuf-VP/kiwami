@@ -148,14 +148,28 @@ function poseRogueArm(side,landmarks){
   const palmEnd=landmarks?landmarkWorld(landmarks[9]):wrist.clone().add(new THREE.Vector3(0,.12,-.12));
   aimRigBone(handName,handStart,palmEnd);
   if(!landmarks)return;
+  // Finger retargeting: this GLB's finger bones run along local +Y.
+  // Drive each phalanx from the webcam joint angle, relative to its imported rest pose.
   const fingerDefs=[
     ['Thumb',[1,2,3,4]],['Index',[5,6,7,8]],['Middle',[9,10,11,12]],
     ['Ring',[13,14,15,16]],['Pinky',[17,18,19,20]]
   ];
+  const jointAngle=(a,b,c)=>{
+    const ax=a.x-b.x, ay=a.y-b.y, az=(a.z||0)-(b.z||0);
+    const cx=c.x-b.x, cy=c.y-b.y, cz=(c.z||0)-(b.z||0);
+    const denom=Math.hypot(ax,ay,az)*Math.hypot(cx,cy,cz);
+    if(denom<1e-7)return Math.PI;
+    return Math.acos(THREE.MathUtils.clamp((ax*cx+ay*cy+az*cz)/denom,-1,1));
+  };
   fingerDefs.forEach(([finger,points])=>{
-    for(let j=0;j<3;j++){
-      const a=landmarkWorld(landmarks[points[j]]),b=landmarkWorld(landmarks[points[j+1]]);
-      aimRigBone(side+finger+(j+1),a,b);
+    for(let joint=0;joint<2;joint++){
+      const name=side+finger+(joint+1);
+      const bone=rigBones[name],rest=rigRest[name];
+      if(!bone||!rest)continue;
+      const angle=jointAngle(landmarks[points[joint]],landmarks[points[joint+1]],landmarks[points[joint+2]]);
+      const curl=THREE.MathUtils.clamp((Math.PI-angle)/1.85,0,1);
+      const flex=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),curl*1.18);
+      bone.quaternion.copy(rest.quaternion).multiply(flex);
     }
   });
   characterRoot.updateMatrixWorld(true);

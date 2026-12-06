@@ -254,12 +254,61 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 }
 .menu-button{isolation:isolate!important;overflow:hidden!important}
 
+
+/* Cinematic fantasy realm + pointer parallax */
+#mainMenu{isolation:isolate;overflow:hidden;background:linear-gradient(90deg,#080714d9 0%,#0b0818a8 42%,#0b07143d 100%),linear-gradient(0deg,#080613b8,transparent 55%)}
+.menu-scene{position:absolute;inset:-5%;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 76% 24%,#7042bd55,transparent 32%),radial-gradient(ellipse at 44% 82%,#6b3f9950,transparent 42%),linear-gradient(145deg,#090718 0%,#21143c 48%,#090817 100%);transform:translate3d(calc(var(--scene-x,0px)*-.2),calc(var(--scene-y,0px)*-.2),0);transition:transform .12s ease-out}
+.scene-moon{position:absolute;width:clamp(180px,24vw,360px);aspect-ratio:1;border-radius:50%;left:9%;top:8%;background:radial-gradient(circle at 35% 32%,#fff0ff,#d8b5ff 35%,#9465cb 66%,#583b85 78%,transparent 80%);box-shadow:0 0 65px #b67aff88,0 0 180px #8c55d866;opacity:.8;transform:translate3d(calc(var(--scene-x,0px)*-.35),calc(var(--scene-y,0px)*-.25),0)}
+.scene-ridge{position:absolute;inset:auto -5% 0;height:42%;background:linear-gradient(160deg,#30204b,#100c20 70%);clip-path:polygon(0 48%,13% 28%,25% 45%,39% 18%,54% 42%,69% 12%,83% 38%,100% 8%,100% 100%,0 100%);opacity:.9}
+.scene-ridge-back{height:52%;bottom:4%;opacity:.55;filter:blur(2px);transform:translate3d(calc(var(--scene-x,0px)*-.55),calc(var(--scene-y,0px)*-.35),0)}
+.scene-castle{position:absolute;left:25%;right:-4%;bottom:5%;height:48%;opacity:.9;transform:translate3d(calc(var(--scene-x,0px)*-.7),calc(var(--scene-y,0px)*-.4),0)}
+.scene-castle svg{width:100%;height:100%}
+.scene-mist{position:absolute;inset:45% -10% 0;background:linear-gradient(0deg,#a77bda20,transparent 75%);filter:blur(20px)}
+.menu-wizard{position:absolute;right:5%;bottom:-3%;width:clamp(190px,25vw,360px);height:78%;opacity:.95;filter:drop-shadow(0 0 26px #a66be255);transform:translate3d(calc(var(--scene-x,0px)*1.15),calc(var(--scene-y,0px)*.8),0);transform-origin:50% 100%;transition:transform .12s ease-out}
+.menu-wizard svg{width:100%;height:100%;overflow:visible}
+.scene-embers{position:absolute;inset:0;background-image:radial-gradient(circle,#e9c1ff 0 1px,transparent 2px),radial-gradient(circle,#9b68ed 0 1px,transparent 2px);background-size:137px 113px,191px 167px;background-position:20px 35px,90px 70px;opacity:.42;transform:translate3d(calc(var(--scene-x,0px)*-.3),calc(var(--scene-y,0px)*-.25),0)}
+.menu-shell{position:relative;z-index:2}
+.menu-side{background:linear-gradient(145deg,#171026e8,#100b1de8)!important;border-color:#b69bdb66!important;backdrop-filter:blur(5px)}
+.menu-foot{position:relative;z-index:2}
+@media(max-width:760px){.menu-wizard{right:-8%;width:54vw;height:48%;bottom:0;opacity:.5}.scene-castle{left:0;right:-30%;height:38%}.scene-moon{left:-5%;top:5%;width:180px}.menu-scene{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.menu-scene,.menu-wizard,.scene-moon,.scene-ridge-back,.scene-castle,.scene-embers{transition:none!important}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 
 <div id="mainMenu">
+  <div class="menu-scene" aria-hidden="true">
+    <div class="scene-moon"></div>
+    <div class="scene-ridge scene-ridge-back"></div>
+    <div class="scene-castle">
+      <svg viewBox="0 0 900 360" preserveAspectRatio="none">
+        <path d="M0 360V245h55v-70h35v70h42v-115h28v-55h18v55h28v115h48v-85h38v-70h20v70h40v85h58v-150h30v-65h20v65h30v150h48v-100h38v-55h20v55h35v100h45v-135h24v-45h18v45h30v135h70v115Z" fill="#100d25" stroke="#7660a6" stroke-opacity=".45" stroke-width="3"/>
+        <path d="M0 260h900M170 185h110M390 210h120M620 235h100" stroke="#a98bda" stroke-opacity=".2" stroke-width="3"/>
+        <g fill="#d9a8ff" opacity=".65"><path d="M190 110l8 22-8 22-8-22z"/><path d="M440 78l8 22-8 22-8-22z"/><path d="M700 145l8 22-8 22-8-22z"/></g>
+      </svg>
+    </div>
+    <div class="scene-mist"></div>
+    <div class="menu-wizard">
+      <svg viewBox="0 0 320 520" role="presentation">
+        <defs><linearGradient id="wizardCloak" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#544078"/><stop offset=".55" stop-color="#21172f"/><stop offset="1" stop-color="#0b0915"/></linearGradient><linearGradient id="wizardStaff" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#7b58c8"/><stop offset=".5" stop-color="#f0c8ff"/><stop offset="1" stop-color="#6845b5"/></linearGradient></defs>
+        <ellipse cx="158" cy="496" rx="115" ry="15" fill="#080611" opacity=".7"/>
+        <path d="M104 167L68 215 36 430Q92 474 166 475q82 0 127-44l-43-217-38-48z" fill="url(#wizardCloak)" stroke="#9c79d0" stroke-width="3"/>
+        <path d="M105 185Q145 220 198 184l-14 80q-35 32-70 0z" fill="#171124" stroke="#6d5194" stroke-width="2"/>
+        <path d="M104 171L58 210 14 360l48 31 65-132zM213 174l52 32 42 151-48 26-61-126z" fill="#30213f" stroke="#8868b4" stroke-width="3"/>
+        <path d="M112 145Q150 118 190 145l-5 62q-35 30-68 0z" fill="#17101f"/>
+        <path d="M84 146Q145 60 218 142L196 155 112 158z" fill="#17101f" stroke="#b08bd8" stroke-width="4"/>
+        <path d="M87 145L31 169Q84 111 148 104q-35 20-61 41z" fill="#241832"/>
+        <path d="M143 161q16-11 31 0l-7 17h-17z" fill="#d8b7f2" opacity=".72"/>
+        <path d="M249 200L279 471" stroke="#6845a4" stroke-width="9" stroke-linecap="round"/><path d="M249 200L279 471" stroke="url(#wizardStaff)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M245 184q-28-22 0-48 28 26 0 48z" fill="#b77cff" stroke="#f1d2ff" stroke-width="3" filter="url(#wizardGlow)"/>
+        <circle cx="245" cy="160" r="34" fill="#9b5cff" opacity=".16"/>
+        <path d="M82 420q75 38 159 0" fill="none" stroke="#c3a0e8" stroke-opacity=".5" stroke-width="3"/>
+      </svg>
+    </div>
+    <div class="scene-embers"></div>
+  </div>
   <div class="menu-shell">
     <section class="menu-copy">
       <div class="menu-eyebrow">KIWAMI ORIGINAL EXPERIENCE / 001</div>
@@ -296,6 +345,29 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   </div>
   <div class="menu-foot"><span>KIWAMI / HAND WIZARD</span><span>DEMO BUILD · 2026</span></div>
 </div>
+<script>
+(() => {
+  const menu = document.getElementById('mainMenu');
+  if (!menu) return;
+  let frame = 0, x = 0, y = 0;
+  menu.addEventListener('pointermove', event => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = menu.getBoundingClientRect();
+    x = ((event.clientX - rect.left) / rect.width - .5) * 18;
+    y = ((event.clientY - rect.top) / rect.height - .5) * 14;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      menu.style.setProperty('--scene-x', x.toFixed(2) + 'px');
+      menu.style.setProperty('--scene-y', y.toFixed(2) + 'px');
+      frame = 0;
+    });
+  });
+  menu.addEventListener('pointerleave', () => {
+    menu.style.setProperty('--scene-x', '0px');
+    menu.style.setProperty('--scene-y', '0px');
+  });
+})();
+</script>
 
 <div id="world"></div>
 <header><div class="brand"><span>KIWAMI</span> / HAND WIZARD</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E CAST</div></header>

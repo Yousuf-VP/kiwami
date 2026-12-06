@@ -69,11 +69,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const mainRoad=[[0,72],[1,48],[0,28],[-2,12],[0,-5],[3,-25],[0,-48],[4,-72]];
   const westRoad=[[0,18],[-12,15],[-25,8],[-39,2],[-54,-2]];
   const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
-  const chapelRoad=[[-1,-24],[-8,-34],[-17,-42],[-27,-48]];
-  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
-  ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);
+  const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
+  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];\n  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
+  ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);
   // Fine shoulders soften the edges of the cart roads.
-  for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8]]){
+  for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8]]){
     const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],groundY(p[0],p[1],.075),p[1])));
     for(const side of [-1,1]){const edge=c.getPoints(50).map((p,i)=>{const t=c.getTangent(i/50),n=new T.Vector3(-t.z,0,t.x).normalize();return [p.x+n.x*side*w*.58,p.z+n.z*side*w*.58];});ribbon(edge,.22,vergeMat,.045,50);}
   }
@@ -195,7 +195,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const bladeGeo=new T.BufferGeometry(),verts=[-.045,0,0,.045,0,0,0,.42,.025,-.045,0,0,0,.42,.025,.045,0,0];
   bladeGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3));bladeGeo.computeVertexNormals();
   const bladeCounts=[9500,7800,5200,3500],bladeMeshes=grassMats.map((m,i)=>new T.InstancedMesh(bladeGeo,m,bladeCounts[i])),dummy=new T.Object3D(),used=[0,0,0,0];
-  const roadLines=[mainRoad,westRoad,eastRoad,chapelRoad,farmRoad];
+  const roadLines=[mainRoad,westRoad,eastRoad,chapelRoad,farmRoad,northRiverRoad];
   const distanceToSegment=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?clamp(((px-a[0])*dx+(pz-a[1])*dz)/l,0,1):0;return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t);};
   for(let i=0;i<26000;i++){
     const x=rand(-70,70),z=rand(-70,70);

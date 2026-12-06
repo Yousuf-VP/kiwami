@@ -438,6 +438,42 @@ const handViews=[0,1].map((handIndex)=>{
  cuff.renderOrder=59;group.add(cuff);
  return{group,modelRoot,model:null,bones:{},forearm,cuff,points:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
 });
+
+function createFallbackHand(view){
+ const root=new THREE.Group();root.name='ProceduralVRHandFallback';view.modelRoot.add(root);view.fallback=root;
+ const skin=new THREE.MeshStandardMaterial({color:0xc98f73,roughness:.78});
+ const jointGeo=new THREE.SphereGeometry(.010,12,10);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),skin);
+ palm.scale.set(.058,.078,.024);palm.position.set(0,.012,0);root.add(palm);
+ view.fallbackSegments=[];view.fallbackJoints=[];
+ const chains=[[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20]];
+ // Build each anatomical finger as independently positioned phalanx segments.
+ for(const ids of chains){
+  for(let i=1;i<ids.length;i++){
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.008,.009,1,10),skin);
+   root.add(mesh);view.fallbackSegments.push({mesh,a:ids[i-1],b:ids[i]});
+  }
+ }
+ for(let i=0;i<21;i++){
+  const joint=new THREE.Mesh(jointGeo,skin);root.add(joint);view.fallbackJoints.push({mesh:joint,index:i});
+ }
+}
+function updateFallbackHand(view,pts){
+ if(!view.fallback)return;
+ view.fallbackSegments.forEach(({mesh,a,b})=>{
+  const wa=camera.localToWorld(pts[a].clone()),wb=camera.localToWorld(pts[b].clone());
+  const la=view.modelRoot.worldToLocal(wa),lb=view.modelRoot.worldToLocal(wb);
+  const d=lb.clone().sub(la),len=d.length();
+  mesh.position.copy(la).add(lb).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  mesh.scale.set(1,Math.max(.001,len),1);
+ });
+ view.fallbackJoints.forEach(({mesh,index})=>{
+  const p=view.modelRoot.worldToLocal(camera.localToWorld(pts[index].clone()));
+  mesh.position.copy(p);
+ });
+}
+
 const handLoader=new GLTFLoader();
 function mapAnatomicalBones(root){
  const bones={};
@@ -463,6 +499,7 @@ handLoader.load(HAND_ASSET_URL,gltf=>{
   const model=cloneSkeleton(gltf.scene);
   fitAnatomicalHand(model);
   view.modelRoot.add(model);view.model=model;view.bones=mapAnatomicalBones(model);
+  if(view.fallback)view.fallback.visible=false;
   model.traverse(o=>{
    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.62,o.material.roughness??.7);o.material.metalness=0;}}
   });
@@ -471,7 +508,8 @@ handLoader.load(HAND_ASSET_URL,gltf=>{
  $('#message').textContent='Anatomical VR hand models loaded · show both hands to track individual fingers.';
 },undefined,error=>{
  console.error('Anatomical VR hand asset failed to load:',error);
- $('#message').textContent='VR hand asset failed to load. Check the model host connection.';
+ handViews.forEach(view=>{createFallbackHand(view);view.group.visible=true;});
+ $('#message').textContent='Built-in VR hands loaded · fingers and wrists are ready for camera tracking.';
 });
 
 const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,score=0,castCooldown=0;
@@ -496,6 +534,7 @@ function poseHand(view,l){
   const width=indexBase.distanceTo(pinkyBase);
   const scale=THREE.MathUtils.clamp(width/.1368,.72,1.65);
   view.modelRoot.scale.set(view.sign<0?-scale:scale,scale,scale);
+  if(view.fallback?.visible)updateFallbackHand(view,pts);
   const chains=[['thumb',[1,2,3,4]],['index',[5,6,7,8]],['middle',[9,10,11,12]],['ring',[13,14,15,16]],['pinky',[17,18,19,20]]];
   chains.forEach(([name,ids])=>{
    const chain=view.bones[name]||[];

@@ -56,7 +56,7 @@ for(const side of [-1,1]){
   const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
   shoulder.position.set(side*0.235,-0.48,-0.32); shoulder.scale.set(1.05,0.92,0.88); humanoidBase.add(shoulder);
 }
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(renderer.domElement);
 
 // KIWAMI player character — the rigged hooded rogue stored with this game.
 // The player root owns world movement and yaw. The camera is an eye-height
@@ -362,24 +362,32 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => { if (['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)) keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });
 // Open morning plain: broad rolling grassland, warm sunlight and a clear blue sky.
-scene.add(new THREE.HemisphereLight(0xd9eaff,0x566b3d,.82));
-const sun=new THREE.DirectionalLight(0xffd79b,1.05);sun.position.set(-28,42,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
-const fill=new THREE.DirectionalLight(0xc3e5ff,.22);fill.position.set(24,16,-24);scene.add(fill);
-const terrainGeo=new THREE.PlaneGeometry(420,420,150,150),terrainPos=terrainGeo.attributes.position;
-for(let i=0;i<terrainPos.count;i++){const x=terrainPos.getX(i),y=terrainPos.getY(i);const broad=Math.sin(x*.018)*.42+Math.cos(y*.021)*.34+Math.sin((x+y)*.012)*.26;const detail=Math.sin(x*.065+Math.cos(y*.04))*.055+Math.cos(y*.058+x*.025)*.045;terrainPos.setZ(i,broad+detail);}
+scene.add(new THREE.HemisphereLight(0xe4f2ff,0x52643b,.98));
+const sun=new THREE.DirectionalLight(0xffdfad,1.55);sun.position.set(-22,48,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xc3e5ff,.32);fill.position.set(24,16,-24);scene.add(fill);
+const terrainGeo=new THREE.PlaneGeometry(420,420,180,180),terrainPos=terrainGeo.attributes.position;
+for(let i=0;i<terrainPos.count;i++){const x=terrainPos.getX(i),y=terrainPos.getY(i);const broad=Math.sin(x*.014)*.72+Math.cos(y*.017)*.56+Math.sin((x+y)*.010)*.42;const detail=Math.sin(x*.052+Math.cos(y*.035))*.075+Math.cos(y*.046+x*.022)*.06;terrainPos.setZ(i,broad+detail);}
 terrainGeo.computeVertexNormals();
 const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66834b,roughness:1,metalness:0}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
 const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshBasicMaterial({color:0x879d68}));farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-.42;scene.add(farPlain);
 const sanctum=new THREE.Group();scene.add(sanctum);
 const runeGroup=new THREE.Group();scene.add(runeGroup);
-const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x4c25a6,emissiveIntensity:.9,metalness:.45,roughness:.24});
-for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.8,1.45,-5.2);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.36,1),runeMat.clone());g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.025,8,64),new THREE.MeshBasicMaterial({color:0xb9a1ff}));ring.rotation.x=.9;g.add(ring);const halo=new THREE.PointLight(0x936aff,2,3);g.add(halo);runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0,halo});}const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x24164b,emissiveIntensity:.35,metalness:.28,roughness:.72});
+const altarStone=new THREE.MeshStandardMaterial({color:0x686477,roughness:.92,metalness:.04});
+for(let i=0;i<3;i++){
+ const g=new THREE.Group();g.position.set((i-1)*3.2,0,-5.8);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,.22,8),altarStone);base.position.y=.11;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,.78,6),altarStone);shaft.position.y=.58;shaft.castShadow=true;shaft.receiveShadow=true;g.add(shaft);
+ const core=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.10),runeMat.clone());core.position.set(0,.62,.285);core.rotation.z=.12;g.add(core);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.018,6,40),new THREE.MeshBasicMaterial({color:0x9d8bcb}));ring.rotation.x=-Math.PI/2;ring.position.y=.245;g.add(ring);
+ runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0});
+}const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 // Lightweight tracked-hand indicators: 21 glowing landmarks per hand.
 // No hand mesh, arm mesh, FBX download, or skeletal model is used.
 const handViews=[0,1].map((handIndex)=>{
  const group=new THREE.Group();group.renderOrder=90;group.visible=false;group.rotation.y=Math.PI;camera.add(group);
- const dotGeometry=new THREE.SphereGeometry(.014,12,10);
- const glowGeometry=new THREE.SphereGeometry(.032,12,10);
+ const dotGeometry=new THREE.SphereGeometry(.009,8,6);
+ const glowGeometry=new THREE.SphereGeometry(.014,8,6);
  const coreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x83eaff:0xc6a0ff,depthTest:false,toneMapped:false});
  const glowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.12,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const dots=Array.from({length:21},()=>{
@@ -417,7 +425,7 @@ function worldFromLandmarks(landmarks){
 function smoothHandPoints(view,raw,now){
  // One Euro filter: suppresses small landmark tremors but adapts to fast motion.
  const dt=view.lastPoseTime?THREE.MathUtils.clamp((now-view.lastPoseTime)/1000,.008,.08):1/30;
- const minCutoff=1.15,beta=.045,derivativeCutoff=1.0;
+ const minCutoff=2.0,beta=.12,derivativeCutoff=1.2;
  const alphaFor=cutoff=>{const tau=1/(2*Math.PI*cutoff);return 1/(1+tau/dt);};
  if(!view.smoothedPoints){view.smoothedPoints=raw.map(p=>p.clone());view.filterVelocity=raw.map(()=>new THREE.Vector3());}
  else raw.forEach((p,i)=>{const old=view.smoothedPoints[i],velocity=view.filterVelocity[i];for(const axis of ['x','y','z']){const derivative=(p[axis]-old[axis])/dt;velocity[axis]+=alphaFor(derivativeCutoff)*(derivative-velocity[axis]);const cutoff=minCutoff+beta*Math.abs(velocity[axis]);old[axis]+=alphaFor(cutoff)*(p[axis]-old[axis]);}});
@@ -449,7 +457,7 @@ function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new 
 function awakenRune(r){if(!r||r.active)return;r.active=true;r.charge=1;r.core.material.color.set(0x7ef4ff);r.core.material.emissive.set(0x24bce8);r.ring.material.color.set(0x7ef4ff);r.halo.color.set(0x44eaff);score++;burst(r.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! The sanctum is awake.':'Rune awakened. Find the next altar.';}
 function castNearestRune(){const p=playerRoot.position;let best=null,bd=5.4;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(p);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · press E again near the altar.';}}
 function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=2.25;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;castCooldown=.3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · pinch again to release.';}}
-async function start(){if(starting)return;starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60,max:60}}});video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5});$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking active · 21 glowing landmarks are following your hands.';}catch(e){console.error(e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
+async function start(){if(starting)return;starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}});video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking active · low-latency tracking is running.';}catch(e){console.error(e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
 function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>{v.group.visible=false;v.smoothedPoints=null;v.filterVelocity=null;v.lastPoseTime=0;v.lastSeenAt=0;v.wasPinch=false;v.points=null;});trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
 $('#start').addEventListener('click',()=>stream?stop():start());
 $('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();});
@@ -459,12 +467,12 @@ function animate(){
  requestAnimationFrame(animate);
  const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;
  const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);updateRogueArms();
- castCooldown=Math.max(0,castCooldown-.016);
+ castCooldown=Math.max(0,castCooldown-delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
  if(detector&&video.readyState>=2&&video.currentTime!==lastTime){
   lastTime=video.currentTime;
   const result=detector.detectForVideo(video,now),list=result.landmarks||[];
-  drawDebug(list);trackedRigHands.Left=null;trackedRigHands.Right=null;
+  trackedRigHands.Left=null;trackedRigHands.Right=null;
   // The detector receives the unmirrored camera frame. MediaPipe's handedness
   // labels assume mirrored selfie input, so swap its label to get the real side.
   const handedness=result.handednesses||[];
@@ -486,7 +494,7 @@ function animate(){
    if(item){
     trackedRigHands[i===0?'Left':'Right']=item.landmarks;
     const g=poseHand(view,item.landmarks,now);if(g.pinch&&!view.wasPinch)tryCast(view);view.wasPinch=g.pinch;
-   }else if(now-view.lastSeenAt>240){view.group.visible=false;view.points=null;view.wasPinch=false;}
+   }else if(now-view.lastSeenAt>180){view.group.visible=false;view.points=null;view.wasPinch=false;view.smoothedPoints=null;view.filterVelocity=null;view.lastPoseTime=0;}
   });
   if(list.length)$('#message').textContent='Hand tracking active · 21 glowing landmarks are following your hand.';
   else $('#message').textContent='Hands out of view · move them back into the camera frame.';

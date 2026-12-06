@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * connected worn paths, layered river banks and physically-based ground materials.
  * No external assets or post-processing dependencies.
  */
-export function rebuildOakhaven({ scene, terrainHeightAt, legacyTrees = [], legacyPaths = [], legacyGrass = [], legacyGrassBlades = [] }) {
+export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTrees = [], legacyPaths = [], legacyGrass = [], legacyGrassBlades = [] }) {
   const rng = (() => { let s = 0x4f414b48; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
   const rand = (a, b) => a + (b - a) * rng();
   const clamp = THREE.MathUtils.clamp;
@@ -66,13 +66,16 @@ export function rebuildOakhaven({ scene, terrainHeightAt, legacyTrees = [], lega
   const pathRough = roughnessFrom(pathTex, 230, 24);
   const pathNormal = normalFrom(pathTex, 1.35);
 
-  // Replace the old flat meadow sheet with a gently varied PBR ground overlay.
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(108, 108, 1, 1),
-    new THREE.MeshStandardMaterial({ map: meadowTex, roughnessMap: meadowRough, normalMap: meadowNormal, normalScale: new THREE.Vector2(.42, .42), roughness: 1, metalness: 0 })
-  );
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -.035; ground.receiveShadow = true;
-  ground.renderOrder = 1; scene.add(ground);
+  // Apply the new PBR meadow material to the existing displaced terrain mesh.
+  // Reusing the original height geometry preserves the terrain profile and player collision alignment.
+  if (terrainMesh) {
+    terrainMesh.material = new THREE.MeshStandardMaterial({
+      map: meadowTex, roughnessMap: meadowRough, normalMap: meadowNormal,
+      normalScale: new THREE.Vector2(.42, .42), roughness: 1, metalness: 0
+    });
+    terrainMesh.material.needsUpdate = true;
+    terrainMesh.receiveShadow = true;
+  }
 
   // Worn road network: curved, connected ribbons with subtle raised shoulders.
   const pathMaterial = new THREE.MeshStandardMaterial({ map: pathTex, roughnessMap: pathRough, normalMap: pathNormal, normalScale: new THREE.Vector2(.38, .38), roughness: .98, metalness: 0 });
@@ -276,5 +279,5 @@ export function rebuildOakhaven({ scene, terrainHeightAt, legacyTrees = [], lega
     const bloom = new THREE.Mesh(flowerPetal, flowerMats[i % flowerMats.length]); bloom.position.set(x, terrainHeightAt(x, z) + .25, z); scene.add(bloom);
   }
 
-  return { ground, mainRoad, westLane, eastLane, northLane, treeCount: treeSpots.length, grassBladeCount: used.reduce((a, b) => a + b, 0) };
+  return { terrain: terrainMesh, mainRoad, westLane, eastLane, northLane, treeCount: treeSpots.length, grassBladeCount: used.reduce((a, b) => a + b, 0) };
 }

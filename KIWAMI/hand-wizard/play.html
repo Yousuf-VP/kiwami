@@ -151,6 +151,109 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 .menu-button.primary small{color:#f1e3f5}
 .menu-button small{position:relative;z-index:1;color:#d9c9e3}
 
+
+/* FANTASY ART DIRECTION — hand-carved royal hall controls */
+.menu-button,
+.menu-button.primary{
+  position:relative!important;
+  display:block;
+  min-height:64px!important;
+  padding:0 26px!important;
+  border:3px ridge #b89a61!important;
+  border-radius:2px!important;
+  clip-path:none!important;
+  background-color:#291b19!important;
+  background-image:
+    repeating-linear-gradient(7deg,transparent 0 13px,#ffffff08 14px,#00000012 16px,transparent 19px),
+    linear-gradient(180deg,#59402d 0%,#3b2923 48%,#241916 100%)!important;
+  color:#f2e2bd!important;
+  font-family:"Cinzel Decorative","Cinzel",Georgia,serif!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  letter-spacing:.12em!important;
+  text-shadow:1px 2px 1px #160d0b!important;
+  box-shadow:
+    inset 0 0 0 2px #160f0d,
+    inset 0 0 0 4px #8b7048,
+    inset 0 9px 12px #ffffff0b,
+    inset 0 -9px 12px #09050488,
+    0 5px 0 #120b09,
+    0 8px 12px #0009!important;
+  transition:background-color .16s ease,transform .16s ease,filter .16s ease!important;
+}
+.menu-button:before,
+.menu-button:after{
+  content:""!important;
+  position:absolute!important;
+  inset:7px!important;
+  z-index:0!important;
+  display:block!important;
+  border:1px solid #c7aa70!important;
+  border-radius:0!important;
+  clip-path:none!important;
+  background:none!important;
+  transform:none!important;
+  pointer-events:none!important;
+}
+.menu-button:after{
+  inset:11px!important;
+  border-color:#120b0b99!important;
+}
+.menu-button:hover,
+.menu-button.primary:hover{
+  transform:translateY(-1px)!important;
+  filter:brightness(1.13)!important;
+  border-color:#e0c58c!important;
+  background-image:
+    repeating-linear-gradient(7deg,transparent 0 13px,#ffffff0a 14px,#00000012 16px,transparent 19px),
+    linear-gradient(180deg,#6b4c32 0%,#493126 48%,#2d1d18 100%)!important;
+  box-shadow:
+    inset 0 0 0 2px #160f0d,
+    inset 0 0 0 4px #a78a59,
+    inset 0 9px 12px #ffffff10,
+    inset 0 -9px 12px #09050488,
+    0 5px 0 #120b09,
+    0 9px 14px #000a!important;
+}
+.menu-button:active,
+.menu-button.primary:active{
+  transform:translateY(3px)!important;
+  box-shadow:inset 0 0 0 2px #160f0d,inset 0 0 0 4px #8b7048,0 2px 0 #120b09!important;
+}
+/* The primary action is an old parchment-and-brass royal seal, not a neon CTA. */
+.menu-button.primary{
+  border-color:#d2b779!important;
+  background-image:
+    repeating-linear-gradient(4deg,transparent 0 15px,#6d4b2410 16px,#ffffff0b 18px,transparent 21px),
+    linear-gradient(180deg,#e0c98f 0%,#b99a60 48%,#87683e 100%)!important;
+  color:#352315!important;
+  text-shadow:0 1px #fff0c766!important;
+  box-shadow:
+    inset 0 0 0 2px #594329,
+    inset 0 0 0 4px #ead7a3,
+    inset 0 8px 10px #fff8d733,
+    inset 0 -8px 10px #4a321f55,
+    0 5px 0 #3a281b,
+    0 8px 14px #0009!important;
+}
+.menu-button.primary:before{border-color:#f5e6bc!important}
+.menu-button.primary:after{border-color:#72553299!important}
+.menu-button.primary:hover{
+  background-image:
+    repeating-linear-gradient(4deg,transparent 0 15px,#6d4b2410 16px,#ffffff0b 18px,transparent 21px),
+    linear-gradient(180deg,#f0dda9 0%,#c9aa70 48%,#98764a 100%)!important;
+}
+.menu-button small,
+.menu-button.primary small{
+  position:relative!important;
+  z-index:1!important;
+  color:inherit!important;
+  opacity:.72!important;
+  font-family:"Cinzel",Georgia,serif!important;
+  letter-spacing:.06em!important;
+}
+.menu-button{isolation:isolate!important;overflow:hidden!important}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>

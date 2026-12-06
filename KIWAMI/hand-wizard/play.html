@@ -541,6 +541,45 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 }
 @media(prefers-reduced-motion:reduce){.menu-scene{animation:none!important}}
 
+
+/* Menu refinement: brighter artwork, original game copy, readable fantasy typography */
+#mainMenu{
+ background:linear-gradient(90deg,rgba(4,8,15,.55) 0%,rgba(5,10,18,.34) 42%,rgba(5,9,16,.08) 78%,rgba(5,9,16,.16) 100%),
+            linear-gradient(0deg,rgba(3,7,13,.38),transparent 48%)!important;
+}
+.menu-scene{filter:brightness(1.42) saturate(1.16) contrast(1.04)!important}
+.menu-scene:before{
+ background:linear-gradient(90deg,rgba(4,8,15,.22),transparent 62%,rgba(4,8,15,.04)),
+            linear-gradient(0deg,rgba(3,7,13,.22),transparent 42%)!important;
+}
+.menu-scene:after{
+ background:radial-gradient(ellipse at 72% 42%,transparent 0 33%,rgba(2,6,12,.1) 78%),
+            linear-gradient(180deg,rgba(3,7,13,.08),transparent 35%)!important;
+}
+.menu-brand{font-family:Cinzel,Georgia,serif!important;font-size:15px!important;letter-spacing:.2em!important}
+.menu-brand span{color:#d2b780!important}
+.menu-build,.menu-eyebrow,.menu-side-kicker,.menu-foot{font-family:Cinzel,Georgia,serif!important}
+.menu-title{
+ font-family:"Cinzel Decorative","Cinzel",Georgia,serif!important;
+ font-size:clamp(54px,8vw,100px)!important;line-height:1.02!important;
+ font-weight:900!important;letter-spacing:-.035em!important;
+}
+.menu-title span{
+ display:block!important;color:#d8c49a!important;background:none!important;
+ -webkit-text-fill-color:#d8c49a!important;text-shadow:0 3px 0 #2c2419,0 8px 30px #000b!important;
+}
+.menu-subtitle{font-family:Cinzel,Georgia,serif!important;font-weight:700!important;letter-spacing:.08em!important}
+.menu-description,.menu-side p,.menu-feature,.menu-panel p{font-family:Rajdhani,Arial,sans-serif!important;font-size:16px!important}
+.menu-button,.menu-button.primary{
+ font-family:Cinzel,Georgia,serif!important;font-size:11px!important;letter-spacing:.1em!important;
+}
+.menu-button small,.menu-button.primary small{font-family:Cinzel,Georgia,serif!important}
+.menu-side h2,.menu-panel h3{font-family:Cinzel,Georgia,serif!important}
+@media(max-width:760px){
+ .menu-title{font-size:clamp(48px,13vw,76px)!important}
+ .menu-description,.menu-side p,.menu-feature,.menu-panel p{font-size:14px!important}
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -549,44 +588,44 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <div id="mainMenu">
   <div class="menu-scene" aria-hidden="true"></div>
   <div class="menu-topline">
-    <div class="menu-brand">KIWAMI <span>REALM</span></div>
-    <div class="menu-build">FIRST TRIAL <i></i> DEMO BUILD</div>
+    <div class="menu-brand">KIWAMI <span>ORIGINAL</span></div>
+    <div class="menu-build">EXPERIENCE 001 <i></i> DEMO BUILD</div>
   </div>
   <div class="menu-shell">
     <section class="menu-copy">
-      <div class="menu-eyebrow">AN ORIGINAL FIRST-PERSON EXPERIENCE</div>
-      <h1 class="menu-title">KIWAMI</h1>
-      <p class="menu-subtitle">ENTER THE FORGOTTEN REALM</p>
-      <p class="menu-description">A world of ancient ruins and forgotten power. Explore the sanctum, discover its secrets, and awaken the runes with your own hands.</p>
-      <div class="menu-actions" style="margin-top:30px">
-        <button class="menu-button primary" id="menuPlay">START GAME <small>▶</small></button>
+      <div class="menu-eyebrow">KIWAMI ORIGINAL EXPERIENCE / 001</div>
+      <h1 class="menu-title">HAND <span>WIZARD</span></h1>
+      <p class="menu-subtitle">THE WORLD IS YOURS TO COMMAND.</p>
+      <p class="menu-description">A first-person magic trial. Explore a living landscape, awaken ancient runes, and shape your spells with your own hands.</p>
+      <div class="menu-actions" style="margin-top:28px">
+        <button class="menu-button primary" id="menuPlay">ENTER THE WORLD <small>▶</small></button>
         <button class="menu-button" id="menuHow">HOW TO PLAY <small>01</small></button>
         <button class="menu-button" id="menuSettings">SETTINGS <small>02</small></button>
       </div>
     </section>
     <aside class="menu-side">
-      <div class="menu-side-kicker">YOUR FIRST OBJECTIVE</div>
-      <h2>THE THREE RUNES</h2>
-      <p>Explore the ancient grounds and locate three dormant runes. Approach each one and activate it to restore the sanctum.</p>
+      <div class="menu-side-kicker">YOUR FIRST TRIAL</div>
+      <h2>THE AWAKENING</h2>
+      <p>Three dormant runes are scattered across the sanctum. Find them, focus your energy, and bring the chamber back to life.</p>
       <div class="menu-divider"></div>
-      <div class="menu-feature"><b>01</b><span>Explore the environment</span></div>
-      <div class="menu-feature"><b>02</b><span>Find the hidden runes</span></div>
-      <div class="menu-feature"><b>03</b><span>Activate all three</span></div>
+      <div class="menu-feature"><b>W</b><span>Explore the world freely</span></div>
+      <div class="menu-feature"><b>✧</b><span>Cast with gestures or keyboard</span></div>
+      <div class="menu-feature"><b>III</b><span>Awaken all three runes</span></div>
       <div class="menu-panel" id="howPanel">
         <h3>CONTROLS</h3>
-        <p><b>W A S D</b> — Move</p><p><b>MOUSE</b> — Look around</p><p><b>SHIFT</b> — Sprint</p><p><b>E</b> — Activate a nearby rune</p><p><b>PINCH</b> — Activate using hand tracking</p>
-        <p>Camera access is optional. Keyboard controls work without it.</p>
+        <p><b>W A S D</b> — Move</p><p><b>MOUSE</b> — Look around (click the world)</p><p><b>SHIFT</b> — Sprint</p><p><b>E</b> — Cast near a rune</p><p><b>PINCH</b> — Cast using hand tracking</p>
+        <p>Press <b>START HAND TRACKING</b> after entering to enable your camera.</p>
       </div>
       <div class="menu-panel" id="settingsPanel">
         <h3>LOOK SENSITIVITY</h3>
         <label for="lookSensitivity">MOUSE LOOK</label>
         <input id="lookSensitivity" type="range" min="50" max="180" value="100">
         <p id="sensitivityValue">100% — Standard</p>
-        <p>Adjust how quickly the camera turns.</p>
+        <p>Camera access is optional. Keyboard casting works without it.</p>
       </div>
     </aside>
   </div>
-  <div class="menu-foot"><span>KIWAMI REALM</span><span>AN ORIGINAL EXPERIENCE · 2026</span></div>
+  <div class="menu-foot"><span>KIWAMI / HAND WIZARD</span><span>DEMO BUILD · 2026</span></div>
 </div>
 <script>
 (() => {

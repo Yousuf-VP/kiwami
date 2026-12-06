@@ -97,13 +97,14 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
     return curve;
   }
   function verge(curve, width) {
-    const pts = curve.getPoints(90);
+    const pts = curve.getPoints(44);
     for (const side of [-1, 1]) {
-      const edge = pts.map(p => [p.x + side * width * .55, p.z]);
-      for (let i = 0; i < edge.length - 1; i += 3) {
-        const a = edge[i], b = edge[Math.min(i + 3, edge.length - 1)];
-        ribbon([a, [(a[0] + b[0]) * .5 + rand(-.12, .12), (a[1] + b[1]) * .5], b], .22, vergeMat, .055, 8);
-      }
+      const edge = pts.map((p, i) => {
+        const tangent = curve.getTangent(i / (pts.length - 1));
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+        return [p.x + normal.x * side * width * .55, p.z + normal.z * side * width * .55];
+      });
+      ribbon(edge, .18, vergeMat, .052, 48);
     }
   }
   const mainRoad = ribbon([[0, 26], [0, 19], [-1.2, 13], [-.5, 7], [1.2, 1], [0, -7], [1.5, -14], [0, -23], [3, -29]], 4.25, pathMaterial, .055, 120);
@@ -120,7 +121,7 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
   const leafGeo = new THREE.ShapeGeometry(leafShape, 5);
   leafGeo.rotateX(-Math.PI / 2); leafGeo.translate(0, .285, 0);
   const leafMaterials = [
-    new THREE.MeshStandardMaterial({ color: 0x536e38, roughness: .94, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .94, side: THREE.DoubleSide }),
     new THREE.MeshStandardMaterial({ color: 0x71884a, roughness: .92, side: THREE.DoubleSide }),
     new THREE.MeshStandardMaterial({ color: 0x899753, roughness: .95, side: THREE.DoubleSide }),
     new THREE.MeshStandardMaterial({ color: 0x405b32, roughness: .96, side: THREE.DoubleSide })
@@ -143,15 +144,20 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
     trunk.position.y = trunkHeight * .5; trunk.castShadow = true; trunk.receiveShadow = true; g.add(trunk);
     // A visible branching skeleton creates an open, believable canopy silhouette.
     const branchCount = hero ? 12 : 9;
+    const branchGeo = new THREE.CylinderGeometry(.045, .14, 1, 6, 1);
+    const branchInstances = new THREE.InstancedMesh(branchGeo, barkMat, branchCount);
+    const branchDummy = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < branchCount; i++) {
       const a = i * 2.399 + seed, startY = trunkHeight * rand(.48, .7);
       const start = new THREE.Vector3(Math.cos(a) * .1, startY, Math.sin(a) * .1);
       const end = new THREE.Vector3(Math.cos(a) * rand(2.1, 3.2), startY + rand(1.1, 2.1), Math.sin(a) * rand(2.1, 3.2));
-      const mid = start.clone().lerp(end, .56); mid.y += .35;
-      const curve = new THREE.CatmullRomCurve3([start, mid, end]);
-      const branch = new THREE.Mesh(new THREE.TubeGeometry(curve, 7, hero ? .12 : .085, 5, false), barkMat);
-      branch.castShadow = true; g.add(branch);
+      const delta = end.clone().sub(start);
+      branchDummy.position.copy(start).add(end).multiplyScalar(.5);
+      branchDummy.quaternion.setFromUnitVectors(up, delta.clone().normalize());
+      branchDummy.scale.set(1, delta.length(), 1); branchDummy.updateMatrix();
+      branchInstances.setMatrixAt(i, branchDummy.matrix);
     }
+    branchInstances.castShadow = true; g.add(branchInstances);
     const count = hero ? 560 : 300;
     const leaves = new THREE.InstancedMesh(leafGeo, leafMaterials[0], count);
     const dummy = new THREE.Object3D();
@@ -167,17 +173,6 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
     }
     leaves.instanceMatrix.needsUpdate = true; if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
     leaves.castShadow = hero; leaves.receiveShadow = true; g.add(leaves);
-    // Secondary twig tips and a few hanging leaf sprays break up the silhouette.
-    for (let i = 0; i < 7; i++) {
-      const a = i * 2.399 + seed, spray = new THREE.Group();
-      spray.position.set(Math.cos(a) * 2.2, trunkHeight * .78 + rand(-.2, .8), Math.sin(a) * 2.2);
-      spray.rotation.set(rand(-.4, .4), a, rand(-.4, .4)); g.add(spray);
-      for (let j = 0; j < 8; j++) {
-        const leaf = new THREE.Mesh(leafGeo, leafMaterials[(i + j) % leafMaterials.length]);
-        leaf.position.set(rand(-.35, .35), rand(-.2, .5), rand(-.35, .35)); leaf.rotation.set(rand(-1, 1), rand(0, 6.28), rand(-1, 1));
-        const s = rand(.5, .9); leaf.scale.setScalar(s); spray.add(leaf);
-      }
-    }
     return g;
   }
   treeSpots.forEach((p, i) => makeTree(p[0], p[1], p[2], p[3], i === 0));
@@ -264,7 +259,7 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
   for (let i = 0; i < 34; i++) {
     const z = rand(-49, 49), cx = 37 + Math.sin((z + 54) / 2.7 * .22) * 4 + Math.sin((z + 54) / 2.7 * .07) * 2;
     const glint = new THREE.Mesh(new THREE.CapsuleGeometry(.018, rand(.25, .85), 2, 5), glintMat);
-    glint.position.set(cx + rand(-1.2, 1.2), terrainHeightAt(cx, z) + .065, z); glint.rotation.x = Math.PI / 2; glint.rotation.z = rand(-.2, .2); scene.add(glint);
+    glint.position.set(cx + rand(-1.2, 1.2), terrainHeightAt(cx, z) - .055, z); glint.rotation.x = Math.PI / 2; glint.rotation.z = rand(-.2, .2); scene.add(glint);
   }
 
   // Small wildflower accents in meadow margins, deliberately sparse.

@@ -735,6 +735,43 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   });
 })();
 </script>
+<script>
+/* Keep the interface interactive even if the 3D module is still loading. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const menu = $('mainMenu'), how = $('howPanel'), settings = $('settingsPanel');
+  const message = $('message');
+  $('menuPlay').addEventListener('click', () => {
+    window.__KIWAMI_START_REQUESTED = true;
+    menu.classList.add('hidden');
+    document.body.classList.remove('menu-open');
+    if (message) message.textContent = 'Entering the sanctum…';
+  });
+  $('menuHow').addEventListener('click', () => {
+    const open = !how.classList.contains('active');
+    how.classList.toggle('active', open);
+    settings.classList.remove('active');
+  });
+  $('menuSettings').addEventListener('click', () => {
+    const open = !settings.classList.contains('active');
+    settings.classList.toggle('active', open);
+    how.classList.remove('active');
+  });
+  $('lookSensitivity').addEventListener('input', event => {
+    const value = event.target.value;
+    if (window.__KIWAMI_SET_SENSITIVITY) window.__KIWAMI_SET_SENSITIVITY(value);
+    $('sensitivityValue').textContent = value + '% — ' + (value < 85 ? 'Slow' : value > 125 ? 'Fast' : 'Standard');
+  });
+  $('start').addEventListener('click', () => {
+    if (window.__KIWAMI_START_TRACKING) window.__KIWAMI_START_TRACKING();
+    else if (message) message.textContent = 'Game engine is still initializing. Check the browser console if this persists.';
+  });
+  $('reset').addEventListener('click', () => {
+    if (window.__KIWAMI_RESET) window.__KIWAMI_RESET();
+    else if (message) message.textContent = 'Game engine is still initializing. Check the browser console if this persists.';
+  });
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { createAtmosphere } from './world/atmosphere.js';
@@ -1444,23 +1481,9 @@ function updateTwoHandGesture(assigned,now){
 function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=2.25;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;castCooldown=.3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · pinch again to release.';}}
 async function start(){if(starting)return;console.info('[KIWAMI CAMERA] Start requested');starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});console.info('[KIWAMI CAMERA] Permission granted',stream.getVideoTracks().map(t=>({label:t.label,settings:t.getSettings()})));video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);console.info('[KIWAMI CAMERA] Video playing',{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState});$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');console.info('[KIWAMI MEDIAPIPE] WASM runtime loaded');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35});console.info('[KIWAMI MEDIAPIPE] HandLandmarker ready');$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking active · low-latency tracking is running.';}catch(e){console.error('[KIWAMI START FAILED]',e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
 function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>{v.group.visible=false;v.smoothedPoints=null;v.filterVelocity=null;v.smoothedLandmarks=null;v.stableLandmarks=null;v.lastPoseTime=0;v.lastSeenAt=0;v.wasPinch=false;v.points=null;});trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
-$('#start').addEventListener('click',()=>stream?stop():start());
-$('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();});
-const menu=$('#mainMenu'),howPanel=$('#howPanel'),settingsPanel=$('#settingsPanel');
-function showMenuPanel(which){
-  howPanel.classList.toggle('active',which==='how');
-  settingsPanel.classList.toggle('active',which==='settings');
-}
-$('#menuPlay').addEventListener('click',()=>{
-  gameStarted=true;menu.classList.add('hidden');document.body.classList.remove('menu-open');
-  $('#message').textContent='Welcome to the sanctum. Awaken all three runes.';
-});
-$('#menuHow').addEventListener('click',()=>showMenuPanel(howPanel.classList.contains('active')?'':'how'));
-$('#menuSettings').addEventListener('click',()=>showMenuPanel(settingsPanel.classList.contains('active')?'':'settings'));
-$('#lookSensitivity').addEventListener('input',e=>{
-  lookSensitivity=Number(e.target.value)/100;
-  $('#sensitivityValue').textContent=e.target.value+'% — '+(lookSensitivity<.85?'Slow':lookSensitivity>1.25?'Fast':'Standard');
-});
+window.__KIWAMI_START_TRACKING=()=>stream?stop():start();
+window.__KIWAMI_RESET=()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();};
+window.__KIWAMI_SET_SENSITIVITY=value=>{lookSensitivity=Number(value)/100;};
 document.body.classList.add('menu-open');
 
 function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
@@ -1470,6 +1493,7 @@ let previousFrame=performance.now();
 function animate(){
   renderFrames++;
  requestAnimationFrame(animate);
+ if(window.__KIWAMI_START_REQUESTED) gameStarted=true;
  const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;
  const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
  castCooldown=Math.max(0,castCooldown-delta);

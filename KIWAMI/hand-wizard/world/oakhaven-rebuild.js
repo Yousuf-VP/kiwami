@@ -208,6 +208,27 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
     [[0,2],[7,1],[13,-2],[17,-5],[20,-8],2.25],
     [[0,-8],[-4,-13],[-5,-18],[-2,-22],[3,-25],2.0]
   ];
+  // Short approach paths terminate at each cottage's actual front threshold.
+  // Door positions are transformed by the cottage yaw so the lanes meet the correct side.
+  const cottageLayout = [
+    [-12,-9,7.4,8,-.28],[11,-11,8,9,.34],[-13,8,8,9,.22],[12,8,8,9,-.3],
+    [-4,-17,7,8,.15],[5,-19,7.4,8,-.2],[-17,-1,6.8,7.5,.48],[18,-1,7.2,8,-.45],
+    [-5,13,7,7,-.12],[5,14,7,7,.12]
+  ];
+  for (const [hx,hz,w,d,angle] of cottageLayout) {
+    const lx=-w*.2, lz=d*.5+.58;
+    const door=[hx+lx*Math.cos(angle)+lz*Math.sin(angle), hz-lx*Math.sin(angle)+lz*Math.cos(angle)];
+    let nearest=[0,0],best=Infinity;
+    for (const road of roads) for (let j=0;j<road.length-2;j++) {
+      const a=road[j],b=road[j+1],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;
+      const t=l2?clamp(((door[0]-a[0])*dx+(door[1]-a[1])*dz)/l2,0,1):0;
+      const q=[a[0]+dx*t,a[1]+dz*t],dist=Math.hypot(door[0]-q[0],door[1]-q[1]);
+      if(dist<best){best=dist;nearest=q;}
+    }
+    const mid=[(door[0]+nearest[0])*.5+rand(-.35,.35),(door[1]+nearest[1])*.5+rand(-.35,.35)];
+    ribbon([door,mid,nearest],1.12,pathMaterial,.06,28);
+    roads.push([door,mid,nearest,1.12]);
+  }
   const houseZones = [[-12,-9,5.5],[11,-11,5.8],[-13,8,5.8],[12,8,5.8],[-4,-17,5.2],[5,-19,5.5],[-17,-1,5.2],[18,-1,5.4],[-5,13,5.0],[5,14,5.0]];
   for (let i = 0; i < 17700; i++) {
     const x = rand(-53, 53), z = rand(-53, 53);

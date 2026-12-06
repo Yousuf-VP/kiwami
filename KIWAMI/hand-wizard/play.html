@@ -386,7 +386,7 @@ const handViews=[0,1].map((handIndex)=>{
  forearm.renderOrder=58;group.add(forearm);
  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.078,.088,.075,24,1,true),new THREE.MeshStandardMaterial({color:0x8c75d4,roughness:.32,metalness:.72,emissive:0x28134f,emissiveIntensity:.5}));
  cuff.renderOrder=59;group.add(cuff);
- return{group,modelRoot,model:null,bones:{},boneRest:new Map(),mirror:false,forearm,cuff,points:null,smoothedPoints:null,lastPoseTime:0,lastSeenAt:0,orientationReady:false,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
+ return{group,modelRoot,model:null,bones:{},boneRest:new Map(),wristBone:null,wristAnchorLocal:new THREE.Vector3(),mirror:false,forearm,cuff,points:null,smoothedPoints:null,lastPoseTime:0,lastSeenAt:0,orientationReady:false,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
 });
 const handLoader=new FBXLoader();
 const _handTargetQ=new THREE.Quaternion();
@@ -468,7 +468,24 @@ handLoader.load(HAND_ASSET_URL,source=>{
   fitAnatomicalHand(model);
   view.mirror=!hasBoth;
   view.modelRoot.add(model);view.model=model;view.bones=mapAnatomicalBones(model,side,hasBoth);captureVRBoneRest(view);
-  view.modelRoot.scale.x=1;
+  // The FBX origin is not guaranteed to be its wrist. Cache the wrist bone
+  // in model-root space so the anatomical wrist can be pinned to tracking.
+  model.updateMatrixWorld(true);
+  const wristCandidates=[];
+  model.traverse(o=>{
+   if(!o.isBone)return;
+   const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,'');
+   if(/wrist|hand/.test(n)){
+    const sideScore=((side==='Left'&&n.includes('left'))||(side==='Right'&&n.includes('right')))?0:1;
+    wristCandidates.push({bone:o,score:sideScore*10+(/wrist/.test(n)?0:1)+n.length*.001});
+   }
+  });
+  wristCandidates.sort((a,b)=>a.score-b.score);
+  view.wristBone=wristCandidates[0]?.bone||null;
+  view.wristAnchorLocal=view.wristBone
+   ? view.modelRoot.worldToLocal(view.wristBone.getWorldPosition(new THREE.Vector3()))
+   : new THREE.Vector3(0,0,0);
+  view.modelRoot.scale.setScalar(1);
  });
  $('#message').textContent="Rigged KIWAMI VR Hands loaded · show both hands to track the fingers.";
  console.info("KIWAMI VR Hands FBX loaded",{boneCount:names.length,hasLeft,hasRight,bones:handViews.map(v=>v.bones)});
@@ -518,13 +535,17 @@ function poseHand(view,l,now=performance.now()){
  const up=new THREE.Vector3().crossVectors(normal,across).normalize();
  if(normal.lengthSq()>.0001&&up.lengthSq()>.0001){
   const frame=new THREE.Matrix4().makeBasis(across,up,normal);
-  view.modelRoot.position.copy(wrist);
   _handTargetQ.setFromRotationMatrix(frame);
   if(!view.orientationReady){view.modelRoot.quaternion.copy(_handTargetQ);view.orientationReady=true;}
   else view.modelRoot.quaternion.slerp(_handTargetQ,.72);
   const width=indexBase.distanceTo(pinkyBase);
   const scale=THREE.MathUtils.clamp(width/.1368,.68,1.55);
   view.modelRoot.scale.set(view.mirror&&view.sign<0?-scale:scale,scale,scale);
+  // Solve the model translation so the FBX wrist bone exactly matches the
+  // tracked wrist, even while the hand rotates or changes scale.
+  const wristOffset=(view.wristAnchorLocal||new THREE.Vector3()).clone()
+   .multiply(view.modelRoot.scale).applyQuaternion(view.modelRoot.quaternion);
+  view.modelRoot.position.copy(wrist).sub(wristOffset);
   const chains=[['thumb',[1,2,3,4]],['index',[5,6,7,8]],['middle',[9,10,11,12]],['ring',[13,14,15,16]],['pinky',[17,18,19,20]]];
   chains.forEach(([name,ids])=>{
    const chain=view.bones[name]||[];
@@ -543,10 +564,13 @@ function poseHand(view,l,now=performance.now()){
  const side=view.sign;
  const armStart=new THREE.Vector3(side*.235,-.48,-.32);
  const armDir=wrist.clone().sub(armStart);
+ const armLength=Math.max(armDir.length(),.001);
+ const armDirection=armDir.clone().normalize();
  view.forearm.position.copy(armStart).add(wrist).multiplyScalar(.5);
- view.forearm.scale.set(1,armDir.length(),1);
- view.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),armDir.clone().normalize());
- view.cuff.position.copy(wrist);
+ view.forearm.scale.set(1,armLength,1);
+ view.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),armDirection);
+ // Sleeve endpoint and FBX wrist share one anchor; cuff hides the join.
+ view.cuff.position.copy(wrist).addScaledVector(armDirection,-.035);
  view.cuff.quaternion.copy(view.forearm.quaternion);
  view.open=handOpen(l);
  return{open:view.open,pinch:pinch(l),fist:fist(l),palm:wrist.clone().lerp(middleBase,.52)};

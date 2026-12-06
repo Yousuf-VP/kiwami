@@ -52,7 +52,7 @@ const humanoidBase = new THREE.Group();
 camera.add(humanoidBase);
 const bodyMat = new THREE.MeshStandardMaterial({color:0x242033,roughness:0.88});
 const shoulderMat = new THREE.MeshStandardMaterial({color:0x342b48,roughness:0.78});
-const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.235,0.34,5,12),bodyMat);
+const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.235,0.235,0.62,16,1,true),bodyMat);
 chest.position.set(0,-1.12,-0.34); humanoidBase.add(chest);
 for(const side of [-1,1]){
   const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
@@ -203,7 +203,7 @@ function setupFirstPersonRig(root) {
     const child=bone.children.find(ch=>ch.isBone);
     rigRest[name]={quaternion:bone.quaternion.clone(),direction:child?child.position.clone().applyQuaternion(bone.quaternion).normalize():new THREE.Vector3(0,1,0)};
   });
-  characterRoot.visible=true;
+  characterRoot.visible=false;
   characterRoot.updateMatrixWorld(true);
 }
 const _aimDelta = new THREE.Quaternion(), _parentQ = new THREE.Quaternion(), _inverseQ = new THREE.Quaternion(), _targetBoneQ = new THREE.Quaternion();
@@ -428,50 +428,37 @@ for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4
 // Anatomical VR hands: use the same posable hand asset as the tracking lab.
 // The imported mesh supplies the palm, knuckles, nails and real finger proportions;
 // a fitted forearm mesh bridges each wrist to the first-person sleeve position.
-const HAND_ASSET_URL="https://www.innerscene.com/api/library/posable-anatomical-right-hand-f6098b4f/download";
-const handViews=[0,1].map((handIndex)=>{
- const group=new THREE.Group();group.renderOrder=60;camera.add(group);
- const modelRoot=new THREE.Group();group.add(modelRoot);
- const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.052,.105,1,24,1),new THREE.MeshStandardMaterial({color:0xc98f73,roughness:.78}));
- forearm.renderOrder=58;group.add(forearm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.078,.088,.075,24,1,true),new THREE.MeshStandardMaterial({color:0x30263f,roughness:.9,side:THREE.DoubleSide}));
- cuff.renderOrder=59;group.add(cuff);
- return{group,modelRoot,model:null,bones:{},forearm,cuff,points:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
-});
-const handLoader=new GLTFLoader();
-function mapAnatomicalBones(root){
- const bones={};
- root.traverse(o=>{
-  if(!o.isBone)return;
-  const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,'');
-  const digit=n.includes('thumb')?'thumb':n.includes('index')?'index':n.includes('middle')?'middle':n.includes('ring')?'ring':(n.includes('little')||n.includes('pinky'))?'pinky':null;
-  if(!digit)return;
-  const m=n.match(/([1-3])(?:[a-z]*)$/)||n.match(/([1-3])/);
-  if(m)(bones[digit]??=[])[Number(m[1])-1]=o;
- });
- return bones;
+// Camera-local procedural hands. Each finger segment follows its own
+// MediaPipe landmark pair; no remote hand model or second arm rig is required.
+const handSkin=new THREE.MeshStandardMaterial({color:0xc98f73,roughness:.78});
+const palmGeometry=new THREE.SphereGeometry(1,20,16);
+const jointGeometry=new THREE.SphereGeometry(1,12,10);
+function makeTrackedSegment(radius){
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,1,10,1),handSkin);
+ mesh.frustumCulled=false;return mesh;
 }
-function fitAnatomicalHand(model){
- model.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
- const scale=.1856/Math.max(size.y,.001);
- model.scale.setScalar(scale);
- model.position.set(0,size.y*scale*.5,0);
+function placeTrackedSegment(mesh,a,b){
+ const delta=b.clone().sub(a),length=delta.length();
+ mesh.position.copy(a).add(b).multiplyScalar(.5);
+ mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+ mesh.scale.set(1,length,1);
 }
-handLoader.load(HAND_ASSET_URL,gltf=>{
- handViews.forEach(view=>{
-  const model=cloneSkeleton(gltf.scene);
-  fitAnatomicalHand(model);
-  view.modelRoot.add(model);view.model=model;view.bones=mapAnatomicalBones(model);
-  model.traverse(o=>{
-   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.62,o.material.roughness??.7);o.material.metalness=0;}}
-  });
-  view.modelRoot.scale.x=view.sign<0?-1:1;
- });
- $('#message').textContent='Anatomical VR hand models loaded · show both hands to track individual fingers.';
-},undefined,error=>{
- console.error('Anatomical VR hand asset failed to load:',error);
- $('#message').textContent='VR hand asset failed to load. Check the model host connection.';
+handViews.forEach(view=>{
+ view.modelRoot.visible=false;
+ view.proceduralRoot=new THREE.Group();view.group.add(view.proceduralRoot);
+ view.palm=new THREE.Mesh(palmGeometry,handSkin);view.proceduralRoot.add(view.palm);
+ view.wristJoint=new THREE.Mesh(jointGeometry,handSkin);view.proceduralRoot.add(view.wristJoint);
+ view.fingerSegments=[];view.fingerJoints=[];
+ for(let f=0;f<5;f++){
+  const segments=[],joints=[];
+  for(let j=0;j<3;j++){
+   const radius=[.012,.010,.008][j];
+   const segment=makeTrackedSegment(radius);view.proceduralRoot.add(segment);segments.push(segment);
+   const joint=new THREE.Mesh(jointGeometry,handSkin);view.proceduralRoot.add(joint);joints.push(joint);
+  }
+  const tip=new THREE.Mesh(jointGeometry,handSkin);view.proceduralRoot.add(tip);joints.push(tip);
+  view.fingerSegments.push(segments);view.fingerJoints.push(joints);
+ }
 });
 
 const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,score=0,castCooldown=0;
@@ -491,20 +478,23 @@ function poseHand(view,l){
  if(normal.lengthSq()>.0001){
   const up=new THREE.Vector3().crossVectors(normal,across).normalize();
   const frame=new THREE.Matrix4().makeBasis(across,up,normal);
-  view.modelRoot.position.copy(wrist);
-  view.modelRoot.quaternion.setFromRotationMatrix(frame);
-  const width=indexBase.distanceTo(pinkyBase);
-  const scale=THREE.MathUtils.clamp(width/.1368,.72,1.65);
-  view.modelRoot.scale.set(view.sign<0?-scale:scale,scale,scale);
-  const chains=[['thumb',[1,2,3,4]],['index',[5,6,7,8]],['middle',[9,10,11,12]],['ring',[13,14,15,16]],['pinky',[17,18,19,20]]];
-  chains.forEach(([name,ids])=>{
-   const chain=view.bones[name]||[];
-   for(let j=0;j<Math.min(3,chain.length);j++){
-    const previous=pts[ids[Math.max(0,j-1)]],a=pts[ids[j]],b=pts[ids[j+1]];
-    const va=a.clone().sub(previous).normalize(),vb=b.clone().sub(a).normalize();
-    const bend=Math.acos(THREE.MathUtils.clamp(va.dot(vb),-1,1));
-    chain[j].rotation.z=(view.sign<0?-1:1)*THREE.MathUtils.clamp(bend,0,1.65);
+  const palmCenter=wrist.clone().lerp(middleBase,.52);
+  view.palm.position.copy(palmCenter);
+  view.palm.quaternion.setFromRotationMatrix(frame);
+  const width=indexBase.distanceTo(pinkyBase),palmLength=middleBase.distanceTo(wrist);
+  view.palm.scale.set(width*.57,palmLength*.43,.034);
+  view.wristJoint.position.copy(wrist);view.wristJoint.scale.setScalar(.026);
+  const chains=[[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+  chains.forEach((ids,f)=>{
+   const radii=[.012,.010,.008];
+   for(let j=0;j<3;j++){
+    const a=pts[ids[j]],b=pts[ids[j+1]];
+    placeTrackedSegment(view.fingerSegments[f][j],a,b);
+    view.fingerJoints[f][j].position.copy(b);
+    view.fingerJoints[f][j].scale.setScalar(radii[j]*.92);
    }
+   view.fingerJoints[f][3].position.copy(pts[ids[3]]);
+   view.fingerJoints[f][3].scale.setScalar(.008);
   });
  }
  const side=view.sign;

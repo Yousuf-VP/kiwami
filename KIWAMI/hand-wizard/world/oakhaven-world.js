@@ -101,7 +101,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const leafColors=autumn?[0x8c7041,0xa18a4c,0x657442]:[0x526d3d,0x6f8747,0x8b9952,0x3f5b35];
     const leafMats=leafColors.map(c=>mat(c,.96,{side:T.DoubleSide}));
     const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
-    const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.rotateX(-Math.PI/2);leafGeo.translate(0,.285,0);
+    const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.translate(0,.285,0);
     const leaves=new T.InstancedMesh(leafGeo,leafMats[0],360),leafDummy=new T.Object3D();
     for(let i=0;i<360;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
     leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;g.add(leaves);return g;
@@ -157,9 +157,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const x of [-2.1,2.1]){box(gate,timber,x,1.8,0,.22,3.6,.4);for(let k=0;k<5;k++)box(gate,timber,x+(k-2)*.42,1.8,.24,.1,3.3,.12);}
   for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,6),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
   // River channel follows the eastern valley, with natural banks and two crossings.
-  const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=37+Math.sin(i*.17)*4.4+Math.sin(i*.055)*2.1;riverPts.push(new T.Vector3(x,groundY(x,z,-.34),z));}
+  const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=37+Math.sin(i*.17)*4.4+Math.sin(i*.055)*2.1;riverPts.push(new T.Vector3(x,groundY(x,z,.045),z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
-  for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;riverVerts.push(p.x+side.x*w,p.y,p.z+side.z*w,p.x-side.x*w,p.y,p.z-side.z*w);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;const lx=p.x+side.x*w,lz=p.z+side.z*w,rx=p.x-side.x*w,rz=p.z-side.z*w;riverVerts.push(lx,groundY(lx,lz,.045),lz,rx,groundY(rx,rz,.045),rz);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+1,a+2,a+1,a+3,a+2);}}
   const riverGeo=new T.BufferGeometry();riverGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));riverGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));riverGeo.setIndex(riverIdx);riverGeo.computeVertexNormals();
   const riverMat=new T.MeshPhysicalMaterial({color:0x6ba9b4,roughness:.18,metalness:.08,clearcoat:.9,clearcoatRoughness:.12,transparent:true,opacity:.94});
   mesh(riverGeo,riverMat,group,0,0,0,false,true);

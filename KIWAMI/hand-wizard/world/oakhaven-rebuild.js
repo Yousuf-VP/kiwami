@@ -227,52 +227,72 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
   const shrubMat = new THREE.MeshStandardMaterial({ color: 0x4c6938, roughness: 1, side: THREE.DoubleSide });
   const fernGeo = new THREE.ConeGeometry(.42, .72, 7, 2); fernGeo.translate(0, .36, 0);
   const shrubSpots = [[-29,-17],[-31,4],[-25,25],[27,20],[29,-20],[33,32],[-42,15],[43,-5],[15,37],[-18,36],[24,-37],[-37,-35]];
+  const shrubInstances = new THREE.InstancedMesh(fernGeo, shrubMat, shrubSpots.length * 3), shrubDummy = new THREE.Object3D();
+  let shrubIndex = 0;
   for (const [x, z] of shrubSpots) {
     for (let k = 0; k < 3; k++) {
-      const a = k * 2.094 + rand(-.2, .2), bush = new THREE.Mesh(fernGeo, shrubMat);
-      bush.position.set(x + Math.cos(a) * .38, terrainHeightAt(x, z) + .08, z + Math.sin(a) * .38);
-      bush.rotation.z = rand(-.2, .2); bush.rotation.y = a; bush.scale.set(rand(.75, 1.25), rand(.7, 1.1), rand(.75, 1.25));
-      bush.castShadow = true; scene.add(bush);
+      const a = k * 2.094 + rand(-.2, .2);
+      shrubDummy.position.set(x + Math.cos(a) * .38, terrainHeightAt(x, z) + .08, z + Math.sin(a) * .38);
+      shrubDummy.rotation.set(0, a, rand(-.2, .2)); shrubDummy.scale.set(rand(.75, 1.25), rand(.7, 1.1), rand(.75, 1.25));
+      shrubDummy.updateMatrix(); shrubInstances.setMatrixAt(shrubIndex++, shrubDummy.matrix);
     }
   }
+  shrubInstances.castShadow = true; scene.add(shrubInstances);
 
   // Riverbank detailing: irregular stones, reeds and fine surface highlights.
   const riverStoneMat = new THREE.MeshStandardMaterial({ color: 0x77776a, roughness: .92, map: makeNoiseTexture('#77766a', ['#aaa18b','#4d5149','#928b79'], 1800, 256, 1) });
   const reedMat = new THREE.MeshStandardMaterial({ color: 0x78834b, roughness: 1, side: THREE.DoubleSide });
   const pebbleGeo = new THREE.IcosahedronGeometry(1, 1);
+  const pebbleInstances = new THREE.InstancedMesh(pebbleGeo, riverStoneMat, 190);
+  const pebbleDummy = new THREE.Object3D();
+  const reedGeo = new THREE.ConeGeometry(.025, 1, 4);
+  const reedInstances = new THREE.InstancedMesh(reedGeo, reedMat, 114);
+  const reedDummy = new THREE.Object3D(); let reedIndex = 0;
   for (let i = 0; i < 190; i++) {
     const z = rand(-52, 52), cx = 37 + Math.sin((z + 54) / 2.7 * .22) * 4 + Math.sin((z + 54) / 2.7 * .07) * 2;
     const side = rng() > .5 ? 1 : -1, x = cx + side * rand(2.7, 4.6), y = terrainHeightAt(x, z);
-    const pebble = new THREE.Mesh(pebbleGeo, riverStoneMat);
-    pebble.position.set(x, y + .12, z); pebble.rotation.set(rand(0, 3), rand(0, 6.28), rand(0, 3));
-    const s = rand(.12, .42); pebble.scale.set(s * 1.5, s * .62, s); pebble.castShadow = true; pebble.receiveShadow = true; scene.add(pebble);
+    pebbleDummy.position.set(x, y + .12, z); pebbleDummy.rotation.set(rand(0, 3), rand(0, 6.28), rand(0, 3));
+    const s = rand(.12, .42); pebbleDummy.scale.set(s * 1.5, s * .62, s); pebbleDummy.updateMatrix(); pebbleInstances.setMatrixAt(i, pebbleDummy.matrix);
     if (i % 5 === 0) {
-      const reed = new THREE.Group(); reed.position.set(x + side * .35, y, z); scene.add(reed);
       for (let j = 0; j < 3; j++) {
-        const blade = new THREE.Mesh(new THREE.ConeGeometry(.025, rand(.55, .95), 4), reedMat);
-        blade.position.set(rand(-.12, .12), .38, rand(-.12, .12)); blade.rotation.z = rand(-.22, .22); reed.add(blade);
+        reedDummy.position.set(x + side * .35 + rand(-.12, .12), y + .36, z + rand(-.12, .12));
+        reedDummy.rotation.set(0, rand(0, 6.28), rand(-.22, .22)); reedDummy.scale.set(1, rand(.55, .95), 1);
+        reedDummy.updateMatrix(); reedInstances.setMatrixAt(reedIndex++, reedDummy.matrix);
       }
     }
   }
+  pebbleInstances.castShadow = true; pebbleInstances.receiveShadow = true; scene.add(pebbleInstances);
+  reedInstances.count = reedIndex; reedInstances.castShadow = false; scene.add(reedInstances);
   // Subtle, elongated glints follow the stream flow; the existing water mesh remains authoritative.
   const glintMat = new THREE.MeshBasicMaterial({ color: 0xd9f3ed, transparent: true, opacity: .28, depthWrite: false, toneMapped: false });
+  const glintGeo = new THREE.CapsuleGeometry(.018, .6, 2, 5);
+  const glints = new THREE.InstancedMesh(glintGeo, glintMat, 34), glintDummy = new THREE.Object3D();
   for (let i = 0; i < 34; i++) {
     const z = rand(-49, 49), cx = 37 + Math.sin((z + 54) / 2.7 * .22) * 4 + Math.sin((z + 54) / 2.7 * .07) * 2;
-    const glint = new THREE.Mesh(new THREE.CapsuleGeometry(.018, rand(.25, .85), 2, 5), glintMat);
-    glint.position.set(cx + rand(-1.2, 1.2), terrainHeightAt(cx, z) - .055, z); glint.rotation.x = Math.PI / 2; glint.rotation.z = rand(-.2, .2); scene.add(glint);
+    glintDummy.position.set(cx + rand(-1.2, 1.2), terrainHeightAt(cx, z) - .055, z);
+    glintDummy.rotation.set(Math.PI / 2, 0, rand(-.2, .2)); glintDummy.scale.set(1, rand(.4, 1.4), 1);
+    glintDummy.updateMatrix(); glints.setMatrixAt(i, glintDummy.matrix);
   }
+  scene.add(glints);
 
   // Small wildflower accents in meadow margins, deliberately sparse.
   const flowerStem = new THREE.CylinderGeometry(.008, .012, .22, 4);
   const flowerPetal = new THREE.SphereGeometry(.035, 5, 4);
   const flowerMats = [new THREE.MeshStandardMaterial({ color: 0xe6d8b3, roughness: 1 }), new THREE.MeshStandardMaterial({ color: 0xd3c1df, roughness: 1 }), new THREE.MeshStandardMaterial({ color: 0xe3c47c, roughness: 1 })];
+  const flowerStems = new THREE.InstancedMesh(flowerStem, grassMats[1], 90);
+  const flowerBlooms = flowerMats.map(mat => new THREE.InstancedMesh(flowerPetal, mat, 30));
+  const flowerDummy = new THREE.Object3D(); let flowerCount = 0;
   for (let i = 0; i < 90; i++) {
     const x = rand(-48, 48), z = rand(-48, 48);
     if (Math.hypot(x, z) < 8 || Math.abs(x - 37) < 7) continue;
     if (roads.some(road => { const w = road[road.length - 1] + 1; for (let j = 0; j < road.length - 2; j++) if (pointSegmentDistance(x, z, road[j][0], road[j][1], road[j + 1][0], road[j + 1][1]) < w) return true; return false; })) continue;
-    const stem = new THREE.Mesh(flowerStem, grassMats[1]); stem.position.set(x, terrainHeightAt(x, z) + .12, z); scene.add(stem);
-    const bloom = new THREE.Mesh(flowerPetal, flowerMats[i % flowerMats.length]); bloom.position.set(x, terrainHeightAt(x, z) + .25, z); scene.add(bloom);
+    const y = terrainHeightAt(x, z);
+    flowerDummy.position.set(x, y + .12, z); flowerDummy.rotation.set(0, rand(0, 6.28), 0); flowerDummy.updateMatrix(); flowerStems.setMatrixAt(flowerCount, flowerDummy.matrix);
+    flowerDummy.position.y = y + .25; flowerDummy.scale.setScalar(1); flowerDummy.updateMatrix(); flowerBlooms[flowerCount % 3].setMatrixAt(Math.floor(flowerCount / 3), flowerDummy.matrix);
+    flowerCount++;
   }
+  flowerStems.count = flowerCount; flowerStems.instanceMatrix.needsUpdate = true; scene.add(flowerStems);
+  flowerBlooms.forEach(m => { m.count = Math.ceil(flowerCount / 3); m.instanceMatrix.needsUpdate = true; scene.add(m); });
 
   return { terrain: terrainMesh, mainRoad, westLane, eastLane, northLane, treeCount: treeSpots.length, grassBladeCount: used.reduce((a, b) => a + b, 0) };
 }

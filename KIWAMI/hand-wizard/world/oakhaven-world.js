@@ -23,6 +23,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const groundNormal=normalFrom(grassTexture,1.25), groundRough=roughnessFrom(grassTexture,226,24);
   const earthNormal=normalFrom(earthTexture,1.4), earthRough=roughnessFrom(earthTexture,232,18);
   const barkNormal=normalFrom(woodTexture,1.5), barkRough=roughnessFrom(woodTexture,230,20);
+  const barkMat=new T.MeshStandardMaterial({color:0x8b6240,map:woodTexture,normalMap:barkNormal,roughnessMap:barkRough,bumpMap:woodTexture,bumpScale:.025,roughness:.98});
+  const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
+  const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.translate(0,.285,0);
+  const leafMat=mat(0xffffff,.96,{side:T.DoubleSide});
   function makeTexture(base,colors,count,size){
     const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');
     ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
@@ -94,7 +98,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Landmark oak with a visible branching structure and leaf-card clusters.
   function tree(x,z,scale=1,seed=0,autumn=false){
     const g=new T.Group();g.position.set(x,groundY(x,z,0),z);g.scale.setScalar(scale);group.add(g);
-    const bark=new T.MeshStandardMaterial({color:0x8b6240,map:woodTexture,normalMap:barkNormal,roughnessMap:barkRough,bumpMap:woodTexture,bumpScale:.025,roughness:.98});
+    const bark=barkMat;
     const h=rand(6.8,8.5),tr=mesh(new T.CylinderGeometry(.22,.58,h,12,5),bark,g,0,h/2,0);
     const branchGeo=new T.CylinderGeometry(.035,.13,1,6,1),dummy=new T.Object3D(),up=new T.Vector3(0,1,0),branches=new T.InstancedMesh(branchGeo,bark,10);
     for(let i=0;i<10;i++){const a=i*2.399+seed,sy=h*rand(.48,.72),start=new T.Vector3(0,sy,0),end=new T.Vector3(Math.cos(a)*rand(1.8,3.2),sy+rand(1.1,2.1),Math.sin(a)*rand(1.8,3.2)),d=end.clone().sub(start);dummy.position.copy(start).add(end).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());dummy.scale.set(1,d.length(),1);dummy.updateMatrix();branches.setMatrixAt(i,dummy.matrix);}
@@ -102,9 +106,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const leafColors=autumn?[0x8c7041,0xa18a4c,0x657442]:[0x526d3d,0x6f8747,0x8b9952,0x3f5b35];
     const leafMats=leafColors.map(c=>mat(c,.96,{side:T.DoubleSide}));
     const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
-    const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.translate(0,.285,0);
-    const leaves=new T.InstancedMesh(leafGeo,leafMats[0],360),leafDummy=new T.Object3D();
-    for(let i=0;i<360;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
+    const leaves=new T.InstancedMesh(leafGeo,leafMat,260),leafDummy=new T.Object3D();
+    for(let i=0;i<260;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
     leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;g.add(leaves);return g;
   }
   tree(-8,-7,1.12,2);tree(8,-7,.78,5);tree(-25,14,.8,1);tree(25,10,.85,4);

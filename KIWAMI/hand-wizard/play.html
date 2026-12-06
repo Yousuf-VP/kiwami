@@ -442,7 +442,7 @@ function captureVRBoneRest(view){
 function fitAnatomicalHand(model){
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
- const scale=.205/Math.max(size.x,size.y,size.z,.001);
+ const scale=.245/Math.max(size.x,size.y,size.z,.001);
  model.scale.setScalar(scale);model.updateMatrixWorld(true);
  const fitted=new THREE.Box3().setFromObject(model);
  model.position.y-=fitted.min.y;
@@ -562,12 +562,12 @@ function poseHand(view,l,now=performance.now()){
   });
  }
  const side=view.sign;
- const armStart=new THREE.Vector3(side*.235,-.48,-.32);
+ const armStart=new THREE.Vector3(side*.205,-.385,-.285);
  const armDir=wrist.clone().sub(armStart);
  const armLength=Math.max(armDir.length(),.001);
  const armDirection=armDir.clone().normalize();
  view.forearm.position.copy(armStart).add(wrist).multiplyScalar(.5);
- view.forearm.scale.set(1,armLength,1);
+ view.forearm.scale.set(.88,armLength,.88);
  view.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),armDirection);
  // Sleeve endpoint and FBX wrist share one anchor; cuff hides the join.
  view.cuff.position.copy(wrist).addScaledVector(armDirection,-.035);

@@ -81,6 +81,76 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 .menu-divider{background:linear-gradient(90deg,transparent,#a98bda77,transparent)}
 @media(max-width:760px){.menu-side:before{margin:-18px -18px 16px}.menu-button{min-height:54px}.menu-title{letter-spacing:-.045em}}
 
+
+/* Medieval carved-stone button pass */
+.menu-button{
+  min-height:60px;
+  border:2px solid #9b82b8;
+  border-radius:3px;
+  background:
+    linear-gradient(135deg,#ffffff12 0%,transparent 24%,#08051030 25%,transparent 52%),
+    repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,#49365e 0%,#30213f 46%,#21172e 100%);
+  color:#eee4f6;
+  letter-spacing:.09em;
+  text-shadow:0 1px 1px #100a17;
+  box-shadow:inset 0 2px 0 #ffffff30,inset 0 -4px 0 #100a19a6,inset 2px 0 0 #ffffff12,0 4px 0 #100b17,0 7px 14px #0008;
+  clip-path:none;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.menu-button:before{
+  inset:4px;
+  z-index:0;
+  border:1px solid #d6c4e34d;
+  clip-path:none;
+  pointer-events:none;
+}
+.menu-button:after{
+  inset:7px;
+  z-index:0;
+  border:1px solid #120c1d55;
+  background:none;
+  transform:none;
+  transition:none;
+  pointer-events:none;
+}
+.menu-button:hover{
+  transform:translateY(-1px);
+  border-color:#d0b8df;
+  filter:none;
+  background:
+    linear-gradient(135deg,#ffffff18 0%,transparent 24%,#08051030 25%,transparent 52%),
+    repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,#5a426f 0%,#3a294c 46%,#291c38 100%);
+  box-shadow:inset 0 2px 0 #ffffff38,inset 0 -4px 0 #100a19a6,0 4px 0 #100b17,0 8px 17px #0009;
+}
+.menu-button:hover:after{transform:none}
+.menu-button:active{
+  transform:translateY(2px);
+  box-shadow:inset 0 2px 0 #ffffff20,inset 0 -2px 0 #100a19a6,0 1px 0 #100b17,0 3px 8px #0008;
+}
+.menu-button.primary{
+  border:2px solid #c6a9d4;
+  background:
+    linear-gradient(135deg,#ffffff24 0%,transparent 25%,#24152f22 26%,transparent 55%),
+    repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,#a68ab5 0%,#80618f 46%,#624675 100%);
+  color:#fff4ff;
+  text-shadow:0 1px 2px #281633;
+  box-shadow:inset 0 2px 0 #ffffff58,inset 0 -4px 0 #382345a8,0 4px 0 #2a1b35,0 7px 18px #0009;
+}
+.menu-button.primary:before{border-color:#f2e4f566}
+.menu-button.primary:after{border-color:#38274566}
+.menu-button.primary:hover{
+  background:
+    linear-gradient(135deg,#ffffff2b 0%,transparent 25%,#24152f22 26%,transparent 55%),
+    repeating-linear-gradient(0deg,#ffffff09 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,#b99bc7 0%,#92719f 46%,#705181 100%);
+  box-shadow:inset 0 2px 0 #ffffff65,inset 0 -4px 0 #382345a8,0 4px 0 #2a1b35,0 8px 20px #000a;
+}
+.menu-button.primary small{color:#f1e3f5}
+.menu-button small{position:relative;z-index:1;color:#d9c9e3}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>

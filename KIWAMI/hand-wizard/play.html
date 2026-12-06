@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080713">
-<title>KIWAMI — The First Trial</title>
+<title>SPELLREALM — Not All Magic Brings Wonder</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@700;900&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap');
 :root{--violet:#a78bfa;--cyan:#82eaff;--ink:#080713}
@@ -580,6 +580,46 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
  .menu-description,.menu-side p,.menu-feature,.menu-panel p{font-size:14px!important}
 }
 
+
+/* SPELLREALM identity — medieval fantasy typography */
+.menu-title.spellrealm-title{
+  display:block!important;
+  width:100%;
+  margin:20px 0 0!important;
+  font-family:"Cinzel Decorative","Cinzel",Georgia,serif!important;
+  font-size:clamp(42px,7.3vw,94px)!important;
+  font-weight:900!important;
+  line-height:1.04!important;
+  letter-spacing:.015em!important;
+  white-space:nowrap;
+  color:#f4e8ce!important;
+  text-shadow:0 3px 0 #35243a,0 7px 24px #08040d,0 0 42px #b18be255!important;
+}
+.menu-title.spellrealm-title span{display:inline!important;color:inherit!important}
+.menu-subtitle.spellrealm-tagline{
+  margin-top:20px!important;
+  color:#e4d2b2!important;
+  font-family:"Cinzel",Georgia,serif!important;
+  font-size:clamp(14px,1.8vw,19px)!important;
+  font-weight:600!important;
+  font-style:italic;
+  letter-spacing:.045em!important;
+  text-shadow:0 2px 12px #08040d!important;
+}
+.menu-eyebrow,.menu-side-kicker,.menu-panel h3{
+  font-family:"Cinzel",Georgia,serif!important;
+  letter-spacing:.16em!important;
+}
+.menu-side h2{
+  font-family:"Cinzel Decorative","Cinzel",Georgia,serif!important;
+  font-weight:700!important;
+  letter-spacing:.025em!important;
+}
+.menu-description{color:#d0c4d8!important}
+@media(max-width:760px){
+  .menu-title.spellrealm-title{font-size:clamp(34px,10vw,66px)!important;white-space:normal}
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -594,9 +634,9 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   <div class="menu-shell">
     <section class="menu-copy">
       <div class="menu-eyebrow">KIWAMI ORIGINAL EXPERIENCE / 001</div>
-      <h1 class="menu-title">HAND <span>WIZARD</span></h1>
-      <p class="menu-subtitle">THE WORLD IS YOURS TO COMMAND.</p>
-      <p class="menu-description">A first-person magic trial. Explore a living landscape, awaken ancient runes, and shape your spells with your own hands.</p>
+      <h1 class="menu-title spellrealm-title">SPELLREALM</h1>
+      <p class="menu-subtitle spellrealm-tagline">Not all magic brings wonder.</p>
+      <p class="menu-description">Step into a realm shaped by forgotten spells. Explore ancient places, awaken dormant runes, and discover what happens when magic slips beyond anyone’s control.</p>
       <div class="menu-actions" style="margin-top:28px">
         <button class="menu-button primary" id="menuPlay">ENTER THE WORLD <small>▶</small></button>
         <button class="menu-button" id="menuHow">HOW TO PLAY <small>01</small></button>
@@ -625,7 +665,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
       </div>
     </aside>
   </div>
-  <div class="menu-foot"><span>KIWAMI / HAND WIZARD</span><span>DEMO BUILD · 2026</span></div>
+  <div class="menu-foot"><span>KIWAMI / SPELLREALM</span><span>DEMO BUILD · 2026</span></div>
 </div>
 <script>
 (() => {
@@ -652,7 +692,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 </script>
 
 <div id="world"></div>
-<header><div class="brand"><span>KIWAMI</span> / THE FIRST TRIAL</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E ACTIVATE</div></header>
+<header><div class="brand"><span>KIWAMI</span> / SPELLREALM</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E ACTIVATE</div></header>
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>

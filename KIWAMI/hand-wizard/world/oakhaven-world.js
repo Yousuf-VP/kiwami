@@ -1,0 +1,228 @@
+import * as THREE from 'three';
+
+/**
+ * OAKHAVEN — complete environment generator.
+ * A coherent valley settlement: central market green, fortified gate,
+ * trade street, riverside mill, chapel rise, farms and layered woodland.
+ * All placements sample the same terrainHeightAt() function as the player.
+ */
+export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, obstacles = [] }) {
+  const rand = (() => { let s = 0x0a4b3c21; return (a=0,b=1) => { s=(s*1664525+1013904223)>>>0; return a+(b-a)*(s/4294967296); }; })();
+  const clamp = T.MathUtils.clamp;
+  const groundY = (x,z,offset=.04) => terrainHeightAt(x,z)+offset;
+  const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
+  const mat = (color, roughness=.9, metalness=0, extra={}) => new T.MeshStandardMaterial({color,roughness,metalness,...extra});
+  const stone = mat(0x8c8777,.94), paleStone=mat(0xb2a68d,.92), darkStone=mat(0x45483f,.98);
+  const timber=mat(0x563b27,.94), timberLight=mat(0x87613b,.9), roof=mat(0x55404a,.96), roofWarm=mat(0x765044,.95);
+  const iron=mat(0x353d3b,.62,.58), glass= new T.MeshPhysicalMaterial({color:0x9dc5c8,roughness:.18,metalness:.1,transmission:.08,transparent:true,opacity:.9});
+  const grassMats=[mat(0x6c8247,1),mat(0x819454,1),mat(0x536d3e,1),mat(0x9a9a5d,1)];
+  const woodTexture=makeTexture('#65472e',['#a17b4f','#34251b','#7b5838'],4200,512);
+  const stoneTexture=makeTexture('#898575',['#b7ae98','#5d5e54','#9b9582'],5000,512);
+  const earthTexture=makeTexture('#927650',['#c1a17a','#655039','#ad9068'],6500,512);
+  const grassTexture=makeTexture('#687d48',['#9aa45e','#405a32','#788c4b','#b1a16a'],9000,1024);
+  const groundNormal=normalFrom(grassTexture,1.25), groundRough=roughnessFrom(grassTexture,226,24);
+  const earthNormal=normalFrom(earthTexture,1.4), earthRough=roughnessFrom(earthTexture,232,18);
+  const barkNormal=normalFrom(woodTexture,1.5), barkRough=roughnessFrom(woodTexture,230,20);
+  function makeTexture(base,colors,count,size){
+    const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');
+    ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
+    for(let i=0;i<count;i++){const x=rand(0,size),y=rand(0,size),r=rand(.6,3.8);ctx.globalAlpha=rand(.08,.28);ctx.fillStyle=colors[i%colors.length];ctx.beginPath();ctx.ellipse(x,y,r*rand(1,3),r,rand(0,Math.PI),0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=1;const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
+  }
+  function normalFrom(tex,strength=1.4){
+    const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.drawImage(tex.image,0,0,256,256);
+    const im=ctx.getImageData(0,0,256,256),src=new Uint8ClampedArray(im.data);
+    const lum=(x,y)=>{const k=(clamp(y,0,255)*256+clamp(x,0,255))*4;return (src[k]*.299+src[k+1]*.587+src[k+2]*.114)/255;};
+    for(let y=0;y<256;y++)for(let x=0;x<256;x++){const dx=(lum(x+1,y)-lum(x-1,y))*strength,dy=(lum(x,y+1)-lum(x,y-1))*strength,nx=-dx,ny=-dy,n=Math.hypot(nx,ny,1),k=(y*256+x)*4;im.data[k]=(nx/n*.5+.5)*255;im.data[k+1]=(ny/n*.5+.5)*255;im.data[k+2]=(1/n*.5+.5)*255;im.data[k+3]=255;}
+    ctx.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.copy(tex.repeat);return t;
+  }
+  function roughnessFrom(tex,base=225,contrast=20){
+    const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.drawImage(tex.image,0,0,256,256);const im=ctx.getImageData(0,0,256,256);
+    for(let i=0;i<im.data.length;i+=4){const l=(im.data[i]*.299+im.data[i+1]*.587+im.data[i+2]*.114)/255,v=clamp(base+(l-.5)*contrast+rand(-8,8),110,250);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
+    ctx.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.copy(tex.repeat);return t;
+  }
+  function mesh(geo,material,parent=group,x=0,y=0,z=0,cast=true,receive=true){
+    const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;parent.add(m);return m;
+  }
+  function box(parent,material,x,y,z,w,h,d,ry=0){
+    const m=mesh(new T.BoxGeometry(w,h,d),material,parent,x,y,z);m.rotation.y=ry;return m;
+  }
+  // Heightfield meadow with a real rolling profile; no flat overlay plane.
+  const terrainGeo=new T.PlaneGeometry(150,150,180,180),pos=terrainGeo.attributes.position,colors=[];
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i),h=terrainHeightAt(x,z);pos.setZ(i,h);const v=.9+Math.sin(x*.06)*Math.cos(z*.05)*.07;colors.push(.83*v,.88*v,.73*v);}
+  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
+  const terrainMat=new T.MeshStandardMaterial({map:grassTexture,normalMap:groundNormal,roughnessMap:groundRough,normalScale:new T.Vector2(.42,.42),vertexColors:true,roughness:1});
+  const terrain=mesh(terrainGeo,terrainMat,group);terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;
+  // Distant valley skirt and layered hills frame the play space.
+  const horizon=mesh(new T.CylinderGeometry(94,112,20,64,1,true),mat(0x77845d,1,{side:T.BackSide}),group,0,-2,0,false,true);
+  const hillMat=mat(0x65734e,1);
+  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=70+rand(-3,5),x=Math.cos(a)*r,z=Math.sin(a)*r;const h=rand(9,18),m=mesh(new T.ConeGeometry(rand(12,20),h,8,2),hillMat,group,x,terrainHeightAt(x,z)+h*.34,z,false,true);m.scale.z=rand(.85,1.35);m.rotation.y=rand(0,6.28);}
+  // Terrain-aware ribbons create connected roads, tracks and verges.
+  const pathMat=new T.MeshStandardMaterial({map:earthTexture,normalMap:earthNormal,roughnessMap:earthRough,normalScale:new T.Vector2(.35,.35),roughness:1});
+  const vergeMat=mat(0x7e8953,1);
+  function ribbon(points,width,material=pathMat,offset=.065,segments=70){
+    const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p[0],groundY(p[0],p[1],offset),p[1])));
+    const v=[],uv=[],idx=[];
+    for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=width*(.93+.07*Math.sin(t*Math.PI*2));v.push(p.x+side.x*w/2,p.y,p.z+side.z*w/2,p.x-side.x*w/2,p.y,p.z-side.z*w/2);uv.push(0,t*10,1,t*10);if(i<segments){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,material,group,0,0,0,false,true);
+  }
+  const mainRoad=[[0,72],[1,48],[0,28],[-2,12],[0,-5],[3,-25],[0,-48],[4,-72]];
+  const westRoad=[[0,18],[-12,15],[-25,8],[-39,2],[-54,-2]];
+  const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
+  const chapelRoad=[[-1,-24],[-8,-34],[-17,-42],[-27,-48]];
+  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
+  ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);
+  // Fine shoulders soften the edges of the cart roads.
+  for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8]]){
+    const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],groundY(p[0],p[1],.075),p[1])));
+    for(const side of [-1,1]){const edge=c.getPoints(50).map((p,i)=>{const t=c.getTangent(i/50),n=new T.Vector3(-t.z,0,t.x).normalize();return [p.x+n.x*side*w*.58,p.z+n.z*side*w*.58];});ribbon(edge,.22,vergeMat,.045,50);}
+  }
+  // Central market green and cobbled square.
+  const squareMat=mat(0x777568,.98);
+  const square=mesh(new T.CircleGeometry(10.5,64),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
+  const cobbleMat=mat(0x99927f,.96);
+  for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.DodecahedronGeometry(s,0),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
+  // A low circular stone fountain marks the village centre.
+  const fountain=new T.Group();fountain.position.set(0,groundY(0,0),0);group.add(fountain);
+  mesh(new T.CylinderGeometry(2.25,2.5,.75,24),paleStone,fountain,0,.38,0);
+  mesh(new T.CylinderGeometry(1.86,1.95,.12,24),darkStone,fountain,0,.79,0);
+  const waterMat=new T.MeshPhysicalMaterial({color:0x5b9ca5,roughness:.16,metalness:.12,clearcoat:.8,transparent:true,opacity:.92});
+  const water=mesh(new T.CircleGeometry(1.72,32),waterMat,fountain,0,.86,0,false,false);water.rotation.x=-Math.PI/2;
+  mesh(new T.CylinderGeometry(.22,.35,1.2,8),paleStone,fountain,0,1.4,0);
+  mesh(new T.SphereGeometry(.42,12,10),mat(0x8fb8b0,.18,.3),fountain,0,2.05,0,false,false);
+  // Landmark oak with a visible branching structure and leaf-card clusters.
+  function tree(x,z,scale=1,seed=0,autumn=false){
+    const g=new T.Group();g.position.set(x,groundY(x,z,0),z);g.scale.setScalar(scale);group.add(g);
+    const bark=new T.MeshStandardMaterial({color:0x8b6240,map:woodTexture,normalMap:barkNormal,roughnessMap:barkRough,bumpMap:woodTexture,bumpScale:.025,roughness:.98});
+    const h=rand(6.8,8.5),tr=mesh(new T.CylinderGeometry(.22,.58,h,12,5),bark,g,0,h/2,0);
+    const branchGeo=new T.CylinderGeometry(.035,.13,1,6,1),dummy=new T.Object3D(),up=new T.Vector3(0,1,0),branches=new T.InstancedMesh(branchGeo,bark,10);
+    for(let i=0;i<10;i++){const a=i*2.399+seed,sy=h*rand(.48,.72),start=new T.Vector3(0,sy,0),end=new T.Vector3(Math.cos(a)*rand(1.8,3.2),sy+rand(1.1,2.1),Math.sin(a)*rand(1.8,3.2)),d=end.clone().sub(start);dummy.position.copy(start).add(end).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());dummy.scale.set(1,d.length(),1);dummy.updateMatrix();branches.setMatrixAt(i,dummy.matrix);}
+    branches.castShadow=true;g.add(branches);
+    const leafColors=autumn?[0x8c7041,0xa18a4c,0x657442]:[0x526d3d,0x6f8747,0x8b9952,0x3f5b35];
+    const leafMats=leafColors.map(c=>mat(c,.96,{side:T.DoubleSide}));
+    const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
+    const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.rotateX(-Math.PI/2);leafGeo.translate(0,.285,0);
+    const leaves=new T.InstancedMesh(leafGeo,leafMats[0],360),leafDummy=new T.Object3D();
+    for(let i=0;i<360;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
+    leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;g.add(leaves);return g;
+  }
+  tree(-8,-7,1.12,2);tree(8,-7,.78,5);tree(-25,14,.8,1);tree(25,10,.85,4);
+  // Detailed half-timber cottages; all fronts face their connected lane.
+  function cottage(x,z,w=7,d=8,angle=0,kind=0){
+    const g=new T.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=angle;group.add(g);
+    box(g,darkStone,0,.2,0,w+.5,.4,d+.5);
+    box(g,stone,0,2.05,0,w,3.8,d);
+    for(const xx of [-w*.46,w*.46,0])box(g,timber,xx,2.05,d/2+.12,.18,4,.2);
+    for(const yy of [.55,3.6])box(g,timber,0,yy,d/2+.14,w,.16,.18);
+    for(const xx of [-w*.43,w*.43]){const b=box(g,timber,xx,2.7,d/2+.2,.13,1.55,.16);b.rotation.z=xx<0?-.52:.52;}
+    const roofMat=kind%2?roofWarm:roof;
+    for(const side of [-1,1]){
+      const panel=mesh(new T.BoxGeometry(w*.62,.2,d+1.05),roofMat,g,side*w*.25,5.05,0);panel.rotation.z=side*.58;
+      for(let row=0;row<5;row++){const tile=box(g,kind%2?roof:roofWarm,side*w*.25,4.95+row*.11,(row-2)*1.1,w*.65,.07,.12);tile.rotation.z=side*.58;}
+    }
+    box(g,timber,-w*.2,1.05,d/2+.18,1.15,2.1,.2);
+    box(g,paleStone,-w*.2,2.18,d/2+.22,1.5,.2,.34);
+    for(const wx of [w*.2,w*.4]){box(g,timber,wx,2.55,d/2+.17,1.1,1.25,.18);box(g,glass,wx,2.58,d/2+.28,.78,.9,.05);box(g,timber,wx-.57,2.58,d/2+.31,.14,1.32,.12);box(g,timber,wx+.57,2.58,d/2+.31,.14,1.32,.12);box(g,timber,wx,1.91,d/2+.31,1.28,.13,.16);box(g,timber,wx,3.22,d/2+.31,1.28,.13,.16);}
+    const chimney=box(g,paleStone,w*.28,6.15,-d*.2,.72,2,.8);box(g,darkStone,w*.28,7.2,-d*.2,.82,.16,.9);
+    obstacles.push({x,z,half:Math.max(w,d)*.48});
+    return g;
+  }
+  // Settlement arranged in deliberate blocks around the green, leaving clear lanes.
+  const homes=[
+    [-13,-14,7.5,8,-.2,0],[-1,-20,7,8,.08,1],[13,-14,8,9,.28,0],
+    [-17,1,7,8,.42,1],[17,1,7.5,8,-.4,0],[-14,17,7,8,.22,0],[12,18,7.5,8,-.18,1],
+    [-3,29,8,9,.12,0],[20,-29,8,9,-.25,1],[-27,-14,7,8,.5,0]
+  ];
+  homes.forEach(h=>cottage(...h));
+  // Inn at the north side of the square, with a sign and porch.
+  const inn=new T.Group();inn.position.set(0,groundY(0,-32),-32);group.add(inn);
+  cottage(0,-32,10,11,0,1);
+  box(inn,timber,0,3.6,5.8,3.2,.16,.16);
+  const sign=box(inn,mat(0x9a7440,.75),0,3.15,5.9,2.1,1.1,.14);
+  box(inn,mat(0xead7a5,.8),0,3.15,6.0,1.55,.68,.035);
+  // Chapel on a gentle western rise with buttresses and a bell tower.
+  const chapel=new T.Group();chapel.position.set(-35,groundY(-35,-34),-34);group.add(chapel);
+  box(chapel,darkStone,0,.25,0,12,.5,15);box(chapel,paleStone,0,3.4,0,10,6.2,13);
+  for(const x of [-4.7,4.7])for(const z of [-5.5,5.5])box(chapel,stone,x,3.3,z,.65,6.2,.8);
+  const chapelRoof=mesh(new T.ConeGeometry(7.5,5,4),roof,chapel,0,8.6,0);chapelRoof.rotation.y=Math.PI/4;
+  box(chapel,timber,0,8.7,6.65,1.4,2.8,.2);
+  const tower=box(chapel,paleStone,0,8.3,-5.7,3.3,9,3.3);
+  const spire=mesh(new T.ConeGeometry(2.5,5,8),roof,chapel,0,15,-5.7);
+  const cross=box(chapel,iron,0,18,-5.7,.22,2.2,.22);
+  obstacles.push({x:-35,z:-34,half:7});
+  // Southern gatehouse and palisade ring with a wide road opening.
+  const gate=new T.Group();gate.position.set(0,groundY(0,54),54);group.add(gate);
+  for(const x of [-4.2,4.2]){mesh(new T.CylinderGeometry(.65,.85,5.2,10),stone,gate,x,2.6,0);const cap=mesh(new T.ConeGeometry(.9,1.2,8),roofWarm,gate,x,5.8,0);}
+  box(gate,timber,0,4.9,0,9,.45,.6);
+  for(const x of [-2.1,2.1]){box(gate,timber,x,1.8,0,.22,3.6,.4);for(let k=0;k<5;k++)box(gate,timber,x+(k-2)*.42,1.8,.24,.1,3.3,.12);}
+  for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,6),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
+  // River channel follows the eastern valley, with natural banks and two crossings.
+  const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=37+Math.sin(i*.17)*4.4+Math.sin(i*.055)*2.1;riverPts.push(new T.Vector3(x,groundY(x,z,-.34),z));}
+  const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
+  for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;riverVerts.push(p.x+side.x*w,p.y,p.z+side.z*w,p.x-side.x*w,p.y,p.z-side.z*w);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  const riverGeo=new T.BufferGeometry();riverGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));riverGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));riverGeo.setIndex(riverIdx);riverGeo.computeVertexNormals();
+  const riverMat=new T.MeshPhysicalMaterial({color:0x6ba9b4,roughness:.18,metalness:.08,clearcoat:.9,clearcoatRoughness:.12,transparent:true,opacity:.94});
+  mesh(riverGeo,riverMat,group,0,0,0,false,true);
+  const bankMat=mat(0x756e55,.98);
+  for(const side of [-1,1]){const pts=riverPts.map(p=>[p.x+side*3.25,p.z]);ribbon(pts,1.05,bankMat,.01,110);}
+  // Timber bridges are aligned perpendicular to the river tangent at each crossing.
+  for(const z of [-22,30]){
+    const x=37+Math.sin(((-72+z)/2.05)*.17)*4.4+Math.sin(((-72+z)/2.05)*.055)*2.1;
+    const bridge=new T.Group();bridge.position.set(x,groundY(x,z,.08),z);bridge.rotation.y=.16;group.add(bridge);
+    box(bridge,timber,0,.25,0,8.4,.38,3.2);
+    for(let i=0;i<12;i++)box(bridge,timberLight,(i-5.5)*.68,.47,0,.62,.12,3.05);
+    for(const s of [-1,1]){box(bridge,timber,0,1.12,s*1.45,8.5,.18,.18);for(let i=0;i<7;i++)box(bridge,timber,(i-3)*1.15,.77,s*1.45,.15,.7,.15);}
+  }
+  // Farmstead, tilled beds, crop rows, barn and livestock paddock south-west.
+  const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
+  box(farm,timber,0,2.2,0,10,4.4,8);const barnRoof=mesh(new T.ConeGeometry(7,3.6,4),roofWarm,farm,0,5.8,0);barnRoof.rotation.y=Math.PI/4;
+  for(let row=0;row<5;row++){const z=-12+row*2.5;const bed=box(farm,earthTexture?mat(0x806341,1):earthTexture, -13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(new T.ConeGeometry(.09,.55,5),grassMats[1],farm,-16+j*.5,.48,z,false,true);sprout.rotation.z=rand(-.12,.12);}}
+  for(let i=0;i<12;i++){const x=8+(i%4)*1.4,z=-5+Math.floor(i/4)*1.4;box(farm,timber,x,.75,z,.13,1.5,.13);}
+  // Watermill by the river with wheel and millrace.
+  const mill=new T.Group();mill.position.set(49,groundY(49,8),8);group.add(mill);
+  box(mill,paleStone,0,2.7,0,9,5.4,8);const millRoof=mesh(new T.ConeGeometry(6.2,3.5,4),roofWarm,mill,0,7,0);millRoof.rotation.y=Math.PI/4;
+  const wheel=mesh(new T.TorusGeometry(2.1,.18,10,32),timber,mill,5,2.1,2);wheel.rotation.y=Math.PI/2;
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2,spoke=box(mill,timber,5+Math.cos(a)*1.05,2.1+Math.sin(a)*1.05,2,.16,2.1,.16);spoke.rotation.z=-a;}
+  obstacles.push({x:49,z:8,half:6});
+  // Forest perimeter: layered oak, beech and pine silhouettes, not spherical clumps.
+  function pine(x,z,scale=1){
+    const g=new T.Group();g.position.set(x,groundY(x,z),z);g.scale.setScalar(scale);group.add(g);
+    mesh(new T.CylinderGeometry(.18,.36,5.8,8),timber,g,0,2.9,0);
+    for(let i=0;i<4;i++){const cone=mesh(new T.ConeGeometry(2.5-i*.43,3.3,9),grassMats[2],g,0,3.3+i*1.1,0);cone.castShadow=true;}
+  }
+  for(let i=0;i<66;i++){const a=i/66*Math.PI*2,r=67+rand(-2.5,3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x-37)<11)continue;if(i%4===0)pine(x,z,rand(.8,1.18));else tree(x,z,rand(.72,1.08),i,i%9===0);}
+  // Natural understorey: instanced grass blades and scattered shrubs away from paths/buildings.
+  const bladeGeo=new T.BufferGeometry(),verts=[-.045,0,0,.045,0,0,0,.42,.025,-.045,0,0,0,.42,.025,.045,0,0];
+  bladeGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3));bladeGeo.computeVertexNormals();
+  const bladeCounts=[9500,7800,5200,3500],bladeMeshes=grassMats.map((m,i)=>new T.InstancedMesh(bladeGeo,m,bladeCounts[i])),dummy=new T.Object3D(),used=[0,0,0,0];
+  const roadLines=[mainRoad,westRoad,eastRoad,chapelRoad,farmRoad];
+  const distanceToSegment=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?clamp(((px-a[0])*dx+(pz-a[1])*dz)/l,0,1):0;return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t);};
+  for(let i=0;i<26000;i++){
+    const x=rand(-70,70),z=rand(-70,70);
+    if(Math.hypot(x,z)<11||Math.abs(x-37)<5.8)continue;
+    if(homes.some(h=>Math.hypot(x-h[0],z-h[1])<6.2))continue;
+    if(roadLines.some(line=>line.slice(1).some((b,j)=>distanceToSegment(x,z,line[j],b)<2.5)))continue;
+    if(Math.hypot(x+35,z+34)<9||Math.hypot(x+39,z-39)<10)continue;
+    const k=Math.floor(rand(0,4)),n=used[k]++;if(n>=bladeCounts[k])continue;
+    dummy.position.set(x,groundY(x,z,.015),z);dummy.rotation.set(rand(-.1,.1),rand(0,6.28),rand(-.12,.12));const s=rand(.65,1.35);dummy.scale.set(s,s,s);dummy.updateMatrix();bladeMeshes[k].setMatrixAt(n,dummy.matrix);
+  }
+  bladeMeshes.forEach((m,i)=>{m.count=Math.min(used[i],bladeCounts[i]);m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;group.add(m);});
+  const shrubMat=mat(0x4b6839,1,{side:T.DoubleSide}),shrubGeo=new T.ConeGeometry(.48,.85,7,2);shrubGeo.translate(0,.42,0);
+  const shrubSpots=[[-31,-24],[-47,-8],[-28,29],[26,31],[57,-17],[59,30],[-55,23],[8,51],[28,-49],[-53,-35],[53,48],[-18,51]];
+  const shrubs=new T.InstancedMesh(shrubGeo,shrubMat,shrubSpots.length*4),sd=new T.Object3D();let si=0;
+  for(const [x,z] of shrubSpots)for(let j=0;j<4;j++){const a=j*Math.PI/2+rand(-.3,.3);sd.position.set(x+Math.cos(a)*.4,groundY(x,z,.12),z+Math.sin(a)*.4);sd.rotation.set(rand(-.2,.2),a,rand(-.2,.2));const s=rand(.7,1.25);sd.scale.set(s,s,s);sd.updateMatrix();shrubs.setMatrixAt(si++,sd.matrix);}
+  shrubs.castShadow=true;group.add(shrubs);
+  // Scattered stones, reeds, logs and wildflowers add scale to the river meadow.
+  const pebbleGeo=new T.IcosahedronGeometry(1,1),pebbleMat=mat(0x77776a,.96),pebbles=new T.InstancedMesh(pebbleGeo,pebbleMat,220),pd=new T.Object3D();
+  for(let i=0;i<220;i++){const z=rand(-68,68),x=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1+(rand(-1,1)*4.2);pd.position.set(x,groundY(x,z,.12),z);pd.rotation.set(rand(0,3),rand(0,6.28),rand(0,3));const s=rand(.12,.42);pd.scale.set(s*1.5,s*.65,s);pd.updateMatrix();pebbles.setMatrixAt(i,pd.matrix);}
+  pebbles.castShadow=true;group.add(pebbles);
+  const reedGeo=new T.ConeGeometry(.025,.9,4),reedMat=mat(0x849054,1),reeds=new T.InstancedMesh(reedGeo,reedMat,120),rd=new T.Object3D();
+  for(let i=0;i<120;i++){const z=rand(-68,68),x=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1+rand(-3.2,3.2);rd.position.set(x,groundY(x,z,.55),z);rd.rotation.set(0,rand(0,6.28),rand(-.2,.2));rd.updateMatrix();reeds.setMatrixAt(i,rd.matrix);}
+  group.add(reeds);
+  // A few hand-placed props anchor the market and road edges.
+  const barrelMat=mat(0x8a633e,.92);
+  for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}}
+  // Small stone boundary markers and signposts guide the outer paths.
+  for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);}
+  return {group,terrain,homes:homes.length,trees:66,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms']};
+}

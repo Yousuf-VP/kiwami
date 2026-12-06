@@ -132,7 +132,7 @@ export function createAtmosphere(scene, camera, sun) {
             shafts += streak*illumination;
             illumination*=0.965;
           }
-          float centerFade=smoothstep(0.72,0.02,dist);
+          float centerFade=1.0-smoothstep(0.02,0.72,dist);
           float edgeFade=smoothstep(0.0,0.18,dist);
           float alpha=shafts/36.0*centerFade*edgeFade*intensity*0.22;
           gl_FragColor=vec4(1.0,0.79,0.55,alpha);
@@ -146,6 +146,7 @@ export function createAtmosphere(scene, camera, sun) {
   rays.position.set(0, 0, -0.22);
 
   const projectedSun = new THREE.Vector3();
+  const sunToCamera = new THREE.Vector3();
   const cameraDirection = new THREE.Vector3();
   const update = (elapsedSeconds = 0) => {
     sky.position.copy(camera.position);
@@ -155,7 +156,8 @@ export function createAtmosphere(scene, camera, sun) {
     sun.getWorldPosition(projectedSun);
     projectedSun.project(camera);
     camera.getWorldDirection(cameraDirection);
-    const sunInFront = cameraDirection.dot(sun.position.clone().sub(camera.position)) > 0;
+    sunToCamera.copy(sun.position).sub(camera.position);
+    const sunInFront = cameraDirection.dot(sunToCamera) > 0;
     const onscreen = sunInFront && projectedSun.z < 1 &&
       Math.abs(projectedSun.x) < 1.15 && Math.abs(projectedSun.y) < 1.15;
     raysUniforms.sunScreen.value.set(projectedSun.x*0.5+0.5, projectedSun.y*0.5+0.5);

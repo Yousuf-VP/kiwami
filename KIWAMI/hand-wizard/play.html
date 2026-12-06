@@ -627,9 +627,16 @@ function animate(){
    if(item){
     if(view.lastWrist)view.lastWrist.copy(item.points[0]);else view.lastWrist=item.points[0].clone();
     const g=poseHand(view,item.landmarks,now);trackedRigHands[i===0?'Left':'Right']=view.stableLandmarks;if(g.pinch&&!view.wasPinch)tryCast(view);view.wasPinch=g.pinch;
-   }else if(now-view.lastSeenAt>220){
-    view.group.visible=false;view.points=null;view.wasPinch=false;
-    if(now-view.lastSeenAt>700){view.smoothedPoints=null;view.filterVelocity=null;view.smoothedLandmarks=null;view.stableLandmarks=null;view.lastPoseTime=0;view.lastWrist=null;}
+   }else{
+    // Keep the last stable pose briefly when MediaPipe drops a hand during
+    // close two-hand gestures. Hands can occlude one another for a few frames.
+    const missingFor=now-view.lastSeenAt;
+    if(missingFor>850){
+     view.group.visible=false;view.points=null;view.wasPinch=false;
+    }
+    if(missingFor>1400){
+     view.smoothedPoints=null;view.filterVelocity=null;view.smoothedLandmarks=null;view.stableLandmarks=null;view.lastPoseTime=0;view.lastWrist=null;
+    }
    }
   });
   const visibleHands=assigned.filter(Boolean).length;

@@ -759,7 +759,7 @@ for(const side of [-1,1]){
   const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
   shoulder.position.set(side*0.235,-0.48,-0.32); shoulder.scale.set(1.05,0.92,0.88); humanoidBase.add(shoulder);
 }
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMappingExposure=1.18;$('#world').appendChild(renderer.domElement);
 
 // KIWAMI player character — the rigged hooded rogue stored with this game.
 // The player root owns world movement and yaw. The camera is an eye-height
@@ -1076,8 +1076,8 @@ document.addEventListener('keyup', e => { if (['KeyW','KeyA','KeyS','KeyD','Shif
 window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });
 // SPELLREALM — bright early-morning village lighting with PBR shadows.
 scene.background=new THREE.Color(0x9bc9e8);scene.fog=new THREE.FogExp2(0xb8cbd0,.009);
-scene.add(new THREE.HemisphereLight(0xdaf0ff,0x77634a,1.15));
-const sun=new THREE.DirectionalLight(0xffe0ad,2.55);sun.position.set(-28,38,-22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xdaf0ff,0x536342,1.3));
+const sun=new THREE.DirectionalLight(0xffe4bd,2.8);sun.position.set(-28,38,-22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xc6e4ff,.58);fill.position.set(24,16,-24);scene.add(fill);
 const warmFill=new THREE.PointLight(0xffc47a,7,18,2);warmFill.position.set(-7,3,-3);scene.add(warmFill);
 const terrainGeo=new THREE.PlaneGeometry(110,110,100,100),terrainPos=terrainGeo.attributes.position;
@@ -1095,21 +1095,11 @@ for(let i=0;i<terrainPos.count;i++){
 }
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(terrainColors,3));
 terrainGeo.computeVertexNormals();
-// High-contrast procedural grass, soil flecks and broad vegetation patches.
+// Lush meadow soil: layered grass mottling, clover flecks and exposed earth.
 const terrainCanvas=document.createElement('canvas');terrainCanvas.width=terrainCanvas.height=1024;
-const terrainCtx=terrainCanvas.getContext('2d');
-terrainCtx.fillStyle='#7a7950';terrainCtx.fillRect(0,0,1024,1024);
-for(let i=0;i<1450;i++){
- const x=Math.random()*1024,y=Math.random()*1024,r=5+Math.random()*34;
- terrainCtx.fillStyle=Math.random()>.52?'rgba(118,112,69,.28)':'rgba(70,58,39,.30)';
- terrainCtx.beginPath();terrainCtx.ellipse(x,y,r*1.7,r,Math.random()*Math.PI,0,Math.PI*2);terrainCtx.fill();
-}
-for(let i=0;i<52000;i++){
- const x=Math.random()*1024,y=Math.random()*1024;
- const light=Math.random()>.5;
- terrainCtx.fillStyle=light?'rgba(185,166,112,.20)':'rgba(55,48,34,.28)';
- terrainCtx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);
-}
+const terrainCtx=terrainCanvas.getContext('2d');terrainCtx.fillStyle='#647b48';terrainCtx.fillRect(0,0,1024,1024);
+for(let i=0;i<2600;i++){const x=Math.random()*1024,y=Math.random()*1024,r=4+Math.random()*30;terrainCtx.fillStyle=Math.random()>.5?'rgba(131,151,78,.28)':'rgba(78,62,40,.22)';terrainCtx.beginPath();terrainCtx.ellipse(x,y,r*1.8,r,Math.random()*Math.PI,0,Math.PI*2);terrainCtx.fill();}
+for(let i=0;i<65000;i++){const x=Math.random()*1024,y=Math.random()*1024;terrainCtx.fillStyle=Math.random()>.5?'rgba(182,178,111,.22)':'rgba(34,53,28,.24)';terrainCtx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);}
 const terrainTexture=new THREE.CanvasTexture(terrainCanvas);
 terrainTexture.wrapS=terrainTexture.wrapT=THREE.RepeatWrapping;
 terrainTexture.repeat.set(2.6,2.6);
@@ -1122,45 +1112,134 @@ terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true
 const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshBasicMaterial({color:0x9b9a7e}));
 farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-1.1;scene.add(farPlain);
 
-/* SPELLREALM STARTER MAP — OLDHOLLOW VILLAGE LANE */
-scene.fog=new THREE.FogExp2(0xb8cbd0,.009);
-const plaster=new THREE.MeshStandardMaterial({color:0xc8b18b,roughness:.92}),palePlaster=new THREE.MeshStandardMaterial({color:0xd8c9a8,roughness:.9});
-const timber=new THREE.MeshStandardMaterial({color:0x493022,roughness:.82}),roofTile=new THREE.MeshStandardMaterial({color:0x65463b,roughness:.88}),roofLight=new THREE.MeshStandardMaterial({color:0x80604a,roughness:.9});
-const stone=new THREE.MeshStandardMaterial({color:0x77766d,roughness:.96}),cobble=new THREE.MeshStandardMaterial({color:0x89877c,roughness:.98}),iron=new THREE.MeshStandardMaterial({color:0x343a3b,roughness:.48,metalness:.72}),glass=new THREE.MeshStandardMaterial({color:0x91c9dc,emissive:0x294a56,emissiveIntensity:.25,roughness:.18,metalness:.12});
-const leafMats=[0x536e3e,0x68834a,0x829653,0x405c38].map(color=>new THREE.MeshStandardMaterial({color,roughness:.88}));
-function villageBlock(parent,mat,x,y,z,w,h,d,ry=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
-function villageHouse(x,z,w=8,d=9,variant=0){
- const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);scene.add(g);const wall=variant%2?palePlaster:plaster;
- villageBlock(g,wall,0,2.15,0,w,4.3,d);villageBlock(g,timber,0,4.15,0,w+.22,.22,d+.22);
- const roofGeo=new THREE.BoxGeometry(w*.58,.34,d+.9);
- for(const side of [-1,1]){const roof=new THREE.Mesh(roofGeo,variant%2?roofLight:roofTile);roof.position.set(side*w*.27,5.1,0);roof.rotation.z=side*.55;roof.castShadow=true;roof.receiveShadow=true;g.add(roof);}
- villageBlock(g,timber,0,6.02,0,.24,.28,d+.3);
- for(const xx of [-w*.43,w*.43,0])villageBlock(g,timber,xx,2.25,d/2+.13,.2,4.1,.22);
- villageBlock(g,timber,0,3.95,d/2+.14,w,.18,.2);
- villageBlock(g,timber,-w*.19,1.12,d/2+.16,1.25,2.25,.18);villageBlock(g,iron,-w*.19+.42,1.12,d/2+.28,.07,.07,.07);villageBlock(g,stone,-w*.19,2.32,d/2+.19,1.55,.18,.32);
- for(const wx of [w*.2,w*.39]){villageBlock(g,timber,wx,2.55,d/2+.16,1.05,1.25,.16);villageBlock(g,glass,wx,2.58,d/2+.26,.72,.91,.05);villageBlock(g,timber,wx-.52,2.58,d/2+.27,.16,1.3,.13);villageBlock(g,timber,wx+.52,2.58,d/2+.27,.16,1.3,.13);villageBlock(g,timber,wx,1.91,d/2+.29,1.18,.12,.18);}
- villageBlock(g,stone,w*.28,6.15,-d*.22,.9,2.1,.9);villageBlock(g,stone,w*.28,7.25,-d*.22,1.12,.2,1.12);return g;
+/* SPELLREALM — OAKHAVEN: compact 3D medieval settlement based on the supplied map.
+   A fenced oval village, central oak, cottage clusters, southern gate, river and forest edge. */
+scene.background=new THREE.Color(0xa9d2ee);scene.fog=new THREE.Fog(0xb9c9b3,105,185);
+function makeSurfaceTexture(base,grainA,grainB,scale=1){
+ const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');
+ ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ for(let i=0;i<18000;i++){const x=Math.random()*512,y=Math.random()*512,r=.4+Math.random()*2.4;ctx.fillStyle=Math.random()>.5?grainA:grainB;ctx.globalAlpha=.12+Math.random()*.24;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+ ctx.globalAlpha=1;
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(scale,scale);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
 }
-function villageTree(x,z,scale=1,seed=0){
+const plasterTex=makeSurfaceTexture('#bca985','rgba(255,239,200,.7)','rgba(65,48,30,.65)',2);
+const timberTex=makeSurfaceTexture('#59402b','rgba(190,139,76,.65)','rgba(20,13,8,.75)',1.6);
+const stoneTex=makeSurfaceTexture('#77776d','rgba(220,213,190,.7)','rgba(35,35,32,.7)',2.4);
+const roofTex=makeSurfaceTexture('#67483a','rgba(190,139,93,.65)','rgba(25,16,13,.75)',3.2);
+const earthTex=makeSurfaceTexture('#66764a','rgba(151,164,94,.55)','rgba(38,52,28,.55)',3.5);
+function pbr(mat,tex,bump=.12){mat.map=tex;mat.bumpMap=tex;mat.bumpScale=bump;mat.needsUpdate=true;return mat;}
+const plaster=pbr(new THREE.MeshStandardMaterial({color:0xe0cfaa,roughness:.94}),plasterTex,.11);
+const palePlaster=pbr(new THREE.MeshStandardMaterial({color:0xe9dfc4,roughness:.96}),plasterTex,.09);
+const timber=pbr(new THREE.MeshStandardMaterial({color:0x92704b,roughness:.88}),timberTex,.16);
+const roofTile=pbr(new THREE.MeshStandardMaterial({color:0xb18463,roughness:.91}),roofTex,.18);
+const roofLight=pbr(new THREE.MeshStandardMaterial({color:0xc39b70,roughness:.92}),roofTex,.16);
+const stone=pbr(new THREE.MeshStandardMaterial({color:0xb3ad9b,roughness:.95}),stoneTex,.2);
+const cobble=pbr(new THREE.MeshStandardMaterial({color:0xb5ad99,roughness:.96}),stoneTex,.16);
+const darkStone=pbr(new THREE.MeshStandardMaterial({color:0x68685f,roughness:.98}),stoneTex,.22);
+const iron=new THREE.MeshStandardMaterial({color:0x414541,roughness:.48,metalness:.72});
+const glass=new THREE.MeshPhysicalMaterial({color:0x9bc5c8,roughness:.16,metalness:.12,transmission:.12,transparent:true,opacity:.88});
+const leafMats=[0x536d3e,0x69834a,0x829653,0x405b35,0x74894d].map(color=>new THREE.MeshStandardMaterial({color,roughness:.91}));
+const grassPatchMat=new THREE.MeshStandardMaterial({map:earthTex,roughness:1});
+function villageBlock(parent,mat,x,y,z,w,h,d,ry=0){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
+ const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.rotation.y=angle;scene.add(g);const wall=variant%2?palePlaster:plaster;
+ villageBlock(g,wall,0,2.05,0,w,4.1,d);
+ // Heavy oak corner posts and half-timber cross braces.
+ for(const xx of [-w*.46,w*.46,0])villageBlock(g,timber,xx,2.1,d/2+.12,.19,4.05,.22);
+ for(const yy of [1.1,3.8])villageBlock(g,timber,0,yy,d/2+.14,w,.16,.2);
+ for(const xx of [-w*.42,w*.42]){const brace=villageBlock(g,timber,xx,2.7,d/2+.18,.13,1.55,.18);brace.rotation.z=xx<0?-.55:.55;}
+ // Roof boards with ridge beam and individual raised tile courses.
+ const roofMaterial=variant%2?roofLight:roofTile;
+ for(const side of [-1,1]){
+  const plane=new THREE.Mesh(new THREE.BoxGeometry(w*.61,.28,d+1),roofMaterial);plane.position.set(side*w*.255,5.05,0);plane.rotation.z=side*.58;plane.castShadow=true;plane.receiveShadow=true;g.add(plane);
+  for(let row=0;row<5;row++){const strip=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.045,.09),timber);strip.position.set(side*w*.255,5.05+row*.035,-d*.43+row*d*.215);strip.rotation.z=side*.58;g.add(strip);}
+ }
+ villageBlock(g,timber,0,6.05,0,.2,.24,d+1.1);
+ // Door, stone lintel, iron hinges and handle.
+ villageBlock(g,timber,-w*.2,1.08,d/2+.17,1.15,2.15,.18);
+ for(const yy of [.55,1.65])villageBlock(g,iron,-w*.2-.43,yy,d/2+.29,.09,.16,.06);
+ villageBlock(g,iron,-w*.2+.35,1.12,d/2+.3,.08,.08,.08);
+ villageBlock(g,stone,-w*.2,2.22,d/2+.19,1.45,.2,.34);
+ // Recessed windows with sill, glass panes and wooden shutters.
+ for(const wx of [w*.19,w*.39]){
+  villageBlock(g,timber,wx,2.6,d/2+.17,1.18,1.35,.18);
+  villageBlock(g,glass,wx,2.62,d/2+.28,.82,.98,.055);
+  villageBlock(g,timber,wx-.61,2.62,d/2+.31,.17,1.38,.12);villageBlock(g,timber,wx+.61,2.62,d/2+.31,.17,1.38,.12);
+  villageBlock(g,timber,wx,1.93,d/2+.33,1.38,.14,.2);
+  villageBlock(g,timber,wx,3.3,d/2+.33,1.38,.13,.2);
+ }
+ // Stone chimney and a dark open flue.
+ villageBlock(g,stone,w*.27,6.12,-d*.22,.82,2.2,.88);villageBlock(g,darkStone,w*.27,7.25,-d*.22,.92,.16,.98);
+ return g;
+}
+function oakTree(x,z,scale=1,seed=0){
  const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
- const bark=new THREE.MeshStandardMaterial({color:0x62452d,roughness:1}),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.42,3.7,9),bark);trunk.position.y=1.85;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
- for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.07,.14,1.55,7),bark);b.position.set((i-1)*.36,2.65,-.04);b.rotation.z=(i-1)*-.48;b.castShadow=true;g.add(b);}
- for(let i=0;i<11;i++){const a=i*2.399+seed,rad=.35+(i%4)*.22,h=3.5+(i%4)*.48,crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05+(i%3)*.18,1),leafMats[(i+seed)%leafMats.length]);crown.position.set(Math.cos(a)*rad,h,Math.sin(a)*rad);crown.scale.set(1.05,.92,1);crown.rotation.set(i*.17,a,i*.11);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}
+ const bark=pbr(new THREE.MeshStandardMaterial({color:0x765137,roughness:1}),timberTex,.22);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.36,.72,6.8,12),bark);trunk.position.y=3.4;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
+ for(let i=0;i<7;i++){const a=i*2.399+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(.12,.25,3.1,8),bark);branch.position.set(Math.cos(a)*1.05,4.5+Math.sin(i)*.55,Math.sin(a)*1.05);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch);}
+ for(let i=0;i<26;i++){const a=i*2.399+seed,ring=(i%4),rad=.8+ring*.65,h=5.4+(i%5)*.5,crown=new THREE.Mesh(new THREE.SphereGeometry(1.45+(i%3)*.17,12,10),leafMats[(i+seed)%leafMats.length]);crown.position.set(Math.cos(a)*rad,h,Math.sin(a)*rad);crown.scale.set(1.12,.9,1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}
 }
-const laneMat=new THREE.MeshStandardMaterial({color:0x88877e,roughness:.97});villageBlock(scene,laneMat,0,terrainHeightAt(0,0)+.035,-8,7.8,.16,48);
-for(const side of [-1,1])villageBlock(scene,stone,side*4.15,terrainHeightAt(side*4.15,0)+.05,-8,.35,.22,49);
-for(let row=0;row<24;row++)for(let col=0;col<5;col++){const x=(col-2)*1.43+(row%2)*.24,z=13-row*1.85,p=new THREE.Mesh(new THREE.BoxGeometry(1.32,.18,1.64),cobble);p.position.set(x,terrainHeightAt(x,z)+.14,z);p.rotation.y=((row*7+col*3)%5-2)*.025;p.castShadow=true;p.receiveShadow=true;scene.add(p);}
-villageHouse(-9,7,8,10,0);villageHouse(9,4,8.5,10,1);villageHouse(-9,-12,8.5,10,1);villageHouse(9,-14,8,10,0);villageHouse(-8,-31,8,9,0);villageHouse(8,-32,8,9,1);
-for(const [x,z] of [[-9,7],[9,4],[-9,-12],[9,-14]]){const side=x<0?1:-1,y=terrainHeightAt(x,z)+3.4;villageBlock(scene,timber,x+side*4.2,y,z+5.25,1.8,.75,.16);const lantern=new THREE.Group();lantern.position.set(x+side*4.5,y-.9,z+5.35);scene.add(lantern);const cage=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.28),iron);lantern.add(cage);const glow=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),new THREE.MeshBasicMaterial({color:0xffc879}));lantern.add(glow);const light=new THREE.PointLight(0xffc47b,1.1,5,2);lantern.add(light);}
-const well=new THREE.Group();well.position.set(2.3,terrainHeightAt(2.3,-5),-5);scene.add(well);const wb=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,.8,12),stone);wb.position.y=.4;wb.castShadow=true;wb.receiveShadow=true;well.add(wb);const water=new THREE.Mesh(new THREE.CircleGeometry(.82,24),new THREE.MeshStandardMaterial({color:0x4c8794,roughness:.18,metalness:.12}));water.rotation.x=-Math.PI/2;water.position.y=.82;well.add(water);for(const x of [-.8,.8]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.3,8),timber);post.position.set(x,1.65,0);well.add(post);}villageBlock(well,timber,0,2.75,0,1.9,.16,.18);
-const cart=new THREE.Group();cart.position.set(-2.3,terrainHeightAt(-2.3,-18),-18);scene.add(cart);villageBlock(cart,timber,0,.65,0,1.8,.8,2.3);for(const x of [-1.05,1.05]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.48,.09,8,16),iron);wheel.position.set(x,.5,0);wheel.rotation.y=Math.PI/2;wheel.castShadow=true;cart.add(wheel);}
-villageTree(-17,12,1.2,1);villageTree(17,10,1.15,2);villageTree(-17,-15,1.05,3);villageTree(17,-19,1.1,0);villageTree(-15,-37,1.2,2);villageTree(15,-38,1.15,1);
-const barrelMat=new THREE.MeshStandardMaterial({color:0x795536,roughness:.88});for(const [x,z] of [[-5,-4],[12,-7],[-13,-25],[12,-29]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,1.05,10),barrelMat);b.position.set(x,terrainHeightAt(x,z)+.53,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);for(const y of [.2,.78]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.44,.045,6,12),iron);hoop.position.set(x,terrainHeightAt(x,z)+y,z);hoop.rotation.x=Math.PI/2;scene.add(hoop);}}
-for(let i=0;i<16;i++){const x=(i%2?1:-1)*(19+(i%3)),z=13-Math.floor(i/2)*6;villageBlock(scene,timber,x,terrainHeightAt(x,z)+.6,z,.18,1.2,5.2);}
-for(let i=0;i<3;i++){const beam=new THREE.Mesh(new THREE.ConeGeometry(2.8+i*.8,34,16,1,true),new THREE.MeshBasicMaterial({color:0xffe6b7,transparent:true,opacity:.045,depthWrite:false,side:THREE.DoubleSide}));beam.position.set(-17+i*5,17,-22-i*4);beam.rotation.z=-.28;beam.rotation.x=.12;scene.add(beam);}
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.2,20,14),new THREE.MeshBasicMaterial({color:0xffe2ad,fog:false}));sunDisc.position.set(-45,32,-95);scene.add(sunDisc);
-const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(7,18,12),new THREE.MeshBasicMaterial({color:0xffd79a,transparent:true,opacity:.12,depthWrite:false,fog:false}));sunGlow.position.copy(sunDisc.position);scene.add(sunGlow);
-// Morning sun and halo are created with the village environment above.
+function pineTree(x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,3.5,8),timber);trunk.position.y=1.75;g.add(trunk);
+ for(let i=0;i<4;i++){const layer=new THREE.Mesh(new THREE.ConeGeometry(1.55-i*.2,2.6,9),leafMats[3]);layer.position.y=2.4+i*1.15;layer.castShadow=true;layer.receiveShadow=true;g.add(layer);}
+}
+function groundPath(x1,z1,x2,z2,width,mat){
+ const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mat);m.rotation.x=-Math.PI/2;m.rotation.z=0;m.rotation.y=angle;m.position.set((x1+x2)/2,terrainHeightAt((x1+x2)/2,(z1+z2)/2)+.025,(z1+z2)/2);m.receiveShadow=true;scene.add(m);return m;
+}
+// Soft grassland base and worn paths that connect the gate, cottages, well and pasture.
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(108,108),grassPatchMat);grass.rotation.x=-Math.PI/2;grass.position.y=-.055;grass.receiveShadow=true;scene.add(grass);
+const dirtMat=pbr(new THREE.MeshStandardMaterial({color:0xc0a47b,roughness:1}),makeSurfaceTexture('#a88d67','rgba(230,199,145,.7)','rgba(62,43,27,.7)',2.2),.12);
+groundPath(0,27,0,-22,5.2,dirtMat);groundPath(0,3,-23,12,3.2,dirtMat);groundPath(0,0,18,-11,3,dirtMat);groundPath(0,-20,22,-25,3,dirtMat);
+// Oval timber palisade enclosing the free village, with an open southern gate.
+const fenceMat=pbr(new THREE.MeshStandardMaterial({color:0x765337,roughness:.94}),timberTex,.12);
+const fenceRadiusX=24,fenceRadiusZ=22,fenceCount=112;
+for(let i=0;i<fenceCount;i++){const a=i/fenceCount*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-Math.PI/2),Math.cos(a-Math.PI/2)))<.12)continue;
+ const x=Math.cos(a)*fenceRadiusX,z=Math.sin(a)*fenceRadiusZ,y=terrainHeightAt(x,z);
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,3.6,6),fenceMat);post.position.set(x,y+1.8,z);post.rotation.z=Math.cos(a)*-.1;post.rotation.x=Math.sin(a)*.1;post.castShadow=true;post.receiveShadow=true;scene.add(post);
+ const railY=y+2.35;const rail=new THREE.Mesh(new THREE.BoxGeometry(1.38,.16,.18),fenceMat);rail.position.set(x,y+2.25,z);rail.rotation.y=-a;rail.castShadow=true;scene.add(rail);
+}
+// Strong timber gate leaves and stone gate piers at the southern entrance.
+for(const x of [-3.2,3.2]){const pier=new THREE.Mesh(new THREE.CylinderGeometry(.62,.72,4.2,8),stone);pier.position.set(x,terrainHeightAt(x,22)+2.1,22);pier.castShadow=true;pier.receiveShadow=true;scene.add(pier);}
+for(const x of [-1.55,1.55]){const leaf=villageBlock(scene,fenceMat,x,terrainHeightAt(x,24)+1.55,24,.18,3.1,3.1);leaf.rotation.y=x<0?-.12:.12;for(let k=0;k<5;k++)villageBlock(scene,fenceMat,x+(k-2)*.52,terrainHeightAt(x,24)+1.55,25.58,.1,3,.12);}
+villageBlock(scene,timber,0,terrainHeightAt(0,22)+4.35,22,7.6,.3,.5);
+// Central village green, ancient oak and stone well.
+oakTree(-1,-1,1.12,2);
+const well=new THREE.Group();well.position.set(5,terrainHeightAt(5,-2),-2);scene.add(well);
+const wellBase=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.18,.85,14),stone);wellBase.position.y=.43;wellBase.castShadow=true;wellBase.receiveShadow=true;well.add(wellBase);
+const wellWater=new THREE.Mesh(new THREE.CircleGeometry(.83,24),new THREE.MeshPhysicalMaterial({color:0x4f8791,roughness:.12,metalness:.15,transparent:true,opacity:.9}));wellWater.rotation.x=-Math.PI/2;wellWater.position.y=.87;well.add(wellWater);
+for(const x of [-.8,.8]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,2.4,8),timber);post.position.set(x,1.65,0);well.add(post);}villageBlock(well,timber,0,2.85,0,1.9,.18,.2);
+cottage(-12,-9,7.4,8,0,-.28);cottage(11,-11,8,9,1,.34);cottage(-13,8,8,9,1,.22);cottage(12,8,8,9,0,-.3);
+cottage(-4,-17,7,8,0,.15);cottage(5,-19,7.4,8,1,-.2);cottage(-17,-1,6.8,7.5,1,.48);cottage(18,-1,7.2,8,0,-.45);
+cottage(-5,13,7,7,1,-.12);cottage(5,14,7,7,0,.12);
+// Small fenced sheep paddock outside the southwest wall.
+for(let i=0;i<9;i++){const x=-27+(i%3)*2.1,z=15+Math.floor(i/3)*1.8;villageBlock(scene,timber,x,terrainHeightAt(x,z)+.52,z,.12,1.05,.12);}
+for(let i=0;i<3;i++){const sheep=new THREE.Group(),x=-27+i*2.4,z=13;sheep.position.set(x,terrainHeightAt(x,z),z);scene.add(sheep);const wool=new THREE.Mesh(new THREE.IcosahedronGeometry(.62,2),new THREE.MeshStandardMaterial({color:0xe6dfc9,roughness:1}));wool.position.y=.8;wool.castShadow=true;sheep.add(wool);const head=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),darkStone);head.position.set(.5,.9,.02);sheep.add(head);for(const dx of [-.3,.3])for(const dz of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.5,6),timber);leg.position.set(dx,.28,dz);sheep.add(leg);}}
+for(let i=0;i<4;i++){const crop=new THREE.Mesh(new THREE.BoxGeometry(3.5,.08,1.2),dirtMat);crop.position.set(-26,terrainHeightAt(-26,8-i*1.5)+.05,8-i*1.5);crop.receiveShadow=true;scene.add(crop);for(let j=0;j<7;j++){const sprout=new THREE.Mesh(new THREE.ConeGeometry(.09,.42,5),leafMats[1]);sprout.position.set(-27.4+j*.45,.27,8-i*1.5);sprout.castShadow=true;crop.add(sprout);}}
+ // River winds along the eastern edge, with two timber footbridges.
+const riverMat=new THREE.MeshPhysicalMaterial({color:0x78b6c1,roughness:.16,metalness:.12,clearcoat:.8,clearcoatRoughness:.12,transparent:true,opacity:.94});
+const riverBedMat=new THREE.MeshStandardMaterial({color:0x686b58,roughness:1});
+const riverPoints=[];for(let i=0;i<=40;i++){const z=-54+i*2.7,x=37+Math.sin(i*.22)*4+Math.sin(i*.07)*2;riverPoints.push(new THREE.Vector3(x,terrainHeightAt(x,z)-.12,z));}
+const riverCurve=new THREE.CatmullRomCurve3(riverPoints);
+const riverGeo=new THREE.BufferGeometry(),riverVerts=[],riverUvs=[],riverIndices=[];
+for(let i=0;i<=100;i++){const t=i/100,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),nx=-tan.z,nz=tan.x,w=2.45+Math.sin(i*.27)*.22;riverVerts.push(p.x+nx*w,p.y+.04,p.z+nz*w,p.x-nx*w,p.y+.04,p.z-nz*w);riverUvs.push(0,t*12,1,t*12);if(i<100){const a=i*2;riverIndices.push(a,a+1,a+2,a+1,a+3,a+2);}}
+riverGeo.setAttribute('position',new THREE.Float32BufferAttribute(riverVerts,3));riverGeo.setAttribute('uv',new THREE.Float32BufferAttribute(riverUvs,2));riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();const river=new THREE.Mesh(riverGeo,riverMat);river.receiveShadow=true;scene.add(river);
+for(const z of [-23,25]){const x=37+Math.sin(((z+54)/2.7)*.22)*4+Math.sin(((z+54)/2.7)*.07)*2;const bridge=new THREE.Group();bridge.position.set(x,terrainHeightAt(x,z)+.28,z);scene.add(bridge);villageBlock(bridge,timber,0,.25,0,7.2,.32,2.2);for(let i=0;i<9;i++){const plank=villageBlock(bridge,roofLight,(i-4)*.82,.44,0,.76,.12,2.15);plank.castShadow=true;}for(const side of [-1,1]){villageBlock(bridge,timber,0,1.05,side*1.05,7.4,.16,.16);for(let i=0;i<6;i++)villageBlock(bridge,timber,(i-2.5)*1.2,.73,side*1.05,.14,.7,.14);}}
+ // Dense mixed woodland forms the outer boundary; geometry count is intentionally bounded.
+for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=Math.cos(a)*(48+(i%3)*2),z=Math.sin(a)*(47+(i%4)*2);if(Math.abs(x-37)<8)continue;if(i%5===0)pineTree(x,z,.8+(i%3)*.1);else oakTree(x,z,.72+(i%4)*.09,i%7);}
+for(let i=0;i<18;i++){const x=-40+(i%6)*3.1,z=-43+Math.floor(i/6)*4;oakTree(x,z,.65+(i%3)*.08,i);}
+ // Barrels, crates, hitching posts and a handcart bring the lane to life.
+const barrelMat=pbr(new THREE.MeshStandardMaterial({color:0x916b43,roughness:.9}),timberTex,.13);
+for(const [x,z] of [[-18,4],[-8,-22],[18,-13],[20,8]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,1.05,12),barrelMat);b.position.set(x,terrainHeightAt(x,z)+.53,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);for(const y of [.2,.78]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.44,.045,7,14),iron);hoop.position.set(x,terrainHeightAt(x,z)+y,z);hoop.rotation.x=Math.PI/2;scene.add(hoop);}}
+const cart=new THREE.Group();cart.position.set(-19,terrainHeightAt(-19,17),17);scene.add(cart);villageBlock(cart,timber,0,.7,0,1.8,.8,2.4);for(const x of [-1.05,1.05]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.48,.09,9,20),iron);wheel.position.set(x,.5,0);wheel.rotation.y=Math.PI/2;wheel.castShadow=true;cart.add(wheel);}
+ // Fine morning sun shafts, soft bounce and atmospheric haze. No expensive screen-space postprocessing.
+for(let i=0;i<4;i++){const beam=new THREE.Mesh(new THREE.ConeGeometry(3.2+i*.6,42,18,1,true),new THREE.MeshBasicMaterial({color:0xfff0cb,transparent:true,opacity:.025,depthWrite:false,side:THREE.DoubleSide}));beam.position.set(-26+i*7,21,-28-i*5);beam.rotation.z=-.24;beam.rotation.x=.1;scene.add(beam);}
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.5,24,16),new THREE.MeshBasicMaterial({color:0xffedc4,fog:false}));sunDisc.position.set(-48,34,-82);scene.add(sunDisc);
+const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(8,20,14),new THREE.MeshBasicMaterial({color:0xffdca0,transparent:true,opacity:.13,depthWrite:false,fog:false}));sunGlow.position.copy(sunDisc.position);scene.add(sunGlow);
+// Morning sun and halo are created with the Oakhaven environment above.
 const sanctum=new THREE.Group();scene.add(sanctum);
 const runeGroup=new THREE.Group();scene.add(runeGroup);
 const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x24164b,emissiveIntensity:.35,metalness:.28,roughness:.72});

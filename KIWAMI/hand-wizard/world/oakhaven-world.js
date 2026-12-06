@@ -70,7 +70,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const westRoad=[[0,18],[-12,15],[-25,8],[-39,2],[-54,-2]];
   const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
   const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
-  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];\n  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
+  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
+  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
   ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);
   // Fine shoulders soften the edges of the cart roads.
   for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8]]){
@@ -129,14 +130,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   // Settlement arranged in deliberate blocks around the green, leaving clear lanes.
   const homes=[
-    [-13,-14,7.5,8,-.2,0],[-1,-20,7,8,.08,1],[13,-14,8,9,.28,0],
-    [-17,1,7,8,.42,1],[17,1,7.5,8,-.4,0],[-14,17,7,8,.22,0],[12,18,7.5,8,-.18,1],
-    [-3,29,8,9,.12,0],[20,-29,8,9,-.25,1],[-27,-14,7,8,.5,0]
+    [-13,-14,7.5,8,-.2,0],[18,-24,7,8,.08,1],[13,-14,8,9,.28,0],
+    [-26,17,7,8,.42,1],[17,1,7.5,8,-.4,0],[-23,25,7,8,.22,0],[12,18,7.5,8,-.18,1],
+    [12,32,8,9,.12,0],[20,-29,8,9,-.25,1],[-30,-22,7,8,.5,0]
   ];
   homes.forEach(h=>cottage(...h));
   // Inn at the north side of the square, with a sign and porch.
-  const inn=new T.Group();inn.position.set(0,groundY(0,-32),-32);group.add(inn);
-  cottage(0,-32,10,11,0,1);
+  const inn=new T.Group();inn.position.set(10,groundY(10,-34),-34);group.add(inn);
+  cottage(10,-34,10,11,0,1);
   box(inn,timber,0,3.6,5.8,3.2,.16,.16);
   const sign=box(inn,mat(0x9a7440,.75),0,3.15,5.9,2.1,1.1,.14);
   box(inn,mat(0xead7a5,.8),0,3.15,6.0,1.55,.68,.035);

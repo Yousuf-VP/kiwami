@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#08091e"/><stop offset=".48" stop-color="#25134c"/><stop offset="1" stop-color="#090a20"/></linearGradient>
+ <radialGradient id="moon"><stop stop-color="#fff7ff"/><stop offset=".56" stop-color="#d9b8ff"/><stop offset=".86" stop-color="#9d70d9"/><stop offset="1" stop-color="#7041a5"/></radialGradient>
+ <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#51406c"/><stop offset=".5" stop-color="#251d3b"/><stop offset="1" stop-color="#100f25"/></linearGradient>
+ <linearGradient id="violet" x2="0" y2="1"><stop stop-color="#f0baff"/><stop offset=".5" stop-color="#a54dff"/><stop offset="1" stop-color="#4b1d9e"/></linearGradient>
+ <linearGradient id="fire" x2="0" y2="1"><stop stop-color="#fff2a0"/><stop offset=".45" stop-color="#ff8b32"/><stop offset="1" stop-color="#c52a32"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="28"/></filter>
+ <pattern id="stars" width="173" height="139" patternUnits="userSpaceOnUse"><circle cx="19" cy="23" r="1.5" fill="#fff"/><circle cx="87" cy="61" r="1" fill="#c9a3ff"/><circle cx="144" cy="111" r="1.4" fill="#fff"/><circle cx="51" cy="124" r=".8" fill="#e7b8ff"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="650" fill="url(#stars)" opacity=".8"/>
+<path d="M0 180Q190 80 330 170T660 145T1010 120T1330 150T1600 90V0H0Z" fill="#55318a" opacity=".2"/>
+<g opacity=".6" fill="none" stroke="#8b48d7"><path d="M0 300Q260 100 520 270T1040 230T1600 190" stroke-width="2"/><path d="M0 340Q260 140 520 310T1040 270T1600 230" stroke-width="1"/></g>
+<circle cx="805" cy="210" r="150" fill="#a56bff" opacity=".25" filter="url(#soft)"/><circle cx="805" cy="210" r="112" fill="url(#moon)"/>
+<g fill="#8d69b5" opacity=".28"><circle cx="760" cy="175" r="17"/><circle cx="840" cy="230" r="24"/><circle cx="785" cy="260" r="11"/><circle cx="870" cy="160" r="13"/></g>
+<ellipse cx="805" cy="210" rx="255" ry="67" fill="none" stroke="#d49aff" stroke-width="4" opacity=".8" transform="rotate(-12 805 210)" filter="url(#glow)"/><ellipse cx="805" cy="210" rx="280" ry="77" fill="none" stroke="#7c37d7" stroke-width="2" opacity=".8" transform="rotate(-12 805 210)"/>
+<!-- floating shattered isles -->
+<g fill="#18162f" stroke="#5e3c85" stroke-width="3">
+ <path d="M180 290l65-52 85 17 53 51-24 46-39 15-17 72-34-56-59-12-53-36z"/>
+ <path d="M1190 285l62-45 96 16 59 58-31 42-67 17-28 68-35-56-63-19-31-37z"/>
+ <path d="M470 360l42-34 67 9 37 32-25 30-53 11-24 51-22-45-37-18z"/>
+ <path d="M1000 390l45-38 71 8 43 35-26 34-57 8-26 50-20-44-38-18z"/>
+</g>
+<g stroke="#a76aff" stroke-width="4" fill="none" filter="url(#glow)" opacity=".8"><path d="M235 280l25 28 34-18 18 27"/><path d="M1260 274l28 28 32-18 22 30"/><path d="M510 354l28 23 25-15"/></g>
+<!-- distant cliffs -->
+<path d="M0 580L100 500 210 548 340 455 450 540 580 468 700 560 850 470 970 535 1100 450 1240 530 1370 450 1600 545V900H0Z" fill="#17152f"/>
+<path d="M0 650L180 555 320 615 470 520 610 620 760 540 900 630 1080 525 1230 620 1390 520 1600 630V900H0Z" fill="#211a3a"/>
+<!-- ancient bridge and castle -->
+<g fill="url(#stone)" stroke="#69517e" stroke-width="4">
+ <path d="M570 475V320h45V260h35v-55h32v55h34v-92h40v-65h40v65h38v-95h42v95h39v-65h37v65h37v95h38v-55h35v55h43v157z"/>
+ <path d="M535 475h535v65H535z"/>
+ <path d="M595 320h35v155h-35zm95-55h38v210h-38zm114-95h42v285h-42zm120 0h42v285h-42zm112 95h38v210h-38z"/>
+ <path d="M470 540Q520 455 570 540v70H470zm610 0q50-85 100 0v70h-100z"/>
+</g>
+<g fill="#c77aff" filter="url(#glow)"><path d="M640 280h13v34h-13zm109-85h14v46h-14zm114-65h15v48h-15zm121 65h14v46h-14zm109 85h13v34h-13z"/></g>
+<g fill="#130f26"><path d="M670 205l18-40 18 40zm105-90l20-52 20 52zm115-40l20-60 20 60zm120 40l20-52 20 52zm105 90l18-40 18 40z"/></g>
+<!-- magical storm arcs -->
+<g fill="none" stroke="#a65aff" filter="url(#glow)" opacity=".8"><path d="M0 250Q240 80 490 210T970 185T1600 170" stroke-width="3"/><path d="M80 430Q340 250 570 370T1080 330T1530 360" stroke-width="2"/></g>
+<path d="M1300 0l-38 120 32 12-58 140 100-157-36-10 45-105" fill="#c78cff" opacity=".6" filter="url(#glow)"/>
+<!-- foreground ruined arches -->
+<g fill="url(#stone)" stroke="#57456f" stroke-width="6">
+ <path d="M0 500h180v400H0z"/><path d="M0 570q90-180 180 0v72H0z" fill="#090b20"/><path d="M1420 520h180v380h-180z"/><path d="M1420 590q90-180 180 0v70h-180z" fill="#090b20"/>
+ <path d="M0 790l220-80 120 190H0zm1600 0l-220-80-120 190h340z"/>
+</g>
+<g fill="none" stroke="#b55bff" stroke-width="5" filter="url(#glow)"><circle cx="92" cy="455" r="44"/><path d="M92 411v88m-44-44h88m-75-31l62 62m0-62l-62 62"/><circle cx="1500" cy="465" r="43"/><path d="M1500 420v90m-45-45h90"/></g>
+<!-- braziers -->
+<g><path d="M110 720h90l-12 45h-66zM1400 720h90l-12 45h-66z" fill="#40304d" stroke="#a8795a" stroke-width="5"/><path d="M130 720q-25-55 8-82 1 33 17 39 2-52 26-73 15 58-4 116zM1420 720q-25-55 8-82 1 33 17 39 2-52 26-73 15 58-4 116z" fill="url(#fire)" filter="url(#glow)"/></g>
+<!-- glowing crystal clusters -->
+<g fill="url(#violet)" stroke="#e1a8ff" stroke-width="3" filter="url(#glow)"><path d="M300 850l25-130 28 130zm43 0l29-90 23 90zm-85 0l15-70 20 70zm990 0l25-130 28 130zm43 0l29-90 23 90zm-85 0l15-70 20 70z"/></g>
+<!-- broken stone foreground -->
+<path d="M0 830L230 790l190 45 170-22 210 44 185-45 210 38 185-48 220 35V900H0Z" fill="#100e24" stroke="#46365c" stroke-width="5"/>
+<g stroke="#69517f" stroke-width="4" opacity=".75"><path d="M100 900l70-82 120 82m140 0l40-70 110 70m190 0l80-90 120 90m120 0l55-70 100 70m120 0l65-80 100 80"/></g>
+<g fill="#d6a0ff" filter="url(#glow)"><circle cx="380" cy="720" r="3"/><circle cx="1170" cy="660" r="3"/><circle cx="900" cy="780" r="3"/><circle cx="530" cy="600" r="2"/></g>
+</svg>

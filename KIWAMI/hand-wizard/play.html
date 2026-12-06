@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080713">
-<title>Hand Wizard — KIWAMI</title>
+<title>KIWAMI — First Person VR Hands</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap');
 :root{--violet:#a78bfa;--cyan:#82eaff;--ink:#080713}
@@ -15,7 +15,7 @@ header{position:fixed;z-index:3;inset:0 0 auto;height:64px;padding:0 24px;displa
 .hud{position:fixed;z-index:3;left:24px;top:84px;display:grid;gap:7px;pointer-events:none}
 .kicker{font:9px Orbitron;letter-spacing:.18em;color:#9c91b7}.objective{font:600 18px Rajdhani}.sub{font-size:14px;color:#aaa2bc}
 .stats{position:fixed;z-index:3;right:24px;top:84px;text-align:right}.stats b{font:600 22px Orbitron;color:var(--cyan)}.stats small{display:block;font:9px Orbitron;letter-spacing:.14em;color:#a69bbd}
-.panel{position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:min(590px,calc(100% - 28px));padding:14px 16px;border:1px solid #a78bfa55;border-radius:15px;background:#100e20dc;backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 16px 60px #0009}
+.panel{position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:min(620px,calc(100% - 28px));padding:14px 16px;border:1px solid #a78bfa55;border-radius:15px;background:#100e20dc;backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 16px 60px #0009}
 #message{font-size:14px;color:#c2b9d4}.actions{display:flex;gap:8px}
 button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(110deg,#b99cff,#83eaff);color:#100d1c;font:700 10px Orbitron;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
 button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
@@ -27,507 +27,155 @@ button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
 </head>
 <body>
 <div id="world"></div>
-<header><div class="brand"><span>KIWAMI</span> / HAND WIZARD</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT</div></header>
-<div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Open your hand to gather arcane energy.</div></div>
+<header><div class="brand"><span>KIWAMI</span> / FIRST PERSON HANDS</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT</div></header>
+<div class="hud"><div class="kicker">VR HAND TRACKING TEST</div><div class="objective" id="objective">Bring your hands into view</div><div class="sub" id="hint">Real rigged VR hands · live finger articulation</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
 <div class="pip" id="pip"><video id="preview" autoplay playsinline muted></video><canvas id="debug"></canvas></div>
-<div class="panel"><div id="message">Click the world to lock the mouse. WASD to move · SHIFT to sprint · Mouse to look.</div><div class="actions"><button class="secondary" id="reset">RESET</button><button id="start">START HAND TRACKING</button></div></div>
+<div class="panel"><div id="message">Loading the rigged VR hands asset…</div><div class="actions"><button class="secondary" id="reset">RESET</button><button id="start">START HAND TRACKING</button></div></div>
 <video id="camera" autoplay playsinline muted></video>
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
-import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
-import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
+import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js';
+import { FilesetResolver, HandLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 const $=s=>document.querySelector(s);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c0c8);scene.fog=new THREE.Fog(0xb9c0c8,70,190);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);
-const playerRoot=new THREE.Group();
-scene.add(playerRoot);
-playerRoot.add(camera);
-camera.position.set(0,1.58,0);
-camera.rotation.order='YXZ';
-// Procedural upper-body base for a coherent first-person humanoid silhouette.
-// The rigged rogue arms attach over these shoulder positions; the chest stays low in frame.
-const humanoidBase = new THREE.Group();
-camera.add(humanoidBase);
-const bodyMat = new THREE.MeshStandardMaterial({color:0x242033,roughness:0.88});
-const shoulderMat = new THREE.MeshStandardMaterial({color:0x342b48,roughness:0.78});
-const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.235,0.34,5,12),bodyMat);
-chest.position.set(0,-1.12,-0.34); humanoidBase.add(chest);
-for(const side of [-1,1]){
-  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
-  shoulder.position.set(side*0.235,-0.48,-0.32); shoulder.scale.set(1.05,0.92,0.88); humanoidBase.add(shoulder);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c7d4);scene.fog=new THREE.Fog(0xb9c7d4,65,170);
+const playerRoot=new THREE.Group();scene.add(playerRoot);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);playerRoot.add(camera);camera.position.set(0,1.58,0);camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('#world').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe3edff,0x42414b,1.55));
+const sun=new THREE.DirectionalLight(0xfff0d8,2.8);sun.position.set(-18,32,12);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xd9edff,1.15);fill.position.set(16,12,-20);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x8c969d,roughness:1}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+const grid=new THREE.GridHelper(200,100,0x59616b,0x707b84);grid.position.y=.012;grid.material.opacity=.25;grid.material.transparent=true;scene.add(grid);
+const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x4c25a6,emissiveIntensity:.9,metalness:.35,roughness:.25});
+const runes=[];
+for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4.2);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.36,1),runeMat.clone());g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.025,8,64),new THREE.MeshBasicMaterial({color:0xb9a1ff}));ring.rotation.x=.9;g.add(ring);const halo=new THREE.PointLight(0x936aff,2,3);g.add(halo);scene.add(g);runes.push({group:g,core,ring,active:false,charge:0,halo});}
+let score=0;function updateHud(){$('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Open palm to gather energy · Pinch to cast';}
+const keys=Object.create(null);let cameraYaw=0,cameraPitch=.12,pointerLocked=false;
+document.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code))keys[e.code]=true;});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
+renderer.domElement.addEventListener('click',()=>{if(document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();});
+document.addEventListener('pointerlockchange',()=>pointerLocked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(!pointerLocked)return;cameraYaw-=e.movementX*.0022;cameraPitch=THREE.MathUtils.clamp(cameraPitch+e.movementY*.0018,-.8,.8);});
+const obstacles=[];function collidesAt(x,z){return obstacles.some(o=>Math.abs(x-o.x)<o.half+.34&&Math.abs(z-o.z)<o.half+.34);}
+function updatePlayer(dt){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0),len=Math.hypot(f,s);if(len){const speed=(keys.ShiftLeft||keys.ShiftRight)?6.1:3.1;const dx=(-Math.sin(cameraYaw)*f/len+Math.cos(cameraYaw)*s/len)*speed*dt,dz=(-Math.cos(cameraYaw)*f/len-Math.sin(cameraYaw)*s/len)*speed*dt;if(!collidesAt(playerRoot.position.x+dx,playerRoot.position.z))playerRoot.position.x+=dx;if(!collidesAt(playerRoot.position.x,playerRoot.position.z+dz))playerRoot.position.z+=dz;}playerRoot.rotation.y=cameraYaw;camera.rotation.set(cameraPitch,0,0,'YXZ');camera.position.y=1.58;}
+/* One genuine two-hand FBX rig: J_Left_Hand / J_Right_Hand plus individually named phalanges. */
+const FBX_URL='../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx';
+const vrRigRoot=new THREE.Group();camera.add(vrRigRoot);vrRigRoot.position.set(0,-.08,-.56);vrRigRoot.visible=false;
+const rigBones=Object.create(null),boneRest=Object.create(null),handRoots={Left:null,Right:null};
+const fingerNames=['Thumb','Index','Middle','Ring','Pinky'];
+const handViews={
+ Left:{side:'Left',sign:-1,forearm:null,cuff:null,landmarks:null},
+ Right:{side:'Right',sign:1,forearm:null,cuff:null,landmarks:null}
+};
+const sleeveMat=new THREE.MeshStandardMaterial({color:0x292538,roughness:.86});
+const cuffMat=new THREE.MeshStandardMaterial({color:0x4a3a5f,roughness:.72,metalness:.18});
+for(const side of ['Left','Right']){
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.125,.48,24,1),sleeveMat);arm.visible=false;camera.add(arm);
+ const cuff=new THREE.Mesh(new THREE.TorusGeometry(.086,.018,10,28),cuffMat);cuff.visible=false;camera.add(cuff);
+ handViews[side].forearm=arm;handViews[side].cuff=cuff;
 }
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('#world').appendChild(renderer.domElement);
-
-// KIWAMI player character — the rigged hooded rogue stored with this game.
-// The player root owns world movement and yaw. The camera is an eye-height
-// child of it; the rogue rig is a sibling, never a child of the camera.
-const characterRoot = new THREE.Group();
-characterRoot.position.set(0, 0, 0);
-characterRoot.rotation.y = Math.PI;
-camera.add(characterRoot);
-// First-person humanoid mount: align the imported rig's shoulder line with the camera,
-// instead of leaving the avatar at the world origin several metres away.
-characterRoot.position.set(0, -1.58, -0.22);
-let characterMixer = null;
-let characterReady = false;
-
-const rigBones = Object.create(null);
-const rigRest = Object.create(null);
-const rigFingerBones = Object.create(null);
-const trackedRigHands = { Left:null, Right:null };
-const ARM_BONE_NAMES = new Set([
-  'LeftShoulder','LeftArm','LeftForeArm','LeftHand',
-  'RightShoulder','RightArm','RightForeArm','RightHand',
-  ...['Left','Right'].flatMap(s=>['Thumb','Index','Middle','Ring','Pinky'].flatMap(f=>[1,2,3].map(n=>s+f+n)))
-]);
-// The source GLB has a valid 54-bone hierarchy and all 30 finger bones,
- // but its WEIGHTS_0 values are malformed: many are negative or do not sum
- // to one. Three.js cannot deform the skin reliably with those values.
- function repairSkinWeights(skinnedMesh) {
-   const weights=skinnedMesh.geometry.attributes.skinWeight;
-   const joints=skinnedMesh.geometry.attributes.skinIndex;
-   if(!weights||!joints)return false;
-   let repaired=0,zeroFallbacks=0;
-   for(let v=0;v<weights.count;v++){
-     const values=[];let sum=0;
-     for(let q=0;q<4;q++){
-       const raw=weights.getComponent(v,q);
-       const value=Number.isFinite(raw)?Math.max(0,raw):0;
-       values.push(value);sum+=value;
-     }
-     if(sum<1e-8){values[0]=1;values[1]=values[2]=values[3]=0;sum=1;zeroFallbacks++;}
-     let changed=false;
-     for(let q=0;q<4;q++){
-       const normalized=values[q]/sum;
-       if(Math.abs(weights.getComponent(v,q)-normalized)>1e-5)changed=true;
-       weights.setComponent(v,q,normalized);
-     }
-     if(changed)repaired++;
-   }
-   weights.needsUpdate=true;
-   console.info('KIWAMI skin-weight repair:',{vertices:weights.count,repaired,zeroFallbacks});
-   return true;
- }
- function isolateRigArms(skinnedMesh) {
-  const source = skinnedMesh.geometry.toNonIndexed();
-  const attrs = source.attributes, indices = attrs.skinIndex, weights = attrs.skinWeight;
-  if (!indices || !weights) return false;
-  const armIndices = new Set();
-  skinnedMesh.skeleton.bones.forEach((b,i)=>{
-    const n=b.name.toLowerCase().replace(/[^a-z0-9]/g,'');
-    if(/(left|right)/.test(n) && /(shoulder|arm|forearm|hand|thumb|index|middle|ring|pinky|little)/.test(n)) armIndices.add(i);
-  });
-  const keep = [];
-  for (let v=0; v<attrs.position.count; v+=3) {
-    let valid=true;
-    for(let k=0;k<3;k++){
-      let influence=0;
-      for(let j=0;j<4;j++){
-        const bi=indices.getComponent(v+k,j);
-        if(armIndices.has(bi)) influence+=weights.getComponent(v+k,j);
-      }
-      if(influence<0.22){valid=false;break;}
-    }
-    if(valid) keep.push(v,v+1,v+2);
-  }
-  if(!keep.length) return false;
-  const out = new THREE.BufferGeometry();
-  for(const [name,attr] of Object.entries(attrs)){
-    const values=[];
-    keep.forEach(v=>{for(let j=0;j<attr.itemSize;j++) values.push(attr.getComponent(v,j));});
-    const ArrayType = name==='skinIndex' ? Uint16Array : Float32Array;
-    out.setAttribute(name,new THREE.BufferAttribute(new ArrayType(values),attr.itemSize,attr.normalized));
-  }
-  out.computeBoundingSphere();
-  skinnedMesh.geometry=out;
-  skinnedMesh.frustumCulled=false;
-  source.dispose();
-  return true;
+function normalizedBoneName(n){return n.toLowerCase().replace(/[^a-z0-9]/g,'');}
+function getBone(side,part,index){const exact='j'+side.toLowerCase()+'hand'+part.toLowerCase()+index;return Object.entries(rigBones).find(([n])=>normalizedBoneName(n)===exact)?.[1]||null;}
+function cacheBoneRest(bone){
+ const child=bone.children.find(c=>c.isBone);
+ boneRest[bone.name]={q:bone.quaternion.clone(),direction:child?child.position.clone().applyQuaternion(bone.quaternion).normalize():new THREE.Vector3(0,1,0)};
 }
-function setupFirstPersonRig(root) {
-  let found=false, isolatedCount=0;
-  root.traverse(node=>{
-    if(!node.isMesh)return;
-    node.visible=false;
-    if(!node.isSkinnedMesh)return;
-    found=true;
-    // Repair malformed source weights before extracting arm triangles.
-    repairSkinWeights(node);
-    // Never fall back to the complete avatar in first person: that exposes the
-    // torso/hood as a huge black foreground shape. Only isolated rigged arms render.
-    if(!isolateRigArms(node)) {
-      console.error('Could not isolate rogue arm geometry from this skinned mesh:',node.name);
-      return;
-    }
-    isolatedCount++;
-    // The source avatar's arm skin is unreliable; the self-contained hand model below is rendered instead.
-    node.visible=false;
-    node.material.side=THREE.DoubleSide;
-    node.frustumCulled=false;
-    node.skeleton.bones.forEach(b=>{rigBones[b.name]=b;});
-  });
-  if(!found||!isolatedCount){console.error('Rogue GLB did not expose isolatable skinned arm geometry.');return;}
-  // Support Blender, Mixamo and common GLB naming conventions. Do not
-  // require the joint number to be the final character (exporters often append
-  // suffixes such as "_end", ".001" or "_L").
-  const aliases={Thumb:['thumb'],Index:['index'],Middle:['middle'],Ring:['ring'],Pinky:['pinky','little','small']};
-  const normalizedName=name=>name.toLowerCase().replace(/[^a-z0-9]/g,'');
-  function sideMatches(name,side){
-    const n=normalizedName(name);
-    return side==='Left'
-      ? (n.includes('left') || /(?:^|mixamorig)l(?:hand|arm|forearm|thumb|index|middle|ring|pinky)/.test(n))
-      : (n.includes('right') || /(?:^|mixamorig)r(?:hand|arm|forearm|thumb|index|middle|ring|pinky)/.test(n));
-  }
-  function jointMatches(name,joint){
-    const n=normalizedName(name);
-    return new RegExp('(?:^|[^0-9])0?'+joint+'(?:$|[^0-9])').test(n) ||
-      new RegExp('(thumb|index|middle|ring|pinky|little|small)0?'+joint).test(n);
-  }
-  for(const side of ['Left','Right']) for(const [finger,tokens] of Object.entries(aliases)) {
-    for(let joint=1;joint<=3;joint++) {
-      const matches=Object.entries(rigBones).filter(([name])=>{
-        const n=normalizedName(name);
-        return sideMatches(name,side) && tokens.some(t=>n.includes(t)) && jointMatches(name,joint);
-      }).sort((a,b)=>{
-        const aName=normalizedName(a[0]),bName=normalizedName(b[0]);
-        const aScore=(aName.includes('hand')?0:1)+(aName.length*.001);
-        const bScore=(bName.includes('hand')?0:1)+(bName.length*.001);
-        return aScore-bScore;
-      });
-      if(matches.length) rigFingerBones[side+finger+joint]=matches[0][1];
-    }
-  }
-  Object.entries(rigBones).forEach(([name,bone])=>{
-    const child=bone.children.find(ch=>ch.isBone);
-    rigRest[name]={quaternion:bone.quaternion.clone(),direction:child?child.position.clone().applyQuaternion(bone.quaternion).normalize():new THREE.Vector3(0,1,0)};
-  });
-  characterRoot.visible=true;
-  characterRoot.updateMatrixWorld(true);
+function fitRig(root){
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
+ const maxWidth=Math.max(size.x,.001);
+ const scale=.56/maxWidth;
+ root.scale.setScalar(scale);
+ root.updateMatrixWorld(true);
+ const fitted=new THREE.Box3().setFromObject(root),center=fitted.getCenter(new THREE.Vector3());
+ root.position.x-=center.x/scale;root.position.y-=center.y/scale;root.position.z-=center.z/scale;
+ root.updateMatrixWorld(true);
 }
-const _aimDelta = new THREE.Quaternion(), _parentQ = new THREE.Quaternion(), _inverseQ = new THREE.Quaternion(), _targetBoneQ = new THREE.Quaternion();
-function aimRigBone(boneOrName,startWorld,endWorld,smooth=0.58){
-  const bone=typeof boneOrName==='string'?rigBones[boneOrName]:boneOrName;
-  const rest=bone&&rigRest[bone.name];
-  if(!bone||!rest||!bone.parent)return;
-  bone.parent.getWorldQuaternion(_parentQ);
-  _inverseQ.copy(_parentQ).invert();
-  const desired=endWorld.clone().sub(startWorld).applyQuaternion(_inverseQ).normalize();
-  if(desired.lengthSq()<1e-6)return;
-  _aimDelta.setFromUnitVectors(rest.direction,desired);
-  _targetBoneQ.copy(_aimDelta).multiply(rest.quaternion);
-  bone.quaternion.slerp(_targetBoneQ,smooth);
-}
-function landmarkWorld(p){
-  const depth=THREE.MathUtils.clamp(p.z,-.35,.35);
-  // Place tracked wrists in the near first-person interaction plane.
-  const viewH=2*.48*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const local=new THREE.Vector3((.5-p.x)*viewH*camera.aspect*.90,(.5-p.y)*viewH*.90,-.48-depth*.22);
-  return camera.localToWorld(local);
-}
-function findRigBone(side,part){
-  const n=side.toLowerCase()+part.toLowerCase();
-  const matches=Object.entries(rigBones).filter(([name])=>name.toLowerCase().replace(/[^a-z0-9]/g,'').includes(n));
-  matches.sort((a,b)=>a[0].length-b[0].length);
-  return matches[0]?.[1]||null;
-}
-function orientHandFromLandmarks(side,hand,landmarks){
-  const indexBase=landmarkWorld(landmarks[5]),pinkyBase=landmarkWorld(landmarks[17]);
-  const wrist=landmarkWorld(landmarks[0]),middleBase=landmarkWorld(landmarks[9]);
-  const targetX=pinkyBase.sub(indexBase).normalize();
-  const targetY=middleBase.sub(wrist).normalize();
-  const targetZ=targetX.clone().cross(targetY).normalize();
-  if(targetZ.lengthSq()<1e-6)return;
-  targetY.copy(targetZ.clone().cross(targetX)).normalize();
-  const targetBasis=new THREE.Matrix4().makeBasis(targetX,targetY,targetZ);
-  const targetWorldQ=new THREE.Quaternion().setFromRotationMatrix(targetBasis);
-  const childByToken=token=>hand.children.find(ch=>ch.isBone&&ch.name.toLowerCase().includes(token));
-  const indexBone=childByToken('index'),middleBone=childByToken('middle'),pinkyBone=childByToken('pinky')||childByToken('little');
-  if(!indexBone||!middleBone||!pinkyBone)return;
-  const restX=pinkyBone.position.clone().sub(indexBone.position).normalize();
-  const restY=middleBone.position.clone().normalize();
-  const restZ=restX.clone().cross(restY).normalize();
-  if(restZ.lengthSq()<1e-6)return;
-  restY.copy(restZ.clone().cross(restX)).normalize();
-  const restBasis=new THREE.Matrix4().makeBasis(restX,restY,restZ);
-  const restBasisQ=new THREE.Quaternion().setFromRotationMatrix(restBasis).invert();
-  const desiredWorldQ=targetWorldQ.multiply(restBasisQ);
-  hand.parent.getWorldQuaternion(_parentQ);
-  const desiredLocalQ=_inverseQ.copy(_parentQ).invert().multiply(desiredWorldQ);
-  hand.quaternion.slerp(desiredLocalQ,0.62);
-}
-function poseRogueArm(side,landmarks){
-  const upper=findRigBone(side,'Arm'),fore=findRigBone(side,'ForeArm'),hand=findRigBone(side,'Hand');
-  if(!upper||!fore||!hand)return;
-  characterRoot.updateMatrixWorld(true);
-  const shoulder=upper.getWorldPosition(new THREE.Vector3());
-  const wrist=landmarks?landmarkWorld(landmarks[0]):camera.localToWorld(new THREE.Vector3(side==='Left'?.24:-.24,-.30,-.48));
-  const bend=side==='Left'?-1:1;
-  const elbow=shoulder.clone().lerp(wrist,.53);
-  elbow.x+=bend*.055; elbow.y-=.045; elbow.z+=.07;
-  aimRigBone(upper,shoulder,elbow,0.52);
-  characterRoot.updateMatrixWorld(true);
-  aimRigBone(fore,fore.getWorldPosition(new THREE.Vector3()),wrist,0.62);
-  characterRoot.updateMatrixWorld(true);
-  if(landmarks){
-    orientHandFromLandmarks(side,hand,landmarks);
-    const fingerDefs=[
-      ['Thumb',[1,2,3,4]],['Index',[5,6,7,8]],['Middle',[9,10,11,12]],
-      ['Ring',[13,14,15,16]],['Pinky',[17,18,19,20]]
-    ];
-    for(const [finger,ids] of fingerDefs){
-      for(let joint=1;joint<=3;joint++){
-        const bone=rigFingerBones[side+finger+joint];
-        if(!bone)continue;
-        // Drive each phalanx from its matching MediaPipe segment.
-        // The rig's pivot can sit a few millimetres away from the camera landmark,
-        // so using the landmark pair (rather than the model pivot) prevents a
-        // near-zero direction vector that makes a finger appear frozen.
-        characterRoot.updateMatrixWorld(true);
-        const segmentStart = landmarkWorld(landmarks[ids[joint-1]]);
-        const segmentEnd = landmarkWorld(landmarks[ids[joint]]);
-        if (segmentStart.distanceToSquared(segmentEnd) > 0.00001) {
-          aimRigBone(bone, segmentStart, segmentEnd, 0.88);
-        }
-      }
-    }
-  }else{
-    for(const finger of ['Thumb','Index','Middle','Ring','Pinky']) for(let joint=1;joint<=3;joint++){
-      const bone=rigFingerBones[side+finger+joint],rest=bone&&rigRest[bone.name];
-      if(bone&&rest)bone.quaternion.slerp(rest.quaternion,0.45);
-    }
-  }
-  characterRoot.updateMatrixWorld(true);
-}
-function updateRogueArms(){
-  if(!characterReady||!Object.keys(rigBones).length)return;
-  poseRogueArm('Left',trackedRigHands.Left);
-  poseRogueArm('Right',trackedRigHands.Right);
-}
-
-let idleAction = null, moveAction = null, sprintAction = null, activeCharacterAction = null;
-const keys = Object.create(null);
-const obstacles = [];
-let cameraYaw = 0, cameraPitch = 0.16, pointerLocked = false;
-const moveSpeed = 3.25, sprintSpeed = 6.4, playerRadius = 0.34;
-const moveVelocity = new THREE.Vector3();
-const cameraTarget = new THREE.Vector3();
-const cameraDesired = new THREE.Vector3();
-function setCharacterMotion(moving, sprinting) {
-  const next = moving ? (sprinting && sprintAction ? sprintAction : moveAction) : idleAction;
-  if (next === activeCharacterAction) return;
-  if (activeCharacterAction) activeCharacterAction.fadeOut(0.12);
-  activeCharacterAction = next || null;
-  if (activeCharacterAction) activeCharacterAction.reset().fadeIn(0.12).play();
-}
-function collidesAt(x, z) {  return obstacles.some(o => Math.abs(x-o.x) < o.half + playerRadius && Math.abs(z-o.z) < o.half + playerRadius);
-}
-function updatePlayer(delta) {
-  const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
-  const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  const inputLength = Math.hypot(forward, strafe);
-  const sprinting = (keys.ShiftLeft || keys.ShiftRight) && inputLength > 0;
-  const speed = sprinting ? sprintSpeed : moveSpeed;
-  let dx = 0, dz = 0;
-  if (inputLength > 0) {
-    const f = forward / inputLength, r = strafe / inputLength;
-    dx = (-Math.sin(cameraYaw) * f + Math.cos(cameraYaw) * r) * speed * delta;
-    dz = (-Math.cos(cameraYaw) * f - Math.sin(cameraYaw) * r) * speed * delta;
-  }
-  let moved = false;
-  if (!collidesAt(playerRoot.position.x + dx, playerRoot.position.z)) { playerRoot.position.x += dx; moved ||= Math.abs(dx) > 0.0001; }
-  if (!collidesAt(playerRoot.position.x, playerRoot.position.z + dz)) { playerRoot.position.z += dz; moved ||= Math.abs(dz) > 0.0001; }
-  setCharacterMotion(moved, sprinting);
-}
-function updateFollowCamera() {
-  // Eye camera stays at a fixed local height. Player translation/yaw are
-  // applied once by playerRoot; pitch belongs only to the camera.
-  playerRoot.position.y = 0;
-  playerRoot.rotation.y = cameraYaw;
-  camera.position.set(0, 1.58, 0);
-  camera.rotation.set(cameraPitch, 0, 0, 'YXZ');
-}
-renderer.domElement.addEventListener('click', () => {
-  if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.();
-});
-document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === renderer.domElement; });
-document.addEventListener('mousemove', e => {
-  if (!pointerLocked) return;
-  cameraYaw -= e.movementX * 0.0022;
-  cameraPitch = THREE.MathUtils.clamp(cameraPitch + e.movementY * 0.0018, -0.85, 0.85);
-});
-document.addEventListener('keydown', e => {
-  if (['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)) { keys[e.code] = true; if (pointerLocked) e.preventDefault(); }
-});
-document.addEventListener('keyup', e => { if (['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)) keys[e.code] = false; });
-window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });
-const characterLoader = new GLTFLoader();
-characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
-  const character = gltf.scene;
-  character.traverse((node) => {
-    if (node.isMesh) {
-      node.castShadow = true;
-      node.receiveShadow = true;
-      if (node.material) {
-        node.material.side = THREE.FrontSide;
-        if ('roughness' in node.material) node.material.roughness = Math.max(0.48, node.material.roughness ?? 0.7);
-      }
-    }
-  });
-  characterRoot.add(character);
-  // Normalize the complete imported avatar before isolating its first-person arms.
-  character.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(character);
-  const size = bounds.getSize(new THREE.Vector3());
-  const height = Math.max(size.y, 0.001);
-  character.scale.setScalar(1.82 / height);
-  character.updateMatrixWorld(true);
-  const fitted = new THREE.Box3().setFromObject(character);
-  character.position.y -= fitted.min.y;
-  // Keep the humanoid's shoulder line centred on the first-person camera mount.
-  const fittedCenter = characterRoot.worldToLocal(new THREE.Box3().setFromObject(character).getCenter(new THREE.Vector3()));
-  character.position.x -= fittedCenter.x;
-  character.position.z -= fittedCenter.z;
-  // Keep the original rogue skeleton, but render only its real skinned arms and hands.
-  setupFirstPersonRig(character);
-  if (gltf.animations?.length) {
-    characterMixer = new THREE.AnimationMixer(character);
-    const clips = gltf.animations;
-    const idleClip = clips.find(c => /idle|stand|breath/i.test(c.name));
-    const moveClip = clips.find(c => /walk|run|move|locomotion/i.test(c.name)) || clips[0];
-    const sprintClip = clips.find(c => /sprint|runfast|fast_run/i.test(c.name));
-    idleAction = idleClip ? characterMixer.clipAction(idleClip) : null;
-    moveAction = moveClip ? characterMixer.clipAction(moveClip) : null;
-    sprintAction = sprintClip ? characterMixer.clipAction(sprintClip) : null;
-    if (idleAction) { activeCharacterAction = idleAction; idleAction.play(); }
-  }
-  characterReady = true;
-  const fingerCount = Object.keys(rigFingerBones).length;
-  const missingFingerBones = [];
-  for(const side of ['Left','Right']) for(const finger of ['Thumb','Index','Middle','Ring','Pinky']) for(let joint=1;joint<=3;joint++){
-    if(!rigFingerBones[side+finger+joint]) missingFingerBones.push(side+finger+joint);
-  }
-  console.info('KIWAMI rig diagnostic:', { fingerJoints: fingerCount, expectedFingerJoints: 30, fingerBones: Object.keys(rigFingerBones), missingFingerBones });
-  $('#message').textContent = 'Rogue rig ready · ' + fingerCount + '/30 finger joints mapped. ' + (fingerCount===30?'All fingers are rigged for live tracking.':'Some GLB finger bones need mapping.') + ' Start hand tracking; WASD moves, SHIFT sprints, mouse looks.';
-}, undefined, (error) => {
-  console.error('Hand Wizard character failed to load:', error);
-  $('#message').textContent = 'Character asset could not load. The trial is still playable.';
-});
-
-scene.add(new THREE.HemisphereLight(0xc9c2ff,0x171225,1.45));
-const sun=new THREE.DirectionalLight(0xfff1d5,3.0);sun.position.set(-18,32,12);scene.add(sun);
-const fill=new THREE.DirectionalLight(0xd9edff,1.1);fill.position.set(16,12,-20);scene.add(fill);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x858b93,roughness:1,metalness:0}));floor.rotation.x=-Math.PI/2;floor.position.y=0;scene.add(floor);
-const baseplateGrid=new THREE.GridHelper(200,100,0x454b54,0x68717b);baseplateGrid.position.y=.012;baseplateGrid.material.opacity=.34;baseplateGrid.material.transparent=true;scene.add(baseplateGrid);
-const runeGroup=new THREE.Group();scene.add(runeGroup);
-const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x4c25a6,emissiveIntensity:.9,metalness:.45,roughness:.24});
-for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4.2);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.36,1),runeMat.clone());g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.025,8,64),new THREE.MeshBasicMaterial({color:0xb9a1ff}));ring.rotation.x=.9;g.add(ring);const halo=new THREE.PointLight(0x936aff,2,3);g.add(halo);runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0,halo});}const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-// Reliable procedural first-person hands. These are built locally and do not
-// depend on the external rogue GLB loading or its skin weights.
-// Anatomical VR hands: use the same posable hand asset as the tracking lab.
-// The imported mesh supplies the palm, knuckles, nails and real finger proportions;
-// a fitted forearm mesh bridges each wrist to the first-person sleeve position.
-const HAND_ASSET_URL="https://www.innerscene.com/api/library/posable-anatomical-right-hand-f6098b4f/download";
-const handViews=[0,1].map((handIndex)=>{
- const group=new THREE.Group();group.renderOrder=60;camera.add(group);
- const modelRoot=new THREE.Group();group.add(modelRoot);
- const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.052,.105,1,24,1),new THREE.MeshStandardMaterial({color:0xc98f73,roughness:.78}));
- forearm.renderOrder=58;group.add(forearm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.078,.088,.075,24,1,true),new THREE.MeshStandardMaterial({color:0x30263f,roughness:.9,side:THREE.DoubleSide}));
- cuff.renderOrder=59;group.add(cuff);
- return{group,modelRoot,model:null,bones:{},forearm,cuff,points:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
-});
-const handLoader=new GLTFLoader();
-function mapAnatomicalBones(root){
- const bones={};
+function prepareRig(root){
  root.traverse(o=>{
-  if(!o.isBone)return;
-  const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,'');
-  const digit=n.includes('thumb')?'thumb':n.includes('index')?'index':n.includes('middle')?'middle':n.includes('ring')?'ring':(n.includes('little')||n.includes('pinky'))?'pinky':null;
-  if(!digit)return;
-  const m=n.match(/([1-3])(?:[a-z]*)$/)||n.match(/([1-3])/);
-  if(m)(bones[digit]??=[])[Number(m[1])-1]=o;
+  if(o.isBone){rigBones[o.name]=o;cacheBoneRest(o);}
+  if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.side=THREE.DoubleSide;if('roughness'in m)m.roughness=Math.max(.48,m.roughness??.7);if('metalness'in m)m.metalness=0;});}}
  });
- return bones;
+ for(const side of ['Left','Right'])handRoots[side]=rigBones['J_'+side+'_Hand']||null;
+ const missing=[];
+ for(const side of ['Left','Right'])for(const finger of fingerNames)for(let n=1;n<=4;n++)if(!getBone(side,finger,n))missing.push(side+finger+n);
+ console.info('KIWAMI VR hand rig:',{boneCount:Object.keys(rigBones).length,leftHand:!!handRoots.Left,rightHand:!!handRoots.Right,missingFingerBones:missing});
+ return missing;
 }
-function fitAnatomicalHand(model){
- model.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
- const scale=.1856/Math.max(size.y,.001);
- model.scale.setScalar(scale);
- model.position.set(0,size.y*scale*.5,0);
+new FBXLoader().load(FBX_URL,fbx=>{
+ fitRig(fbx);vrRigRoot.add(fbx);prepareRig(fbx);vrRigRoot.visible=true;
+ $('#message').textContent='Real rigged VR hands loaded. '+Object.keys(rigBones).length+' bones detected; start tracking to articulate them.';
+},undefined,error=>{console.error('VR hands FBX failed:',error);$('#message').textContent='Could not load the local VR Hands FBX. Check the asset path.';});
+const _parentQ=new THREE.Quaternion(),_invQ=new THREE.Quaternion(),_deltaQ=new THREE.Quaternion(),_targetQ=new THREE.Quaternion();
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3();
+function landmarkCamera(p){const z=-.48;const h=2*Math.abs(z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));return new THREE.Vector3((.5-p.x)*h*camera.aspect*.88,(.5-p.y)*h*.88,z-p.z*.16);}
+function setBoneAimWorld(bone,startWorld,endWorld,alpha=.8){
+ const rest=boneRest[bone.name];if(!rest||!bone.parent)return;
+ bone.parent.getWorldQuaternion(_parentQ);_invQ.copy(_parentQ).invert();
+ const desired=endWorld.clone().sub(startWorld).applyQuaternion(_invQ).normalize();if(desired.lengthSq()<1e-7)return;
+ _deltaQ.setFromUnitVectors(rest.direction,desired);_targetQ.copy(_deltaQ).multiply(rest.q);bone.quaternion.slerp(_targetQ,alpha);
 }
-handLoader.load(HAND_ASSET_URL,gltf=>{
- handViews.forEach(view=>{
-  const model=cloneSkeleton(gltf.scene);
-  fitAnatomicalHand(model);
-  view.modelRoot.add(model);view.model=model;view.bones=mapAnatomicalBones(model);
-  model.traverse(o=>{
-   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.62,o.material.roughness??.7);o.material.metalness=0;}}
-  });
-  view.modelRoot.scale.x=view.sign<0?-1:1;
- });
- $('#message').textContent='Anatomical VR hand models loaded · show both hands to track individual fingers.';
-},undefined,error=>{
- console.error('Anatomical VR hand asset failed to load:',error);
- $('#message').textContent='VR hand asset failed to load. Check the model host connection.';
-});
-
-const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,score=0,castCooldown=0;
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
-function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>dist(l[tip-2],l[0])*1.13)n++;return n>=3}
-function pinch(l){return dist(l[4],l[8])<.055}
-function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist(l[tip-2],l[0])*.92)n++;return n>=3}
-function toWorld(p){const z=-.92;const h=2*Math.abs(z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));return new THREE.Vector3((.5-p.x)*h*camera.aspect*.82,(.5-p.y)*h*.82,z-p.z*.28);}
-function poseHand(view,l){
- const pts=l.map(toWorld);
- view.points=pts.map(p=>p.clone());
- view.group.visible=true;
- const wrist=pts[0],indexBase=pts[5],middleBase=pts[9],pinkyBase=pts[17];
- const across=indexBase.clone().sub(pinkyBase).normalize();
- const forward=middleBase.clone().sub(wrist).normalize();
- const normal=new THREE.Vector3().crossVectors(across,forward).normalize();
- if(normal.lengthSq()>.0001){
-  const up=new THREE.Vector3().crossVectors(normal,across).normalize();
-  const frame=new THREE.Matrix4().makeBasis(across,up,normal);
-  view.modelRoot.position.copy(wrist);
-  view.modelRoot.quaternion.setFromRotationMatrix(frame);
-  const width=indexBase.distanceTo(pinkyBase);
-  const scale=THREE.MathUtils.clamp(width/.1368,.72,1.65);
-  view.modelRoot.scale.set(view.sign<0?-scale:scale,scale,scale);
-  const chains=[['thumb',[1,2,3,4]],['index',[5,6,7,8]],['middle',[9,10,11,12]],['ring',[13,14,15,16]],['pinky',[17,18,19,20]]];
-  chains.forEach(([name,ids])=>{
-   const chain=view.bones[name]||[];
-   for(let j=0;j<Math.min(3,chain.length);j++){
-    const previous=pts[ids[Math.max(0,j-1)]],a=pts[ids[j]],b=pts[ids[j+1]];
-    const va=a.clone().sub(previous).normalize(),vb=b.clone().sub(a).normalize();
-    const bend=Math.acos(THREE.MathUtils.clamp(va.dot(vb),-1,1));
-    chain[j].rotation.z=(view.sign<0?-1:1)*THREE.MathUtils.clamp(bend,0,1.65);
-   }
-  });
+function setHandRoot(side,l){
+ const root=handRoots[side];if(!root||!root.parent)return;
+ const wrist=landmarkCamera(l[0]),index=landmarkCamera(l[5]),middle=landmarkCamera(l[9]),pinky=landmarkCamera(l[17]);
+ const across=index.clone().sub(pinky).normalize(),forward=middle.clone().sub(wrist).normalize(),normal=across.clone().cross(forward).normalize();
+ if(normal.lengthSq()<1e-7)return;
+ const up=normal.clone().cross(across).normalize();
+ const targetBasis=new THREE.Matrix4().makeBasis(across,up,normal);
+ const targetBasisQ=new THREE.Quaternion().setFromRotationMatrix(targetBasis);
+ const idx=getBone(side,'Index',1),mid=getBone(side,'Middle',1),pnk=getBone(side,'Pinky',1);
+ if(idx&&mid&&pnk){
+  const rx=idx.position.clone().sub(pnk.position).normalize(),ry=mid.position.clone().normalize(),rz=rx.clone().cross(ry).normalize();
+  if(rz.lengthSq()>1e-7){ry.copy(rz.clone().cross(rx)).normalize();const restBasisQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(rx,ry,rz)).invert();const desiredWorld=targetBasisQ.multiply(restBasisQ);root.parent.getWorldQuaternion(_parentQ);root.quaternion.slerp(_invQ.copy(_parentQ).invert().multiply(desiredWorld),.72);}
  }
- const side=view.sign;
- const armStart=wrist.clone().add(new THREE.Vector3(side*.10,-.46,.035));
- const armDir=wrist.clone().sub(armStart);
- view.forearm.position.copy(armStart).add(wrist).multiplyScalar(.5);
- view.forearm.scale.set(1,armDir.length(),1);
- view.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),armDir.clone().normalize());
- view.cuff.position.copy(wrist);
- view.cuff.quaternion.copy(view.forearm.quaternion);
- view.open=handOpen(l);
- return{open:view.open,pinch:pinch(l),fist:fist(l),palm:wrist.clone().lerp(middleBase,.52)};
+ root.parent.updateMatrixWorld(true);
+ const wristWorld=camera.localToWorld(wrist.clone());root.parent.worldToLocal(wristWorld);root.position.lerp(wristWorld,.78);
+ root.updateMatrixWorld(true);
+ const chains=[
+  ['Thumb',[0,1,2,3,4]],
+  ['Index',[0,5,6,7,8]],
+  ['Middle',[0,9,10,11,12]],
+  ['Ring',[0,13,14,15,16]],
+  ['Pinky',[0,17,18,19,20]]
+ ];
+ for(const [finger,ids] of chains){
+  for(let joint=1;joint<=4;joint++){
+   const bone=getBone(side,finger,joint);if(!bone)continue;
+   const a=landmarkCamera(l[ids[joint-1]]),b=landmarkCamera(l[ids[joint]]);
+   const start=camera.localToWorld(a),end=camera.localToWorld(b);
+   setBoneAimWorld(bone,start,end,.9);
+  }
+ }
 }
-function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Open palm to gather energy · Pinch to cast';}
-function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
-function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=1.45;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge+=.38;best.core.material.emissiveIntensity=1.5+best.charge*4;best.group.scale.setScalar(1+best.charge*.12);castCooldown=.35;if(best.charge>=1){best.active=true;best.core.material.color.set(0x7ef4ff);best.core.material.emissive.set(0x24bce8);best.ring.material.color.set(0x7ef4ff);best.halo.color.set(0x44eaff);score++;burst(best.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! All three runes are awakened.':'Rune awakened. Find the next one.';}else $('#message').textContent='Arcane energy connected — cast again to awaken the rune.';}}
-async function start(){if(starting)return;starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:960},height:{ideal:540}}});video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5});$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking is active. Your rogue character’s rigged hands follow your wrists and finger joints.';}catch(e){console.error(e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
-function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>v.group.visible=false);trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
-$('#start').addEventListener('click',()=>stream?stop():start());
-$('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();});
+function updateForearm(side,l){
+ const view=handViews[side],wrist=landmarkCamera(l[0]);
+ const sign=side==='Left'?-1:1;
+ const start=wrist.clone().add(new THREE.Vector3(sign*.08,-.43,.015));
+ const end=wrist.clone();const direction=end.clone().sub(start);
+ view.forearm.visible=true;view.forearm.position.copy(start).add(end).multiplyScalar(.5);
+ view.forearm.scale.set(1,direction.length()/.48,1);
+ view.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+ view.cuff.visible=true;view.cuff.position.copy(wrist);view.cuff.quaternion.copy(view.forearm.quaternion);
+}
+function resetTrackedHands(){for(const side of ['Left','Right']){handViews[side].landmarks=null;handViews[side].forearm.visible=false;handViews[side].cuff.visible=false;}}
+const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,castCooldown=0;
+const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);}
+function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>dist(l[tip-2],l[0])*1.13)n++;return n>=3;}
+function pinch(l){return dist(l[4],l[8])<.055;}
+function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist(l[tip-2],l[0])*.92)n++;return n>=3;}
+function burst(pos){const geo=new THREE.BufferGeometry(),count=55,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
+function tryCast(l){if(castCooldown>0)return;const palm=landmarkCamera(l[0]).lerp(landmarkCamera(l[9]),.5);const world=camera.localToWorld(palm);let best=null,bd=1.45;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(world);if(d<bd){best=r;bd=d;}});if(best){best.charge+=.38;best.core.material.emissiveIntensity=1.5+best.charge*4;best.group.scale.setScalar(1+best.charge*.12);castCooldown=.35;if(best.charge>=1){best.active=true;best.core.material.color.set(0x7ef4ff);best.core.material.emissive.set(0x24bce8);best.ring.material.color.set(0x7ef4ff);best.halo.color.set(0x44eaff);score++;burst(best.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! All three runes are awakened.':'Rune awakened. Find the next one.';}else $('#message').textContent='Arcane energy connected — pinch again to awaken the rune.';}}
 function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
+async function start(){if(starting)return;starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:960},height:{ideal:540}}});video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);$('#pip').style.display='block';$('#message').textContent='Loading MediaPipe hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5});$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Tracking active — both rigged hands and all finger joints are driven by your camera.';}catch(e){console.error(e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';resetTrackedHands();$('#start').textContent='START HAND TRACKING';}
+$('#start').addEventListener('click',()=>stream?stop():start());
+$('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset.';updateHud();});
 let previousFrame=performance.now();
-function animate(){requestAnimationFrame(animate);const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);updateRogueArms();castCooldown=Math.max(0,castCooldown-.016);runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,performance.now()),list=result.landmarks||[];drawDebug(list);trackedRigHands.Left=null;trackedRigHands.Right=null;list.forEach((l,i)=>{const label=result.handedness?.[i]?.[0]?.categoryName;const side=label==='Left'?'Left':label==='Right'?'Right':(l[0].x>.5?'Left':'Right');trackedRigHands[side]=l;const view=handViews[side==='Left'?0:1];const g=poseHand(view,l);if(g.pinch)tryCast(view);});if(list.length)$('#message').textContent='Anatomical VR hands active · wrists, palms and individual finger joints are tracking.';else {handViews.forEach(v=>v.group.visible=false);$('#message').textContent='Show your hands to the camera to begin tracking.';}}renderer.render(scene,camera);}
+function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-previousFrame)/1000,.05);previousFrame=now;updatePlayer(dt);castCooldown=Math.max(0,castCooldown-dt);runes.forEach((r,i)=>{r.group.rotation.y=now*.00045+i;r.ring.rotation.z=now*.0006;r.core.position.y=Math.sin(now*.0014+i)*.07;});
+ if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,now),list=result.landmarks||[];drawDebug(list);resetTrackedHands();for(let i=0;i<list.length;i++){const l=list[i],label=result.handedness?.[i]?.[0]?.categoryName;const side=label==='Left'?'Left':label==='Right'?'Right':(l[0].x>.5?'Left':'Right');handViews[side].landmarks=l;setHandRoot(side,l);updateForearm(side,l);if(pinch(l))tryCast(l);}if(list.length)$('#message').textContent='Real VR hand rig active · '+list.length+' hand(s) detected · individual fingers articulated.';else $('#message').textContent='Show both hands to the camera to begin tracking.';}
+ renderer.render(scene,camera);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();animate();
 </script>
 </body>

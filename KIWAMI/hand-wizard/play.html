@@ -377,7 +377,7 @@ for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4
 // Lightweight tracked-hand indicators: 21 glowing landmarks per hand.
 // No hand mesh, arm mesh, FBX download, or skeletal model is used.
 const handViews=[0,1].map((handIndex)=>{
- const group=new THREE.Group();group.renderOrder=90;group.visible=false;camera.add(group);
+ const group=new THREE.Group();group.renderOrder=90;group.visible=false;group.rotation.y=Math.PI;camera.add(group);
  const dotGeometry=new THREE.SphereGeometry(.014,12,10);
  const glowGeometry=new THREE.SphereGeometry(.032,12,10);
  const coreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x83eaff:0xc6a0ff,depthTest:false,toneMapped:false});
@@ -400,13 +400,14 @@ function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>
 function pinch(l){const palmWidth=dist(l[5],l[17]);return dist(l[4],l[8])<THREE.MathUtils.clamp(palmWidth*.28,.022,.065)}
 function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist(l[tip-2],l[0])*.92)n++;return n>=3}
 function toWorld(p,depth){
- // Reverse MediaPipe landmark depth so the tracked hand's palm/back orientation
- // matches the physical hand instead of appearing as the opposite side.
- const z=THREE.MathUtils.clamp(depth-p.z*1.35,.55,2.2);
+ // Build landmarks in a hand-local frame. The group's 180-degree Y rotation
+ // turns this into a forward-facing first-person hand in camera space.
+ // MediaPipe Z is reversed into Three.js camera-forward depth.
+ const z=THREE.MathUtils.clamp(depth+p.z*1.35,.55,2.2);
  const planeH=2*z*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const planeW=planeH*camera.aspect;
- // Match the mirrored selfie preview so indicators align with the visible hands.
- return new THREE.Vector3((.5-p.x)*planeW,(.5-p.y)*planeH,-z);
+ // The group rotation flips local X, preserving the mirrored selfie alignment.
+ return new THREE.Vector3((p.x-.5)*planeW,(.5-p.y)*planeH,z);
 }
 function worldFromLandmarks(landmarks){
  const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
@@ -468,10 +469,22 @@ function animate(){
   lastTime=video.currentTime;
   const result=detector.detectForVideo(video,now),list=result.landmarks||[];
   drawDebug(list);trackedRigHands.Left=null;trackedRigHands.Right=null;
-  const mapped=list.map(l=>({landmarks:l,points:worldFromLandmarks(l)})).sort((a,b)=>a.points[0].x-b.points[0].x);
-  const assigned=[null,null];
-  if(mapped.length===1){assigned[mapped[0].points[0].x<0?0:1]=mapped[0];}
-  else if(mapped.length>=2){assigned[0]=mapped[0];assigned[1]=mapped[mapped.length-1];}
+  // The detector receives the unmirrored camera frame. MediaPipe's handedness
+  // labels assume mirrored selfie input, so swap its label to get the real side.
+  const handedness=result.handednesses||[];
+  const assigned=[null,null]; // index 0 = physical left, index 1 = physical right
+  list.forEach((landmarks,index)=>{
+   const detectedSide=handedness[index]?.[0]?.categoryName;
+   const physicalSide=detectedSide==='Left'?'Right':detectedSide==='Right'?'Left':null;
+   const slot=physicalSide==='Left'?0:physicalSide==='Right'?1:-1;
+   if(slot>=0)assigned[slot]={landmarks,points:worldFromLandmarks(landmarks)};
+  });
+  // Fallback only if handedness metadata is absent: use camera-image position.
+  if(list.length&&!handedness.length){
+   const mapped=list.map(landmarks=>({landmarks,points:worldFromLandmarks(landmarks)})).sort((a,b)=>a.points[0].x-b.points[0].x);
+   if(mapped.length===1)assigned[mapped[0].points[0].x<0?0:1]=mapped[0];
+   else if(mapped.length>=2){assigned[0]=mapped[0];assigned[1]=mapped[mapped.length-1];}
+  }
   handViews.forEach((view,i)=>{
    const item=assigned[i];
    if(item){

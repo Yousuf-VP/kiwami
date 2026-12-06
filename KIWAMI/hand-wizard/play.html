@@ -1116,17 +1116,23 @@ farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-1.1;scene.add(farPlain);
    A fenced oval village, central oak, cottage clusters, southern gate, river and forest edge. */
 scene.background=new THREE.Color(0xa9d2ee);scene.fog=new THREE.Fog(0xb9c9b3,105,185);
 function makeSurfaceTexture(base,grainA,grainB,scale=1){
- const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');
- ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
- for(let i=0;i<18000;i++){const x=Math.random()*512,y=Math.random()*512,r=.4+Math.random()*2.4;ctx.fillStyle=Math.random()>.5?grainA:grainB;ctx.globalAlpha=.12+Math.random()*.24;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
- ctx.globalAlpha=1;
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(scale,scale);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
+ const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,1024,1024);
+ for(let i=0;i<42000;i++){const xx=Math.random()*1024,yy=Math.random()*1024,r=.4+Math.random()*3;x.fillStyle=Math.random()>.5?grainA:grainB;x.globalAlpha=.12+Math.random()*.3;x.beginPath();x.arc(xx,yy,r,0,Math.PI*2);x.fill();}x.globalAlpha=1;
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(scale,scale);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);return t;
 }
-const plasterTex=makeSurfaceTexture('#bca985','rgba(255,239,200,.7)','rgba(65,48,30,.65)',2);
-const timberTex=makeSurfaceTexture('#59402b','rgba(190,139,76,.65)','rgba(20,13,8,.75)',1.6);
-const stoneTex=makeSurfaceTexture('#77776d','rgba(220,213,190,.7)','rgba(35,35,32,.7)',2.4);
-const roofTex=makeSurfaceTexture('#67483a','rgba(190,139,93,.65)','rgba(25,16,13,.75)',3.2);
-const earthTex=makeSurfaceTexture('#66764a','rgba(151,164,94,.55)','rgba(38,52,28,.55)',3.5);
+function detailconst plasterTex=makeSurfaceTexture('#bca985','rgba(255,239,200,.7)','rgba(65,48,30,.65)',1.5);
+const timberTex=detailedTex('wood');
+const barkTex=detailedTex('bark');
+const stoneTex=detailedTex('stone');
+const roofTex=detailedTex('wood');
+const earthTex=detailedTex('grass');
+const leafTex=makeSurfaceTexture('#526c36','rgba(180,198,112,.55)','rgba(24,55,20,.7)',2);
+='rgba(12,10,8,.38)';x.fillRect(px+5,r*bh+bh-12,w-10,4);for(let k=0;k<90;k++){x.fillStyle=Math.random()>.5?'rgba(230,218,190,.13)':'rgba(20,18,15,.2)';x.fillRect(px+8+Math.random()*(w-16),r*bh+8+Math.random()*(bh-18),1+Math.random()*5,1+Math.random()*3);}px+=w;}}}
+ if(kind==='wood'){x.fillStyle='#59402b';x.fillRect(0,0,1024,1024);for(let r=0;r<16;r++){const y=r*64;x.fillStyle=['#755638','#62472f','#805e3d','#59402c'][r%4];x.fillRect(0,y+2,1024,59);x.fillStyle='rgba(15,9,5,.7)';x.fillRect(0,y,1024,4);for(let k=0;k<140;k++){const yy=y+5+Math.random()*52,xx=Math.random()*1024;x.strokeStyle=Math.random()>.5?'rgba(15,9,5,.4)':'rgba(230,185,120,.22)';x.lineWidth=.5+Math.random()*2;x.beginPath();x.moveTo(xx,yy);x.bezierCurveTo(xx+35,yy-4,xx+75,yy+4,xx+140,yy);x.stroke();}}}
+ if(kind==='bark'){x.fillStyle='#49301f';x.fillRect(0,0,1024,1024);for(let i=0;i<460;i++){const xx=Math.random()*1024,w=2+Math.random()*18;x.fillStyle=Math.random()>.5?'rgba(155,105,59,.6)':'rgba(10,7,4,.55)';x.fillRect(xx,0,w,1024);x.strokeStyle='rgba(205,150,86,.25)';x.lineWidth=2;x.beginPath();x.moveTo(xx,Math.random()*1024);x.lineTo(xx+(Math.random()-.5)*15,1024);x.stroke();}}
+ if(kind==='grass'){x.fillStyle='#526a38';x.fillRect(0,0,1024,1024);for(let i=0;i<105000;i++){const xx=Math.random()*1024,yy=Math.random()*1024;x.strokeStyle=['rgba(164,166,87,.55)','rgba(25,57,22,.7)','rgba(108,132,57,.6)','rgba(194,177,105,.3)'][i%4];x.lineWidth=.6+Math.random()*1.5;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(Math.random()-.5)*12,yy-5-Math.random()*13);x.stroke();}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='grass'?5:kind==='stone'?1.7:1.3,kind==='grass'?5:kind==='stone'?1.7:1.5);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);return t;
+}
 function pbr(mat,tex,bump=.12){mat.map=tex;mat.bumpMap=tex;mat.bumpScale=bump;mat.needsUpdate=true;return mat;}
 const plaster=pbr(new THREE.MeshStandardMaterial({color:0xe0cfaa,roughness:.94}),plasterTex,.11);
 const palePlaster=pbr(new THREE.MeshStandardMaterial({color:0xe9dfc4,roughness:.96}),plasterTex,.09);
@@ -1138,8 +1144,8 @@ const cobble=pbr(new THREE.MeshStandardMaterial({color:0xb5ad99,roughness:.96}),
 const darkStone=pbr(new THREE.MeshStandardMaterial({color:0x68685f,roughness:.98}),stoneTex,.22);
 const iron=new THREE.MeshStandardMaterial({color:0x414541,roughness:.48,metalness:.72});
 const glass=new THREE.MeshPhysicalMaterial({color:0x9bc5c8,roughness:.16,metalness:.12,transmission:.12,transparent:true,opacity:.88});
-const leafMats=[0x536d3e,0x69834a,0x829653,0x405b35,0x74894d].map(color=>new THREE.MeshStandardMaterial({color,roughness:.91}));
-const grassPatchMat=new THREE.MeshStandardMaterial({map:earthTex,roughness:1});
+const leafMats=[0x536d3e,0x69834a,0x829653,0x405b35,0x74894d].map(color=>new THREE.MeshStandardMaterial({color,map:leafTex,roughness:.94}));
+const grassPatchMat=new THREE.MeshStandardMaterial({map:earthTex,bumpMap:earthTex,bumpScale:.055,roughness:1});
 function villageBlock(parent,mat,x,y,z,w,h,d,ry=0){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
@@ -1153,8 +1159,8 @@ function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
  // Roof boards with ridge beam and individual raised tile courses.
  const roofMaterial=variant%2?roofLight:roofTile;
  for(const side of [-1,1]){
-  const plane=new THREE.Mesh(new THREE.BoxGeometry(w*.61,.28,d+1),roofMaterial);plane.position.set(side*w*.255,5.05,0);plane.rotation.z=side*.58;plane.castShadow=true;plane.receiveShadow=true;g.add(plane);
-  for(let row=0;row<5;row++){const strip=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.045,.09),timber);strip.position.set(side*w*.255,5.05+row*.035,-d*.43+row*d*.215);strip.rotation.z=side*.58;g.add(strip);}
+  const plane=new THREE.Mesh(new THREE.BoxGeometry(w*.61,.28,d+1),roofMaterial);plane.position.set(side*w*.255,5.05,0);plane.rotation.z=-side*.58;plane.castShadow=true;plane.receiveShadow=true;g.add(plane);
+  for(let row=0;row<5;row++){const strip=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.045,.09),timber);strip.position.set(side*w*.255,5.05+row*.035,-d*.43+row*d*.215);strip.rotation.z=-side*.58;g.add(strip);}
  }
  villageBlock(g,timber,0,6.05,0,.2,.24,d+1.1);
  // Door, stone lintel, iron hinges and handle.
@@ -1176,10 +1182,10 @@ function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
 }
 function oakTree(x,z,scale=1,seed=0){
  const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
- const bark=pbr(new THREE.MeshStandardMaterial({color:0x765137,roughness:1}),timberTex,.22);
+ const bark=pbr(new THREE.MeshStandardMaterial({color:0x9a7048,roughness:1}),barkTex,.32);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.36,.72,6.8,12),bark);trunk.position.y=3.4;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
  for(let i=0;i<7;i++){const a=i*2.399+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(.12,.25,3.1,8),bark);branch.position.set(Math.cos(a)*1.05,4.5+Math.sin(i)*.55,Math.sin(a)*1.05);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch);}
- for(let i=0;i<26;i++){const a=i*2.399+seed,ring=(i%4),rad=.8+ring*.65,h=5.4+(i%5)*.5,crown=new THREE.Mesh(new THREE.SphereGeometry(1.45+(i%3)*.17,12,10),leafMats[(i+seed)%leafMats.length]);crown.position.set(Math.cos(a)*rad,h,Math.sin(a)*rad);crown.scale.set(1.12,.9,1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}
+ for(let i=0;i<26;i++){const a=i*2.399+seed,ring=(i%4),rad=.8+ring*.65,h=5.4+(i%5)*.5,crown=new THREE.Mesh(new THREE.SphereGeometry(1.45+(i%3)*.17,24,18),leafMats[(i+seed)%leafMats.length]);crown.position.set(Math.cos(a)*rad,h,Math.sin(a)*rad);crown.scale.set(1.12,.9,1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}
 }
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
@@ -1191,7 +1197,7 @@ function groundPath(x1,z1,x2,z2,width,mat){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mat);m.rotation.x=-Math.PI/2;m.rotation.z=0;m.rotation.y=angle;m.position.set((x1+x2)/2,terrainHeightAt((x1+x2)/2,(z1+z2)/2)+.025,(z1+z2)/2);m.receiveShadow=true;scene.add(m);return m;
 }
 // Soft grassland base and worn paths that connect the gate, cottages, well and pasture.
-const grass=new THREE.Mesh(new THREE.PlaneGeometry(108,108),grassPatchMat);grass.rotation.x=-Math.PI/2;grass.position.y=-.055;grass.receiveShadow=true;scene.add(grass);
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(108,108),grassPatchMat);grass.rotation.x=-Math.PI/2;grass.position.y=-.055;grass.receiveShadow=true;scene.add(grass);const bladeGeo=new THREE.ConeGeometry(.035,.22,3);bladeGeo.translate(0,.11,0);const bladeMat=new THREE.MeshStandardMaterial({color:0x91a957,roughness:1,side:THREE.DoubleSide});const grassBlades=new THREE.InstancedMesh(bladeGeo,bladeMat,2200);const bladeDummy=new THREE.Object3D();for(let i=0;i<2200;i++){const x=(Math.random()-.5)*102,z=(Math.random()-.5)*102;bladeDummy.position.set(x,terrainHeightAt(x,z)+.015,z);bladeDummy.rotation.set((Math.random()-.5)*.16,Math.random()*Math.PI*2,(Math.random()-.5)*.22);bladeDummy.scale.set(.7,.65+Math.random()*.8,.7);bladeDummy.updateMatrix();grassBlades.setMatrixAt(i,bladeDummy.matrix);}grassBlades.castShadow=false;scene.add(grassBlades);
 const dirtMat=pbr(new THREE.MeshStandardMaterial({color:0xc0a47b,roughness:1}),makeSurfaceTexture('#a88d67','rgba(230,199,145,.7)','rgba(62,43,27,.7)',2.2),.12);
 groundPath(0,27,0,-22,5.2,dirtMat);groundPath(0,3,-23,12,3.2,dirtMat);groundPath(0,0,18,-11,3,dirtMat);groundPath(0,-20,22,-25,3,dirtMat);
 // Oval timber palisade enclosing the free village, with an open southern gate.

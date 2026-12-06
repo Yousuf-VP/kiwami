@@ -273,6 +273,57 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 @media(max-width:760px){.menu-wizard{right:-8%;width:54vw;height:48%;bottom:0;opacity:.5}.scene-castle{left:0;right:-30%;height:38%}.scene-moon{left:-5%;top:5%;width:180px}.menu-scene{opacity:.9}}
 @media(prefers-reduced-motion:reduce){.menu-scene,.menu-wizard,.scene-moon,.scene-ridge-back,.scene-castle,.scene-embers{transition:none!important}}
 
+
+/* Replace placeholder geometry with a real cinematic fantasy illustration */
+#mainMenu{background:linear-gradient(90deg,rgba(7,5,17,.12),rgba(7,5,17,.34) 43%,rgba(7,5,17,.86) 67%,rgba(7,5,17,.91)),linear-gradient(0deg,rgba(5,4,13,.42),transparent 38%)!important;backdrop-filter:none!important}
+.menu-scene{
+ position:absolute!important;inset:-4%!important;z-index:-1!important;overflow:hidden!important;
+ background-image:linear-gradient(90deg,transparent 25%,rgba(8,5,18,.08) 47%,rgba(8,5,18,.6) 72%,rgba(8,5,18,.72)),url("https://images.stockcake.com/public/2/6/3/2632c819-23ef-4241-8932-1b858d61864d_large/wizard-overlooks-kingdom-stockcake.jpg")!important;
+ background-size:cover!important;background-position:center 52%!important;background-repeat:no-repeat!important;
+ transform:translate3d(calc(var(--scene-x,0px)*-.55),calc(var(--scene-y,0px)*-.4),0) scale(1.08)!important;
+ transition:transform .12s ease-out!important;
+}
+.menu-scene:before{
+ content:"";position:absolute;inset:0;
+ background:radial-gradient(ellipse at 28% 55%,transparent 0 22%,rgba(6,4,14,.16) 56%,rgba(5,3,12,.65) 100%),linear-gradient(0deg,rgba(7,4,15,.62),transparent 42%);
+}
+.menu-scene:after{
+ content:"";position:absolute;inset:-8%;
+ background-image:radial-gradient(circle at 14% 75%,#e4c8ff 0 1px,transparent 2px),radial-gradient(circle at 71% 28%,#b78aff 0 1px,transparent 2px),radial-gradient(circle at 44% 19%,#fff 0 1px,transparent 2px);
+ background-size:173px 151px,211px 183px,257px 217px;opacity:.4;
+ transform:translate3d(calc(var(--scene-x,0px)*-.8),calc(var(--scene-y,0px)*-.7),0);
+}
+.scene-moon,.scene-ridge,.scene-castle,.scene-mist,.scene-embers{display:none!important}
+.menu-wizard{display:none!important}
+.menu-shell{
+ position:relative!important;z-index:2!important;
+ width:min(560px,48vw)!important;margin-left:auto!important;margin-right:2.5vw!important;
+ display:grid!important;grid-template-columns:1fr!important;gap:18px!important;
+}
+.menu-copy{max-width:100%!important;padding:clamp(18px,3vw,38px)!important;border:1px solid #b79ad866!important;
+ background:linear-gradient(145deg,rgba(15,9,28,.86),rgba(12,8,23,.7))!important;
+ box-shadow:0 22px 90px #0008,inset 0 1px #fff2!important;backdrop-filter:blur(9px)!important;
+}
+.menu-title{font-family:"Cinzel Decorative","Cinzel",Georgia,serif!important;font-size:clamp(44px,6vw,78px)!important;letter-spacing:-.03em!important}
+.menu-title span{color:#d4b5ff!important;text-shadow:0 0 28px #9d62ff88!important}
+.menu-eyebrow{color:#d3b8f4!important}
+.menu-subtitle{color:#f1e5ff!important;font-family:"Cinzel",Georgia,serif!important}
+.menu-description{color:#d0c3df!important}
+.menu-side{padding:20px 24px!important;background:linear-gradient(145deg,rgba(20,12,34,.9),rgba(9,7,18,.88))!important;border:1px solid #a888d966!important;box-shadow:0 14px 48px #0008!important;backdrop-filter:blur(8px)!important}
+.menu-side:before{display:none!important}
+.menu-side h2{font-family:"Cinzel",Georgia,serif!important}
+.menu-actions{width:100%!important}
+.menu-foot{z-index:3!important}
+@media(max-width:760px){
+ #mainMenu{padding:14px!important;background:linear-gradient(0deg,rgba(7,5,17,.92),rgba(7,5,17,.58) 55%,rgba(7,5,17,.18))!important}
+ .menu-scene{background-position:32% center!important}
+ .menu-shell{width:min(100%,520px)!important;margin:0 auto!important;max-height:90vh;overflow:auto}
+ .menu-copy{padding:18px!important}
+ .menu-side{padding:16px!important}
+ .menu-title{font-size:clamp(40px,12vw,64px)!important}
+}
+@media(prefers-reduced-motion:reduce){.menu-scene{transition:none!important}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>

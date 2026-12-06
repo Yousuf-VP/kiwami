@@ -36,14 +36,13 @@ button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
 <script type="module">
 import * as THREE from 'three';
 import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js';
-import { CapsuleGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/CapsuleGeometry.js';
 const $=s=>document.querySelector(s);
 window.addEventListener('error',e=>{console.error('KIWAMI startup error:',e.error||e.message);const m=$('#message');if(m)m.textContent='Game startup error: '+(e.message||'see browser console');});
 window.addEventListener('unhandledrejection',e=>{console.error('KIWAMI async error:',e.reason);const m=$('#message');if(m)m.textContent='Game loading error: '+(e.reason?.message||String(e.reason));});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9c7d4);scene.fog=new THREE.Fog(0xb9c7d4,65,170);
 const playerRoot=new THREE.Group();scene.add(playerRoot);
 // Capsule body is the stable player movement and camera anchor.
-const playerBody=new THREE.Mesh(new CapsuleGeometry(.32,.92,6,12),new THREE.MeshStandardMaterial({color:0x75658f,transparent:true,opacity:0,depthWrite:false}));
+const playerBody=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.92,12),new THREE.MeshStandardMaterial({color:0x75658f,transparent:true,opacity:0,depthWrite:false}));
 playerBody.position.y=.78;playerBody.visible=false;playerRoot.add(playerBody);
 const headAnchor=new THREE.Group();headAnchor.position.set(0,1.48,0);playerRoot.add(headAnchor);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);headAnchor.add(camera);camera.position.set(0,0,0);camera.rotation.order='YXZ';
@@ -75,7 +74,7 @@ const handViews={
  Right:{side:'Right',sign:1,upper:null,forearm:null,shoulder:new THREE.Vector3(.24,-.34,-.12),landmarks:null}
 };
 const armMat=new THREE.MeshStandardMaterial({color:0x292538,roughness:.86,metalness:0});
-const armGeometry=new CapsuleGeometry(.065,.22,5,10);
+const armGeometry=new THREE.CylinderGeometry(.065,.065,.35,10);
 for(const side of ['Left','Right']){
  const upper=new THREE.Mesh(armGeometry,armMat);
  const forearm=new THREE.Mesh(armGeometry,armMat);

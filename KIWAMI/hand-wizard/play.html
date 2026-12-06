@@ -403,7 +403,18 @@ const handViews=[0,1].map((handIndex)=>{
  lineGeometry.setAttribute('position',new THREE.BufferAttribute(linePositions,3).setUsage(THREE.DynamicDrawUsage));
  const lineMaterial=new THREE.LineBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.52,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const skeleton=new THREE.LineSegments(lineGeometry,lineMaterial);skeleton.renderOrder=89;skeleton.frustumCulled=false;group.add(skeleton);
- return{group,dots,skeleton,lineGeometry,linePositions,points:null,smoothedPoints:null,lastPoseTime:0,lastSeenAt:0,lastWrist:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
+ // Cylinder links provide reliable thickness; WebGL LineBasicMaterial linewidth
+ // is effectively fixed to one pixel on most browsers and GPUs.
+ const linkGlowGeometry=new THREE.CylinderGeometry(.010,.010,1,7,1,true);
+ const linkCoreGeometry=new THREE.CylinderGeometry(.0055,.0055,1,7,1,true);
+ const linkGlowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.20,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+ const linkCoreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.92,depthTest:false,depthWrite:false,toneMapped:false});
+ const linkMeshes=links.map(()=>{
+  const glow=new THREE.Mesh(linkGlowGeometry,linkGlowMaterial);glow.renderOrder=89;glow.frustumCulled=false;group.add(glow);
+  const core=new THREE.Mesh(linkCoreGeometry,linkCoreMaterial);core.renderOrder=90;core.frustumCulled=false;group.add(core);
+  return{glow,core};
+ });
+ return{group,dots,skeleton,lineGeometry,linePositions,linkMeshes,points:null,smoothedPoints:null,lastPoseTime:0,lastSeenAt:0,lastWrist:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
 });
 const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,score=0,castCooldown=0;
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
@@ -444,11 +455,16 @@ function poseHand(view,l,now=performance.now()){
   marker.glow.position.copy(p);
   marker.glow.scale.setScalar(1);
  });
+ const axis=new THREE.Vector3(0,1,0);
  let k=0;
- links.forEach(([a,b])=>{
-  const pa=pts[a],pb=pts[b];
+ links.forEach(([a,b],index)=>{
+  const pa=pts[a],pb=pts[b],delta=new THREE.Vector3().subVectors(pb,pa);
+  const length=delta.length(),midpoint=pa.clone().add(pb).multiplyScalar(.5);
   view.linePositions[k++]=pa.x;view.linePositions[k++]=pa.y;view.linePositions[k++]=pa.z;
   view.linePositions[k++]=pb.x;view.linePositions[k++]=pb.y;view.linePositions[k++]=pb.z;
+  const link=view.linkMeshes[index];
+  link.glow.position.copy(midpoint);link.glow.quaternion.setFromUnitVectors(axis,delta.clone().normalize());link.glow.scale.set(1,length,1);
+  link.core.position.copy(midpoint);link.core.quaternion.copy(link.glow.quaternion);link.core.scale.set(1,length,1);
  });
  view.lineGeometry.attributes.position.needsUpdate=true;
  view.open=handOpen(l);

@@ -493,30 +493,11 @@ function toWorld(p,depth){
  // The group rotation flips local X, preserving the mirrored selfie alignment.
  return new THREE.Vector3((p.x-.5)*planeW,(.5-p.y)*planeH,z);
 }
-function worldFromLandmarks(landmarks,view=null){
- const measuredSpan=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
- // Palm width changes slightly when the hand rotates or the detector jitters.
- // Smooth this one scale signal per hand, and limit frame-to-frame jumps so
- // depth and geometry compensation can never pull in opposite directions.
- let span=measuredSpan;
- if(view){
-  if(!Number.isFinite(view.stablePalmSpan))view.stablePalmSpan=measuredSpan;
-  const target=THREE.MathUtils.clamp(measuredSpan,.075,.34);
-  const limitedTarget=THREE.MathUtils.clamp(target,view.stablePalmSpan-.007,view.stablePalmSpan+.007);
-  view.stablePalmSpan+=(limitedTarget-view.stablePalmSpan)*.22;
-  span=view.stablePalmSpan;
- }
- // Larger real palm span = closer to webcam = farther virtual depth.
- const depth=THREE.MathUtils.clamp(.70+span*2.0,.78,1.25);
- // Compensate the raw landmark spread using the SAME smoothed span.
- const handScale=THREE.MathUtils.clamp(.16/Math.max(span,.001),.55,1.80);
- const anchor=landmarks[9];
- const normalized=landmarks.map(p=>({
-  ...p,
-  x:anchor.x+(p.x-anchor.x)*handScale,
-  y:anchor.y+(p.y-anchor.y)*handScale
- }));
- return normalized.map(p=>toWorld(p,depth));
+function worldFromLandmarks(landmarks){
+ const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
+ // Keep the inverse depth response, but avoid a second dynamic scale correction.
+ const depth=THREE.MathUtils.clamp(.78+span*1.65,.78,1.18);
+ return landmarks.map(p=>toWorld(p,depth));
 }
 function smoothHandPoints(view,raw,now){
  // One Euro filter: suppresses small landmark tremors but adapts to fast motion.
@@ -535,7 +516,7 @@ function smoothLandmarks(view,landmarks){
 }
 function poseHand(view,l,now=performance.now()){
  const stableLandmarks=smoothLandmarks(view,l);
- const raw=worldFromLandmarks(stableLandmarks,view),pts=smoothHandPoints(view,raw,now);
+ const raw=worldFromLandmarks(stableLandmarks),pts=smoothHandPoints(view,raw,now);
  view.points=pts.map(p=>p.clone());
  view.stableLandmarks=stableLandmarks;
  view.lastSeenAt=now;view.group.visible=true;

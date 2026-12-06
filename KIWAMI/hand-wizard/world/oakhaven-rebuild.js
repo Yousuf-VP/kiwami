@@ -137,6 +137,19 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
     [-49, 18, .76, 1], [50, 25, .8, 5], [-32, 43, .76, 6], [34, 44, .78, 2],
     [-24, 39, .68, 3], [24, 40, .72, 5], [-48, -20, .72, 1], [49, -23, .76, 4]
   ];
+  // Restore a continuous woodland edge with varied spacing and scale.
+  for (let i = 0; i < 32; i++) {
+    const a = i / 32 * Math.PI * 2;
+    const x = Math.cos(a) * rand(44, 50), z = Math.sin(a) * rand(43, 49);
+    if (Math.abs(x - 37) < 8) continue; // keep the river corridor open
+    treeSpots.push([x, z, rand(.66, .9), i % 7]);
+  }
+  // A secondary western copse gives the settlement a more natural forest boundary.
+  for (let i = 0; i < 12; i++) {
+    const x = -43 + (i % 4) * 3.4 + rand(-.8, .8);
+    const z = -39 + Math.floor(i / 4) * 5.2 + rand(-1, 1);
+    treeSpots.push([x, z, rand(.62, .82), i % 6]);
+  }
   function makeTree(x, z, scale, seed, hero = false) {
     const g = new THREE.Group(); g.position.set(x, terrainHeightAt(x, z), z); g.scale.setScalar(scale); treeRoot.add(g);
     const trunkHeight = hero ? 8.4 : rand(6.1, 7.6);

@@ -400,10 +400,9 @@ function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>
 function pinch(l){const palmWidth=dist(l[5],l[17]);return dist(l[4],l[8])<THREE.MathUtils.clamp(palmWidth*.28,.022,.065)}
 function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist(l[tip-2],l[0])*.92)n++;return n>=3}
 function toWorld(p,depth){
- // MediaPipe uses negative landmark Z for points closer to the camera.
- // Camera space looks down -Z, so invert that sign when mapping depth:
- // a palm turned toward the webcam now moves toward the viewer instead of away.
- const z=THREE.MathUtils.clamp(depth+p.z*1.35,.55,2.2);
+ // Reverse MediaPipe landmark depth so the tracked hand's palm/back orientation
+ // matches the physical hand instead of appearing as the opposite side.
+ const z=THREE.MathUtils.clamp(depth-p.z*1.35,.55,2.2);
  const planeH=2*z*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const planeW=planeH*camera.aspect;
  // Match the mirrored selfie preview so indicators align with the visible hands.

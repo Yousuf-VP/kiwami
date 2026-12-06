@@ -75,10 +75,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
   const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
   const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
-  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
-  ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);
+  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];\n  const innLane=[[0,-32],[5,-33],[10,-34]];
+  ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);ribbon(innLane,2.1);
   // Fine shoulders soften the edges of the cart roads.
-  for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8]]){
+  for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8],[innLane,2.1]]){
     const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],groundY(p[0],p[1],.075),p[1])));
     for(const side of [-1,1]){const edge=c.getPoints(50).map((p,i)=>{const t=c.getTangent(i/50),n=new T.Vector3(-t.z,0,t.x).normalize();return [p.x+n.x*side*w*.58,p.z+n.z*side*w*.58];});ribbon(edge,.22,vergeMat,.045,50);}
   }
@@ -134,8 +134,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Settlement arranged in deliberate blocks around the green, leaving clear lanes.
   const homes=[
     [-13,-14,7.5,8,-.2,0],[18,-24,7,8,.08,1],[13,-14,8,9,.28,0],
-    [-26,17,7,8,.42,1],[17,1,7.5,8,-.4,0],[-23,25,7,8,.22,0],[12,18,7.5,8,-.18,1],
-    [12,32,8,9,.12,0],[20,-29,8,9,-.25,1],[-30,-22,7,8,.5,0]
+    [-34,17,7,8,.42,1],[17,1,7.5,8,-.4,0],[-23,25,7,8,.22,0],[12,18,7.5,8,-.18,1],
+    [20,42,8,9,.12,0],[27,-41,8,9,-.25,1],[-30,-22,7,8,.5,0]
   ];
   homes.forEach(h=>cottage(...h));
   // Inn at the north side of the square, with a sign and porch.
@@ -163,7 +163,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // River channel follows the eastern valley, with natural banks and two crossings.
   const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=37+Math.sin(i*.17)*4.4+Math.sin(i*.055)*2.1;riverPts.push(new T.Vector3(x,groundY(x,z,.045),z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
-  for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;const lx=p.x+side.x*w,lz=p.z+side.z*w,rx=p.x-side.x*w,rz=p.z-side.z*w;riverVerts.push(lx,groundY(lx,lz,.045),lz,rx,groundY(rx,rz,.045),rz);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;const lx=p.x+side.x*w,lz=p.z+side.z*w,rx=p.x-side.x*w,rz=p.z-side.z*w;riverVerts.push(lx,groundY(lx,lz,.045),lz,rx,groundY(rx,rz,.045),rz);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+2,a+1,a+1,a+2,a+3);}}
   const riverGeo=new T.BufferGeometry();riverGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));riverGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));riverGeo.setIndex(riverIdx);riverGeo.computeVertexNormals();
   const riverMat=new T.MeshPhysicalMaterial({color:0x6ba9b4,roughness:.18,metalness:.08,clearcoat:.9,clearcoatRoughness:.12,transparent:true,opacity:.94});
   mesh(riverGeo,riverMat,group,0,0,0,false,true);
@@ -199,7 +199,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const bladeGeo=new T.BufferGeometry(),verts=[-.045,0,0,.045,0,0,0,.42,.025,-.045,0,0,0,.42,.025,.045,0,0];
   bladeGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3));bladeGeo.computeVertexNormals();
   const bladeCounts=[9500,7800,5200,3500],bladeMeshes=grassMats.map((m,i)=>new T.InstancedMesh(bladeGeo,m,bladeCounts[i])),dummy=new T.Object3D(),used=[0,0,0,0];
-  const roadLines=[mainRoad,westRoad,eastRoad,chapelRoad,farmRoad,northRiverRoad];
+  const roadLines=[mainRoad,westRoad,eastRoad,chapelRoad,farmRoad,northRiverRoad,innLane];
   const distanceToSegment=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?clamp(((px-a[0])*dx+(pz-a[1])*dz)/l,0,1):0;return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t);};
   for(let i=0;i<26000;i++){
     const x=rand(-70,70),z=rand(-70,70);

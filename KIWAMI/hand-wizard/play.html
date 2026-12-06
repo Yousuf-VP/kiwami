@@ -365,34 +365,47 @@ window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[
 scene.add(new THREE.HemisphereLight(0xe4f2ff,0x52643b,.98));
 const sun=new THREE.DirectionalLight(0xffe2b5,2.15);sun.position.set(-35,55,-25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xc3e5ff,.32);fill.position.set(24,16,-24);scene.add(fill);
-const terrainGeo=new THREE.PlaneGeometry(520,520,240,240),terrainPos=terrainGeo.attributes.position;
+const terrainGeo=new THREE.PlaneGeometry(520,520,260,260),terrainPos=terrainGeo.attributes.position;
 const terrainColors=[];
 for(let i=0;i<terrainPos.count;i++){
  const x=terrainPos.getX(i),y=terrainPos.getY(i);
- const broad=Math.sin(x*.009)*2.7+Math.cos(y*.011)*2.15+Math.sin((x+y)*.006)*1.55;
- const rolling=Math.sin(x*.023+Math.cos(y*.017))*0.48+Math.cos(y*.026-x*.014)*0.34;
- const detail=Math.sin(x*.075+Math.cos(y*.05))*.13+Math.cos(y*.082+x*.035)*.10;
+ const broad=Math.sin(x*.008)*6.2+Math.cos(y*.010)*4.8+Math.sin((x+y)*.006)*3.2;
+ const rolling=Math.sin(x*.022+Math.cos(y*.016))*1.05+Math.cos(y*.024-x*.014)*.82;
+ const detail=Math.sin(x*.075+Math.cos(y*.05))*.22+Math.cos(y*.082+x*.035)*.18;
  const height=broad+rolling+detail;
  terrainPos.setZ(i,height);
- const shade=THREE.MathUtils.clamp(.78+height*.035+(Math.sin(x*.19)*Math.cos(y*.17))*.045,.58,1.08);
- terrainColors.push(.34*shade,.47*shade,.23*shade);
+ const variation=Math.sin(x*.065)*Math.cos(y*.058)*.11+Math.sin((x-y)*.11)*.035;
+ const shade=THREE.MathUtils.clamp(.76+height*.018+variation,.48,1.12);
+ terrainColors.push(.30*shade,.43*shade,.19*shade);
 }
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(terrainColors,3));
 terrainGeo.computeVertexNormals();
-// Procedural grass/earth grain texture: no external asset dependency.
-const terrainCanvas=document.createElement('canvas');terrainCanvas.width=terrainCanvas.height=512;
+// High-contrast procedural grass, soil flecks and broad vegetation patches.
+const terrainCanvas=document.createElement('canvas');terrainCanvas.width=terrainCanvas.height=1024;
 const terrainCtx=terrainCanvas.getContext('2d');
-const pixels=terrainCtx.createImageData(512,512);
-for(let i=0;i<pixels.data.length;i+=4){
- const n=Math.random()*34;
- const patch=Math.sin((i/4%512)*.075)*Math.cos(Math.floor(i/4/512)*.068)*9;
- const v=76+n+patch;
- pixels.data[i]=Math.max(0,v*.83);pixels.data[i+1]=Math.max(0,v*1.12);pixels.data[i+2]=Math.max(0,v*.68);pixels.data[i+3]=255;
+terrainCtx.fillStyle='#526b35';terrainCtx.fillRect(0,0,1024,1024);
+for(let i=0;i<1450;i++){
+ const x=Math.random()*1024,y=Math.random()*1024,r=5+Math.random()*34;
+ terrainCtx.fillStyle=Math.random()>.52?'rgba(128,145,75,.42)':'rgba(48,62,34,.48)';
+ terrainCtx.beginPath();terrainCtx.ellipse(x,y,r*1.7,r,Math.random()*Math.PI,0,Math.PI*2);terrainCtx.fill();
 }
-terrainCtx.putImageData(pixels,0,0);
-const terrainTexture=new THREE.CanvasTexture(terrainCanvas);terrainTexture.wrapS=terrainTexture.wrapT=THREE.RepeatWrapping;terrainTexture.repeat.set(22,22);terrainTexture.colorSpace=THREE.SRGBColorSpace;terrainTexture.anisotropy= Math.min(renderer.capabilities.getMaxAnisotropy(),8);
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({map:terrainTexture,color:0xffffff,vertexColors:true,roughness:1,metalness:0}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
-const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshBasicMaterial({color:0x78945c}));farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-3.4;scene.add(farPlain);
+for(let i=0;i<52000;i++){
+ const x=Math.random()*1024,y=Math.random()*1024;
+ const light=Math.random()>.5;
+ terrainCtx.fillStyle=light?'rgba(173,166,105,.34)':'rgba(25,39,23,.42)';
+ terrainCtx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);
+}
+const terrainTexture=new THREE.CanvasTexture(terrainCanvas);
+terrainTexture.wrapS=terrainTexture.wrapT=THREE.RepeatWrapping;
+terrainTexture.repeat.set(9,9);
+terrainTexture.colorSpace=THREE.SRGBColorSpace;
+terrainTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({map:terrainTexture,color:0xffffff,vertexColors:true,roughness:1,metalness:0}));
+terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
+// Keep the distant horizon fill below the tallest terrain features so it cannot
+// cover the rolling ground or flatten the foreground valleys.
+const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshBasicMaterial({color:0x526b3d}));
+farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-24;scene.add(farPlain);
 // Visible sun disc: directional lights illuminate terrain but are not themselves rendered.
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4.2,24,16),new THREE.MeshBasicMaterial({color:0xffe5b5,fog:false}));sunDisc.position.set(-52,42,-145);scene.add(sunDisc);
 const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(7.5,20,12),new THREE.MeshBasicMaterial({color:0xffd99a,transparent:true,opacity:.12,depthWrite:false,fog:false}));sunGlow.position.copy(sunDisc.position);scene.add(sunGlow);
@@ -428,8 +441,8 @@ const handViews=[0,1].map((handIndex)=>{
  const skeleton=new THREE.LineSegments(lineGeometry,lineMaterial);skeleton.renderOrder=89;skeleton.frustumCulled=false;group.add(skeleton);
  // Cylinder links provide reliable thickness; WebGL LineBasicMaterial linewidth
  // is effectively fixed to one pixel on most browsers and GPUs.
- const linkGlowGeometry=new THREE.CylinderGeometry(.022,.022,1,8,1,true);
- const linkCoreGeometry=new THREE.CylinderGeometry(.011,.011,1,8,1,true);
+ const linkGlowGeometry=new THREE.CylinderGeometry(.050,.050,1,10,1,true);
+ const linkCoreGeometry=new THREE.CylinderGeometry(.024,.024,1,10,1,true);
  const linkGlowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.20,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const linkCoreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.92,depthTest:false,depthWrite:false,toneMapped:false});
  const linkMeshes=links.map(()=>{
@@ -522,31 +535,30 @@ function animate(){
    points:worldFromLandmarks(landmarks),
    detectedSide:handedness[index]?.[0]?.categoryName||null
   }));
-  const assigned=[null,null]; // slot 0 = physical left, slot 1 = physical right
-  // MediaPipe handedness is defined for mirrored selfie input. This video
-  // stream is unmirrored, so swap the reported label exactly once here.
+  const assigned=[null,null]; // fixed physical sides: 0 left, 1 right
+  // For two visible hands, use distinct MediaPipe handedness labels as the
+  // primary identity source. Do not let crossed wrist trajectories swap them.
   const labelSlot=d=>d.detectedSide==='Left'?1:d.detectedSide==='Right'?0:-1;
   const recent=i=>handViews[i].lastWrist&&now-handViews[i].lastSeenAt<700;
-  const motionCost=(slot,d)=>{
-   const view=handViews[slot];
-   if(!recent(slot))return 0.42;
-   const distance=view.lastWrist.distanceTo(d.points[0]);
-   return Math.min(distance,1.8)*1.15;
+  const trajectoryCost=(slot,d)=>{
+   if(!recent(slot))return .35;
+   return Math.min(handViews[slot].lastWrist.distanceTo(d.points[0]),1.8);
   };
   if(detections.length===1){
    const d=detections[0],label=labelSlot(d);
-   const costs=[0,1].map(slot=>{
-    const labelCost=label>=0&&label!==slot?0.95:0;
-    return motionCost(slot,d)+labelCost;
-   });
-   assigned[costs[0]<=costs[1]?0:1]=d;
+   if(label>=0)assigned[label]=d;
+   else assigned[trajectoryCost(0,d)<=trajectoryCost(1,d)?0:1]=d;
   }else if(detections.length>=2){
    const [a,b]=detections;
-   const cost=(slot,d)=>motionCost(slot,d)+(labelSlot(d)>=0&&labelSlot(d)!==slot?0.95:0);
-   const direct=cost(0,a)+cost(1,b);
-   const swapped=cost(0,b)+cost(1,a);
-   if(direct<=swapped){assigned[0]=a;assigned[1]=b;}
-   else{assigned[0]=b;assigned[1]=a;}
+   const la=labelSlot(a),lb=labelSlot(b);
+   if(la>=0&&lb>=0&&la!==lb){
+    assigned[la]=a;assigned[lb]=b;
+   }else{
+    const direct=trajectoryCost(0,a)+trajectoryCost(1,b);
+    const swapped=trajectoryCost(0,b)+trajectoryCost(1,a);
+    if(direct<=swapped){assigned[0]=a;assigned[1]=b;}
+    else{assigned[0]=b;assigned[1]=a;}
+   }
   }
   handViews.forEach((view,i)=>{
    const item=assigned[i];

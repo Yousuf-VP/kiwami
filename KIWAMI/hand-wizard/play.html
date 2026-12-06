@@ -1219,6 +1219,8 @@ function villageBlock(parent,mat,x,y,z,w,h,d,ry=0){
 }
 function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
  const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.rotation.y=angle;scene.add(g);const wall=stone;
+ // Continuous stone plinth and entrance threshold keep the cottage grounded and readable.
+ villageBlock(g,darkStone,0,.19,0,w+.48,.38,d+.48);
  villageBlock(g,wall,0,2.05,0,w,4.1,d);
  for(const xx of [-w*.47,w*.47])for(let row=0;row<4;row++){const block=villageBlock(g,darkStone,xx,.38+row*.88,d/2+.055,.34,.62,.13);block.rotation.y=(row%2)*.035;}
  // Heavy oak corner posts and half-timber cross braces.
@@ -1242,6 +1244,7 @@ function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
  villageBlock(g,timber,0,6.05,0,.2,.24,d+1.1);
  // Door, stone lintel, iron hinges and handle.
  villageBlock(g,timber,-w*.2,1.08,d/2+.17,1.15,2.15,.18);
+ villageBlock(g,stone,-w*.2,.16,d/2+.52,1.9,.30,.92);
  for(const yy of [.55,1.65])villageBlock(g,iron,-w*.2-.43,yy,d/2+.29,.09,.16,.06);
  villageBlock(g,iron,-w*.2+.35,1.12,d/2+.3,.08,.08,.08);
  villageBlock(g,stone,-w*.2,2.22,d/2+.19,1.45,.2,.34);

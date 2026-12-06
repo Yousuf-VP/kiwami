@@ -548,6 +548,7 @@ function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.hei
 let previousFrame=performance.now();
  let lastDiagnosticAt=0,renderFrames=0;
 function animate(){
+  renderFrames++;
  requestAnimationFrame(animate);
  const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;
  const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);

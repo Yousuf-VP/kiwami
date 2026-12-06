@@ -11,7 +11,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const clamp = T.MathUtils.clamp;
   const groundY = (x,z,offset=.04) => terrainHeightAt(x,z)+offset;
   const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
-  const mat = (color, roughness=.9, metalness=0, extra={}) => new T.MeshStandardMaterial({color,roughness,metalness,...extra});
+  const mat = (color, roughness=.9, metalness=0, extra={}) => { if (typeof metalness === 'object') { extra=metalness; metalness=0; } return new T.MeshStandardMaterial({color,roughness,metalness,...extra}); };
   const stone = mat(0x8c8777,.94), paleStone=mat(0xb2a68d,.92), darkStone=mat(0x45483f,.98);
   const timber=mat(0x563b27,.94), timberLight=mat(0x87613b,.9), roof=mat(0x55404a,.96), roofWarm=mat(0x765044,.95);
   const iron=mat(0x353d3b,.62,.58), glass= new T.MeshPhysicalMaterial({color:0x9dc5c8,roughness:.18,metalness:.1,transmission:.08,transparent:true,opacity:.9});

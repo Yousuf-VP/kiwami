@@ -1077,7 +1077,7 @@ window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[
 // SPELLREALM — bright early-morning village lighting with PBR shadows.
 scene.background=new THREE.Color(0x9bc9e8);scene.fog=new THREE.FogExp2(0xb8cbd0,.009);
 scene.add(new THREE.HemisphereLight(0xdaf0ff,0x536342,1.3));
-const sun=new THREE.DirectionalLight(0xffe4bd,2.8);sun.position.set(-28,38,-22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe4bd,3.15);sun.position.set(-28,38,-22);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;sun.shadow.radius=3;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xc6e4ff,.58);fill.position.set(24,16,-24);scene.add(fill);
 const warmFill=new THREE.PointLight(0xffc47a,7,18,2);warmFill.position.set(-7,3,-3);scene.add(warmFill);
 const terrainGeo=new THREE.PlaneGeometry(110,110,100,100),terrainPos=terrainGeo.attributes.position;
@@ -1135,7 +1135,13 @@ const stoneTex=detailedTex('stone');
 const roofTex=detailedTex('wood');
 const earthTex=detailedTex('grass');
 const leafTex=makeSurfaceTexture('#526c36','rgba(180,198,112,.55)','rgba(24,55,20,.7)',2);
-function pbr(mat,tex,bump=.12){mat.map=tex;mat.bumpMap=tex;mat.bumpScale=bump;mat.needsUpdate=true;return mat;}
+function makeRoughnessMap(source,variation=.22){
+ const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+ x.drawImage(source.image,0,0,512,512);const im=x.getImageData(0,0,512,512);
+ for(let i=0;i<im.data.length;i+=4){const l=(im.data[i]*.299+im.data[i+1]*.587+im.data[i+2]*.114)/255;const n=(Math.random()-.5)*variation*255;const v=THREE.MathUtils.clamp(188+(l-.5)*42+n,105,245);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
+ x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(source.repeat);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
+}
+function pbr(mat,tex,bump=.12){mat.map=tex;mat.bumpMap=tex;mat.bumpScale=bump;mat.roughnessMap=makeRoughnessMap(tex);mat.needsUpdate=true;return mat;}
 const plaster=pbr(new THREE.MeshStandardMaterial({color:0xe0cfaa,roughness:.94}),plasterTex,.11);
 const palePlaster=pbr(new THREE.MeshStandardMaterial({color:0xe9dfc4,roughness:.96}),plasterTex,.09);
 const timber=pbr(new THREE.MeshStandardMaterial({color:0x92704b,roughness:.88}),timberTex,.16);
@@ -1152,8 +1158,9 @@ function villageBlock(parent,mat,x,y,z,w,h,d,ry=0){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
 function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
- const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.rotation.y=angle;scene.add(g);const wall=variant%2?palePlaster:plaster;
+ const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.rotation.y=angle;scene.add(g);const wall=variant%2?palePlaster:stone;
  villageBlock(g,wall,0,2.05,0,w,4.1,d);
+ for(const xx of [-w*.47,w*.47])for(let row=0;row<4;row++){const block=villageBlock(g,darkStone,xx,.38+row*.88,d/2+.055,.34,.62,.13);block.rotation.y=(row%2)*.035;}
  // Heavy oak corner posts and half-timber cross braces.
  for(const xx of [-w*.46,w*.46,0])villageBlock(g,timber,xx,2.1,d/2+.12,.19,4.05,.22);
  for(const yy of [1.1,3.8])villageBlock(g,timber,0,yy,d/2+.14,w,.16,.2);
@@ -1161,8 +1168,16 @@ function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
  // Roof boards with ridge beam and individual raised tile courses.
  const roofMaterial=variant%2?roofLight:roofTile;
  for(const side of [-1,1]){
-  const plane=new THREE.Mesh(new THREE.BoxGeometry(w*.61,.28,d+1),roofMaterial);plane.position.set(side*w*.255,5.05,0);plane.rotation.z=-side*.58;plane.castShadow=true;plane.receiveShadow=true;g.add(plane);
-  for(let row=0;row<5;row++){const strip=new THREE.Mesh(new THREE.BoxGeometry(w*.58,.045,.09),timber);strip.position.set(side*w*.255,5.05+row*.035,-d*.43+row*d*.215);strip.rotation.z=-side*.58;g.add(strip);}
+  const plane=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.22,d+1.12),roofMaterial);plane.position.set(side*w*.255,5.05,0);plane.rotation.z=-side*.58;plane.castShadow=true;plane.receiveShadow=true;g.add(plane);
+  const boardCount=8;
+  for(let i=0;i<boardCount;i++){
+   const xLocal=side*(w*.045+(i+.5)*(w*.41/boardCount));
+   const yLocal=5.05-side*Math.tan(.58)*(Math.abs(xLocal)-w*.255);
+   const board=new THREE.Mesh(new THREE.BoxGeometry(w*.41/boardCount-.025,.105,d+1.04),i%3===0?roofLight:timber);
+   board.position.set(xLocal,yLocal+.105,((i%3)-1)*.012);board.rotation.z=-side*.58;board.castShadow=true;board.receiveShadow=true;g.add(board);
+   for(const end of [-1,1]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),iron);nail.position.set(xLocal,yLocal+.17,end*(d*.47));g.add(nail);}
+  }
+  for(let row=0;row<5;row++){const strip=new THREE.Mesh(new THREE.BoxGeometry(w*.59,.075,.12),timber);strip.position.set(side*w*.255,5.05+Math.sin(.58)*w*.255,-d*.43+row*d*.215);strip.rotation.z=-side*.58;strip.castShadow=true;g.add(strip);}
  }
  villageBlock(g,timber,0,6.05,0,.2,.24,d+1.1);
  // Door, stone lintel, iron hinges and handle.
@@ -1185,9 +1200,12 @@ function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
 function oakTree(x,z,scale=1,seed=0){
  const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
  const bark=pbr(new THREE.MeshStandardMaterial({color:0x9a7048,roughness:1}),barkTex,.32);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.36,.72,6.8,12),bark);trunk.position.y=3.4;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
- for(let i=0;i<7;i++){const a=i*2.399+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(.12,.25,3.1,8),bark);branch.position.set(Math.cos(a)*1.05,4.5+Math.sin(i)*.55,Math.sin(a)*1.05);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch);}
- for(let i=0;i<26;i++){const a=i*2.399+seed,ring=(i%4),rad=.8+ring*.65,h=5.4+(i%5)*.5,crown=new THREE.Mesh(new THREE.SphereGeometry(1.45+(i%3)*.17,24,18),leafMats[(i+seed)%leafMats.length]);crown.position.set(Math.cos(a)*rad,h,Math.sin(a)*rad);crown.scale.set(1.12,.9,1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.30,.78,6.8,20,5),bark);trunk.position.y=3.4;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
+ for(let i=0;i<7;i++){const a=i*2.399+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(.075,.24,3.1,12,3),bark);branch.position.set(Math.cos(a)*1.05,4.5+Math.sin(i)*.55,Math.sin(a)*1.05);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch);}
+ const crownCenters=[];
+ for(let i=0;i<26;i++){const a=i*2.399+seed,ring=(i%4),rad=.8+ring*.65,h=5.4+(i%5)*.5,cx=Math.cos(a)*rad,cz=Math.sin(a)*rad,rx=1.45+(i%3)*.17;crownCenters.push({x:cx,y:h,z:cz,r:rx});const crown=new THREE.Mesh(new THREE.SphereGeometry(rx,32,24),leafMats[(i+seed)%leafMats.length]);crown.position.set(cx,h,cz);crown.scale.set(1.12,.9,1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}
+ const leafGeo=new THREE.SphereGeometry(.105,7,6),leafDetail=new THREE.InstancedMesh(leafGeo,leafMats[1],150),leafDummy=new THREE.Object3D();
+ for(let i=0;i<150;i++){const c=crownCenters[i%crownCenters.length],a=i*2.399+seed,rad=c.r*(.35+Math.random()*.72);leafDummy.position.set(c.x+Math.cos(a)*rad,c.y+(Math.random()-.5)*c.r*.9,c.z+Math.sin(a)*rad);leafDummy.rotation.set(Math.random()*1.2,Math.random()*Math.PI*2,Math.random()*1.2);leafDummy.scale.set(.7+Math.random()*.8,.55+Math.random()*.7,.65+Math.random()*.8);leafDummy.updateMatrix();leafDetail.setMatrixAt(i,leafDummy.matrix);}leafDetail.castShadow=true;leafDetail.receiveShadow=true;g.add(leafDetail);
 }
 function pineTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);

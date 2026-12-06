@@ -495,9 +495,18 @@ function toWorld(p,depth){
 }
 function worldFromLandmarks(landmarks){
  const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
- // Keep the inverse depth response, but avoid a second dynamic scale correction.
- const depth=THREE.MathUtils.clamp(.78+span*1.65,.78,1.18);
- return landmarks.map(p=>toWorld(p,depth));
+ // A closer real hand has a larger normalized palm span. Push its virtual
+ // counterpart farther away, with a stronger response to overcome landmark spread.
+ const depth=THREE.MathUtils.clamp(.72+span*2.6,.78,1.35);
+ // Normalize the landmark geometry around the palm center independently for
+ // each hand. This prevents raw screen-space landmark spread from making it grow.
+ const handScale=THREE.MathUtils.clamp(.16/Math.max(span,.001),.45,2.2);
+ const anchor=landmarks[9];
+ return landmarks.map(p=>toWorld({
+  ...p,
+  x:anchor.x+(p.x-anchor.x)*handScale,
+  y:anchor.y+(p.y-anchor.y)*handScale
+ },depth));
 }
 function smoothHandPoints(view,raw,now){
  // One Euro filter: suppresses small landmark tremors but adapts to fast motion.

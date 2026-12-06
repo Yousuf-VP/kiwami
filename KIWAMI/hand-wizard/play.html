@@ -620,6 +620,22 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   .menu-title.spellrealm-title{font-size:clamp(34px,10vw,66px)!important;white-space:normal}
 }
 
+
+/* SPELLREALM original illustrated world background */
+.menu-scene{
+  background:#090817 url("../assets/spellrealm-world.svg") center center / cover no-repeat!important;
+  filter:saturate(1.08) brightness(1.04);
+}
+#mainMenu{
+  background:
+    linear-gradient(90deg,rgba(7,6,18,.76) 0%,rgba(7,6,18,.44) 42%,rgba(7,6,18,.10) 100%),
+    linear-gradient(0deg,rgba(7,6,18,.56),transparent 58%)!important;
+}
+@media(max-width:760px){
+  .menu-scene{background-position:58% center!important}
+  #mainMenu{background:linear-gradient(90deg,rgba(7,6,18,.72),rgba(7,6,18,.28)),linear-gradient(0deg,rgba(7,6,18,.62),transparent 70%)!important}
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>

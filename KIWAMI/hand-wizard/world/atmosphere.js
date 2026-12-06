@@ -149,7 +149,7 @@ export function createAtmosphere(scene, camera, sun) {
   const sunToCamera = new THREE.Vector3();
   const cameraDirection = new THREE.Vector3();
   const update = (elapsedSeconds = 0) => {
-    sky.position.copy(camera.position);
+    camera.getWorldPosition(sky.position);
     skyUniforms.time.value = elapsedSeconds;
     skyUniforms.sunDirection.value.copy(sun.position).normalize();
 

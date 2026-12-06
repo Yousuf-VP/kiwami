@@ -61,7 +61,7 @@ const obstacles=[];function collidesAt(x,z){return obstacles.some(o=>Math.abs(x-
 function updatePlayer(dt){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0),len=Math.hypot(f,s);if(len){const speed=(keys.ShiftLeft||keys.ShiftRight)?6.1:3.1;const dx=(-Math.sin(cameraYaw)*f/len+Math.cos(cameraYaw)*s/len)*speed*dt,dz=(-Math.cos(cameraYaw)*f/len-Math.sin(cameraYaw)*s/len)*speed*dt;if(!collidesAt(playerRoot.position.x+dx,playerRoot.position.z))playerRoot.position.x+=dx;if(!collidesAt(playerRoot.position.x,playerRoot.position.z+dz))playerRoot.position.z+=dz;}playerRoot.rotation.y=cameraYaw;camera.rotation.set(cameraPitch,0,0,'YXZ');camera.position.y=1.58;}
 /* One genuine two-hand FBX rig: J_Left_Hand / J_Right_Hand plus individually named phalanges. */
 const FBX_URL='../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx';
-const vrRigRoot=new THREE.Group();camera.add(vrRigRoot);vrRigRoot.position.set(0,-.08,-.56);vrRigRoot.visible=false;
+const vrRigRoot=new THREE.Group();camera.add(vrRigRoot);vrRigRoot.position.set(0,-.02,-.34);vrRigRoot.visible=false;
 const rigBones=Object.create(null),boneRest=Object.create(null),handRoots={Left:null,Right:null};
 const fingerNames=['Thumb','Index','Middle','Ring','Pinky'];
 const handViews={
@@ -109,7 +109,7 @@ new FBXLoader().load(FBX_URL,fbx=>{
 },undefined,error=>{console.error('VR hands FBX failed:',error);$('#message').textContent='Could not load the local VR Hands FBX. Check the asset path.';});
 const _parentQ=new THREE.Quaternion(),_invQ=new THREE.Quaternion(),_deltaQ=new THREE.Quaternion(),_targetQ=new THREE.Quaternion();
 const _v1=new THREE.Vector3(),_v2=new THREE.Vector3();
-function landmarkCamera(p){const z=-.48;const h=2*Math.abs(z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));return new THREE.Vector3((.5-p.x)*h*camera.aspect*.88,(.5-p.y)*h*.88,z-p.z*.16);}
+function landmarkCamera(p){const z=-.34;const h=2*Math.abs(z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));return new THREE.Vector3((.5-p.x)*h*camera.aspect*.58,(.5-p.y)*h*.58,z-p.z*.055);}
 function setBoneAimWorld(bone,startWorld,endWorld,alpha=.8){
  const rest=boneRest[bone.name];if(!rest||!bone.parent)return;
  bone.parent.getWorldQuaternion(_parentQ);_invQ.copy(_parentQ).invert();
@@ -127,10 +127,10 @@ function setHandRoot(side,l){
  const idx=getBone(side,'Index',1),mid=getBone(side,'Middle',1),pnk=getBone(side,'Pinky',1);
  if(idx&&mid&&pnk){
   const rx=idx.position.clone().sub(pnk.position).normalize(),ry=mid.position.clone().normalize(),rz=rx.clone().cross(ry).normalize();
-  if(rz.lengthSq()>1e-7){ry.copy(rz.clone().cross(rx)).normalize();const restBasisQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(rx,ry,rz)).invert();const desiredWorld=targetBasisQ.multiply(restBasisQ);root.parent.getWorldQuaternion(_parentQ);root.quaternion.slerp(_invQ.copy(_parentQ).invert().multiply(desiredWorld),.72);}
+  if(rz.lengthSq()>1e-7){ry.copy(rz.clone().cross(rx)).normalize();const restBasisQ=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(rx,ry,rz)).invert();const desiredWorld=targetBasisQ.multiply(restBasisQ);root.parent.getWorldQuaternion(_parentQ);root.quaternion.slerp(_invQ.copy(_parentQ).invert().multiply(desiredWorld),.45);}
  }
  root.parent.updateMatrixWorld(true);
- const wristWorld=camera.localToWorld(wrist.clone());root.parent.worldToLocal(wristWorld);root.position.lerp(wristWorld,.78);
+ const wristWorld=camera.localToWorld(wrist.clone());root.parent.worldToLocal(wristWorld);root.position.lerp(wristWorld,.92);
  root.updateMatrixWorld(true);
  const chains=[
   ['Thumb',[0,1,2,3,4]],
@@ -144,17 +144,17 @@ function setHandRoot(side,l){
    const bone=getBone(side,finger,joint);if(!bone)continue;
    const a=landmarkCamera(l[ids[joint-1]]),b=landmarkCamera(l[ids[joint]]);
    const start=camera.localToWorld(a),end=camera.localToWorld(b);
-   setBoneAimWorld(bone,start,end,.9);
+   setBoneAimWorld(bone,start,end,.72);
   }
  }
 }
 function updateForearm(side,l){
  const view=handViews[side],wrist=landmarkCamera(l[0]);
  const sign=side==='Left'?-1:1;
- const start=wrist.clone().add(new THREE.Vector3(sign*.08,-.43,.015));
+ const start=wrist.clone().add(new THREE.Vector3(sign*.035,-.27,.012));
  const end=wrist.clone();const direction=end.clone().sub(start);
  view.forearm.visible=true;view.forearm.position.copy(start).add(end).multiplyScalar(.5);
- view.forearm.scale.set(1,direction.length()/.48,1);
+ view.forearm.scale.set(.82,Math.min(direction.length(),.29)/.48,.82);
  view.forearm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
  view.cuff.visible=true;view.cuff.position.copy(wrist);view.cuff.quaternion.copy(view.forearm.quaternion);
 }
@@ -168,13 +168,13 @@ function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist
 function burst(pos){const geo=new THREE.BufferGeometry(),count=55,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function tryCast(l){if(castCooldown>0)return;const palm=landmarkCamera(l[0]).lerp(landmarkCamera(l[9]),.5);const world=camera.localToWorld(palm);let best=null,bd=1.45;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(world);if(d<bd){best=r;bd=d;}});if(best){best.charge+=.38;best.core.material.emissiveIntensity=1.5+best.charge*4;best.group.scale.setScalar(1+best.charge*.12);castCooldown=.35;if(best.charge>=1){best.active=true;best.core.material.color.set(0x7ef4ff);best.core.material.emissive.set(0x24bce8);best.ring.material.color.set(0x7ef4ff);best.halo.color.set(0x44eaff);score++;burst(best.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! All three runes are awakened.':'Rune awakened. Find the next one.';}else $('#message').textContent='Arcane energy connected — pinch again to awaken the rune.';}}
 function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
-async function start(){if(starting)return;starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:960},height:{ideal:540}}});video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);$('#pip').style.display='block';$('#message').textContent='Loading MediaPipe hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5});$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Tracking active — both rigged hands and all finger joints are driven by your camera.';}catch(e){console.error(e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
+async function start(){if(starting)return;starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:960},height:{ideal:540}}});video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);$('#pip').style.display='block';$('#message').textContent='Loading MediaPipe hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5});$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Tracking active — hands are mapped closer to the camera with compact forearms.';}catch(e){console.error(e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
 function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';resetTrackedHands();$('#start').textContent='START HAND TRACKING';}
 $('#start').addEventListener('click',()=>stream?stop():start());
 $('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset.';updateHud();});
 let previousFrame=performance.now();
 function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-previousFrame)/1000,.05);previousFrame=now;updatePlayer(dt);castCooldown=Math.max(0,castCooldown-dt);runes.forEach((r,i)=>{r.group.rotation.y=now*.00045+i;r.ring.rotation.z=now*.0006;r.core.position.y=Math.sin(now*.0014+i)*.07;});
- if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,now),list=result.landmarks||[];drawDebug(list);resetTrackedHands();for(let i=0;i<list.length;i++){const l=list[i],label=result.handedness?.[i]?.[0]?.categoryName;const side=label==='Left'?'Left':label==='Right'?'Right':(l[0].x>.5?'Left':'Right');handViews[side].landmarks=l;setHandRoot(side,l);updateForearm(side,l);if(pinch(l))tryCast(l);}if(list.length)$('#message').textContent='Real VR hand rig active · '+list.length+' hand(s) detected · individual fingers articulated.';else $('#message').textContent='Show both hands to the camera to begin tracking.';}
+ if(detector&&video.readyState>=2&&video.currentTime!==lastTime){lastTime=video.currentTime;const result=detector.detectForVideo(video,now),list=result.landmarks||[];drawDebug(list);resetTrackedHands();for(let i=0;i<list.length;i++){const l=list[i],label=result.handedness?.[i]?.[0]?.categoryName;const side=label==='Left'?'Right':label==='Right'?'Left':(l[0].x>.5?'Left':'Right');handViews[side].landmarks=l;setHandRoot(side,l);updateForearm(side,l);if(pinch(l))tryCast(l);}if(list.length)$('#message').textContent='Real VR hand rig active · '+list.length+' hand(s) detected.';else $('#message').textContent='Show both hands to the camera to begin tracking.';}
  renderer.render(scene,camera);}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();animate();
 </script>

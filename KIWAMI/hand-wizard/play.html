@@ -131,10 +131,15 @@ function setBoneAimWorld(bone,startWorld,endWorld,alpha=.8){
  _deltaQ.setFromUnitVectors(rest.direction,desired);_targetQ.copy(_deltaQ).multiply(rest.q);bone.quaternion.slerp(_targetQ,alpha);
 }
 function setHandRoot(side,l){
- // Keep the FBX wrist/root bones in their authored rest positions. Moving or
- // rotating these weighted roots was pulling the shared skinned mesh across
- // the screen and tangling both hands. Only the individual finger joints are
- // driven by MediaPipe; the two hand meshes stay separated in the FBX rig.
+ // Reposition each actual FBX wrist bone to the tracked MediaPipe wrist.
+ // Convert the camera-space wrist through world space into the wrist bone
+ // parent's local coordinates; assigning an absolute position avoids drift.
+ const root=handRoots[side];
+ if(root && root.parent){
+  const wristWorld=camera.localToWorld(landmarkCamera(l[0]).clone());
+  const wristInParent=root.parent.worldToLocal(wristWorld.clone());
+  root.position.copy(wristInParent);
+ }
  const chains=[
   ['Thumb',[0,1,2,3,4]],
   ['Index',[0,5,6,7,8]],

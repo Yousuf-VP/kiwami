@@ -463,8 +463,9 @@ const handViews=[0,1].map((handIndex)=>{
  const skeleton=new THREE.LineSegments(lineGeometry,lineMaterial);skeleton.renderOrder=89;skeleton.frustumCulled=false;group.add(skeleton);
  // Cylinder links provide reliable thickness; WebGL LineBasicMaterial linewidth
  // is effectively fixed to one pixel on most browsers and GPUs.
- const linkGlowGeometry=new THREE.CapsuleGeometry(.042,1,6,16);
- const linkCoreGeometry=new THREE.CapsuleGeometry(.026,1,6,20);
+ // Slimmer links give the tracked hands more natural proportions.
+ const linkGlowGeometry=new THREE.CapsuleGeometry(.027,1,6,16);
+ const linkCoreGeometry=new THREE.CapsuleGeometry(.016,1,6,20);
  const linkGlowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.20,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const linkCoreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.92,depthTest:false,depthWrite:false,toneMapped:false});
  const linkMeshes=links.map(()=>{
@@ -491,7 +492,8 @@ function toWorld(p,depth){
 }
 function worldFromLandmarks(landmarks){
  const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
- const depth=THREE.MathUtils.clamp(1.72-span*2.4,.82,1.55);
+ // Keep virtual hands within comfortable first-person reach.
+ const depth=THREE.MathUtils.clamp(1.18-span*1.65,.78,1.18);
  return landmarks.map(p=>toWorld(p,depth));
 }
 function smoothHandPoints(view,raw,now){

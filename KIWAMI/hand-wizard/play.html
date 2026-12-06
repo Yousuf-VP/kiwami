@@ -528,7 +528,7 @@ function animate(){
    const item=assigned[i];
    if(item){
     trackedRigHands[i===0?'Left':'Right']=item.landmarks;
-    view.lastWrist.copy ? view.lastWrist.copy(item.points[0]) : view.lastWrist=item.points[0].clone();
+    if(view.lastWrist)view.lastWrist.copy(item.points[0]);else view.lastWrist=item.points[0].clone();
     const g=poseHand(view,item.landmarks,now);if(g.pinch&&!view.wasPinch)tryCast(view);view.wasPinch=g.pinch;
    }else if(now-view.lastSeenAt>180){view.group.visible=false;view.points=null;view.wasPinch=false;view.smoothedPoints=null;view.filterVelocity=null;view.lastPoseTime=0;}
   });

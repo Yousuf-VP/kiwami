@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080713">
-<title>Hand Wizard — KIWAMI</title>
+<title>KIWAMI — The First Trial</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@700;900&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap');
 :root{--violet:#a78bfa;--cyan:#82eaff;--ink:#080713}
@@ -426,77 +426,167 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
  #mainMenu{background:linear-gradient(0deg,rgba(4,6,16,.98),rgba(4,6,16,.68) 64%,rgba(4,6,16,.24))!important}
 }
 
+
+/* KIWAMI — complete main-menu rebuild */
+#mainMenu{
+  isolation:isolate!important;overflow:hidden!important;display:grid!important;
+  place-items:center!important;padding:92px 6vw 62px!important;
+  background:linear-gradient(90deg,rgba(4,8,15,.86) 0%,rgba(5,10,18,.62) 43%,rgba(5,9,16,.2) 76%,rgba(5,9,16,.34) 100%),
+             linear-gradient(0deg,rgba(3,7,13,.78),transparent 48%)!important;
+  backdrop-filter:none!important;
+}
+#mainMenu.hidden{display:none!important}
+.menu-scene{
+  position:absolute!important;inset:-2%!important;z-index:-2!important;
+  background-image:url("https://images6.alphacoders.com/103/1031489.jpg")!important;
+  background-size:cover!important;background-position:center 48%!important;background-repeat:no-repeat!important;
+  transform:scale(1.035)!important;animation:kiwamiMenuDrift 32s ease-in-out infinite alternate!important;
+}
+.menu-scene:before{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(4,8,15,.55),transparent 58%,rgba(4,8,15,.15)),
+             linear-gradient(0deg,rgba(3,7,13,.5),transparent 42%);
+}
+.menu-scene:after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 72% 42%,transparent 0 25%,rgba(2,6,12,.28) 75%),
+             linear-gradient(180deg,rgba(3,7,13,.2),transparent 35%);
+}
+@keyframes kiwamiMenuDrift{from{transform:scale(1.035) translate3d(0,0,0)}to{transform:scale(1.09) translate3d(-.6%,.35%,0)}}
+.menu-topline{
+  position:absolute!important;z-index:3!important;top:0!important;left:0!important;right:0!important;
+  height:76px!important;padding:0 5.5vw!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+  border-bottom:1px solid rgba(210,222,236,.12)!important;
+  background:linear-gradient(180deg,rgba(3,7,13,.72),rgba(3,7,13,.08))!important;
+}
+.menu-brand{font:700 15px Orbitron,sans-serif!important;letter-spacing:.22em!important;color:#f0f3f6!important}
+.menu-brand span{color:#b7c7d6!important;font-weight:500!important}
+.menu-build{display:flex!important;align-items:center!important;gap:11px!important;color:#b4c0ca!important;font:9px Orbitron,sans-serif!important;letter-spacing:.16em!important}
+.menu-build i{width:4px;height:4px;border-radius:50%;background:#c9a56b;box-shadow:0 0 10px #c9a56b}
+.menu-shell{
+  position:relative!important;z-index:2!important;width:min(1160px,100%)!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(280px,370px)!important;
+  align-items:center!important;gap:clamp(35px,7vw,110px)!important;margin:0 auto!important;
+}
+.menu-copy{
+  max-width:620px!important;padding:0!important;border:0!important;background:transparent!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+}
+.menu-eyebrow{font:600 10px Orbitron,sans-serif!important;letter-spacing:.22em!important;color:#c1ccd5!important}
+.menu-eyebrow:before{width:34px!important;height:1px!important;background:#c4a16a!important;box-shadow:0 0 12px #c4a16a66!important}
+.menu-title{
+  margin:24px 0 0!important;font:800 clamp(66px,10vw,126px)/.9 Orbitron,sans-serif!important;
+  letter-spacing:-.075em!important;color:#f2f4f5!important;text-shadow:0 8px 38px #000b!important;
+}
+.menu-title span{display:inline!important;color:inherit!important;background:none!important;-webkit-text-fill-color:currentColor!important;filter:none!important;text-shadow:none!important}
+.menu-subtitle{
+  margin:22px 0 0!important;font:600 clamp(14px,1.7vw,19px) Rajdhani,sans-serif!important;
+  letter-spacing:.22em!important;color:#d1b27d!important;text-shadow:none!important;
+}
+.menu-description{max-width:490px!important;margin:13px 0 0!important;color:#c2cbd2!important;font:500 16px/1.7 Rajdhani,sans-serif!important}
+.menu-actions{width:min(330px,100%)!important;display:grid!important;gap:10px!important}
+.menu-button,.menu-button.primary{
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-height:54px!important;padding:0 19px!important;
+  border:1px solid rgba(191,204,214,.28)!important;border-radius:3px!important;clip-path:none!important;
+  background:linear-gradient(100deg,rgba(13,21,30,.88),rgba(13,19,27,.72))!important;
+  color:#e4e9ed!important;font:700 10px Orbitron,sans-serif!important;letter-spacing:.15em!important;
+  text-shadow:none!important;box-shadow:inset 0 1px rgba(255,255,255,.05),0 5px 18px #0005!important;
+  transition:background .2s,border-color .2s,transform .2s!important;
+}
+.menu-button:before,.menu-button:after{display:none!important;content:none!important}
+.menu-button:hover,.menu-button.primary:hover{
+  transform:translateX(4px)!important;filter:none!important;border-color:#c7a66f!important;
+  background:linear-gradient(100deg,rgba(44,42,37,.96),rgba(17,24,31,.9))!important;
+  box-shadow:inset 3px 0 #c7a66f,0 8px 22px #0007!important;
+}
+.menu-button:active,.menu-button.primary:active{transform:translateX(2px)!important}
+.menu-button.primary{
+  border-color:#d4b77f!important;background:linear-gradient(100deg,#d3b77f,#aa8957)!important;
+  color:#1d1a16!important;box-shadow:0 6px 24px #0006,inset 0 1px #fff8!important;
+}
+.menu-button.primary:hover{background:linear-gradient(100deg,#e2c994,#b99761)!important}
+.menu-button small,.menu-button.primary small{font:10px Orbitron,sans-serif!important;opacity:.72!important;color:inherit!important}
+.menu-side{
+  position:relative!important;padding:27px!important;border:1px solid rgba(193,207,218,.23)!important;border-radius:4px!important;
+  background:linear-gradient(145deg,rgba(9,16,24,.88),rgba(8,13,20,.76))!important;
+  box-shadow:0 24px 70px #0008,inset 0 1px rgba(255,255,255,.07)!important;backdrop-filter:blur(12px)!important;
+}
+.menu-side:before{content:none!important;display:none!important}
+.menu-side-kicker{font:600 9px Orbitron,sans-serif!important;letter-spacing:.2em!important;color:#c6a976!important}
+.menu-side h2{margin:14px 0 10px!important;font:700 21px Orbitron,sans-serif!important;letter-spacing:.02em!important;color:#edf1f4!important}
+.menu-side p{margin:0!important;color:#b7c1c9!important;font:500 14px/1.65 Rajdhani,sans-serif!important}
+.menu-divider{height:1px!important;margin:21px 0!important;background:linear-gradient(90deg,#c6a97666,rgba(255,255,255,.08),transparent)!important}
+.menu-feature{display:flex!important;gap:13px!important;align-items:center!important;margin:13px 0!important;color:#d6dde2!important;font:500 14px Rajdhani,sans-serif!important}
+.menu-feature b{display:grid!important;place-items:center!important;width:30px!important;height:30px!important;border:1px solid #b99b6c66!important;border-radius:3px!important;background:#b99b6c12!important;color:#d9bd8b!important;font:600 10px Orbitron,sans-serif!important}
+.menu-panel{margin-top:20px!important;padding-top:18px!important;border-top:1px solid #ffffff20!important}
+.menu-panel h3{font:600 11px Orbitron,sans-serif!important;letter-spacing:.15em!important;color:#d7bd8c!important}
+.menu-panel p{margin:8px 0!important;color:#c0c9d0!important;font:500 14px/1.45 Rajdhani,sans-serif!important}
+.menu-panel label{font:9px Orbitron,sans-serif!important;color:#d7bd8c!important}
+.menu-panel input[type=range]{accent-color:#c6a976!important}
+.menu-foot{
+  position:absolute!important;left:5.5vw!important;right:5.5vw!important;bottom:20px!important;
+  display:flex!important;justify-content:space-between!important;color:#a1adb7!important;
+  font:9px Orbitron,sans-serif!important;letter-spacing:.16em!important;
+}
+@media(max-width:760px){
+ #mainMenu{padding:96px 22px 62px!important;align-items:center!important;overflow:auto!important}
+ .menu-topline{height:64px!important;padding:0 22px!important}.menu-brand{font-size:12px!important}.menu-build{font-size:8px!important}
+ .menu-shell{grid-template-columns:1fr!important;gap:22px!important;max-width:540px!important}
+ .menu-title{font-size:clamp(58px,17vw,88px)!important;margin-top:18px!important}
+ .menu-subtitle{margin-top:16px!important}.menu-description{font-size:14px!important}
+ .menu-side{padding:19px!important}.menu-side h2{font-size:17px!important}
+ .menu-divider,.menu-feature{display:none!important}
+ .menu-foot{left:22px!important;right:22px!important;bottom:12px!important;font-size:7px!important}
+}
+@media(prefers-reduced-motion:reduce){.menu-scene{animation:none!important}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 
 <div id="mainMenu">
-  <div class="menu-scene" aria-hidden="true">
-    <div class="scene-moon"></div>
-    <div class="scene-ridge scene-ridge-back"></div>
-    <div class="scene-castle">
-      <svg viewBox="0 0 900 360" preserveAspectRatio="none">
-        <path d="M0 360V245h55v-70h35v70h42v-115h28v-55h18v55h28v115h48v-85h38v-70h20v70h40v85h58v-150h30v-65h20v65h30v150h48v-100h38v-55h20v55h35v100h45v-135h24v-45h18v45h30v135h70v115Z" fill="#100d25" stroke="#7660a6" stroke-opacity=".45" stroke-width="3"/>
-        <path d="M0 260h900M170 185h110M390 210h120M620 235h100" stroke="#a98bda" stroke-opacity=".2" stroke-width="3"/>
-        <g fill="#d9a8ff" opacity=".65"><path d="M190 110l8 22-8 22-8-22z"/><path d="M440 78l8 22-8 22-8-22z"/><path d="M700 145l8 22-8 22-8-22z"/></g>
-      </svg>
-    </div>
-    <div class="scene-mist"></div>
-    <div class="menu-wizard">
-      <svg viewBox="0 0 320 520" role="presentation">
-        <defs><linearGradient id="wizardCloak" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#544078"/><stop offset=".55" stop-color="#21172f"/><stop offset="1" stop-color="#0b0915"/></linearGradient><linearGradient id="wizardStaff" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#7b58c8"/><stop offset=".5" stop-color="#f0c8ff"/><stop offset="1" stop-color="#6845b5"/></linearGradient></defs>
-        <ellipse cx="158" cy="496" rx="115" ry="15" fill="#080611" opacity=".7"/>
-        <path d="M104 167L68 215 36 430Q92 474 166 475q82 0 127-44l-43-217-38-48z" fill="url(#wizardCloak)" stroke="#9c79d0" stroke-width="3"/>
-        <path d="M105 185Q145 220 198 184l-14 80q-35 32-70 0z" fill="#171124" stroke="#6d5194" stroke-width="2"/>
-        <path d="M104 171L58 210 14 360l48 31 65-132zM213 174l52 32 42 151-48 26-61-126z" fill="#30213f" stroke="#8868b4" stroke-width="3"/>
-        <path d="M112 145Q150 118 190 145l-5 62q-35 30-68 0z" fill="#17101f"/>
-        <path d="M84 146Q145 60 218 142L196 155 112 158z" fill="#17101f" stroke="#b08bd8" stroke-width="4"/>
-        <path d="M87 145L31 169Q84 111 148 104q-35 20-61 41z" fill="#241832"/>
-        <path d="M143 161q16-11 31 0l-7 17h-17z" fill="#d8b7f2" opacity=".72"/>
-        <path d="M249 200L279 471" stroke="#6845a4" stroke-width="9" stroke-linecap="round"/><path d="M249 200L279 471" stroke="url(#wizardStaff)" stroke-width="3" stroke-linecap="round"/>
-        <path d="M245 184q-28-22 0-48 28 26 0 48z" fill="#b77cff" stroke="#f1d2ff" stroke-width="3" filter="url(#wizardGlow)"/>
-        <circle cx="245" cy="160" r="34" fill="#9b5cff" opacity=".16"/>
-        <path d="M82 420q75 38 159 0" fill="none" stroke="#c3a0e8" stroke-opacity=".5" stroke-width="3"/>
-      </svg>
-    </div>
-    <div class="scene-embers"></div>
+  <div class="menu-scene" aria-hidden="true"></div>
+  <div class="menu-topline">
+    <div class="menu-brand">KIWAMI <span>REALM</span></div>
+    <div class="menu-build">FIRST TRIAL <i></i> DEMO BUILD</div>
   </div>
   <div class="menu-shell">
     <section class="menu-copy">
-      <div class="menu-eyebrow">KIWAMI ORIGINAL EXPERIENCE / 001</div>
-      <h1 class="menu-title">HAND <span>WIZARD</span></h1>
-      <p class="menu-subtitle">THE WORLD IS YOURS TO COMMAND.</p>
-      <p class="menu-description">A first-person magic trial. Explore a living landscape, awaken ancient runes, and shape your spells with your own hands.</p>
-      <div class="menu-actions" style="margin-top:28px">
-        <button class="menu-button primary" id="menuPlay">ENTER THE WORLD <small>▶</small></button>
+      <div class="menu-eyebrow">AN ORIGINAL FIRST-PERSON EXPERIENCE</div>
+      <h1 class="menu-title">KIWAMI</h1>
+      <p class="menu-subtitle">ENTER THE FORGOTTEN REALM</p>
+      <p class="menu-description">A world of ancient ruins and forgotten power. Explore the sanctum, discover its secrets, and awaken the runes with your own hands.</p>
+      <div class="menu-actions" style="margin-top:30px">
+        <button class="menu-button primary" id="menuPlay">START GAME <small>▶</small></button>
         <button class="menu-button" id="menuHow">HOW TO PLAY <small>01</small></button>
         <button class="menu-button" id="menuSettings">SETTINGS <small>02</small></button>
       </div>
     </section>
     <aside class="menu-side">
-      <div class="menu-side-kicker">YOUR FIRST TRIAL</div>
-      <h2>THE AWAKENING</h2>
-      <p>Three dormant runes are scattered across the sanctum. Find them, focus your energy, and bring the chamber back to life.</p>
+      <div class="menu-side-kicker">YOUR FIRST OBJECTIVE</div>
+      <h2>THE THREE RUNES</h2>
+      <p>Explore the ancient grounds and locate three dormant runes. Approach each one and activate it to restore the sanctum.</p>
       <div class="menu-divider"></div>
-      <div class="menu-feature"><b>W</b><span>Explore the world freely</span></div>
-      <div class="menu-feature"><b>✧</b><span>Cast with gestures or keyboard</span></div>
-      <div class="menu-feature"><b>III</b><span>Awaken all three runes</span></div>
+      <div class="menu-feature"><b>01</b><span>Explore the environment</span></div>
+      <div class="menu-feature"><b>02</b><span>Find the hidden runes</span></div>
+      <div class="menu-feature"><b>03</b><span>Activate all three</span></div>
       <div class="menu-panel" id="howPanel">
         <h3>CONTROLS</h3>
-        <p><b>W A S D</b> — Move</p><p><b>MOUSE</b> — Look around (click the world)</p><p><b>SHIFT</b> — Sprint</p><p><b>E</b> — Cast near a rune</p><p><b>PINCH</b> — Cast using hand tracking</p>
-        <p>Press <b>START HAND TRACKING</b> after entering to enable your camera.</p>
+        <p><b>W A S D</b> — Move</p><p><b>MOUSE</b> — Look around</p><p><b>SHIFT</b> — Sprint</p><p><b>E</b> — Activate a nearby rune</p><p><b>PINCH</b> — Activate using hand tracking</p>
+        <p>Camera access is optional. Keyboard controls work without it.</p>
       </div>
       <div class="menu-panel" id="settingsPanel">
         <h3>LOOK SENSITIVITY</h3>
         <label for="lookSensitivity">MOUSE LOOK</label>
         <input id="lookSensitivity" type="range" min="50" max="180" value="100">
         <p id="sensitivityValue">100% — Standard</p>
-        <p>Camera access is optional. Keyboard casting works without it.</p>
+        <p>Adjust how quickly the camera turns.</p>
       </div>
     </aside>
   </div>
-  <div class="menu-foot"><span>KIWAMI / HAND WIZARD</span><span>DEMO BUILD · 2026</span></div>
+  <div class="menu-foot"><span>KIWAMI REALM</span><span>AN ORIGINAL EXPERIENCE · 2026</span></div>
 </div>
 <script>
 (() => {
@@ -523,7 +613,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 </script>
 
 <div id="world"></div>
-<header><div class="brand"><span>KIWAMI</span> / HAND WIZARD</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E CAST</div></header>
+<header><div class="brand"><span>KIWAMI</span> / THE FIRST TRIAL</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E ACTIVATE</div></header>
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>

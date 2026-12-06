@@ -484,8 +484,11 @@ function toWorld(p,depth){
  // Build landmarks in a hand-local frame. The group's 180-degree Y rotation
  // turns this into a forward-facing first-person hand in camera space.
  // MediaPipe Z is reversed into Three.js camera-forward depth.
- const z=THREE.MathUtils.clamp(depth+p.z*1.35,.55,2.2);
- const planeH=2*z*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
+ const z=THREE.MathUtils.clamp(depth+p.z*.45,.72,1.35);
+ // Keep the landmark plane fixed while depth changes. Scaling this plane by z
+ // would cancel perspective and stop distant virtual hands from appearing smaller.
+ const referenceDepth=.90;
+ const planeH=2*referenceDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const planeW=planeH*camera.aspect;
  // The group rotation flips local X, preserving the mirrored selfie alignment.
  return new THREE.Vector3((p.x-.5)*planeW,(.5-p.y)*planeH,z);

@@ -492,8 +492,9 @@ function toWorld(p,depth){
 }
 function worldFromLandmarks(landmarks){
  const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
- // Keep virtual hands within comfortable first-person reach.
- const depth=THREE.MathUtils.clamp(1.18-span*1.65,.78,1.18);
+ // Inverse depth mapping: a hand brought closer to the webcam (larger palm span)
+ // moves its virtual counterpart farther away from the first-person camera.
+ const depth=THREE.MathUtils.clamp(.78+span*1.65,.78,1.18);
  return landmarks.map(p=>toWorld(p,depth));
 }
 function smoothHandPoints(view,raw,now){

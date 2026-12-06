@@ -495,10 +495,22 @@ function toWorld(p,depth){
 }
 function worldFromLandmarks(landmarks){
  const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
- // Inverse depth mapping: a hand brought closer to the webcam (larger palm span)
- // moves its virtual counterpart farther away from the first-person camera.
- const depth=THREE.MathUtils.clamp(.78+span*1.65,.78,1.18);
- return landmarks.map(p=>toWorld(p,depth));
+ // A larger normalized palm span means the real hand is closer to the webcam.
+ // Move the virtual hand farther away in response (larger camera-forward depth).
+ const depth=THREE.MathUtils.clamp(.70+span*2.0,.78,1.25);
+ // MediaPipe landmarks are normalized screen coordinates, so their raw spread
+ // grows as the real hand approaches the webcam. Remove that scale change from
+ // the hand geometry itself; otherwise it overwhelms the inverse depth effect.
+ const handScale=THREE.MathUtils.clamp(.16/Math.max(span,.001),.60,1.70);
+ // Scale around the palm center so hand position on screen remains independent
+ // from hand size. The fixed projection plane then lets perspective control size.
+ const anchor=landmarks[9];
+ const normalized=landmarks.map(p=>({
+  ...p,
+  x:anchor.x+(p.x-anchor.x)*handScale,
+  y:anchor.y+(p.y-anchor.y)*handScale
+ }));
+ return normalized.map(p=>toWorld(p,depth));
 }
 function smoothHandPoints(view,raw,now){
  // One Euro filter: suppresses small landmark tremors but adapts to fast motion.

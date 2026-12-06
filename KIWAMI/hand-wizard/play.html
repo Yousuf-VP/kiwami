@@ -338,10 +338,18 @@ function updatePlayer(delta) {
   if (!collidesAt(playerRoot.position.x, playerRoot.position.z + dz)) { playerRoot.position.z += dz; moved ||= Math.abs(dz) > 0.0001; }
   setCharacterMotion(moved, sprinting);
 }
+function terrainHeightAt(worldX,worldZ) {
+  // PlaneGeometry is rotated -90 degrees around X, so its local Y maps to -world Z.
+  const x=worldX,y=-worldZ;
+  const broad=Math.sin(x*.008)*6.2+Math.cos(y*.010)*4.8+Math.sin((x+y)*.006)*3.2;
+  const rolling=Math.sin(x*.022+Math.cos(y*.016))*1.05+Math.cos(y*.024-x*.014)*.82;
+  const detail=Math.sin(x*.075+Math.cos(y*.05))*.22+Math.cos(y*.082+x*.035)*.18;
+  return broad+rolling+detail-.12;
+}
 function updateFollowCamera() {
-  // Eye camera stays at a fixed local height. Player translation/yaw are
-  // applied once by playerRoot; pitch belongs only to the camera.
-  playerRoot.position.y = 0;
+  // Keep the player's feet on the procedural terrain instead of forcing the
+  // root to world Y=0 (the ground at the spawn point is roughly 4.8 units high).
+  playerRoot.position.y = terrainHeightAt(playerRoot.position.x,playerRoot.position.z);
   playerRoot.rotation.y = cameraYaw;
   camera.position.set(0, 1.58, 0);
   camera.rotation.set(cameraPitch, 0, 0, 'YXZ');
@@ -414,7 +422,7 @@ const runeGroup=new THREE.Group();scene.add(runeGroup);
 const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x24164b,emissiveIntensity:.35,metalness:.28,roughness:.72});
 const altarStone=new THREE.MeshStandardMaterial({color:0x686477,roughness:.92,metalness:.04});
 for(let i=0;i<3;i++){
- const g=new THREE.Group();g.position.set((i-1)*3.2,0,-5.8);
+ const g=new THREE.Group();g.position.set((i-1)*3.2,terrainHeightAt((i-1)*3.2,-5.8),-5.8);
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,.22,8),altarStone);base.position.y=.11;base.castShadow=true;base.receiveShadow=true;g.add(base);
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,.78,6),altarStone);shaft.position.y=.58;shaft.castShadow=true;shaft.receiveShadow=true;g.add(shaft);
  const core=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.10),runeMat.clone());core.position.set(0,.62,.285);core.rotation.z=.12;g.add(core);

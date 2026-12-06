@@ -22,10 +22,84 @@ button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
 #camera{display:none}.pip{position:fixed;z-index:3;right:22px;bottom:112px;width:min(205px,30vw);aspect-ratio:4/3;border:1px solid #a78bfa66;border-radius:12px;overflow:hidden;background:#090814;display:none}
 #preview,#debug{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}#debug{pointer-events:none}
 @media(max-width:650px){header{padding:0 14px}.studio{font-size:8px}.hud{left:14px;top:75px}.stats{right:14px;top:75px}.objective{font-size:15px}.panel{bottom:10px;flex-direction:column;align-items:stretch}.actions button{flex:1}.pip{right:12px;bottom:150px;width:32vw;min-width:110px}}
+
+/* KIWAMI main menu */
+body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .gesture-status,body.menu-open .panel,body.menu-open .pip{display:none!important}
+#mainMenu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:linear-gradient(90deg,rgba(5,7,16,.84),rgba(5,7,16,.48) 58%,rgba(5,7,16,.24)),linear-gradient(0deg,rgba(5,7,16,.48),transparent 55%);backdrop-filter:blur(2px)}
+#mainMenu.hidden{display:none}
+.menu-shell{width:min(1080px,100%);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.72fr);align-items:center;gap:48px}
+.menu-copy{max-width:650px}
+.menu-eyebrow{display:flex;align-items:center;gap:12px;color:#b9a9e7;font:10px Orbitron;letter-spacing:.24em}
+.menu-eyebrow:before{content:"";width:30px;height:1px;background:#9b83ef;box-shadow:0 0 14px #9b83ef}
+.menu-title{margin:22px 0 4px;font:800 clamp(52px,9vw,112px)/.88 Orbitron,sans-serif;letter-spacing:-.075em;color:#fff;text-shadow:0 8px 50px #05030b}
+.menu-title span{display:block;color:#b9a0ff;text-shadow:0 0 32px #9271ff66}
+.menu-subtitle{margin:24px 0 0;color:#d5cfe5;font:600 clamp(16px,2vw,21px) Rajdhani;letter-spacing:.07em}
+.menu-description{max-width:470px;margin:12px 0 0;color:#aaa5ba;font-size:15px;line-height:1.65}
+.menu-actions{display:grid;gap:10px;width:min(310px,100%)}
+.menu-button{width:100%;min-height:52px;border:1px solid #a78bfa55;border-radius:8px;background:#111020d9;color:#eee8ff;font:700 11px Orbitron;letter-spacing:.14em;text-align:left;padding:0 20px;transition:transform .2s,border-color .2s,background .2s}
+.menu-button:hover{transform:translateX(5px);border-color:#bca5ff;background:#211a37}
+.menu-button.primary{background:linear-gradient(110deg,#bba0ff,#7fe7f7);border:0;color:#100d1d;box-shadow:0 8px 36px #8f7bff35}
+.menu-button.primary:hover{background:linear-gradient(110deg,#d0bdff,#a0f2ff)}
+.menu-button small{float:right;opacity:.62;font:10px Rajdhani;letter-spacing:.08em}
+.menu-side{padding:26px;border:1px solid #b7a2fa42;border-radius:14px;background:linear-gradient(145deg,#171329dc,#090a16dc);box-shadow:0 24px 90px #0008}
+.menu-side-kicker{font:9px Orbitron;letter-spacing:.18em;color:#a99bc9}
+.menu-side h2{margin:12px 0 8px;font:600 23px Orbitron;color:#f3efff}
+.menu-side p{margin:0;color:#aaa4bb;font-size:14px;line-height:1.55}
+.menu-divider{height:1px;background:#ffffff18;margin:20px 0}
+.menu-feature{display:flex;gap:12px;align-items:center;margin:14px 0;color:#d8d1e8;font-size:14px}
+.menu-feature b{display:grid;place-items:center;width:30px;height:30px;border:1px solid #a78bfa55;border-radius:8px;color:#aeeeff;font:11px Orbitron}
+.menu-panel{display:none;margin-top:20px;padding-top:18px;border-top:1px solid #ffffff1c}
+.menu-panel.active{display:block}
+.menu-panel h3{margin:0 0 10px;font:600 13px Orbitron;letter-spacing:.1em;color:#d8caff}
+.menu-panel p{margin:8px 0;color:#bdb6cc;font-size:14px;line-height:1.5}
+.menu-panel label{display:block;margin:12px 0 6px;color:#d8caff;font:10px Orbitron;letter-spacing:.1em}
+.menu-panel input[type=range]{width:100%;accent-color:#a78bfa}
+.menu-foot{position:absolute;left:28px;right:28px;bottom:18px;display:flex;justify-content:space-between;color:#77718c;font:9px Orbitron;letter-spacing:.14em}
+@media(max-width:760px){#mainMenu{padding:22px 18px 56px;align-items:center;overflow:auto}.menu-shell{grid-template-columns:1fr;gap:24px;max-width:540px}.menu-title{font-size:clamp(48px,15vw,78px);margin-top:16px}.menu-subtitle{margin-top:16px}.menu-description{font-size:14px}.menu-side{padding:18px}.menu-side>.menu-divider,.menu-feature{display:none}.menu-side h2{font-size:18px}.menu-side p{font-size:13px}.menu-foot{left:18px;right:18px;bottom:12px;font-size:8px}}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
+
+<div id="mainMenu">
+  <div class="menu-shell">
+    <section class="menu-copy">
+      <div class="menu-eyebrow">KIWAMI ORIGINAL EXPERIENCE / 001</div>
+      <h1 class="menu-title">HAND <span>WIZARD</span></h1>
+      <p class="menu-subtitle">THE WORLD IS YOURS TO COMMAND.</p>
+      <p class="menu-description">A first-person magic trial. Explore a living landscape, awaken ancient runes, and shape your spells with your own hands.</p>
+      <div class="menu-actions" style="margin-top:28px">
+        <button class="menu-button primary" id="menuPlay">ENTER THE WORLD <small>▶</small></button>
+        <button class="menu-button" id="menuHow">HOW TO PLAY <small>01</small></button>
+        <button class="menu-button" id="menuSettings">SETTINGS <small>02</small></button>
+      </div>
+    </section>
+    <aside class="menu-side">
+      <div class="menu-side-kicker">YOUR FIRST TRIAL</div>
+      <h2>THE AWAKENING</h2>
+      <p>Three dormant runes are scattered across the sanctum. Find them, focus your energy, and bring the chamber back to life.</p>
+      <div class="menu-divider"></div>
+      <div class="menu-feature"><b>W</b><span>Explore the world freely</span></div>
+      <div class="menu-feature"><b>✧</b><span>Cast with gestures or keyboard</span></div>
+      <div class="menu-feature"><b>III</b><span>Awaken all three runes</span></div>
+      <div class="menu-panel" id="howPanel">
+        <h3>CONTROLS</h3>
+        <p><b>W A S D</b> — Move</p><p><b>MOUSE</b> — Look around (click the world)</p><p><b>SHIFT</b> — Sprint</p><p><b>E</b> — Cast near a rune</p><p><b>PINCH</b> — Cast using hand tracking</p>
+        <p>Press <b>START HAND TRACKING</b> after entering to enable your camera.</p>
+      </div>
+      <div class="menu-panel" id="settingsPanel">
+        <h3>LOOK SENSITIVITY</h3>
+        <label for="lookSensitivity">MOUSE LOOK</label>
+        <input id="lookSensitivity" type="range" min="50" max="180" value="100">
+        <p id="sensitivityValue">100% — Standard</p>
+        <p>Camera access is optional. Keyboard casting works without it.</p>
+      </div>
+    </aside>
+  </div>
+  <div class="menu-foot"><span>KIWAMI / HAND WIZARD</span><span>DEMO BUILD · 2026</span></div>
+</div>
+
 <div id="world"></div>
 <header><div class="brand"><span>KIWAMI</span> / HAND WIZARD</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E CAST</div></header>
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
@@ -321,7 +395,7 @@ function updateRogueArms(){
 let idleAction = null, moveAction = null, sprintAction = null, activeCharacterAction = null;
 const keys = Object.create(null);
 const obstacles = [];
-let cameraYaw = 0, cameraPitch = 0.16, pointerLocked = false;
+let cameraYaw = 0, cameraPitch = 0.16, pointerLocked = false, gameStarted = false, lookSensitivity = 1;
 const moveSpeed = 3.25, sprintSpeed = 6.4, playerRadius = 0.34;
 const moveVelocity = new THREE.Vector3();
 const cameraTarget = new THREE.Vector3();
@@ -336,6 +410,7 @@ function setCharacterMotion(moving, sprinting) {
 function collidesAt(x, z) {  return obstacles.some(o => Math.abs(x-o.x) < o.half + playerRadius && Math.abs(z-o.z) < o.half + playerRadius);
 }
 function updatePlayer(delta) {
+  if (!gameStarted) { setCharacterMotion(false,false); return; }
   const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   const inputLength = Math.hypot(forward, strafe);
@@ -369,15 +444,17 @@ function updateFollowCamera() {
   camera.rotation.set(cameraPitch, 0, 0, 'YXZ');
 }
 renderer.domElement.addEventListener('click', () => {
+  if (!gameStarted) return;
   if (document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.();
 });
 document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === renderer.domElement; });
 document.addEventListener('mousemove', e => {
   if (!pointerLocked) return;
-  cameraYaw -= e.movementX * 0.0022;
-  cameraPitch = THREE.MathUtils.clamp(cameraPitch + e.movementY * 0.0018, -0.85, 0.85);
+  cameraYaw -= e.movementX * 0.0022 * lookSensitivity;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + e.movementY * 0.0018 * lookSensitivity, -0.85, 0.85);
 });
 document.addEventListener('keydown', e => {
+  if (!gameStarted) return;
   if (['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)) { keys[e.code] = true; if (pointerLocked) e.preventDefault(); }
   if (e.code === 'KeyE' && !e.repeat) castNearestRune();
 });
@@ -589,6 +666,23 @@ async function start(){if(starting)return;console.info('[KIWAMI CAMERA] Start re
 function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>{v.group.visible=false;v.smoothedPoints=null;v.filterVelocity=null;v.smoothedLandmarks=null;v.stableLandmarks=null;v.lastPoseTime=0;v.lastSeenAt=0;v.wasPinch=false;v.points=null;});trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
 $('#start').addEventListener('click',()=>stream?stop():start());
 $('#reset').addEventListener('click',()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();});
+const menu=$('#mainMenu'),howPanel=$('#howPanel'),settingsPanel=$('#settingsPanel');
+function showMenuPanel(which){
+  howPanel.classList.toggle('active',which==='how');
+  settingsPanel.classList.toggle('active',which==='settings');
+}
+$('#menuPlay').addEventListener('click',()=>{
+  gameStarted=true;menu.classList.add('hidden');document.body.classList.remove('menu-open');
+  $('#message').textContent='Welcome to the sanctum. Awaken all three runes.';
+});
+$('#menuHow').addEventListener('click',()=>showMenuPanel(howPanel.classList.contains('active')?'':'how'));
+$('#menuSettings').addEventListener('click',()=>showMenuPanel(settingsPanel.classList.contains('active')?'':'settings'));
+$('#lookSensitivity').addEventListener('input',e=>{
+  lookSensitivity=Number(e.target.value)/100;
+  $('#sensitivityValue').textContent=e.target.value+'% — '+(lookSensitivity<.85?'Slow':lookSensitivity>1.25?'Fast':'Standard');
+});
+document.body.classList.add('menu-open');
+
 function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
 let previousFrame=performance.now();
  // Function-scope diagnostics counters are initialized before animate() starts.

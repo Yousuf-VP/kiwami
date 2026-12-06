@@ -14,7 +14,7 @@ header{position:fixed;z-index:3;inset:0 0 auto;height:64px;padding:0 24px;displa
 .brand{font:700 12px Orbitron;letter-spacing:.17em}.brand span{color:var(--violet)}.studio{font:10px Orbitron;letter-spacing:.13em;color:#a9a0bd}
 .hud{position:fixed;z-index:3;left:24px;top:84px;display:grid;gap:7px;pointer-events:none}
 .kicker{font:9px Orbitron;letter-spacing:.18em;color:#9c91b7}.objective{font:600 18px Rajdhani}.sub{font-size:14px;color:#aaa2bc}
-.stats{position:fixed;z-index:3;right:24px;top:84px;text-align:right}.stats b{font:600 22px Orbitron;color:var(--cyan)}.stats small{display:block;font:9px Orbitron;letter-spacing:.14em;color:#a69bbd}
+.stats{position:fixed;z-index:3;right:24px;top:84px;text-align:right}.stats b{font:600 22px Orbitron;color:var(--cyan)}.stats small{display:block;font:9px Orbitron;letter-spacing:.14em;color:#a69bbd}.gesture-status{position:fixed;z-index:3;right:24px;top:142px;padding:8px 11px;border:1px solid #a78bfa55;border-radius:9px;background:#100e20b8;color:#bca9ff;font:9px Orbitron;letter-spacing:.1em}
 .panel{position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:min(590px,calc(100% - 28px));padding:14px 16px;border:1px solid #a78bfa55;border-radius:15px;background:#100e20dc;backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 16px 60px #0009}
 #message{font-size:14px;color:#c2b9d4}.actions{display:flex;gap:8px}
 button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(110deg,#b99cff,#83eaff);color:#100d1c;font:700 10px Orbitron;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
@@ -30,6 +30,7 @@ button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
 <header><div class="brand"><span>KIWAMI</span> / HAND WIZARD</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E CAST</div></header>
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
+<div id="gestureStatus" class="gesture-status">GESTURE: NONE</div>
 <div class="pip" id="pip"><video id="preview" autoplay playsinline muted></video><canvas id="debug"></canvas></div>
 <div class="panel"><div id="message">Click the world to lock mouse. WASD move · SHIFT sprint · E casts nearby runes. Webcam hands enable gesture casting.</div><div class="actions"><button class="secondary" id="reset">RESET</button><button id="start">START HAND TRACKING</button></div></div>
 <video id="camera" autoplay playsinline muted></video>
@@ -539,6 +540,36 @@ function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textC
 function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function awakenRune(r){if(!r||r.active)return;r.active=true;r.charge=1;r.core.material.color.set(0x7ef4ff);r.core.material.emissive.set(0x24bce8);r.ring.material.color.set(0x7ef4ff);score++;burst(r.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! The sanctum is awake.':'Rune awakened. Find the next altar.';}
 function castNearestRune(){const p=playerRoot.position;let best=null,bd=5.4;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(p);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · press E again near the altar.';}}
+
+const gestureState={candidate:'NONE',since:0,lastTriggered:0};
+const avgPoint=(l,ids)=>{const p={x:0,y:0};ids.forEach(i=>{p.x+=l[i].x/ids.length;p.y+=l[i].y/ids.length;});return p;};
+const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const fingerExtended=(l,tip,pip)=>Math.hypot(l[tip].x-l[0].x,l[tip].y-l[0].y)>Math.hypot(l[pip].x-l[0].x,l[pip].y-l[0].y)*1.12;
+function classifyTwoHandGesture(left,right){
+ if(!left||!right)return 'NONE';
+ const lp=avgPoint(left,[0,5,9,13,17]),rp=avgPoint(right,[0,5,9,13,17]);
+ const wrists=pointDistance(left[0],right[0]),palms=pointDistance(lp,rp);
+ const extended=l=>[[8,6],[12,10],[16,14],[20,18]].filter(([tip,pip])=>fingerExtended(l,tip,pip)).length;
+ const le=extended(left),re=extended(right);
+ const alignedTips=[8,12,16,20].filter(i=>pointDistance(left[i],right[i])<.17).length;
+ if(wrists<.34&&palms<.16&&le>=3&&re>=3&&alignedTips>=3)return 'NAMASTE';
+ if(wrists<.38&&palms<.23&&le<=2&&re<=2)return 'FINGER LOCK';
+ return 'NONE';
+}
+function updateTwoHandGesture(assigned,now){
+ const gesture=classifyTwoHandGesture(assigned[0],assigned[1]),badge=$('#gestureStatus');
+ if(gesture!==gestureState.candidate){gestureState.candidate=gesture;gestureState.since=now;}
+ const held=gesture!=='NONE'&&now-gestureState.since>420;
+ badge.textContent='GESTURE: '+(held?gesture:gesture==='NONE'?'NONE':'DETECTING…');
+ badge.style.color=held?'#82eaff':'#bca9ff';
+ if(held&&now-gestureState.lastTriggered>1500){
+  gestureState.lastTriggered=now;
+  console.info('[KIWAMI GESTURE]',{gesture,heldMs:Math.round(now-gestureState.since)});
+  castNearestRune();
+  $('#message').textContent=gesture==='NAMASTE'?'Namaste detected · rune energy invoked.':'Finger lock detected · rune energy invoked.';
+ }
+}
+
 function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=2.25;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;castCooldown=.3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · pinch again to release.';}}
 async function start(){if(starting)return;console.info('[KIWAMI CAMERA] Start requested');starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});console.info('[KIWAMI CAMERA] Permission granted',stream.getVideoTracks().map(t=>({label:t.label,settings:t.getSettings()})));video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);console.info('[KIWAMI CAMERA] Video playing',{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState});$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');console.info('[KIWAMI MEDIAPIPE] WASM runtime loaded');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.45,minHandPresenceConfidence:.45,minTrackingConfidence:.45});console.info('[KIWAMI MEDIAPIPE] HandLandmarker ready');$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking active · low-latency tracking is running.';}catch(e){console.error('[KIWAMI START FAILED]',e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
 function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>{v.group.visible=false;v.smoothedPoints=null;v.filterVelocity=null;v.smoothedLandmarks=null;v.stableLandmarks=null;v.lastPoseTime=0;v.lastSeenAt=0;v.wasPinch=false;v.points=null;});trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
@@ -601,7 +632,8 @@ function animate(){
     if(now-view.lastSeenAt>700){view.smoothedPoints=null;view.filterVelocity=null;view.smoothedLandmarks=null;view.stableLandmarks=null;view.lastPoseTime=0;view.lastWrist=null;}
    }
   });
-  if(list.length)$('#message').textContent='Hand tracking active · 21 glowing landmarks are following your hand.';
+  updateTwoHandGesture(assigned.map(item=>item?.landmarks||null),now);
+  if(list.length)$('#message').textContent='Hand tracking active · two-hand gestures enabled.';
   else $('#message').textContent='Hands out of view · move them back into the camera frame.';
  }
  updateRogueArms();

@@ -1120,19 +1120,21 @@ function makeSurfaceTexture(base,grainA,grainB,scale=1){
  for(let i=0;i<42000;i++){const xx=Math.random()*1024,yy=Math.random()*1024,r=.4+Math.random()*3;x.fillStyle=Math.random()>.5?grainA:grainB;x.globalAlpha=.12+Math.random()*.3;x.beginPath();x.arc(xx,yy,r,0,Math.PI*2);x.fill();}x.globalAlpha=1;
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(scale,scale);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);return t;
 }
-function detailconst plasterTex=makeSurfaceTexture('#bca985','rgba(255,239,200,.7)','rgba(65,48,30,.65)',1.5);
+function detailedTex(kind){
+ const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
+ if(kind==='stone'){x.fillStyle='#554f45';x.fillRect(0,0,1024,1024);const bh=1024/12;for(let r=0;r<12;r++){let px=r%2?-100:-160;while(px<1100){const w=125+Math.random()*115,n=70+Math.floor(Math.random()*55);x.fillStyle='rgb('+n+','+(n-3)+','+(n-9)+')';x.fillRect(px+3,r*bh+3,w-6,bh-8);x.fillStyle='rgba(235,220,190,.15)';x.fillRect(px+8,r*bh+8,w-16,3);x.fillStyle='rgba(12,10,8,.38)';x.fillRect(px+5,r*bh+bh-12,w-10,4);for(let k=0;k<90;k++){x.fillStyle=Math.random()>.5?'rgba(230,218,190,.13)':'rgba(20,18,15,.2)';x.fillRect(px+8+Math.random()*(w-16),r*bh+8+Math.random()*(bh-18),1+Math.random()*5,1+Math.random()*3);}px+=w;}}}
+ if(kind==='wood'){x.fillStyle='#59402b';x.fillRect(0,0,1024,1024);for(let r=0;r<16;r++){const y=r*64;x.fillStyle=['#755638','#62472f','#805e3d','#59402c'][r%4];x.fillRect(0,y+2,1024,59);x.fillStyle='rgba(15,9,5,.7)';x.fillRect(0,y,1024,4);for(let k=0;k<140;k++){const yy=y+5+Math.random()*52,xx=Math.random()*1024;x.strokeStyle=Math.random()>.5?'rgba(15,9,5,.4)':'rgba(230,185,120,.22)';x.lineWidth=.5+Math.random()*2;x.beginPath();x.moveTo(xx,yy);x.bezierCurveTo(xx+35,yy-4,xx+75,yy+4,xx+140,yy);x.stroke();}}}
+ if(kind==='bark'){x.fillStyle='#49301f';x.fillRect(0,0,1024,1024);for(let i=0;i<460;i++){const xx=Math.random()*1024,w=2+Math.random()*18;x.fillStyle=Math.random()>.5?'rgba(155,105,59,.6)':'rgba(10,7,4,.55)';x.fillRect(xx,0,w,1024);x.strokeStyle='rgba(205,150,86,.25)';x.lineWidth=2;x.beginPath();x.moveTo(xx,Math.random()*1024);x.lineTo(xx+(Math.random()-.5)*15,1024);x.stroke();}}
+ if(kind==='grass'){x.fillStyle='#526a38';x.fillRect(0,0,1024,1024);for(let i=0;i<85000;i++){const xx=Math.random()*1024,yy=Math.random()*1024;x.strokeStyle=['rgba(164,166,87,.55)','rgba(25,57,22,.7)','rgba(108,132,57,.6)','rgba(194,177,105,.3)'][i%4];x.lineWidth=.6+Math.random()*1.5;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(Math.random()-.5)*12,yy-5-Math.random()*13);x.stroke();}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='grass'?5:kind==='stone'?1.7:1.3,kind==='grass'?5:kind==='stone'?1.7:1.5);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);return t;
+}
+const plasterTex=makeSurfaceTexture('#bca985','rgba(255,239,200,.7)','rgba(65,48,30,.65)',1.5);
 const timberTex=detailedTex('wood');
 const barkTex=detailedTex('bark');
 const stoneTex=detailedTex('stone');
 const roofTex=detailedTex('wood');
 const earthTex=detailedTex('grass');
 const leafTex=makeSurfaceTexture('#526c36','rgba(180,198,112,.55)','rgba(24,55,20,.7)',2);
-='rgba(12,10,8,.38)';x.fillRect(px+5,r*bh+bh-12,w-10,4);for(let k=0;k<90;k++){x.fillStyle=Math.random()>.5?'rgba(230,218,190,.13)':'rgba(20,18,15,.2)';x.fillRect(px+8+Math.random()*(w-16),r*bh+8+Math.random()*(bh-18),1+Math.random()*5,1+Math.random()*3);}px+=w;}}}
- if(kind==='wood'){x.fillStyle='#59402b';x.fillRect(0,0,1024,1024);for(let r=0;r<16;r++){const y=r*64;x.fillStyle=['#755638','#62472f','#805e3d','#59402c'][r%4];x.fillRect(0,y+2,1024,59);x.fillStyle='rgba(15,9,5,.7)';x.fillRect(0,y,1024,4);for(let k=0;k<140;k++){const yy=y+5+Math.random()*52,xx=Math.random()*1024;x.strokeStyle=Math.random()>.5?'rgba(15,9,5,.4)':'rgba(230,185,120,.22)';x.lineWidth=.5+Math.random()*2;x.beginPath();x.moveTo(xx,yy);x.bezierCurveTo(xx+35,yy-4,xx+75,yy+4,xx+140,yy);x.stroke();}}}
- if(kind==='bark'){x.fillStyle='#49301f';x.fillRect(0,0,1024,1024);for(let i=0;i<460;i++){const xx=Math.random()*1024,w=2+Math.random()*18;x.fillStyle=Math.random()>.5?'rgba(155,105,59,.6)':'rgba(10,7,4,.55)';x.fillRect(xx,0,w,1024);x.strokeStyle='rgba(205,150,86,.25)';x.lineWidth=2;x.beginPath();x.moveTo(xx,Math.random()*1024);x.lineTo(xx+(Math.random()-.5)*15,1024);x.stroke();}}
- if(kind==='grass'){x.fillStyle='#526a38';x.fillRect(0,0,1024,1024);for(let i=0;i<105000;i++){const xx=Math.random()*1024,yy=Math.random()*1024;x.strokeStyle=['rgba(164,166,87,.55)','rgba(25,57,22,.7)','rgba(108,132,57,.6)','rgba(194,177,105,.3)'][i%4];x.lineWidth=.6+Math.random()*1.5;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(Math.random()-.5)*12,yy-5-Math.random()*13);x.stroke();}}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='grass'?5:kind==='stone'?1.7:1.3,kind==='grass'?5:kind==='stone'?1.7:1.5);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);return t;
-}
 function pbr(mat,tex,bump=.12){mat.map=tex;mat.bumpMap=tex;mat.bumpScale=bump;mat.needsUpdate=true;return mat;}
 const plaster=pbr(new THREE.MeshStandardMaterial({color:0xe0cfaa,roughness:.94}),plasterTex,.11);
 const palePlaster=pbr(new THREE.MeshStandardMaterial({color:0xe9dfc4,roughness:.96}),plasterTex,.09);

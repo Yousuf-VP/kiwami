@@ -56,7 +56,7 @@ for(const side of [-1,1]){
   const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
   shoulder.position.set(side*0.235,-0.48,-0.32); shoulder.scale.set(1.05,0.92,0.88); humanoidBase.add(shoulder);
 }
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('#world').appendChild(renderer.domElement);
 
 // KIWAMI player character — the rigged hooded rogue stored with this game.
 // The player root owns world movement and yaw. The camera is an eye-height
@@ -362,14 +362,14 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => { if (['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)) keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });
 // Open morning plain: broad rolling grassland, warm sunlight and a clear blue sky.
-scene.add(new THREE.HemisphereLight(0xe5f5ff,0x64794a,1.55));
-const sun=new THREE.DirectionalLight(0xffe2ad,2.15);sun.position.set(-28,42,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
-const fill=new THREE.DirectionalLight(0xc3e5ff,.55);fill.position.set(24,16,-24);scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xd9eaff,0x566b3d,.82));
+const sun=new THREE.DirectionalLight(0xffd79b,1.05);sun.position.set(-28,42,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xc3e5ff,.22);fill.position.set(24,16,-24);scene.add(fill);
 const terrainGeo=new THREE.PlaneGeometry(420,420,150,150),terrainPos=terrainGeo.attributes.position;
 for(let i=0;i<terrainPos.count;i++){const x=terrainPos.getX(i),y=terrainPos.getY(i);const broad=Math.sin(x*.018)*.42+Math.cos(y*.021)*.34+Math.sin((x+y)*.012)*.26;const detail=Math.sin(x*.065+Math.cos(y*.04))*.055+Math.cos(y*.058+x*.025)*.045;terrainPos.setZ(i,broad+detail);}
 terrainGeo.computeVertexNormals();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x789b55,roughness:1,metalness:0}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
-const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshBasicMaterial({color:0x9fbd7b}));farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-.42;scene.add(farPlain);
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66834b,roughness:1,metalness:0}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
+const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshBasicMaterial({color:0x879d68}));farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-.42;scene.add(farPlain);
 const sanctum=new THREE.Group();scene.add(sanctum);
 const runeGroup=new THREE.Group();scene.add(runeGroup);
 const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x4c25a6,emissiveIntensity:.9,metalness:.45,roughness:.24});
@@ -381,7 +381,7 @@ const handViews=[0,1].map((handIndex)=>{
  const dotGeometry=new THREE.SphereGeometry(.014,12,10);
  const glowGeometry=new THREE.SphereGeometry(.032,12,10);
  const coreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x83eaff:0xc6a0ff,depthTest:false,toneMapped:false});
- const glowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.22,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
+ const glowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.12,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const dots=Array.from({length:21},()=>{
   const glow=new THREE.Mesh(glowGeometry,glowMaterial);glow.renderOrder=90;group.add(glow);
   const core=new THREE.Mesh(dotGeometry,coreMaterial);core.renderOrder=91;group.add(core);
@@ -390,7 +390,7 @@ const handViews=[0,1].map((handIndex)=>{
  const linePositions=new Float32Array(links.length*2*3);
  const lineGeometry=new THREE.BufferGeometry();
  lineGeometry.setAttribute('position',new THREE.BufferAttribute(linePositions,3).setUsage(THREE.DynamicDrawUsage));
- const lineMaterial=new THREE.LineBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.72,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
+ const lineMaterial=new THREE.LineBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.52,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const skeleton=new THREE.LineSegments(lineGeometry,lineMaterial);skeleton.renderOrder=89;group.add(skeleton);
  return{group,dots,skeleton,lineGeometry,linePositions,points:null,smoothedPoints:null,lastPoseTime:0,lastSeenAt:0,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
 });
@@ -431,8 +431,7 @@ function poseHand(view,l,now=performance.now()){
   const marker=view.dots[i];
   marker.core.position.copy(p);
   marker.glow.position.copy(p);
-  const pulse=1+Math.sin(now*.006+i*.7)*.12;
-  marker.glow.scale.setScalar(pulse);
+  marker.glow.scale.setScalar(1);
  });
  let k=0;
  links.forEach(([a,b])=>{

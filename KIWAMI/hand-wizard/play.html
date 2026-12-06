@@ -20,7 +20,7 @@ header{position:fixed;z-index:3;inset:0 0 auto;height:64px;padding:0 24px;displa
 button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(110deg,#b99cff,#83eaff);color:#100d1c;font:700 10px Orbitron;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
 button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
 #camera{display:none}.pip{position:fixed;z-index:3;right:22px;bottom:112px;width:min(205px,30vw);aspect-ratio:4/3;border:1px solid #a78bfa66;border-radius:12px;overflow:hidden;background:#090814;display:none}
-#preview,#debug{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}#debug{pointer-events:none}
+#preview,#debug{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none}#debug{pointer-events:none}
 @media(max-width:650px){header{padding:0 14px}.studio{font-size:8px}.hud{left:14px;top:75px}.stats{right:14px;top:75px}.objective{font-size:15px}.panel{bottom:10px;flex-direction:column;align-items:stretch}.actions button{flex:1}.pip{right:12px;bottom:150px;width:32vw;min-width:110px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -406,7 +406,7 @@ function toWorld(p,depth){
  const z=THREE.MathUtils.clamp(depth+p.z*1.35,.55,2.2);
  const planeH=2*z*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const planeW=planeH*camera.aspect;
- return new THREE.Vector3((.5-p.x)*planeW,(.5-p.y)*planeH,-z);
+ // Keep the camera's native left/right orientation; do not mirror the hands.\n return new THREE.Vector3((p.x-.5)*planeW,(.5-p.y)*planeH,-z);
 }
 function worldFromLandmarks(landmarks){
  const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);

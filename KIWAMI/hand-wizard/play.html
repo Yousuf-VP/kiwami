@@ -380,6 +380,52 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 }
 @media(prefers-reduced-motion:reduce){.menu-scene,.menu-wizard{transition:none!important}}
 
+
+/* KIWAMI palette correction: dark, rugged, grounded fantasy — remove candy-pink styling */
+#mainMenu{
+ background:
+  linear-gradient(90deg,rgba(5,7,18,.05) 0%,rgba(6,7,18,.24) 40%,rgba(5,6,15,.92) 70%,rgba(5,6,15,.97) 100%),
+  linear-gradient(0deg,rgba(3,5,13,.68),transparent 52%)!important;
+}
+.menu-scene{
+ filter:grayscale(.48) sepia(.12) hue-rotate(205deg) saturate(.72) brightness(.55) contrast(1.32)!important;
+}
+.menu-scene:before{
+ background:
+  linear-gradient(0deg,rgba(3,5,14,.78),transparent 48%),
+  linear-gradient(90deg,rgba(5,7,18,.05),rgba(5,7,18,.45) 58%,rgba(5,6,15,.75)),
+  radial-gradient(ellipse at 30% 42%,rgba(65,91,155,.14),transparent 46%)!important;
+}
+.menu-scene:after{
+ background-image:
+  radial-gradient(circle,#b9d6ff 0 1px,transparent 2px),
+  radial-gradient(circle,#8c9bdc 0 1px,transparent 2px)!important;
+ opacity:.2!important;
+}
+.menu-wizard{
+ mix-blend-mode:normal!important;
+ filter:grayscale(.58) sepia(.18) hue-rotate(205deg) saturate(.8) brightness(.58) contrast(1.4) drop-shadow(0 0 18px rgba(80,112,190,.28))!important;
+}
+.menu-copy{
+ background:linear-gradient(145deg,rgba(10,13,27,.94),rgba(6,8,18,.9))!important;
+ border-color:rgba(130,151,194,.42)!important;
+ box-shadow:0 24px 80px #000b,inset 0 1px #ffffff12!important;
+}
+.menu-title span{color:#c1cce9!important;text-shadow:0 0 22px #7892d455!important}
+.menu-eyebrow{color:#aebbd9!important}
+.menu-subtitle{color:#e0e5f2!important}
+.menu-side{
+ background:linear-gradient(145deg,rgba(15,20,37,.96),rgba(6,8,18,.94))!important;
+ border-color:rgba(130,151,194,.38)!important;
+}
+.menu-button.primary{
+ background-image:linear-gradient(180deg,#b6a77f,#887a58 52%,#5b503b)!important;
+ border-color:#c9b98e!important;color:#201b13!important;
+}
+@media(max-width:760px){
+ #mainMenu{background:linear-gradient(0deg,rgba(4,6,16,.98),rgba(4,6,16,.68) 64%,rgba(4,6,16,.24))!important}
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>

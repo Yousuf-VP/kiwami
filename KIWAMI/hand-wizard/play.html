@@ -365,10 +365,33 @@ window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[
 scene.add(new THREE.HemisphereLight(0xe4f2ff,0x52643b,.98));
 const sun=new THREE.DirectionalLight(0xffe2b5,2.15);sun.position.set(-35,55,-25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xc3e5ff,.32);fill.position.set(24,16,-24);scene.add(fill);
-const terrainGeo=new THREE.PlaneGeometry(520,520,200,200),terrainPos=terrainGeo.attributes.position;
-for(let i=0;i<terrainPos.count;i++){const x=terrainPos.getX(i),y=terrainPos.getY(i);const broad=Math.sin(x*.012)*1.25+Math.cos(y*.014)*.92+Math.sin((x+y)*.008)*.72;const detail=Math.sin(x*.045+Math.cos(y*.03))*.09+Math.cos(y*.04+x*.02)*.07;terrainPos.setZ(i,broad+detail);}
+const terrainGeo=new THREE.PlaneGeometry(520,520,240,240),terrainPos=terrainGeo.attributes.position;
+const terrainColors=[];
+for(let i=0;i<terrainPos.count;i++){
+ const x=terrainPos.getX(i),y=terrainPos.getY(i);
+ const broad=Math.sin(x*.009)*2.7+Math.cos(y*.011)*2.15+Math.sin((x+y)*.006)*1.55;
+ const rolling=Math.sin(x*.023+Math.cos(y*.017))*0.48+Math.cos(y*.026-x*.014)*0.34;
+ const detail=Math.sin(x*.075+Math.cos(y*.05))*.13+Math.cos(y*.082+x*.035)*.10;
+ const height=broad+rolling+detail;
+ terrainPos.setZ(i,height);
+ const shade=THREE.MathUtils.clamp(.78+height*.035+(Math.sin(x*.19)*Math.cos(y*.17))*.045,.58,1.08);
+ terrainColors.push(.34*shade,.47*shade,.23*shade);
+}
+terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(terrainColors,3));
 terrainGeo.computeVertexNormals();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0x66834b,roughness:1,metalness:0}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
+// Procedural grass/earth grain texture: no external asset dependency.
+const terrainCanvas=document.createElement('canvas');terrainCanvas.width=terrainCanvas.height=512;
+const terrainCtx=terrainCanvas.getContext('2d');
+const pixels=terrainCtx.createImageData(512,512);
+for(let i=0;i<pixels.data.length;i+=4){
+ const n=Math.random()*34;
+ const patch=Math.sin((i/4%512)*.075)*Math.cos(Math.floor(i/4/512)*.068)*9;
+ const v=76+n+patch;
+ pixels.data[i]=Math.max(0,v*.83);pixels.data[i+1]=Math.max(0,v*1.12);pixels.data[i+2]=Math.max(0,v*.68);pixels.data[i+3]=255;
+}
+terrainCtx.putImageData(pixels,0,0);
+const terrainTexture=new THREE.CanvasTexture(terrainCanvas);terrainTexture.wrapS=terrainTexture.wrapT=THREE.RepeatWrapping;terrainTexture.repeat.set(22,22);terrainTexture.colorSpace=THREE.SRGBColorSpace;terrainTexture.anisotropy= Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({map:terrainTexture,color:0xffffff,vertexColors:true,roughness:1,metalness:0}));terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
 const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshBasicMaterial({color:0x78945c}));farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-3.4;scene.add(farPlain);
 // Visible sun disc: directional lights illuminate terrain but are not themselves rendered.
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4.2,24,16),new THREE.MeshBasicMaterial({color:0xffe5b5,fog:false}));sunDisc.position.set(-52,42,-145);scene.add(sunDisc);
@@ -405,8 +428,8 @@ const handViews=[0,1].map((handIndex)=>{
  const skeleton=new THREE.LineSegments(lineGeometry,lineMaterial);skeleton.renderOrder=89;skeleton.frustumCulled=false;group.add(skeleton);
  // Cylinder links provide reliable thickness; WebGL LineBasicMaterial linewidth
  // is effectively fixed to one pixel on most browsers and GPUs.
- const linkGlowGeometry=new THREE.CylinderGeometry(.010,.010,1,7,1,true);
- const linkCoreGeometry=new THREE.CylinderGeometry(.0055,.0055,1,7,1,true);
+ const linkGlowGeometry=new THREE.CylinderGeometry(.022,.022,1,8,1,true);
+ const linkCoreGeometry=new THREE.CylinderGeometry(.011,.011,1,8,1,true);
  const linkGlowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.20,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const linkCoreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.92,depthTest:false,depthWrite:false,toneMapped:false});
  const linkMeshes=links.map(()=>{
@@ -499,46 +522,31 @@ function animate(){
    points:worldFromLandmarks(landmarks),
    detectedSide:handedness[index]?.[0]?.categoryName||null
   }));
-  const assigned=[null,null]; // stable physical-hand slots: 0 left, 1 right
+  const assigned=[null,null]; // slot 0 = physical left, slot 1 = physical right
+  // MediaPipe handedness is defined for mirrored selfie input. This video
+  // stream is unmirrored, so swap the reported label exactly once here.
   const labelSlot=d=>d.detectedSide==='Left'?1:d.detectedSide==='Right'?0:-1;
-  const assignByPosition=()=>{
-   // Raw webcam frames are unmirrored: the physical left hand appears on
-   // the image-right side. The rendered hand groups mirror this into view.
-   const sorted=[...detections].sort((a,b)=>a.points[0].x-b.points[0].x);
-   if(sorted.length===1){
-    const d=sorted[0],slot=labelSlot(d);
-    assigned[slot>=0?slot:(d.points[0].x>=0?0:1)]=d;
-   }else if(sorted.length>=2){
-    assigned[0]=sorted[sorted.length-1];
-    assigned[1]=sorted[0];
-   }
+  const recent=i=>handViews[i].lastWrist&&now-handViews[i].lastSeenAt<700;
+  const motionCost=(slot,d)=>{
+   const view=handViews[slot];
+   if(!recent(slot))return 0.42;
+   const distance=view.lastWrist.distanceTo(d.points[0]);
+   return Math.min(distance,1.8)*1.15;
   };
   if(detections.length===1){
-   const d=detections[0],slot=labelSlot(d);
-   let bestSlot=slot;
-   if(bestSlot<0){
-    const distances=handViews.map(v=>v.lastWrist?v.lastWrist.distanceTo(d.points[0]):Infinity);
-    bestSlot=distances[0]<=distances[1]?0:1;
-    if(!Number.isFinite(distances[bestSlot]))bestSlot=d.points[0].x>=0?0:1;
-   }
-   assigned[bestSlot]=d;
+   const d=detections[0],label=labelSlot(d);
+   const costs=[0,1].map(slot=>{
+    const labelCost=label>=0&&label!==slot?0.95:0;
+    return motionCost(slot,d)+labelCost;
+   });
+   assigned[costs[0]<=costs[1]?0:1]=d;
   }else if(detections.length>=2){
-   const a=detections[0],b=detections[1];
-   const hasHistory=handViews.every(v=>v.lastWrist&&now-v.lastSeenAt<650);
-   if(hasHistory){
-    const direct=handViews[0].lastWrist.distanceTo(a.points[0])+handViews[1].lastWrist.distanceTo(b.points[0]);
-    const swapped=handViews[0].lastWrist.distanceTo(b.points[0])+handViews[1].lastWrist.distanceTo(a.points[0]);
-    // Keep each tracked hand attached to its own previous trajectory. A small
-    // label penalty breaks ties without allowing noisy handedness labels to swap hands.
-    const directPenalty=(labelSlot(a)===1?0.10:0)+(labelSlot(b)===0?0.10:0);
-    const swappedPenalty=(labelSlot(b)===1?0.10:0)+(labelSlot(a)===0?0.10:0);
-    if(direct+directPenalty<=swapped+swappedPenalty){assigned[0]=a;assigned[1]=b;}
-    else{assigned[0]=b;assigned[1]=a;}
-   }else{
-    const slotA=labelSlot(a),slotB=labelSlot(b);
-    if(slotA>=0&&slotB>=0&&slotA!==slotB){assigned[slotA]=a;assigned[slotB]=b;}
-    else assignByPosition();
-   }
+   const [a,b]=detections;
+   const cost=(slot,d)=>motionCost(slot,d)+(labelSlot(d)>=0&&labelSlot(d)!==slot?0.95:0);
+   const direct=cost(0,a)+cost(1,b);
+   const swapped=cost(0,b)+cost(1,a);
+   if(direct<=swapped){assigned[0]=a;assigned[1]=b;}
+   else{assigned[0]=b;assigned[1]=a;}
   }
   handViews.forEach((view,i)=>{
    const item=assigned[i];
@@ -546,7 +554,10 @@ function animate(){
     trackedRigHands[i===0?'Left':'Right']=item.landmarks;
     if(view.lastWrist)view.lastWrist.copy(item.points[0]);else view.lastWrist=item.points[0].clone();
     const g=poseHand(view,item.landmarks,now);if(g.pinch&&!view.wasPinch)tryCast(view);view.wasPinch=g.pinch;
-   }else if(now-view.lastSeenAt>180){view.group.visible=false;view.points=null;view.wasPinch=false;view.smoothedPoints=null;view.filterVelocity=null;view.lastPoseTime=0;}
+   }else if(now-view.lastSeenAt>220){
+    view.group.visible=false;view.points=null;view.wasPinch=false;
+    if(now-view.lastSeenAt>700){view.smoothedPoints=null;view.filterVelocity=null;view.lastPoseTime=0;view.lastWrist=null;}
+   }
   });
   if(list.length)$('#message').textContent='Hand tracking active · 21 glowing landmarks are following your hand.';
   else $('#message').textContent='Hands out of view · move them back into the camera frame.';

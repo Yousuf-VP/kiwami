@@ -526,14 +526,18 @@ function poseHand(view,l,now=performance.now()){
  view.points=pts.map(p=>p.clone());
  view.lastSeenAt=now;view.group.visible=true;
  const wrist=pts[0],indexBase=pts[5],middleBase=pts[9],pinkyBase=pts[17];
- const across=indexBase.clone().sub(pinkyBase).normalize();
+ const trackedAcross=indexBase.clone().sub(pinkyBase).normalize();
  const knuckles=pts[5].clone().add(pts[9]).add(pts[13]).add(pts[17]).multiplyScalar(.25);
  const forward=knuckles.clone().sub(wrist).normalize();
- const normal=new THREE.Vector3().crossVectors(across,forward).normalize();
+ const normal=new THREE.Vector3().crossVectors(trackedAcross,forward).normalize();
  const toCamera=new THREE.Vector3(0,0,0).sub(knuckles).normalize();
- if(normal.dot(toCamera)>0)normal.negate();
- const up=new THREE.Vector3().crossVectors(normal,across).normalize();
- if(normal.lengthSq()>.0001&&up.lengthSq()>.0001){
+ // Choose the palm-facing side without reversing the wrist-to-knuckle axis.
+ // Flipping only the normal and then deriving up from a cross product made
+ // the FBX hand roll 180 degrees, leaving the wrist visibly upside down.
+ if(normal.dot(toCamera)<0)normal.negate();
+ const up=forward.clone().addScaledVector(normal,-forward.dot(normal)).normalize();
+ const across=new THREE.Vector3().crossVectors(up,normal).normalize();
+ if(normal.lengthSq()>.0001&&up.lengthSq()>.0001&&across.lengthSq()>.0001){
   const frame=new THREE.Matrix4().makeBasis(across,up,normal);
   _handTargetQ.setFromRotationMatrix(frame);
   if(!view.orientationReady){view.modelRoot.quaternion.copy(_handTargetQ);view.orientationReady=true;}

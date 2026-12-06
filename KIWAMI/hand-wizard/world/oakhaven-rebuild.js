@@ -242,7 +242,7 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
     dummy.rotation.set(rand(-.13, .13), rand(0, Math.PI * 2), rand(-.12, .12));
     const s = rand(.68, 1.38); dummy.scale.set(s, s, s); dummy.updateMatrix(); grassMeshes[kind].setMatrixAt(index, dummy.matrix);
   }
-  grassMeshes.forEach((m, i) => { m.count = used[i]; m.instanceMatrix.needsUpdate = true; });
+  grassMeshes.forEach((m, i) => { m.count = Math.min(used[i], grassCounts[i]); m.instanceMatrix.needsUpdate = true; });
 
   // Ferns and low shrubs: multi-plane foliage rather than repeated spheres.
   const shrubMat = new THREE.MeshStandardMaterial({ color: 0x4c6938, roughness: 1, side: THREE.DoubleSide });
@@ -315,5 +315,5 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
   flowerStems.count = flowerCount; flowerStems.instanceMatrix.needsUpdate = true; scene.add(flowerStems);
   flowerBlooms.forEach(m => { m.count = Math.ceil(flowerCount / 3); m.instanceMatrix.needsUpdate = true; scene.add(m); });
 
-  return { terrain: terrainMesh, mainRoad, westLane, eastLane, northLane, treeCount: treeSpots.length, grassBladeCount: used.reduce((a, b) => a + b, 0) };
+  return { terrain: terrainMesh, mainRoad, westLane, eastLane, northLane, treeCount: treeSpots.length, grassBladeCount: used.reduce((a, b, i) => a + Math.min(b, grassCounts[i]), 0) };
 }

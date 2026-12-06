@@ -417,11 +417,15 @@ characterLoader.load('../assets/hooded-rogue-rigged.glb', (gltf) => {
   $('#message').textContent = 'Character asset could not load. The trial is still playable.';
 });
 
-scene.add(new THREE.HemisphereLight(0xc9c2ff,0x171225,1.45));
-const sun=new THREE.DirectionalLight(0xfff1d5,3.0);sun.position.set(-18,32,12);scene.add(sun);
-const fill=new THREE.DirectionalLight(0xd9edff,1.1);fill.position.set(16,12,-20);scene.add(fill);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x171a2b,roughness:.92,metalness:.16}));floor.rotation.x=-Math.PI/2;floor.position.y=0;scene.add(floor);
-const baseplateGrid=new THREE.GridHelper(200,100,0x454b54,0x68717b);baseplateGrid.position.y=.012;baseplateGrid.material.opacity=.34;baseplateGrid.material.transparent=true;scene.add(baseplateGrid);
+scene.add(new THREE.HemisphereLight(0x9c9bff,0x100d24,1.05));
+const sun=new THREE.DirectionalLight(0xc8d5ff,1.65);sun.position.set(-12,22,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const fill=new THREE.DirectionalLight(0x66dfff,1.15);fill.position.set(13,10,-18);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111526,roughness:.94,metalness:.18}));floor.rotation.x=-Math.PI/2;floor.position.y=0;floor.receiveShadow=true;scene.add(floor);
+const sanctum=new THREE.Group();scene.add(sanctum);
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(12.5,13,.34,96),new THREE.MeshStandardMaterial({color:0x202238,roughness:.72,metalness:.25}));platform.position.set(0,-.2,-4.5);platform.receiveShadow=true;platform.castShadow=true;sanctum.add(platform);
+for(const radius of [4.7,8.4,11.8]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.025,8,128),new THREE.MeshBasicMaterial({color:radius===4.7?0x735bce:0x315a88,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.set(0,-.015,-4.5);sanctum.add(ring);}
+const pillarMat=new THREE.MeshStandardMaterial({color:0x29283d,roughness:.82,metalness:.2}),trimMat=new THREE.MeshStandardMaterial({color:0x7862a8,metalness:.72,roughness:.28,emissive:0x21123f,emissiveIntensity:.45});
+for(const x of [-8,8])for(const z of [-12,-5,2,9]){const p=new THREE.Group();p.position.set(x,0,z);const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,6.2,12),pillarMat);shaft.position.y=3.1;shaft.castShadow=true;shaft.receiveShadow=true;p.add(shaft);for(const y of [.28,5.9]){const band=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.22,12),trimMat);band.position.y=y;p.add(band);}const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.34,1),new THREE.MeshStandardMaterial({color:0x9c79ff,emissive:0x6738ff,emissiveIntensity:1.8,roughness:.2}));crystal.position.y=6.55;p.add(crystal);const light=new THREE.PointLight(0x795cff,1.4,8);light.position.y=5.9;p.add(light);sanctum.add(p);}
 const runeGroup=new THREE.Group();scene.add(runeGroup);
 const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x4c25a6,emissiveIntensity:.9,metalness:.45,roughness:.24});
 for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4.2);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.36,1),runeMat.clone());g.add(core);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.025,8,64),new THREE.MeshBasicMaterial({color:0xb9a1ff}));ring.rotation.x=.9;g.add(ring);const halo=new THREE.PointLight(0x936aff,2,3);g.add(halo);runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0,halo});}const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
@@ -429,7 +433,7 @@ for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set((i-1)*1.55,1.45,-4
 // There is deliberately no procedural substitute: the game uses this real FBX model.
 const HAND_ASSET_URL="../assets/Free%2BPack%2B-%2BVR%2BHands%2B(%2BRigged%2B).fbx";
 const handViews=[0,1].map((handIndex)=>{
- const group=new THREE.Group();group.renderOrder=60;camera.add(group);
+ const group=new THREE.Group();group.renderOrder=60;group.visible=false;camera.add(group);
  const modelRoot=new THREE.Group();group.add(modelRoot);
  const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.052,.105,1,24,1),new THREE.MeshStandardMaterial({color:0x30263f,roughness:.86,metalness:.12}));
  forearm.renderOrder=58;group.add(forearm);
@@ -458,10 +462,34 @@ function mapAnatomicalBones(root,side,hasBoth){
  Object.keys(bones).forEach(k=>bones[k]=bones[k].filter(Boolean));
  return bones;
 }
+function splitSkinnedMeshBySide(mesh,side){
+ const bones=mesh.skeleton?.bones||[],own=new Set(),other=new Set();
+ bones.forEach((b,i)=>{const s=sideName(b.name);if(s===side)own.add(i);else if(s)other.add(i);});
+ if(!own.size||!other.size)return false;
+ const src=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();
+ const si=src.attributes.skinIndex,sw=src.attributes.skinWeight,pos=src.attributes.position;
+ if(!si||!sw||!pos){src.dispose();return false;}
+ const keep=[];
+ for(let v=0;v+2<pos.count;v+=3){
+  let a=0,b=0;
+  for(let k=0;k<3;k++)for(let j=0;j<4;j++){
+   const idx=si.getComponent(v+k,j),w=Math.max(0,sw.getComponent(v+k,j));
+   if(own.has(idx))a+=w;if(other.has(idx))b+=w;
+  }
+  if(a>b*.7&&a>.12)keep.push(v,v+1,v+2);
+ }
+ if(!keep.length){src.dispose();mesh.visible=false;return true;}
+ const out=new THREE.BufferGeometry();
+ for(const [name,attr] of Object.entries(src.attributes)){
+  const values=[];keep.forEach(v=>{for(let j=0;j<attr.itemSize;j++)values.push(attr.getComponent(v,j));});
+  out.setAttribute(name,new THREE.BufferAttribute(new attr.array.constructor(values),attr.itemSize,attr.normalized));
+ }
+ out.computeVertexNormals();out.computeBoundingSphere();src.dispose();mesh.geometry=out;return true;
+}
 function fitAnatomicalHand(model){
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
- const scale=.205/Math.max(size.y,.001);
+ const scale=.205/Math.max(size.x,size.y,size.z,.001);
  model.scale.setScalar(scale);model.updateMatrixWorld(true);
  const fitted=new THREE.Box3().setFromObject(model);
  model.position.y-=fitted.min.y;
@@ -482,9 +510,10 @@ handLoader.load(HAND_ASSET_URL,source=>{
    if(!o.isMesh)return;
    const s=sideName(o.name);
    if(hasBoth&&s&&s!==side)o.visible=false;
+   if(hasBoth&&o.isSkinnedMesh)splitSkinnedMeshBySide(o,side);
   });
   fitAnatomicalHand(model);
-  if(!hasBoth&&side==="Left")model.scale.x*=-1;
+  view.mirror=!hasBoth;
   view.modelRoot.add(model);view.model=model;view.bones=mapAnatomicalBones(model,side,hasBoth);
   view.modelRoot.scale.x=1;
  });
@@ -515,7 +544,7 @@ function poseHand(view,l){
   view.modelRoot.quaternion.setFromRotationMatrix(frame);
   const width=indexBase.distanceTo(pinkyBase);
   const scale=THREE.MathUtils.clamp(width/.1368,.72,1.65);
-  view.modelRoot.scale.set(view.sign<0?-scale:scale,scale,scale);
+  view.modelRoot.scale.set(view.mirror&&view.sign<0?-scale:scale,scale,scale);
   if(view.fallback?.visible)updateFallbackHand(view,pts);
   const chains=[['thumb',[1,2,3,4]],['index',[5,6,7,8]],['middle',[9,10,11,12]],['ring',[13,14,15,16]],['pinky',[17,18,19,20]]];
   chains.forEach(([name,ids])=>{

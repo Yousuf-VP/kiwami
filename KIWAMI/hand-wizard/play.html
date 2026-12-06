@@ -775,7 +775,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <script type="module">
 import * as THREE from 'three';
 import { createAtmosphere } from './world/atmosphere.js';
-import { rebuildOakhaven } from './world/oakhaven-rebuild.js';
+import { buildOakhavenWorld } from './world/oakhaven-world.js';
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 console.info('[KIWAMI BOOT] Three.js and MediaPipe modules imported');
 const $=s=>document.querySelector(s);
@@ -1082,11 +1082,15 @@ function updatePlayer(delta) {
   setCharacterMotion(moved, sprinting);
 }
 function terrainHeightAt(worldX,worldZ) {
-  // PlaneGeometry is rotated -90 degrees around X, so its local Y maps to -world Z.
-  const x=worldX,y=-worldZ;
-  const broad=Math.sin(x*.035)*.24+Math.cos(y*.042)*.18;
-  const detail=Math.sin(x*.22+Math.cos(y*.17))*.035+Math.cos(y*.19+x*.13)*.025;
-  return broad+detail-.12;
+  // Shared height function used by the terrain mesh, structures, roads and player feet.
+  const x=worldX,z=worldZ;
+  const rolling=Math.sin(x*.032)*1.05+Math.cos(z*.037)*.82;
+  const ridgeNorth=2.25*Math.exp(-Math.pow((z+43)/17,2));
+  const ridgeWest=1.35*Math.exp(-Math.pow((x+47)/15,2));
+  const riverCut=-1.05*Math.exp(-Math.pow((x-37)/4.8,2));
+  const basin=-.55*Math.exp(-(x*x+z*z)/1550);
+  const detail=Math.sin(x*.19+Math.cos(z*.15))*.12+Math.cos(z*.17+x*.11)*.09;
+  return rolling+ridgeNorth+ridgeWest+riverCut+basin+detail-.25;
 }
 function updateFollowCamera() {
   // Keep the player's feet on the procedural terrain instead of forcing the
@@ -1120,224 +1124,8 @@ const sun=new THREE.DirectionalLight(0xffe4bd,3.15);sun.position.set(-28,38,-22)
 const atmosphere=createAtmosphere(scene,camera,sun);
 const fill=new THREE.DirectionalLight(0xc6e4ff,.58);fill.position.set(24,16,-24);scene.add(fill);
 const warmFill=new THREE.PointLight(0xffc47a,7,18,2);warmFill.position.set(-7,3,-3);scene.add(warmFill);
-const terrainGeo=new THREE.PlaneGeometry(110,110,100,100),terrainPos=terrainGeo.attributes.position;
-const terrainColors=[];
-for(let i=0;i<terrainPos.count;i++){
- const x=terrainPos.getX(i),y=terrainPos.getY(i);
- const broad=Math.sin(x*.035)*.24+Math.cos(y*.042)*.18;
- const rolling=0;
- const detail=Math.sin(x*.22+Math.cos(y*.17))*.035+Math.cos(y*.19+x*.13)*.025;
- const height=broad+rolling+detail;
- terrainPos.setZ(i,height);
- const variation=Math.sin(x*.065)*Math.cos(y*.058)*.11+Math.sin((x-y)*.11)*.035;
- const shade=THREE.MathUtils.clamp(.76+height*.018+variation,.48,1.12);
- terrainColors.push(.48*shade,.43*shade,.32*shade);
-}
-terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(terrainColors,3));
-terrainGeo.computeVertexNormals();
-// Lush meadow soil: layered grass mottling, clover flecks and exposed earth.
-const terrainCanvas=document.createElement('canvas');terrainCanvas.width=terrainCanvas.height=1024;
-const terrainCtx=terrainCanvas.getContext('2d');terrainCtx.fillStyle='#647b48';terrainCtx.fillRect(0,0,1024,1024);
-for(let i=0;i<2600;i++){const x=Math.random()*1024,y=Math.random()*1024,r=4+Math.random()*30;terrainCtx.fillStyle=Math.random()>.5?'rgba(131,151,78,.28)':'rgba(78,62,40,.22)';terrainCtx.beginPath();terrainCtx.ellipse(x,y,r*1.8,r,Math.random()*Math.PI,0,Math.PI*2);terrainCtx.fill();}
-for(let i=0;i<65000;i++){const x=Math.random()*1024,y=Math.random()*1024;terrainCtx.fillStyle=Math.random()>.5?'rgba(182,178,111,.22)':'rgba(34,53,28,.24)';terrainCtx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);}
-const terrainTexture=new THREE.CanvasTexture(terrainCanvas);
-terrainTexture.wrapS=terrainTexture.wrapT=THREE.RepeatWrapping;
-terrainTexture.repeat.set(2.6,2.6);
-terrainTexture.colorSpace=THREE.SRGBColorSpace;
-terrainTexture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({map:terrainTexture,color:0xffffff,vertexColors:true,roughness:1,metalness:0}));
-terrain.rotation.x=-Math.PI/2;terrain.position.y=-.12;terrain.receiveShadow=true;scene.add(terrain);
-// Keep the distant horizon fill below the tallest terrain features so it cannot
-// cover the rolling ground or flatten the foreground valleys.
-const farPlain=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshBasicMaterial({color:0x9b9a7e}));
-farPlain.rotation.x=-Math.PI/2;farPlain.position.y=-1.1;scene.add(farPlain);
-
-/* SPELLREALM — OAKHAVEN: compact 3D medieval settlement based on the supplied map.
-   A fenced oval village, central oak, cottage clusters, southern gate, river and forest edge. */
-scene.background=new THREE.Color(0xa9d2ee);scene.fog=new THREE.Fog(0xb9c9b3,105,185);
-function makeSurfaceTexture(base,grainA,grainB,scale=1){
- const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,1024,1024);
- for(let i=0;i<42000;i++){const xx=Math.random()*1024,yy=Math.random()*1024,r=.4+Math.random()*3;x.fillStyle=Math.random()>.5?grainA:grainB;x.globalAlpha=.12+Math.random()*.3;x.beginPath();x.arc(xx,yy,r,0,Math.PI*2);x.fill();}x.globalAlpha=1;
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(scale,scale);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);return t;
-}
-function detailedTex(kind){
- const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
- if(kind==='stone'){x.fillStyle='#554f45';x.fillRect(0,0,1024,1024);const bh=1024/12;for(let r=0;r<12;r++){let px=r%2?-100:-160;while(px<1100){const w=125+Math.random()*115,n=70+Math.floor(Math.random()*55);x.fillStyle='rgb('+n+','+(n-3)+','+(n-9)+')';x.fillRect(px+3,r*bh+3,w-6,bh-8);x.fillStyle='rgba(235,220,190,.15)';x.fillRect(px+8,r*bh+8,w-16,3);x.fillStyle='rgba(12,10,8,.38)';x.fillRect(px+5,r*bh+bh-12,w-10,4);for(let k=0;k<90;k++){x.fillStyle=Math.random()>.5?'rgba(230,218,190,.13)':'rgba(20,18,15,.2)';x.fillRect(px+8+Math.random()*(w-16),r*bh+8+Math.random()*(bh-18),1+Math.random()*5,1+Math.random()*3);}px+=w;}}}
- if(kind==='wood'){x.fillStyle='#59402b';x.fillRect(0,0,1024,1024);for(let r=0;r<16;r++){const y=r*64;x.fillStyle=['#755638','#62472f','#805e3d','#59402c'][r%4];x.fillRect(0,y+2,1024,59);x.fillStyle='rgba(15,9,5,.7)';x.fillRect(0,y,1024,4);for(let k=0;k<140;k++){const yy=y+5+Math.random()*52,xx=Math.random()*1024;x.strokeStyle=Math.random()>.5?'rgba(15,9,5,.4)':'rgba(230,185,120,.22)';x.lineWidth=.5+Math.random()*2;x.beginPath();x.moveTo(xx,yy);x.bezierCurveTo(xx+35,yy-4,xx+75,yy+4,xx+140,yy);x.stroke();}}}
- if(kind==='bark'){x.fillStyle='#49301f';x.fillRect(0,0,1024,1024);for(let i=0;i<460;i++){const xx=Math.random()*1024,w=2+Math.random()*18;x.fillStyle=Math.random()>.5?'rgba(155,105,59,.6)':'rgba(10,7,4,.55)';x.fillRect(xx,0,w,1024);x.strokeStyle='rgba(205,150,86,.25)';x.lineWidth=2;x.beginPath();x.moveTo(xx,Math.random()*1024);x.lineTo(xx+(Math.random()-.5)*15,1024);x.stroke();}}
- if(kind==='grass'){x.fillStyle='#526a38';x.fillRect(0,0,1024,1024);for(let i=0;i<85000;i++){const xx=Math.random()*1024,yy=Math.random()*1024;x.strokeStyle=['rgba(164,166,87,.55)','rgba(25,57,22,.7)','rgba(108,132,57,.6)','rgba(194,177,105,.3)'][i%4];x.lineWidth=.6+Math.random()*1.5;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(Math.random()-.5)*12,yy-5-Math.random()*13);x.stroke();}}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='grass'?5:kind==='stone'?1.7:1.3,kind==='grass'?5:kind==='stone'?1.7:1.5);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),12);return t;
-}
-const plasterTex=makeSurfaceTexture('#bca985','rgba(255,239,200,.7)','rgba(65,48,30,.65)',1.5);
-const timberTex=detailedTex('wood');
-const barkTex=detailedTex('bark');
-const stoneTex=detailedTex('stone');
-const roofTex=detailedTex('wood');
-const earthTex=detailedTex('grass');
-const leafTex=makeSurfaceTexture('#526c36','rgba(180,198,112,.55)','rgba(24,55,20,.7)',2);
-function makeRoughnessMap(source,variation=.22){
- const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
- x.drawImage(source.image,0,0,512,512);const im=x.getImageData(0,0,512,512);
- for(let i=0;i<im.data.length;i+=4){const l=(im.data[i]*.299+im.data[i+1]*.587+im.data[i+2]*.114)/255;const n=(Math.random()-.5)*variation*255;const v=THREE.MathUtils.clamp(188+(l-.5)*42+n,105,245);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}
- x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(source.repeat);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
-}
-function makeHeightMap(source){
- const c=document.createElement('canvas');c.width=512;c.height=512;
- const x=c.getContext('2d');x.drawImage(source.image,0,0,512,512);
- const im=x.getImageData(0,0,512,512);
- for(let i=0;i<im.data.length;i+=4){
-  const lum=(im.data[i]*.299+im.data[i+1]*.587+im.data[i+2]*.114)/255;
-  const h=THREE.MathUtils.clamp(.5+(lum-.5)*.72,0,1);
-  const v=Math.round(h*255);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;
- }
- x.putImageData(im,0,0);
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;
- t.repeat.copy(source.repeat);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
- t.colorSpace=THREE.NoColorSpace;return t;
-}
-function makeNormalMap(source,strength=2.2){
- const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.drawImage(source.image,0,0,512,512);const im=x.getImageData(0,0,512,512),src=new Uint8ClampedArray(im.data),w=512,h=512;
- const lum=(ix,iy)=>{const k=(Math.max(0,Math.min(h-1,iy))*w+Math.max(0,Math.min(w-1,ix)))*4;return (src[k]*.299+src[k+1]*.587+src[k+2]*.114)/255;};
- for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const dx=(lum(xx+1,y)-lum(xx-1,y))*strength,dy=(lum(xx,y+1)-lum(xx,y-1))*strength,nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz),k=(y*w+xx)*4;im.data[k]=(nx/len*.5+.5)*255;im.data[k+1]=(ny/len*.5+.5)*255;im.data[k+2]=(nz/len*.5+.5)*255;im.data[k+3]=255;}
- x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.copy(source.repeat);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
-}
-function pbr(mat,tex,bump=.12){mat.map=tex;mat.bumpMap=makeHeightMap(tex);mat.bumpScale=bump*.42;mat.normalMap=makeNormalMap(tex,Math.max(1,bump*12));mat.normalScale.set(.48,.48);mat.roughnessMap=makeRoughnessMap(tex);mat.roughness=1;mat.metalness=0;mat.needsUpdate=true;return mat;}
-const plaster=pbr(new THREE.MeshStandardMaterial({color:0xe0cfaa,roughness:.94}),plasterTex,.11);
-const palePlaster=pbr(new THREE.MeshStandardMaterial({color:0xe9dfc4,roughness:.96}),plasterTex,.09);
-const timber=pbr(new THREE.MeshStandardMaterial({color:0x92704b,roughness:.88}),timberTex,.16);
-const roofTile=pbr(new THREE.MeshStandardMaterial({color:0xb18463,roughness:.91}),roofTex,.18);
-const roofLight=pbr(new THREE.MeshStandardMaterial({color:0xc39b70,roughness:.92}),roofTex,.16);
-const stone=pbr(new THREE.MeshStandardMaterial({color:0xb3ad9b,roughness:.95}),stoneTex,.2);
-const cobble=pbr(new THREE.MeshStandardMaterial({color:0xb5ad99,roughness:.96}),stoneTex,.16);
-const darkStone=pbr(new THREE.MeshStandardMaterial({color:0x68685f,roughness:.98}),stoneTex,.22);
-const iron=new THREE.MeshStandardMaterial({color:0x414541,roughness:.48,metalness:.72});
-const glass=new THREE.MeshPhysicalMaterial({color:0x9bc5c8,roughness:.16,metalness:.12,transmission:.12,transparent:true,opacity:.88});
-const leafMats=[0x536d3e,0x69834a,0x829653,0x405b35,0x74894d].map(color=>new THREE.MeshStandardMaterial({color,map:leafTex,roughness:.94}));
-const grassPatchMat=new THREE.MeshStandardMaterial({map:earthTex,bumpMap:earthTex,bumpScale:.055,roughness:1});
-function villageBlock(parent,mat,x,y,z,w,h,d,ry=0){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-}
-function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
- const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.rotation.y=angle;scene.add(g);const wall=stone;
- // Continuous stone plinth and entrance threshold keep the cottage grounded and readable.
- villageBlock(g,darkStone,0,.19,0,w+.48,.38,d+.48);
- villageBlock(g,wall,0,2.05,0,w,4.1,d);
- for(const xx of [-w*.47,w*.47])for(let row=0;row<4;row++){const block=villageBlock(g,darkStone,xx,.38+row*.88,d/2+.055,.34,.62,.13);block.rotation.y=(row%2)*.035;}
- // Heavy oak corner posts and half-timber cross braces.
- for(const xx of [-w*.46,w*.46,0])villageBlock(g,timber,xx,2.1,d/2+.12,.19,4.05,.22);
- for(const yy of [1.1,3.8])villageBlock(g,timber,0,yy,d/2+.14,w,.16,.2);
- for(const xx of [-w*.42,w*.42]){const brace=villageBlock(g,timber,xx,2.7,d/2+.18,.13,1.55,.18);brace.rotation.z=xx<0?-.55:.55;}
- // Roof boards with ridge beam and individual raised tile courses.
- const roofMaterial=variant%2?roofLight:roofTile;
- for(const side of [-1,1]){
-  const plane=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.22,d+1.12),roofMaterial);plane.position.set(side*w*.255,5.05,0);plane.rotation.z=-side*.58;plane.castShadow=true;plane.receiveShadow=true;g.add(plane);
-  const boardCount=8;
-  for(let i=0;i<boardCount;i++){
-   const xLocal=side*(w*.045+(i+.5)*(w*.41/boardCount));
-   const yLocal=5.05-Math.tan(.58)*(Math.abs(xLocal)-w*.255);
-   const board=new THREE.Mesh(new THREE.BoxGeometry(w*.41/boardCount-.025,.105,d+1.04),i%3===0?roofLight:timber);
-   board.position.set(xLocal,yLocal+.105,((i%3)-1)*.012);board.rotation.z=-side*.58;board.castShadow=true;board.receiveShadow=true;g.add(board);
-   for(const end of [-1,1]){const nail=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),iron);nail.position.set(xLocal,yLocal+.17,end*(d*.47));g.add(nail);}
-  }
-  for(let row=0;row<5;row++){const strip=new THREE.Mesh(new THREE.BoxGeometry(w*.59,.075,.12),timber);strip.position.set(side*w*.255,5.05+Math.sin(.58)*w*.255,-d*.43+row*d*.215);strip.rotation.z=-side*.58;strip.castShadow=true;g.add(strip);}
- }
- villageBlock(g,timber,0,6.05,0,.2,.24,d+1.1);
- // Door, stone lintel, iron hinges and handle.
- villageBlock(g,timber,-w*.2,1.08,d/2+.17,1.15,2.15,.18);
- villageBlock(g,stone,-w*.2,.16,d/2+.52,1.9,.30,.92);
- for(const yy of [.55,1.65])villageBlock(g,iron,-w*.2-.43,yy,d/2+.29,.09,.16,.06);
- villageBlock(g,iron,-w*.2+.35,1.12,d/2+.3,.08,.08,.08);
- villageBlock(g,stone,-w*.2,2.22,d/2+.19,1.45,.2,.34);
- // Recessed windows with sill, glass panes and wooden shutters.
- for(const wx of [w*.19,w*.39]){
-  villageBlock(g,timber,wx,2.6,d/2+.17,1.18,1.35,.18);
-  villageBlock(g,glass,wx,2.62,d/2+.28,.82,.98,.055);
-  villageBlock(g,timber,wx-.61,2.62,d/2+.31,.17,1.38,.12);villageBlock(g,timber,wx+.61,2.62,d/2+.31,.17,1.38,.12);
-  villageBlock(g,timber,wx,1.93,d/2+.33,1.38,.14,.2);
-  villageBlock(g,timber,wx,3.3,d/2+.33,1.38,.13,.2);
- }
- // Stone chimney and a dark open flue.
- villageBlock(g,stone,w*.27,6.12,-d*.22,.82,2.2,.88);villageBlock(g,darkStone,w*.27,7.25,-d*.22,.92,.16,.98);
- return g;
-}
-function oakTree(x,z,scale=1,seed=0){
- const g=new THREE.Group();g.userData.oakhavenLegacyTree=true;g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
- const bark=pbr(new THREE.MeshStandardMaterial({color:0x9a7048,roughness:1}),barkTex,.32);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.30,.78,6.8,20,5),bark);trunk.position.y=3.4;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
- for(let i=0;i<7;i++){const a=i*2.399+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(.075,.24,3.1,12,3),bark);branch.position.set(Math.cos(a)*1.05,4.5+Math.sin(i)*.55,Math.sin(a)*1.05);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch);}
- const crownCenters=[];
- for(let i=0;i<26;i++){const a=i*2.399+seed,ring=(i%4),rad=.8+ring*.65,h=5.4+(i%5)*.5,cx=Math.cos(a)*rad,cz=Math.sin(a)*rad,rx=1.45+(i%3)*.17;crownCenters.push({x:cx,y:h,z:cz,r:rx});const crown=new THREE.Mesh(new THREE.SphereGeometry(rx,32,24),leafMats[(i+seed)%leafMats.length]);crown.position.set(cx,h,cz);crown.scale.set(1.12,.9,1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);}
- const leafGeo=new THREE.SphereGeometry(.105,7,6),leafDetail=new THREE.InstancedMesh(leafGeo,leafMats[1],150),leafDummy=new THREE.Object3D();
- for(let i=0;i<150;i++){const c=crownCenters[i%crownCenters.length],a=i*2.399+seed,rad=c.r*(.35+Math.random()*.72);leafDummy.position.set(c.x+Math.cos(a)*rad,c.y+(Math.random()-.5)*c.r*.9,c.z+Math.sin(a)*rad);leafDummy.rotation.set(Math.random()*1.2,Math.random()*Math.PI*2,Math.random()*1.2);leafDummy.scale.set(.7+Math.random()*.8,.55+Math.random()*.7,.65+Math.random()*.8);leafDummy.updateMatrix();leafDetail.setMatrixAt(i,leafDummy.matrix);}leafDetail.castShadow=true;leafDetail.receiveShadow=true;g.add(leafDetail);
-}
-function pineTree(x,z,scale=1){
- const g=new THREE.Group();g.userData.oakhavenLegacyTree=true;g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,3.5,8),timber);trunk.position.y=1.75;g.add(trunk);
- for(let i=0;i<4;i++){const layer=new THREE.Mesh(new THREE.ConeGeometry(1.55-i*.2,2.6,9),leafMats[3]);layer.position.y=2.4+i*1.15;layer.castShadow=true;layer.receiveShadow=true;g.add(layer);}
-}
-function groundPath(x1,z1,x2,z2,width,mat){
- const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mat);m.userData.oakhavenLegacyPath=true;m.rotation.x=-Math.PI/2;m.rotation.z=0;m.rotation.y=angle;m.position.set((x1+x2)/2,terrainHeightAt((x1+x2)/2,(z1+z2)/2)+.025,(z1+z2)/2);m.receiveShadow=true;scene.add(m);return m;
-}
-// Soft grassland base and worn paths that connect the gate, cottages, well and pasture.
-const grass=new THREE.Mesh(new THREE.PlaneGeometry(108,108),grassPatchMat);grass.rotation.x=-Math.PI/2;grass.position.y=-.055;grass.receiveShadow=true;scene.add(grass);const bladeGeo=new THREE.ConeGeometry(.035,.22,3);bladeGeo.translate(0,.11,0);const bladeMat=new THREE.MeshStandardMaterial({color:0x91a957,roughness:1,side:THREE.DoubleSide});const grassBlades=new THREE.InstancedMesh(bladeGeo,bladeMat,2200);const bladeDummy=new THREE.Object3D();for(let i=0;i<2200;i++){const x=(Math.random()-.5)*102,z=(Math.random()-.5)*102;bladeDummy.position.set(x,terrainHeightAt(x,z)+.015,z);bladeDummy.rotation.set((Math.random()-.5)*.16,Math.random()*Math.PI*2,(Math.random()-.5)*.22);bladeDummy.scale.set(.7,.65+Math.random()*.8,.7);bladeDummy.updateMatrix();grassBlades.setMatrixAt(i,bladeDummy.matrix);}grassBlades.castShadow=false;scene.add(grassBlades);
-const dirtMat=pbr(new THREE.MeshStandardMaterial({color:0xc0a47b,roughness:1}),makeSurfaceTexture('#a88d67','rgba(230,199,145,.7)','rgba(62,43,27,.7)',2.2),.12);
-groundPath(0,27,0,-22,5.2,dirtMat);groundPath(0,3,-23,12,3.2,dirtMat);groundPath(0,0,18,-11,3,dirtMat);groundPath(0,-20,22,-25,3,dirtMat);
-// Oval timber palisade enclosing the free village, with an open southern gate.
-const fenceMat=pbr(new THREE.MeshStandardMaterial({color:0x765337,roughness:.94}),timberTex,.12);
-const fenceRadiusX=24,fenceRadiusZ=22,fenceCount=112;
-for(let i=0;i<fenceCount;i++){const a=i/fenceCount*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a-Math.PI/2),Math.cos(a-Math.PI/2)))<.12)continue;
- const x=Math.cos(a)*fenceRadiusX,z=Math.sin(a)*fenceRadiusZ,y=terrainHeightAt(x,z);
- const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,3.6,6),fenceMat);post.position.set(x,y+1.8,z);post.rotation.z=Math.cos(a)*-.1;post.rotation.x=Math.sin(a)*.1;post.castShadow=true;post.receiveShadow=true;scene.add(post);
- const railY=y+2.35;const rail=new THREE.Mesh(new THREE.BoxGeometry(1.38,.16,.18),fenceMat);rail.position.set(x,y+2.25,z);rail.rotation.y=-a;rail.castShadow=true;scene.add(rail);
-}
-// Strong timber gate leaves and stone gate piers at the southern entrance.
-for(const x of [-3.2,3.2]){const pier=new THREE.Mesh(new THREE.CylinderGeometry(.62,.72,4.2,8),stone);pier.position.set(x,terrainHeightAt(x,22)+2.1,22);pier.castShadow=true;pier.receiveShadow=true;scene.add(pier);}
-for(const x of [-1.55,1.55]){const leaf=villageBlock(scene,fenceMat,x,terrainHeightAt(x,24)+1.55,24,.18,3.1,3.1);leaf.rotation.y=x<0?-.12:.12;for(let k=0;k<5;k++)villageBlock(scene,fenceMat,x+(k-2)*.52,terrainHeightAt(x,24)+1.55,25.58,.1,3,.12);}
-villageBlock(scene,timber,0,terrainHeightAt(0,22)+4.35,22,7.6,.3,.5);
-// Central village green, ancient oak and stone well.
-oakTree(-1,-1,1.12,2);
-const well=new THREE.Group();well.position.set(5,terrainHeightAt(5,-2),-2);scene.add(well);
-const wellBase=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.18,.85,14),stone);wellBase.position.y=.43;wellBase.castShadow=true;wellBase.receiveShadow=true;well.add(wellBase);
-const wellWater=new THREE.Mesh(new THREE.CircleGeometry(.83,24),new THREE.MeshPhysicalMaterial({color:0x4f8791,roughness:.12,metalness:.15,transparent:true,opacity:.9}));wellWater.rotation.x=-Math.PI/2;wellWater.position.y=.87;well.add(wellWater);
-for(const x of [-.8,.8]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,2.4,8),timber);post.position.set(x,1.65,0);well.add(post);}villageBlock(well,timber,0,2.85,0,1.9,.18,.2);
-cottage(-12,-9,7.4,8,0,-.28);cottage(11,-11,8,9,1,.34);cottage(-13,8,8,9,1,.22);cottage(12,8,8,9,0,-.3);
-cottage(-4,-17,7,8,0,.15);cottage(5,-19,7.4,8,1,-.2);cottage(-17,-1,6.8,7.5,1,.48);cottage(18,-1,7.2,8,0,-.45);
-cottage(-5,13,7,7,1,-.12);cottage(5,14,7,7,0,.12);
-// Small fenced sheep paddock outside the southwest wall.
-for(let i=0;i<9;i++){const x=-27+(i%3)*2.1,z=15+Math.floor(i/3)*1.8;villageBlock(scene,timber,x,terrainHeightAt(x,z)+.52,z,.12,1.05,.12);}
-for(let i=0;i<3;i++){const sheep=new THREE.Group(),x=-27+i*2.4,z=13;sheep.position.set(x,terrainHeightAt(x,z),z);scene.add(sheep);const wool=new THREE.Mesh(new THREE.IcosahedronGeometry(.62,2),new THREE.MeshStandardMaterial({color:0xe6dfc9,roughness:1}));wool.position.y=.8;wool.castShadow=true;sheep.add(wool);const head=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),darkStone);head.position.set(.5,.9,.02);sheep.add(head);for(const dx of [-.3,.3])for(const dz of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.5,6),timber);leg.position.set(dx,.28,dz);sheep.add(leg);}}
-for(let i=0;i<4;i++){const crop=new THREE.Mesh(new THREE.BoxGeometry(3.5,.08,1.2),dirtMat);crop.position.set(-26,terrainHeightAt(-26,8-i*1.5)+.05,8-i*1.5);crop.receiveShadow=true;scene.add(crop);for(let j=0;j<7;j++){const sprout=new THREE.Mesh(new THREE.ConeGeometry(.09,.42,5),leafMats[1]);sprout.position.set(-27.4+j*.45,.27,8-i*1.5);sprout.castShadow=true;crop.add(sprout);}}
- // River winds along the eastern edge, with two timber footbridges.
-const riverMat=new THREE.MeshPhysicalMaterial({color:0x78b6c1,roughness:.16,metalness:.12,clearcoat:.8,clearcoatRoughness:.12,transparent:true,opacity:.94});
-const riverBedMat=new THREE.MeshStandardMaterial({color:0x686b58,roughness:1});
-const riverPoints=[];for(let i=0;i<=40;i++){const z=-54+i*2.7,x=37+Math.sin(i*.22)*4+Math.sin(i*.07)*2;riverPoints.push(new THREE.Vector3(x,terrainHeightAt(x,z)-.12,z));}
-const riverCurve=new THREE.CatmullRomCurve3(riverPoints);
-const riverGeo=new THREE.BufferGeometry(),riverVerts=[],riverUvs=[],riverIndices=[];
-for(let i=0;i<=100;i++){const t=i/100,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),nx=-tan.z,nz=tan.x,w=2.45+Math.sin(i*.27)*.22;riverVerts.push(p.x+nx*w,p.y+.04,p.z+nz*w,p.x-nx*w,p.y+.04,p.z-nz*w);riverUvs.push(0,t*12,1,t*12);if(i<100){const a=i*2;riverIndices.push(a,a+1,a+2,a+1,a+3,a+2);}}
-riverGeo.setAttribute('position',new THREE.Float32BufferAttribute(riverVerts,3));riverGeo.setAttribute('uv',new THREE.Float32BufferAttribute(riverUvs,2));riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();const river=new THREE.Mesh(riverGeo,riverMat);river.receiveShadow=true;scene.add(river);
-for(const z of [-23,25]){const x=37+Math.sin(((z+54)/2.7)*.22)*4+Math.sin(((z+54)/2.7)*.07)*2;const bridge=new THREE.Group();bridge.position.set(x,terrainHeightAt(x,z)+.28,z);scene.add(bridge);villageBlock(bridge,timber,0,.25,0,7.2,.32,2.2);for(let i=0;i<9;i++){const plank=villageBlock(bridge,roofLight,(i-4)*.82,.44,0,.76,.12,2.15);plank.castShadow=true;}for(const side of [-1,1]){villageBlock(bridge,timber,0,1.05,side*1.05,7.4,.16,.16);for(let i=0;i<6;i++)villageBlock(bridge,timber,(i-2.5)*1.2,.73,side*1.05,.14,.7,.14);}}
- // Dense mixed woodland forms the outer boundary; geometry count is intentionally bounded.
-for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=Math.cos(a)*(48+(i%3)*2),z=Math.sin(a)*(47+(i%4)*2);if(Math.abs(x-37)<8)continue;if(i%5===0)pineTree(x,z,.8+(i%3)*.1);else oakTree(x,z,.72+(i%4)*.09,i%7);}
-for(let i=0;i<18;i++){const x=-40+(i%6)*3.1,z=-43+Math.floor(i/6)*4;oakTree(x,z,.65+(i%3)*.08,i);}
- // Barrels, crates, hitching posts and a handcart bring the lane to life.
-const barrelMat=pbr(new THREE.MeshStandardMaterial({color:0x916b43,roughness:.9}),timberTex,.13);
-for(const [x,z] of [[-18,4],[-8,-22],[18,-13],[20,8]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,1.05,12),barrelMat);b.position.set(x,terrainHeightAt(x,z)+.53,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);for(const y of [.2,.78]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.44,.045,7,14),iron);hoop.position.set(x,terrainHeightAt(x,z)+y,z);hoop.rotation.x=Math.PI/2;scene.add(hoop);}}
-const cart=new THREE.Group();cart.position.set(-19,terrainHeightAt(-19,17),17);scene.add(cart);villageBlock(cart,timber,0,.7,0,1.8,.8,2.4);for(const x of [-1.05,1.05]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.48,.09,9,20),iron);wheel.position.set(x,.5,0);wheel.rotation.y=Math.PI/2;wheel.castShadow=true;cart.add(wheel);}
- // Fine morning sun shafts, soft bounce and atmospheric haze. No expensive screen-space postprocessing.
-for(let i=0;i<4;i++){const beam=new THREE.Mesh(new THREE.ConeGeometry(3.2+i*.6,42,18,1,true),new THREE.MeshBasicMaterial({color:0xfff0cb,transparent:true,opacity:.025,depthWrite:false,side:THREE.DoubleSide}));beam.position.set(-26+i*7,21,-28-i*5);beam.rotation.z=-.24;beam.rotation.x=.1;scene.add(beam);}
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.5,24,16),new THREE.MeshBasicMaterial({color:0xffedc4,fog:false}));sunDisc.position.copy(sun.position).normalize().multiplyScalar(95);scene.add(sunDisc);
-const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(8,20,14),new THREE.MeshBasicMaterial({color:0xffdca0,transparent:true,opacity:.13,depthWrite:false,fog:false}));sunGlow.position.copy(sunDisc.position);scene.add(sunGlow);
-// Morning sun and halo are created with the Oakhaven environment above.
-// Replace the prototype vegetation and straight dirt strips with the rebuilt Oakhaven environment.
-const oakhavenLegacyTrees=scene.children.filter(object=>object.userData?.oakhavenLegacyTree);
-const oakhavenLegacyPaths=scene.children.filter(object=>object.userData?.oakhavenLegacyPath);
-const oakhavenWorld=rebuildOakhaven({
-  scene, terrainMesh:terrain, terrainHeightAt,
-  legacyTrees:oakhavenLegacyTrees, legacyPaths:oakhavenLegacyPaths,
-  legacyGrass:[grass], legacyGrassBlades:[grassBlades]
-});
-console.info('[KIWAMI OAKHAVEN] World rebuild complete',oakhavenWorld);
+const oakhavenWorld=buildOakhavenWorld({THREE,scene,terrainHeightAt,obstacles});
+console.info('[KIWAMI OAKHAVEN] Full world generated',oakhavenWorld);
 const sanctum=new THREE.Group();scene.add(sanctum);
 const runeGroup=new THREE.Group();scene.add(runeGroup);
 const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x24164b,emissiveIntensity:.35,metalness:.28,roughness:.72});

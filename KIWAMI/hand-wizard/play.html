@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080713">
 <title>Hand Wizard — KIWAMI</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cinzel+Decorative:wght@700;900&family=Orbitron:wght@500;600;700&family=Rajdhani:wght@500;600;700&display=swap');
 :root{--violet:#a78bfa;--cyan:#82eaff;--ink:#080713}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);color:#f7f2ff;font-family:Rajdhani,Arial,sans-serif}
 #world{position:fixed;inset:0}canvas{display:block}
@@ -56,6 +56,30 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 .menu-panel input[type=range]{width:100%;accent-color:#a78bfa}
 .menu-foot{position:absolute;left:28px;right:28px;bottom:18px;display:flex;justify-content:space-between;color:#77718c;font:9px Orbitron;letter-spacing:.14em}
 @media(max-width:760px){#mainMenu{padding:22px 18px 56px;align-items:center;overflow:auto}.menu-shell{grid-template-columns:1fr;gap:24px;max-width:540px}.menu-title{font-size:clamp(48px,15vw,78px);margin-top:16px}.menu-subtitle{margin-top:16px}.menu-description{font-size:14px}.menu-side{padding:18px}.menu-side>.menu-divider,.menu-feature{display:none}.menu-side h2{font-size:18px}.menu-side p{font-size:13px}.menu-foot{left:18px;right:18px;bottom:12px;font-size:8px}}
+
+
+/* Medieval purple menu art direction */
+.menu-eyebrow,.menu-side-kicker,.menu-foot{font-family:Cinzel,serif;letter-spacing:.19em}
+.menu-title{font-family:'Cinzel Decorative',Cinzel,serif;font-weight:900;letter-spacing:-.055em;line-height:.96;text-shadow:0 3px 0 #211338,0 8px 28px #05020d,0 0 42px #9b70ff55}
+.menu-title span{color:#c8adff;background:linear-gradient(180deg,#f0e5ff 0%,#c7a5ff 42%,#8b62d6 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #2c1947) drop-shadow(0 0 20px #9e72ff66)}
+.menu-subtitle{font-family:Cinzel,serif;font-weight:700;letter-spacing:.11em;color:#e3d5ff;text-shadow:0 0 20px #a77aff35}
+.menu-side h2,.menu-panel h3{font-family:Cinzel,serif;letter-spacing:.06em}
+.menu-button{position:relative;isolation:isolate;overflow:hidden;min-height:58px;padding:0 22px 0 25px;border:1px solid #b99aff8a;border-radius:5px;background:linear-gradient(180deg,#34234f 0%,#211533 48%,#160f25 100%);color:#eee4ff;font-family:Cinzel,serif;font-size:11px;font-weight:700;letter-spacing:.13em;text-shadow:0 1px 2px #090510;box-shadow:inset 0 1px 0 #ffffff24,inset 0 -3px 0 #08051188,0 5px 18px #05030d88;clip-path:polygon(0 0,calc(100% - 13px) 0,100% 13px,100% 100%,13px 100%,0 calc(100% - 13px));transition:transform .2s ease,filter .2s ease,box-shadow .2s ease,border-color .2s ease}
+.menu-button:before{content:"";position:absolute;inset:4px;z-index:-1;border:1px solid #c9b1ff28;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));pointer-events:none}
+.menu-button:after{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(110deg,transparent 15%,#ffffff12 48%,transparent 72%);transform:translateX(-120%);transition:transform .45s ease}
+.menu-button:hover{transform:translateY(-2px);border-color:#dfcaff;filter:brightness(1.2);box-shadow:inset 0 1px 0 #ffffff35,inset 0 -3px 0 #08051188,0 0 0 1px #a67aff33,0 8px 28px #8855d966}
+.menu-button:hover:after{transform:translateX(120%)}
+.menu-button:active{transform:translateY(1px);filter:brightness(.95)}
+.menu-button.primary{border:1px solid #e0caff;background:linear-gradient(180deg,#d7c0ff 0%,#a982ed 35%,#7045b4 100%);color:#180e29;text-shadow:0 1px 0 #ffffff66;box-shadow:inset 0 1px 0 #ffffffa8,inset 0 -4px 0 #43266e99,0 0 24px #a77aff55,0 8px 24px #05030d99}
+.menu-button.primary:before{border-color:#fff8}
+.menu-button.primary:hover{background:linear-gradient(180deg,#eadcff 0%,#c09aff 38%,#8758ce 100%);box-shadow:inset 0 1px 0 #ffffffb8,inset 0 -4px 0 #43266e99,0 0 0 1px #e1caff66,0 0 36px #ad83ff99,0 10px 30px #05030dcc}
+.menu-button small{font-family:Cinzel,serif;font-size:11px;color:#d6c0ff;opacity:.9}
+.menu-button.primary small{color:#29163f}
+.menu-side{border-color:#9c79d866;border-radius:8px;background:linear-gradient(145deg,#211632ee,#100b1ceF);box-shadow:inset 0 1px 0 #ffffff12,0 24px 90px #0009,0 0 34px #8c63c51c}
+.menu-side:before{content:"";display:block;height:2px;margin:-26px -26px 24px;background:linear-gradient(90deg,transparent,#b99aff,#7b58b6,transparent);opacity:.8}
+.menu-feature b{border-radius:5px;border-color:#b99aff77;background:linear-gradient(145deg,#382653,#171021);color:#d7c2ff;box-shadow:inset 0 1px 0 #ffffff1c,0 0 16px #9b70ff18}
+.menu-divider{background:linear-gradient(90deg,transparent,#a98bda77,transparent)}
+@media(max-width:760px){.menu-side:before{margin:-18px -18px 16px}.menu-button{min-height:54px}.menu-title{letter-spacing:-.045em}}
 
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>

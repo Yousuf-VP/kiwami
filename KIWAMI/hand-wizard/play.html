@@ -403,7 +403,7 @@ const handViews=[0,1].map((handIndex)=>{
  lineGeometry.setAttribute('position',new THREE.BufferAttribute(linePositions,3).setUsage(THREE.DynamicDrawUsage));
  const lineMaterial=new THREE.LineBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.52,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
  const skeleton=new THREE.LineSegments(lineGeometry,lineMaterial);skeleton.renderOrder=89;skeleton.frustumCulled=false;group.add(skeleton);
- return{group,dots,skeleton,lineGeometry,linePositions,points:null,smoothedPoints:null,lastPoseTime:0,lastSeenAt:0,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
+ return{group,dots,skeleton,lineGeometry,linePositions,points:null,smoothedPoints:null,lastPoseTime:0,lastSeenAt:0,lastWrist:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1};
 });
 const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,score=0,castCooldown=0;
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
@@ -478,23 +478,57 @@ function animate(){
   // The detector receives the unmirrored camera frame. MediaPipe's handedness
   // labels assume mirrored selfie input, so swap its label to get the real side.
   const handedness=result.handednesses||[];
-  const assigned=[null,null]; // index 0 = physical left, index 1 = physical right
-  list.forEach((landmarks,index)=>{
-   const detectedSide=handedness[index]?.[0]?.categoryName;
-   const physicalSide=detectedSide==='Left'?'Right':detectedSide==='Right'?'Left':null;
-   const slot=physicalSide==='Left'?0:physicalSide==='Right'?1:-1;
-   if(slot>=0)assigned[slot]={landmarks,points:worldFromLandmarks(landmarks)};
-  });
-  // Fallback only if handedness metadata is absent: use camera-image position.
-  if(list.length&&!handedness.length){
-   const mapped=list.map(landmarks=>({landmarks,points:worldFromLandmarks(landmarks)})).sort((a,b)=>a.points[0].x-b.points[0].x);
-   if(mapped.length===1)assigned[mapped[0].points[0].x<0?0:1]=mapped[0];
-   else if(mapped.length>=2){assigned[0]=mapped[0];assigned[1]=mapped[mapped.length-1];}
+  const detections=list.map((landmarks,index)=>({
+   landmarks,
+   points:worldFromLandmarks(landmarks),
+   detectedSide:handedness[index]?.[0]?.categoryName||null
+  }));
+  const assigned=[null,null]; // stable physical-hand slots: 0 left, 1 right
+  const labelSlot=d=>d.detectedSide==='Left'?1:d.detectedSide==='Right'?0:-1;
+  const assignByPosition=()=>{
+   // Raw webcam frames are unmirrored: the physical left hand appears on
+   // the image-right side. The rendered hand groups mirror this into view.
+   const sorted=[...detections].sort((a,b)=>a.points[0].x-b.points[0].x);
+   if(sorted.length===1){
+    const d=sorted[0],slot=labelSlot(d);
+    assigned[slot>=0?slot:(d.points[0].x>=0?0:1)]=d;
+   }else if(sorted.length>=2){
+    assigned[0]=sorted[sorted.length-1];
+    assigned[1]=sorted[0];
+   }
+  };
+  if(detections.length===1){
+   const d=detections[0],slot=labelSlot(d);
+   let bestSlot=slot;
+   if(bestSlot<0){
+    const distances=handViews.map(v=>v.lastWrist?v.lastWrist.distanceTo(d.points[0]):Infinity);
+    bestSlot=distances[0]<=distances[1]?0:1;
+    if(!Number.isFinite(distances[bestSlot]))bestSlot=d.points[0].x>=0?0:1;
+   }
+   assigned[bestSlot]=d;
+  }else if(detections.length>=2){
+   const a=detections[0],b=detections[1];
+   const hasHistory=handViews.every(v=>v.lastWrist&&now-v.lastSeenAt<650);
+   if(hasHistory){
+    const direct=handViews[0].lastWrist.distanceTo(a.points[0])+handViews[1].lastWrist.distanceTo(b.points[0]);
+    const swapped=handViews[0].lastWrist.distanceTo(b.points[0])+handViews[1].lastWrist.distanceTo(a.points[0]);
+    // Keep each tracked hand attached to its own previous trajectory. A small
+    // label penalty breaks ties without allowing noisy handedness labels to swap hands.
+    const directPenalty=(labelSlot(a)===1?0.10:0)+(labelSlot(b)===0?0.10:0);
+    const swappedPenalty=(labelSlot(b)===1?0.10:0)+(labelSlot(a)===0?0.10:0);
+    if(direct+directPenalty<=swapped+swappedPenalty){assigned[0]=a;assigned[1]=b;}
+    else{assigned[0]=b;assigned[1]=a;}
+   }else{
+    const slotA=labelSlot(a),slotB=labelSlot(b);
+    if(slotA>=0&&slotB>=0&&slotA!==slotB){assigned[slotA]=a;assigned[slotB]=b;}
+    else assignByPosition();
+   }
   }
   handViews.forEach((view,i)=>{
    const item=assigned[i];
    if(item){
     trackedRigHands[i===0?'Left':'Right']=item.landmarks;
+    view.lastWrist.copy ? view.lastWrist.copy(item.points[0]) : view.lastWrist=item.points[0].clone();
     const g=poseHand(view,item.landmarks,now);if(g.pinch&&!view.wasPinch)tryCast(view);view.wasPinch=g.pinch;
    }else if(now-view.lastSeenAt>180){view.group.visible=false;view.points=null;view.wasPinch=false;view.smoothedPoints=null;view.filterVelocity=null;view.lastPoseTime=0;}
   });

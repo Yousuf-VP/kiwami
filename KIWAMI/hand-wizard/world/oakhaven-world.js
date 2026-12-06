@@ -75,7 +75,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
   const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
   const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
-  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];\n  const innLane=[[0,-32],[5,-33],[10,-34]];
+  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
+  const innLane=[[0,-32],[5,-33],[10,-34]];
   ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);ribbon(innLane,2.1);
   // Fine shoulders soften the edges of the cart roads.
   for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8],[innLane,2.1]]){

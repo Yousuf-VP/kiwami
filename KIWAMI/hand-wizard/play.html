@@ -636,6 +636,30 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   #mainMenu{background:linear-gradient(90deg,rgba(7,6,18,.72),rgba(7,6,18,.28)),linear-gradient(0deg,rgba(7,6,18,.62),transparent 70%)!important}
 }
 
+
+/* SPELLREALM — uploaded castle environment background */
+.menu-scene{
+  background:#080817 url("../assets/spellrealm-background.webp") center center / cover no-repeat!important;
+  filter:brightness(1.08) saturate(1.08)!important;
+}
+#mainMenu{
+  background:
+    linear-gradient(90deg,rgba(7,6,18,.72) 0%,rgba(7,6,18,.40) 43%,rgba(7,6,18,.08) 100%),
+    linear-gradient(0deg,rgba(7,6,18,.52),transparent 55%)!important;
+}
+.menu-title.spellrealm-title{
+  font-family:"Cinzel Decorative","Cinzel",Georgia,serif!important;
+}
+.menu-subtitle.spellrealm-tagline{
+  font-family:"Cinzel",Georgia,serif!important;
+}
+@media(max-width:760px){
+  .menu-scene{background-position:62% center!important}
+  #mainMenu{
+    background:linear-gradient(90deg,rgba(7,6,18,.72),rgba(7,6,18,.30)),linear-gradient(0deg,rgba(7,6,18,.58),transparent 70%)!important;
+  }
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>

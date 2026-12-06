@@ -1,0 +1,172 @@
+import * as THREE from 'three';
+
+/**
+ * Oakhaven outdoor atmosphere.
+ * Procedural sky + volumetric-looking cloud field + restrained screen-space sun shafts.
+ * No external assets, post-processing dependency, or per-frame allocations.
+ */
+export function createAtmosphere(scene, camera, sun) {
+  const skyUniforms = {
+    topColor: { value: new THREE.Color(0x397db8) },
+    horizonColor: { value: new THREE.Color(0xc5d9df) },
+    groundColor: { value: new THREE.Color(0x68735c) },
+    sunDirection: { value: sun.position.clone().normalize() },
+    time: { value: 0 },
+    cloudCoverage: { value: 0.54 },
+    cloudOpacity: { value: 0.76 }
+  };
+
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(170, 48, 32),
+    new THREE.ShaderMaterial({
+      uniforms: skyUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vDirection;
+        void main() {
+          vDirection = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDirection;
+        uniform vec3 topColor;
+        uniform vec3 horizonColor;
+        uniform vec3 groundColor;
+        uniform vec3 sunDirection;
+        uniform float time;
+        uniform float cloudCoverage;
+        uniform float cloudOpacity;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float noise2(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f*f*(3.0-2.0*f);
+          return mix(mix(hash21(i), hash21(i+vec2(1.0,0.0)), f.x),
+                     mix(hash21(i+vec2(0.0,1.0)), hash21(i+vec2(1.0,1.0)), f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0, a = 0.5;
+          mat2 m = mat2(1.6,1.2,-1.2,1.6);
+          for(int i=0;i<5;i++){ v += noise2(p)*a; p=m*p; a*=0.5; }
+          return v;
+        }
+        void main() {
+          vec3 d = normalize(vDirection);
+          float h = smoothstep(-0.12, 0.72, d.y);
+          vec3 skyColor = mix(horizonColor, topColor, pow(h, 0.82));
+          float haze = exp(-max(d.y,0.0)*5.0);
+          skyColor = mix(skyColor, horizonColor, haze*0.22);
+
+          float sunDot = max(dot(d, normalize(sunDirection)), 0.0);
+          float disk = smoothstep(0.99915, 0.99972, sunDot);
+          float halo = pow(sunDot, 22.0)*0.22 + pow(sunDot, 90.0)*0.28;
+          skyColor += vec3(1.0,0.73,0.43)*(disk*2.0 + halo);
+
+          // Direction-projected cloud field avoids a visible dome seam at the horizon.
+          vec2 cloudUV = d.xz / max(0.24, d.y + 0.38);
+          cloudUV *= 2.1;
+          cloudUV += vec2(time*0.006, time*0.002);
+          float broad = fbm(cloudUV*1.15);
+          float detail = fbm(cloudUV*3.4 + vec2(8.7,2.3));
+          float cloudField = broad*0.76 + detail*0.24;
+          float cloudBand = smoothstep(cloudCoverage-0.12, cloudCoverage+0.13, cloudField);
+          float horizonFade = smoothstep(-0.08, 0.2, d.y);
+          float clouds = cloudBand * horizonFade * cloudOpacity;
+          float silver = pow(sunDot, 7.0)*0.24;
+          vec3 cloudColor = mix(vec3(0.48,0.56,0.61), vec3(0.96,0.94,0.87), 0.48 + silver);
+          cloudColor *= 0.82 + detail*0.28;
+          skyColor = mix(skyColor, cloudColor, clouds);
+          gl_FragColor = vec4(skyColor, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `
+    })
+  );
+  sky.frustumCulled = false;
+  sky.renderOrder = -1000;
+  scene.add(sky);
+
+  // Subtle camera-space shaft overlay. This is an inexpensive approximation,
+  // deliberately restrained; it is not a depth-aware volumetric post-process.
+  const raysUniforms = {
+    sunScreen: { value: new THREE.Vector2(0.78, 0.78) },
+    intensity: { value: 0.0 },
+    time: { value: 0 }
+  };
+  const rays = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: raysUniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform vec2 sunScreen;
+        uniform float intensity;
+        uniform float time;
+        float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+        void main(){
+          vec2 delta=(vUv-sunScreen);
+          float dist=length(delta);
+          vec2 stepUV=delta/36.0;
+          vec2 p=vUv;
+          float shafts=0.0;
+          float illumination=1.0;
+          for(int i=0;i<36;i++){
+            p-=stepUV;
+            float n=hash(floor(p*vec2(95.0,65.0)+time*0.12));
+            float streak=smoothstep(0.34,0.96,n);
+            shafts += streak*illumination;
+            illumination*=0.965;
+          }
+          float centerFade=smoothstep(0.72,0.02,dist);
+          float edgeFade=smoothstep(0.0,0.18,dist);
+          float alpha=shafts/36.0*centerFade*edgeFade*intensity*0.22;
+          gl_FragColor=vec4(1.0,0.79,0.55,alpha);
+        }
+      `
+    })
+  );
+  rays.frustumCulled = false;
+  rays.renderOrder = 10000;
+  camera.add(rays);
+  rays.position.set(0, 0, -0.22);
+
+  const projectedSun = new THREE.Vector3();
+  const cameraDirection = new THREE.Vector3();
+  const update = (elapsedSeconds = 0) => {
+    sky.position.copy(camera.position);
+    skyUniforms.time.value = elapsedSeconds;
+    skyUniforms.sunDirection.value.copy(sun.position).normalize();
+
+    sun.getWorldPosition(projectedSun);
+    projectedSun.project(camera);
+    camera.getWorldDirection(cameraDirection);
+    const sunInFront = cameraDirection.dot(sun.position.clone().sub(camera.position)) > 0;
+    const onscreen = sunInFront && projectedSun.z < 1 &&
+      Math.abs(projectedSun.x) < 1.15 && Math.abs(projectedSun.y) < 1.15;
+    raysUniforms.sunScreen.value.set(projectedSun.x*0.5+0.5, projectedSun.y*0.5+0.5);
+    raysUniforms.intensity.value = onscreen ? 0.62 : 0.0;
+    raysUniforms.time.value = elapsedSeconds;
+
+    const distance = 0.22;
+    const halfH = distance * Math.tan(THREE.MathUtils.degToRad(camera.fov*0.5));
+    rays.scale.set(halfH*camera.aspect, halfH, 1);
+  };
+
+  update(0);
+  return { update, sky, rays };
+}

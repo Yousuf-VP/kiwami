@@ -1326,7 +1326,7 @@ for(const [x,z] of [[-18,4],[-8,-22],[18,-13],[20,8]]){const b=new THREE.Mesh(ne
 const cart=new THREE.Group();cart.position.set(-19,terrainHeightAt(-19,17),17);scene.add(cart);villageBlock(cart,timber,0,.7,0,1.8,.8,2.4);for(const x of [-1.05,1.05]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.48,.09,9,20),iron);wheel.position.set(x,.5,0);wheel.rotation.y=Math.PI/2;wheel.castShadow=true;cart.add(wheel);}
  // Fine morning sun shafts, soft bounce and atmospheric haze. No expensive screen-space postprocessing.
 for(let i=0;i<4;i++){const beam=new THREE.Mesh(new THREE.ConeGeometry(3.2+i*.6,42,18,1,true),new THREE.MeshBasicMaterial({color:0xfff0cb,transparent:true,opacity:.025,depthWrite:false,side:THREE.DoubleSide}));beam.position.set(-26+i*7,21,-28-i*5);beam.rotation.z=-.24;beam.rotation.x=.1;scene.add(beam);}
-const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.5,24,16),new THREE.MeshBasicMaterial({color:0xffedc4,fog:false}));sunDisc.position.set(-48,34,-82);scene.add(sunDisc);
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.5,24,16),new THREE.MeshBasicMaterial({color:0xffedc4,fog:false}));sunDisc.position.copy(sun.position).normalize().multiplyScalar(95);scene.add(sunDisc);
 const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(8,20,14),new THREE.MeshBasicMaterial({color:0xffdca0,transparent:true,opacity:.13,depthWrite:false,fog:false}));sunGlow.position.copy(sunDisc.position);scene.add(sunGlow);
 // Morning sun and halo are created with the Oakhaven environment above.
 // Replace the prototype vegetation and straight dirt strips with the rebuilt Oakhaven environment.

@@ -632,6 +632,9 @@ function animate(){
     if(now-view.lastSeenAt>700){view.smoothedPoints=null;view.filterVelocity=null;view.smoothedLandmarks=null;view.stableLandmarks=null;view.lastPoseTime=0;view.lastWrist=null;}
    }
   });
+  const visibleHands=assigned.filter(Boolean).length;
+  $('#gestureStatus').textContent='HANDS: '+visibleHands+'/2 · GESTURE: '+gestureState.candidate;
+  if(now-lastDiagnosticAt>1000){console.info('[KIWAMI TRACKING]',{handsDetected:list.length,assignedHands:visibleHands,videoWidth:video.videoWidth,videoHeight:video.videoHeight,videoReadyState:video.readyState,renderFrames});lastDiagnosticAt=now;}
   updateTwoHandGesture(assigned.map(item=>item?.landmarks||null),now);
   if(list.length)$('#message').textContent='Hand tracking active · '+list.length+' hand(s) detected.';
   else $('#message').textContent='Hands out of view · move them back into the camera frame.';

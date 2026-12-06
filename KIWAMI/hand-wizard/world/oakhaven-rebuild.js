@@ -127,7 +127,7 @@ export function rebuildOakhaven({ scene, terrainMesh, terrainHeightAt, legacyTre
     new THREE.MeshStandardMaterial({ color: 0x405b32, roughness: .96, side: THREE.DoubleSide })
   ];
   const barkTex = makeNoiseTexture('#503723', ['#79583b', '#2d2118', '#a27b50'], 9000, 512, 1);
-  const barkMat = new THREE.MeshStandardMaterial({ color: 0x98714b, map: barkTex, roughness: .98, bumpMap: barkTex, bumpScale: .055 });
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x98714b, map: barkTex, roughnessMap: roughnessFrom(barkTex, 236, 18), normalMap: normalFrom(barkTex, 1.7), roughness: .98, bumpMap: barkTex, bumpScale: .035 });
   const treeRoot = new THREE.Group(); scene.add(treeRoot);
   const treeSpots = [
     [-1, -1, 1.15, 2], [-34, -28, .92, 4], [-43, -8, .82, 1], [-35, 30, .86, 3],

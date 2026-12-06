@@ -775,6 +775,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <script type="module">
 import * as THREE from 'three';
 import { createAtmosphere } from './world/atmosphere.js';
+import { rebuildOakhaven } from './world/oakhaven-rebuild.js';
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 console.info('[KIWAMI BOOT] Three.js and MediaPipe modules imported');
 const $=s=>document.querySelector(s);
@@ -1257,7 +1258,7 @@ function cottage(x,z,w=7.5,d=8,variant=0,angle=0){
  return g;
 }
 function oakTree(x,z,scale=1,seed=0){
- const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
+ const g=new THREE.Group();g.userData.oakhavenLegacyTree=true;g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
  const bark=pbr(new THREE.MeshStandardMaterial({color:0x9a7048,roughness:1}),barkTex,.32);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.30,.78,6.8,20,5),bark);trunk.position.y=3.4;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
  for(let i=0;i<7;i++){const a=i*2.399+seed,branch=new THREE.Mesh(new THREE.CylinderGeometry(.075,.24,3.1,12,3),bark);branch.position.set(Math.cos(a)*1.05,4.5+Math.sin(i)*.55,Math.sin(a)*1.05);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch);}
@@ -1267,13 +1268,13 @@ function oakTree(x,z,scale=1,seed=0){
  for(let i=0;i<150;i++){const c=crownCenters[i%crownCenters.length],a=i*2.399+seed,rad=c.r*(.35+Math.random()*.72);leafDummy.position.set(c.x+Math.cos(a)*rad,c.y+(Math.random()-.5)*c.r*.9,c.z+Math.sin(a)*rad);leafDummy.rotation.set(Math.random()*1.2,Math.random()*Math.PI*2,Math.random()*1.2);leafDummy.scale.set(.7+Math.random()*.8,.55+Math.random()*.7,.65+Math.random()*.8);leafDummy.updateMatrix();leafDetail.setMatrixAt(i,leafDummy.matrix);}leafDetail.castShadow=true;leafDetail.receiveShadow=true;g.add(leafDetail);
 }
 function pineTree(x,z,scale=1){
- const g=new THREE.Group();g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
+ const g=new THREE.Group();g.userData.oakhavenLegacyTree=true;g.position.set(x,terrainHeightAt(x,z),z);g.scale.setScalar(scale);scene.add(g);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,3.5,8),timber);trunk.position.y=1.75;g.add(trunk);
  for(let i=0;i<4;i++){const layer=new THREE.Mesh(new THREE.ConeGeometry(1.55-i*.2,2.6,9),leafMats[3]);layer.position.y=2.4+i*1.15;layer.castShadow=true;layer.receiveShadow=true;g.add(layer);}
 }
 function groundPath(x1,z1,x2,z2,width,mat){
  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mat);m.rotation.x=-Math.PI/2;m.rotation.z=0;m.rotation.y=angle;m.position.set((x1+x2)/2,terrainHeightAt((x1+x2)/2,(z1+z2)/2)+.025,(z1+z2)/2);m.receiveShadow=true;scene.add(m);return m;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mat);m.userData.oakhavenLegacyPath=true;m.rotation.x=-Math.PI/2;m.rotation.z=0;m.rotation.y=angle;m.position.set((x1+x2)/2,terrainHeightAt((x1+x2)/2,(z1+z2)/2)+.025,(z1+z2)/2);m.receiveShadow=true;scene.add(m);return m;
 }
 // Soft grassland base and worn paths that connect the gate, cottages, well and pasture.
 const grass=new THREE.Mesh(new THREE.PlaneGeometry(108,108),grassPatchMat);grass.rotation.x=-Math.PI/2;grass.position.y=-.055;grass.receiveShadow=true;scene.add(grass);const bladeGeo=new THREE.ConeGeometry(.035,.22,3);bladeGeo.translate(0,.11,0);const bladeMat=new THREE.MeshStandardMaterial({color:0x91a957,roughness:1,side:THREE.DoubleSide});const grassBlades=new THREE.InstancedMesh(bladeGeo,bladeMat,2200);const bladeDummy=new THREE.Object3D();for(let i=0;i<2200;i++){const x=(Math.random()-.5)*102,z=(Math.random()-.5)*102;bladeDummy.position.set(x,terrainHeightAt(x,z)+.015,z);bladeDummy.rotation.set((Math.random()-.5)*.16,Math.random()*Math.PI*2,(Math.random()-.5)*.22);bladeDummy.scale.set(.7,.65+Math.random()*.8,.7);bladeDummy.updateMatrix();grassBlades.setMatrixAt(i,bladeDummy.matrix);}grassBlades.castShadow=false;scene.add(grassBlades);
@@ -1325,6 +1326,15 @@ for(let i=0;i<4;i++){const beam=new THREE.Mesh(new THREE.ConeGeometry(3.2+i*.6,4
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.5,24,16),new THREE.MeshBasicMaterial({color:0xffedc4,fog:false}));sunDisc.position.set(-48,34,-82);scene.add(sunDisc);
 const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(8,20,14),new THREE.MeshBasicMaterial({color:0xffdca0,transparent:true,opacity:.13,depthWrite:false,fog:false}));sunGlow.position.copy(sunDisc.position);scene.add(sunGlow);
 // Morning sun and halo are created with the Oakhaven environment above.
+// Replace the prototype vegetation and straight dirt strips with the rebuilt Oakhaven environment.
+const oakhavenLegacyTrees=scene.children.filter(object=>object.userData?.oakhavenLegacyTree);
+const oakhavenLegacyPaths=scene.children.filter(object=>object.userData?.oakhavenLegacyPath);
+const oakhavenWorld=rebuildOakhaven({
+  scene, terrainMesh:terrain, terrainHeightAt,
+  legacyTrees:oakhavenLegacyTrees, legacyPaths:oakhavenLegacyPaths,
+  legacyGrass:[grass], legacyGrassBlades:[grassBlades]
+});
+console.info('[KIWAMI OAKHAVEN] World rebuild complete',oakhavenWorld);
 const sanctum=new THREE.Group();scene.add(sanctum);
 const runeGroup=new THREE.Group();scene.add(runeGroup);
 const runes=[];const runeMat=new THREE.MeshStandardMaterial({color:0x8c72d8,emissive:0x24164b,emissiveIntensity:.35,metalness:.28,roughness:.72});

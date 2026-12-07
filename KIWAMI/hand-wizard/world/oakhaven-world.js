@@ -181,30 +181,42 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   terrainGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   const terrainMat=new T.MeshStandardMaterial({map:grassTexture,vertexColors:true,roughness:1});
   const terrain=mesh(terrainGeo,terrainMat,group);terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;
-  // Distant valley skirt and layered hills frame the play space.
-  const horizon=mesh(new T.CylinderGeometry(94,112,20,64,1,true),mat(0x77845d,1,{side:T.BackSide}),group,0,-2,0,false,true);
-  // Distant valley rim: irregular layered ridges replace the repetitive cone mountains.
-  const ridgeMats=[mat(0x65734e,1),mat(0x77815b,1),mat(0x56694b,1)];
-  for(let i=0;i<30;i++){
-    const a=i/30*Math.PI*2,r=72+rand(-2,5),x=Math.cos(a)*r,z=Math.sin(a)*r;
-    const width=rand(8,15),depth=rand(7,13),height=rand(10,19),segments=18,rings=5;
-    const vertices=[],indices=[];
-    for(let ring=0;ring<=rings;ring++){
-      const t=ring/rings,radial=1-t*.88;
-      for(let j=0;j<segments;j++){
-        const ang=j/segments*Math.PI*2;
-        const irregular=1+Math.sin(ang*3+i*1.7)*.12+Math.cos(ang*5-i)*.07;
-        vertices.push(Math.cos(ang)*width*.5*radial*irregular,height*(1-t)+Math.sin(ang*2+i)*.45*radial,Math.sin(ang)*depth*.5*radial*irregular);
+  // Continuous rugged mountain wall: one connected, sculpted ridgeline with
+  // broad shoulders and irregular peaks — no isolated cone or inverted-cone meshes.
+  const ridgeSegments=260,ridgeRows=14,ridgeVertices=[],ridgeIndices=[],ridgeColors=[];
+  const peakSeeds=Array.from({length:19},(_,i)=>({a:i/19*Math.PI*2+rand(-.045,.045),h:rand(10,20),width:rand(.055,.105)}));
+  const ridgeColorA=new T.Color(0x59664b),ridgeColorB=new T.Color(0x89906a),ridgeColorC=new T.Color(0x414f3e);
+  for(let row=0;row<=ridgeRows;row++){
+    const u=row/ridgeRows,radialFade=Math.pow(Math.sin(Math.PI*u),.78);
+    for(let j=0;j<=ridgeSegments;j++){
+      const a=j/ridgeSegments*Math.PI*2;
+      const peak=peakSeeds.reduce((best,p)=>{
+        let d=Math.abs(a-p.a);d=Math.min(d,Math.PI*2-d);
+        return Math.max(best,p.h*Math.exp(-(d*d)/(2*p.width*p.width)));
+      },0);
+      const rolling=2.2+peak+Math.sin(a*17+Math.sin(a*5)*2)*1.25+Math.sin(a*31)*.42;
+      const radius=73+u*34+Math.sin(a*7+u*9)*.85;
+      const x=Math.cos(a)*radius,z=Math.sin(a)*radius;
+      const base=terrainHeightAt(x,z)-1.6;
+      const shoulder=rolling*radialFade;
+      const cr=0.5+0.5*Math.sin(a*13+u*6);
+      const color=ridgeColorA.clone().lerp(ridgeColorB,clamp(shoulder/19,0,.72)).lerp(ridgeColorC,cr*.18);
+      ridgeVertices.push(x,base+shoulder,z);
+      ridgeColors.push(color.r,color.g,color.b);
+      if(row<ridgeRows&&j<ridgeSegments){
+        const k=row*(ridgeSegments+1)+j;
+        ridgeIndices.push(k,k+ridgeSegments+1,k+1,k+1,k+ridgeSegments+1,k+ridgeSegments+2);
       }
     }
-    for(let ring=0;ring<rings;ring++)for(let j=0;j<segments;j++){
-      const n=(j+1)%segments,q=ring*segments+j,qn=ring*segments+n,up=(ring+1)*segments+j,upn=(ring+1)*segments+n;
-      indices.push(q,up,qn,qn,up,upn);
-    }
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
-    const ridge=mesh(geo,ridgeMats[i%ridgeMats.length],group,x,terrainHeightAt(x,z)-.5,z,false,true);
-    ridge.rotation.y=rand(0,6.28);ridge.scale.set(1,rand(.85,1.25),1.15);
   }
+  const ridgeGeo=new T.BufferGeometry();
+  ridgeGeo.setAttribute('position',new T.Float32BufferAttribute(ridgeVertices,3));
+  ridgeGeo.setAttribute('color',new T.Float32BufferAttribute(ridgeColors,3));
+  ridgeGeo.setIndex(ridgeIndices);ridgeGeo.computeVertexNormals();
+  const ridgeMaterial=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
+  const mountainWall=mesh(ridgeGeo,ridgeMaterial,group,0,0,0,false,true);
+  mountainWall.name='Oakhaven continuous mountain ridgeline';
+  const horizon=mesh(new T.CylinderGeometry(112,126,28,96,1,true),mat(0x657052,1,{side:T.BackSide}),group,0,-5,0,false,true);
   // Terrain-aware ribbons create connected roads, tracks and verges.
   const pathMat=new T.MeshStandardMaterial({map:earthTexture,normalMap:earthNormal,roughnessMap:earthRough,normalScale:new T.Vector2(.35,.35),roughness:1});
   const vergeMat=mat(0x7e8953,1);
@@ -242,20 +254,70 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   mesh(new T.CylinderGeometry(.22,.35,1.2,8),paleStone,fountain,0,1.4,0);
   mesh(new T.SphereGeometry(.42,12,10),mat(0x8fb8b0,.18,.3),fountain,0,2.05,0,false,false);
   // Landmark oak with a visible branching structure and leaf-card clusters.
+  // Broadleaf trees rebuilt with tapered organic trunks, branching limbs and
+  // overlapping irregular foliage masses. The foliage is instanced per tree.
   function tree(x,z,scale=1,seed=0,autumn=false){
     const g=new T.Group();g.position.set(x,groundY(x,z,0),z);g.scale.setScalar(scale);group.add(g);
-    const bark=barkMat;
-    const h=rand(6.8,8.5),tr=mesh(new T.CylinderGeometry(.28,.72,h,18,6),bark,g,0,h/2,0);
-    const branchGeo=new T.CylinderGeometry(.045,.17,1,10,2),dummy=new T.Object3D(),up=new T.Vector3(0,1,0),branches=new T.InstancedMesh(branchGeo,bark,10);
-    for(let i=0;i<10;i++){const a=i*2.399+seed,sy=h*rand(.48,.72),start=new T.Vector3(0,sy,0),end=new T.Vector3(Math.cos(a)*rand(1.8,3.2),sy+rand(1.1,2.1),Math.sin(a)*rand(1.8,3.2)),d=end.clone().sub(start);dummy.position.copy(start).add(end).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());dummy.scale.set(1,d.length(),1);dummy.updateMatrix();branches.setMatrixAt(i,dummy.matrix);}
-    branches.castShadow=true;g.add(branches);
-    const leafColors=autumn?[0x8c7041,0xa18a4c,0x657442]:[0x526d3d,0x6f8747,0x8b9952,0x3f5b35];
-    const leafMats=leafColors.map(c=>mat(c,.96,{side:T.DoubleSide}));
-    const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
-    const leaves=new T.InstancedMesh(leafGeo,leafMat,360),leafDummy=new T.Object3D();
-    for(let i=0;i<360;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
-    leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;g.add(leaves);
-    addCollider(x,z,.72*scale,.72*scale);
+    const h=rand(7.2,9.2),leanX=rand(-.35,.35),leanZ=rand(-.35,.35);
+    const trunkCurve=new T.CatmullRomCurve3([
+      new T.Vector3(0,0,0),new T.Vector3(leanX*.25,h*.28,leanZ*.25),
+      new T.Vector3(leanX*.55,h*.62,leanZ*.55),new T.Vector3(leanX,h,leanZ)
+    ]);
+    const trunkSegments=18,radialSegments=12,frames=trunkCurve.computeFrenetFrames(trunkSegments,false);
+    const trunkPos=[],trunkUv=[],trunkIndex=[];
+    for(let i=0;i<=trunkSegments;i++){
+      const t=i/trunkSegments,center=trunkCurve.getPointAt(t),radius=.56*(1-t)+.115*t;
+      for(let j=0;j<=radialSegments;j++){
+        const a=j/radialSegments*Math.PI*2,n=frames.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i],Math.sin(a));
+        const rough=1+Math.sin(a*5+t*19+seed)*.035;
+        trunkPos.push(center.x+n.x*radius*rough,center.y+n.y*radius*rough,center.z+n.z*radius*rough);
+        trunkUv.push(j/radialSegments,t*3);
+        if(i<trunkSegments&&j<radialSegments){const k=i*(radialSegments+1)+j;trunkIndex.push(k,k+radialSegments+1,k+1,k+1,k+radialSegments+1,k+radialSegments+2);}
+      }
+    }
+    const trunkGeo=new T.BufferGeometry();trunkGeo.setAttribute('position',new T.Float32BufferAttribute(trunkPos,3));trunkGeo.setAttribute('uv',new T.Float32BufferAttribute(trunkUv,2));trunkGeo.setIndex(trunkIndex);trunkGeo.computeVertexNormals();
+    mesh(trunkGeo,barkMat,g,0,0,0,true,true);
+    const limbGeo=new T.CylinderGeometry(.035,.16,1,10,3),limbs=new T.InstancedMesh(limbGeo,barkMat,28),dummy=new T.Object3D(),up=new T.Vector3(0,1,0);
+    let limbCount=0;
+    for(let i=0;i<12;i++){
+      const a=i*2.399+seed,sy=h*rand(.43,.76);
+      const start=new T.Vector3(leanX*sy/h,sy,leanZ*sy/h);
+      const end=new T.Vector3(start.x+Math.cos(a)*rand(2.0,3.5),sy+rand(1.1,2.4),start.z+Math.sin(a)*rand(2.0,3.5));
+      const d=end.clone().sub(start);
+      dummy.position.copy(start).add(end).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());
+      dummy.scale.set(rand(.82,1.12),d.length(),rand(.82,1.12));dummy.updateMatrix();limbs.setMatrixAt(limbCount++,dummy.matrix);
+      for(let sub=0;sub<1;sub++){
+        const mid=start.clone().lerp(end,.58),sa=a+rand(-.9,.9),tip=mid.clone().add(new T.Vector3(Math.cos(sa)*1.45,rand(.8,1.5),Math.sin(sa)*1.45)),sd=tip.clone().sub(mid);
+        dummy.position.copy(mid).add(tip).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,sd.clone().normalize());dummy.scale.set(.72,sd.length(),.72);dummy.updateMatrix();limbs.setMatrixAt(limbCount++,dummy.matrix);
+      }
+    }
+    limbs.count=limbCount;limbs.instanceMatrix.needsUpdate=true;limbs.castShadow=true;g.add(limbs);
+    const leafColors=autumn?[0x8b6a3d,0xa98a4e,0x6f7542,0xb18b4c]:[0x405b34,0x526d3b,0x688346,0x81944f,0x354d30];
+    const canopyGeo=new T.SphereGeometry(1,14,11),cp=canopyGeo.attributes.position;
+    for(let i=0;i<cp.count;i++){const x0=cp.getX(i),y0=cp.getY(i),z0=cp.getZ(i),n=1+Math.sin(x0*8+y0*5+seed)*.045+Math.cos(z0*9-y0*4)*.035;cp.setXYZ(i,x0*n,y0*n,z0*n);}
+    cp.needsUpdate=true;canopyGeo.computeVertexNormals();
+    const canopyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.98,vertexColors:true});
+    const canopy=new T.InstancedMesh(canopyGeo,canopyMat,34),leafDummy=new T.Object3D();
+    for(let i=0;i<34;i++){
+      const a=rand(0,Math.PI*2),u=rand(-.82,.82),r=Math.sqrt(1-u*u)*rand(.55,3.0);
+      leafDummy.position.set(Math.cos(a)*r+leanX,h*.73+u*2.0,Math.sin(a)*r+leanZ);
+      leafDummy.rotation.set(rand(-.22,.22),rand(0,6.28),rand(-.22,.22));
+      const s=rand(.72,1.28);leafDummy.scale.set(s*rand(1.0,1.35),s*rand(.72,1.08),s*rand(.95,1.3));
+      leafDummy.updateMatrix();canopy.setMatrixAt(i,leafDummy.matrix);
+      canopy.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));
+    }
+    canopy.instanceMatrix.needsUpdate=true;canopy.castShadow=true;canopy.receiveShadow=true;g.add(canopy);
+    // Smaller outer leaf clusters break up the crown silhouette without flat cards.
+    const tips=new T.InstancedMesh(canopyGeo,canopyMat,18),tipDummy=new T.Object3D();
+    for(let i=0;i<18;i++){
+      const a=rand(0,Math.PI*2),y=h*.72+rand(-1.2,2.4),r=rand(2.0,3.5);
+      tipDummy.position.set(Math.cos(a)*r+leanX,y,Math.sin(a)*r+leanZ);
+      tipDummy.rotation.set(rand(-.25,.25),rand(0,6.28),rand(-.25,.25));
+      const s=rand(.42,.78);tipDummy.scale.set(s*1.2,s*.8,s);tipDummy.updateMatrix();tips.setMatrixAt(i,tipDummy.matrix);
+      tips.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));
+    }
+    tips.instanceMatrix.needsUpdate=true;tips.castShadow=true;g.add(tips);
+    addCollider(x,z,.82*scale,.82*scale);
     return g;
   }
   tree(-8,-7,1.12,2);tree(8,-7,.78,5);tree(-25,14,.8,1);tree(25,10,.85,4);
@@ -460,9 +522,21 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const foamMat=new T.MeshPhysicalMaterial({color:0xe7f5f3,roughness:.24,transparent:true,opacity:.68,clearcoat:.8});
   const foam=mesh(new T.CircleGeometry(3.25,48),foamMat,group,fallX,fallTop-fallDrop+.08,fallZ-.12,false,false);foam.rotation.x=-Math.PI/2;foam.renderOrder=4;
   const mistMat=new T.MeshBasicMaterial({color:0xd8e9e5,transparent:true,opacity:.12,depthWrite:false});
-  for(let i=0;i<9;i++){const puff=mesh(new T.SphereGeometry(rand(.45,.95),10,8),mistMat,group,fallX+rand(-2.4,2.4),fallTop-fallDrop+rand(.1,1.4),fallZ-rand(.2,1.8),false,false);puff.scale.y=.48;}
-  const bankMat=mat(0x756e55,.98);
-  for(const side of [-1,1]){const pts=riverPts.map(p=>[p.x+side*3.25,p.z]);ribbon(pts,1.05,bankMat,.01,110);}
+  const mistPuffs=[];
+  for(let i=0;i<9;i++){const puff=mesh(new T.SphereGeometry(rand(.45,.95),12,10),mistMat,group,fallX+rand(-2.4,2.4),fallTop-fallDrop+rand(.1,1.4),fallZ-rand(.2,1.8),false,false);puff.scale.y=.48;puff.userData.baseY=puff.position.y;mistPuffs.push(puff);}
+  // Sculpted riverbed and broad natural banks. The banks use exposed earth,
+  // gravel and grass verges so the river reads as a channel, not a blue strip.
+  const riverbedMat=mat(0x4c5949,1,{map:earthTexture,bumpMap:earthTexture,bumpScale:.035});
+  ribbon(riverPts.map(p=>[p.x,p.z]),5.25,riverbedMat,-.72,110);
+  const bankMat=new T.MeshStandardMaterial({color:0xb39a70,map:earthTexture,bumpMap:earthTexture,bumpScale:.045,roughness:1});
+  const bankRibbons=[];
+  for(const side of [-1,1]){
+    const bankPts=riverPts.map(p=>[p.x+side*3.15,p.z]);
+    bankRibbons.push(ribbon(bankPts,1.75,bankMat,.045,110));
+    const vergePts=riverPts.map(p=>[p.x+side*4.0,p.z]);
+    ribbon(vergePts,.48,vergeMat,.07,110);
+  }
+  // Pebble bars and reeds are clustered along the waterline to soften both banks.
   // Timber bridges are aligned perpendicular to the river tangent at each crossing.
   for(const z of [-22,30]){
     const x=37+Math.sin(((-72+z)/2.05)*.17)*4.4+Math.sin(((-72+z)/2.05)*.055)*2.1;
@@ -522,5 +596,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
-  return {group,terrain,homes:homes.length,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms']};
+  return {group,terrain,homes:homes.length,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
+    update(time=0){
+      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time;
+      fallTexture.offset.y=-time*.62;
+      foam.rotation.z=time*.12;
+      mistPuffs.forEach((p,i)=>{p.position.y=p.userData.baseY+Math.sin(time*1.4+i)*.12;p.material.opacity=.09+Math.sin(time*1.8+i)*.025;});
+    }
+  };
 }

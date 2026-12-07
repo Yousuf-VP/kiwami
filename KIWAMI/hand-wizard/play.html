@@ -825,6 +825,9 @@ console.info('[KIWAMI BOOT] Three.js and MediaPipe modules imported');
 const $=s=>document.querySelector(s);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8ed);scene.fog=new THREE.Fog(0x91c8ed,95,360);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);
+const groundRaycaster=new THREE.Raycaster();
+const groundRayDirection=new THREE.Vector3(0,-1,0);
+const groundRayOrigin=new THREE.Vector3();
 const playerRoot=new THREE.Group();
 scene.add(playerRoot);
 playerRoot.add(camera);
@@ -1154,10 +1157,21 @@ function terrainHeightAt(worldX,worldZ) {
   const outerValley=-.8*wild;
   return foothill+ridges+riverCut+riverShoulder+centralShelf+outerValley-.15;
 }
+function getGroundContactY(x,z) {
+  const fallback=terrainHeightAt(x,z);
+  // Sample the same deformed mesh the renderer displays. This prevents a
+  // mismatch between the player's floor height and the visible terrain surface.
+  oakhavenWorld.terrain.updateWorldMatrix(true,false);
+  groundRayOrigin.set(x,fallback+24,z);
+  groundRaycaster.set(groundRayOrigin,groundRayDirection);
+  groundRaycaster.near=0;
+  groundRaycaster.far=48;
+  const hit=groundRaycaster.intersectObject(oakhavenWorld.terrain,false)[0];
+  return hit ? hit.point.y : fallback;
+}
 function updateFollowCamera() {
-  // Keep the player's feet on the procedural terrain instead of forcing the
-  // root to world Y=0 (the ground at the spawn point is roughly 4.8 units high).
-  playerRoot.position.y = terrainHeightAt(playerRoot.position.x,playerRoot.position.z);
+  // Keep the player root at the exact visible ground contact point every frame.
+  playerRoot.position.y = getGroundContactY(playerRoot.position.x,playerRoot.position.z)+0.025;
   playerRoot.rotation.y = cameraYaw;
   camera.position.set(0, 1.58, 0);
   camera.rotation.set(cameraPitch, 0, 0, 'YXZ');

@@ -31,7 +31,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const plasterMat=mat(0xb8a98e,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.022,side:T.DoubleSide});
   // Bark is reserved for tree trunks; exposed building timber uses a clean wood tone.
   const rockMat=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.075});
-  const timber=mat(0x79583b,.94), timberLight=mat(0x9a744e,.9), roof=mat(0xffffff,.96,{map:plankTexture}), roofWarm=mat(0xffffff,.95,{map:plankTexture});
+  // The supplied plank texture is used across visible carpentry, not only roof shingles.
+  // Keep bark on wood.jpg; use plank.jpg for cut timber, doors, stalls, bridges and rails.
+  const timber=mat(0xffffff,.9,{map:plankTexture,bumpMap:plankTexture,bumpScale:.018}), timberLight=mat(0xffffff,.86,{map:plankTexture,bumpMap:plankTexture,bumpScale:.012}), roof=mat(0xffffff,.96,{map:plankTexture,bumpMap:plankTexture,bumpScale:.012}), roofWarm=mat(0xffffff,.95,{map:plankTexture,bumpMap:plankTexture,bumpScale:.012});
   const iron=mat(0x353d3b,.62,.58), glass= new T.MeshPhysicalMaterial({color:0x9dc5c8,roughness:.18,metalness:.1,transmission:.08,transparent:true,opacity:.9});
   const grassMats=[mat(0x6c8247,1),mat(0x819454,1),mat(0x536d3e,1),mat(0x9a9a5d,1)];
   const earthTexture=makeTexture('#927650',['#c1a17a','#655039','#ad9068'],6500,512);

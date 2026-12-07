@@ -113,20 +113,21 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
   const terrainGeo=new T.PlaneGeometry(150,150,240,240),pos=terrainGeo.attributes.position,colors=[];
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i);pos.setZ(i,terrainHeightAt(x,z));}
+  terrainGeo.computeVertexNormals();
+  const terrainNormals=terrainGeo.attributes.normal;
   for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=-pos.getY(i),h=terrainHeightAt(x,z);
-    pos.setZ(i,h);
-    const slope=1-Math.max(0,Math.min(1,terrainGeo.attributes.normal?.getZ(i)||1));
+    const x=pos.getX(i),z=-pos.getY(i),h=pos.getZ(i);
+    const slope=1-Math.max(0,Math.min(1,terrainNormals.getZ(i)));
     const high=Math.max(0,Math.min(1,(h-4)/10));
     const variation=.94+Math.sin(x*.19+z*.13)*.035+Math.cos(z*.21-x*.09)*.025;
     const rockBlend=Math.max(high*.62,Math.min(.72,slope*1.8));
-    const meadow=[.83*variation,.88*variation,.73*variation];
-    const stoneTint=[.66,.65,.57];
+    const meadow=[.83*variation,.88*variation,.73*variation],stoneTint=[.66,.65,.57];
     colors.push(meadow[0]*(1-rockBlend)+stoneTint[0]*rockBlend,
       meadow[1]*(1-rockBlend)+stoneTint[1]*rockBlend,
       meadow[2]*(1-rockBlend)+stoneTint[2]*rockBlend);
   }
-  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
+  terrainGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   const terrainMat=new T.MeshStandardMaterial({map:grassTexture,vertexColors:true,roughness:1});
   const terrain=mesh(terrainGeo,terrainMat,group);terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;
   // Distant valley skirt and layered hills frame the play space.

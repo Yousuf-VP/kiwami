@@ -188,18 +188,54 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Detailed half-timber cottages; all fronts face their connected lane.
   function cottage(x,z,w=7,d=8,angle=0,kind=0){
     const g=new T.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=angle;group.add(g);
-    box(g,darkStone,0,.2,0,w+.5,.4,d+.5);
-    wallPanel(g,stone,w,3.8,d,0,.15,0,Math.round(x*13+z*7));
+    // Raised rubble-stone plinth with individually coursed foundation blocks.
+    box(g,darkStone,0,.22,0,w+.75,.48,d+.75);
+    for(let row=0;row<2;row++)for(let i=0;i<Math.ceil((w+.5)/1.15);i++){
+      const xx=-(w/2)+.58+i*1.15+(row%2)*.16;
+      box(g,paleStone,xx,.25+row*.2,d/2+.39,1.08,.19,.12);
+      box(g,paleStone,xx,.25+row*.2,-d/2-.39,1.08,.19,.12);
+    }
+    wallPanel(g,stone,w,3.8,d,0,.42,0,Math.round(x*13+z*7));
     gableInfill(g,stone,w,3.9,6.55,d,0);
-    for(const xx of [-w*.46,w*.46,0])box(g,timber,xx,2.05,d/2+.12,.18,4,.2);
-    for(const yy of [.55,3.6])box(g,timber,0,yy,d/2+.14,w,.16,.18);
-    for(const xx of [-w*.43,w*.43]){const b=box(g,timber,xx,2.7,d/2+.2,.13,1.55,.16);b.rotation.z=xx<0?-.52:.52;}
+    // Exposed half-timber frame, diagonal braces and corner posts.
+    for(const xx of [-w*.47,w*.47,0])box(g,timber,xx,2.25,d/2+.16,.2,4.35,.23);
+    for(const yy of [.62,2.05,3.72])box(g,timber,0,yy,d/2+.17,w+.12,.17,.22);
+    for(const xx of [-w*.43,w*.43]){
+      const brace=box(g,timber,xx,2.85,d/2+.2,.15,1.85,.19);brace.rotation.z=xx<0?-.68:.68;
+      box(g,timber,xx,2.55,d/2+.22,.95,1.08,.12,0);
+    }
     const roofMat=kind%2?roofWarm:roof;
     gableRoof(g,w,d,4.05,6.55,roofMat,timber);
-    box(g,timber,-w*.2,1.05,d/2+.18,1.15,2.1,.2);
-    box(g,paleStone,-w*.2,2.18,d/2+.22,1.5,.2,.34);
-    for(const wx of [w*.2,w*.4]){box(g,timber,wx,2.55,d/2+.17,1.1,1.25,.18);box(g,glass,wx,2.58,d/2+.28,.78,.9,.05);box(g,timber,wx-.57,2.58,d/2+.31,.14,1.32,.12);box(g,timber,wx+.57,2.58,d/2+.31,.14,1.32,.12);box(g,timber,wx,1.91,d/2+.31,1.28,.13,.16);box(g,timber,wx,3.22,d/2+.31,1.28,.13,.16);}
-    const chimney=box(g,paleStone,w*.28,6.15,-d*.2,.72,2,.8);box(g,darkStone,w*.28,7.2,-d*.2,.82,.16,.9);
+    // Deep eaves, fascia and visible rafter tails.
+    for(const side of [-1,1]){
+      box(g,timber,0,4.05,side*(d/2+.48),w+1,.2,.2);
+      for(let i=0;i<Math.ceil(w/1.3);i++)box(g,timber,-w/2+i*1.3,3.98,side*(d/2+.3),.13,.24,.65);
+    }
+    // Recessed timber door, stone lintel and two-step threshold.
+    box(g,timber,-w*.2,1.62,d/2+.2,1.28,2.55,.22);
+    box(g,mat(0x49352b,.9),-w*.2,1.62,d/2+.325,.91,2.18,.035);
+    box(g,iron,-w*.2+.28,1.68,d/2+.37,.08,.08,.08);
+    box(g,paleStone,-w*.2,2.95,d/2+.23,1.55,.2,.38);
+    for(let step=0;step<2;step++)box(g,paleStone,-w*.2,.18+step*.14,d/2+.62+step*.36,1.65,.22,.55);
+    // Leaded windows, shutters, sill and lintel.
+    for(const wx of [w*.2,w*.4]){
+      box(g,timber,wx,2.62,d/2+.19,1.18,1.48,.2);
+      box(g,glass,wx,2.64,d/2+.31,.78,1.04,.045);
+      box(g,timber,wx-.43,2.64,d/2+.35,.09,1.08,.09);box(g,timber,wx+.43,2.64,d/2+.35,.09,1.08,.09);
+      box(g,timber,wx,2.64,d/2+.36,.08,1.08,.09);
+      box(g,timber,wx,2.08,d/2+.35,.92,.09,.1);box(g,paleStone,wx,1.98,d/2+.25,1.38,.16,.36);
+      for(const side of [-1,1]){box(g,timber,wx+side*.68,2.64,d/2+.2,.3,1.18,.1);for(let sl=0;sl<4;sl++)box(g,timber,wx+side*.68,2.25+sl*.24,d/2+.26,.25,.045,.11);}
+    }
+    // Small projecting porch canopy with timber brackets.
+    box(g,roofMat,-w*.2,3.45,d/2+.85,2.25,.16,1.35);
+    for(const side of [-1,1]){const post=box(g,timber,-w*.2+side*.92,1.8,d/2+1.32,.14,3.3,.14);const bracket=box(g,timber,-w*.2+side*.53,3.05,d/2+1.08,.12,.85,.12);bracket.rotation.z=side*.62;}
+    const chimney=box(g,paleStone,w*.28,6.15,-d*.2,.82,2.1,.9);box(g,darkStone,w*.28,7.23,-d*.2,.96,.18,1.02);
+    // Warm lanterns flanking the entry.
+    for(const side of [-1,1]){
+      const lx=-w*.2+side*1.05,ly=2.45,lz=d/2+.48;
+      box(g,iron,lx,ly,lz,.16,.22,.16);
+      const glow=mesh(new T.BoxGeometry(.22,.3,.22),mat(0xffc36e,.35,{emissive:0xff8a32,emissiveIntensity:1.5}),g,lx,ly-.13,lz);
+    }
     obstacles.push({x,z,half:Math.max(w,d)*.48});
     return g;
   }
@@ -210,6 +246,28 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     [20,42,8,9,.12,0],[27,-41,8,9,-.25,1],[-30,-22,7,8,.5,0]
   ];
   homes.forEach(h=>cottage(...h));
+  // Market heart: paved irregular square, central well and covered trading stalls.
+  const market=new T.Group();market.position.set(0,groundY(0,0,.06),0);group.add(market);
+  const plazaMat=mat(0x9b927c,.96),plazaEdge=mat(0x716c60,.98);
+  box(market,plazaEdge,0,.05,0,19,.16,16);
+  for(let row=0;row<7;row++)for(let col=0;col<9;col++){
+    const x=-8.2+col*2.05+(row%2)*.18,z=-6+row*2;
+    const tile=box(market,plazaMat,x,.15,z,1.94,.12,1.88,rand(-.025,.025));
+  }
+  const well=new T.Group();well.position.set(0,.22,0);market.add(well);
+  mesh(new T.CylinderGeometry(1.12,1.3,1.15,12),paleStone,well,0,.58,0);
+  mesh(new T.CylinderGeometry(1.3,1.3,.18,12),stone,well,0,1.18,0);
+  mesh(new T.CylinderGeometry(.84,.84,.05,16),mat(0x4b7180,.2),well,0,1.29,0);
+  for(const x of [-1.35,1.35])box(well,timber,x,2.2,0,.16,2.1,.16);
+  box(well,timber,0,3.3,0,3.1,.18,.2);gableRoof(well,3.2,2.4,3.38,4.35,roof,timber);
+  // Two timber market awnings and produce counters.
+  for(const [x,z,c] of [[-5.3,-1.8,0xc16f43],[5.3,1.8,0x9c493d]]){
+    const stall=new T.Group();stall.position.set(x,.18,z);market.add(stall);
+    for(const sx of [-1.35,1.35])for(const sz of [-.85,.85])box(stall,timber,sx,1.35,sz,.13,2.7,.13);
+    box(stall,mat(c,.82),0,2.72,0,3.25,.16,2.2);
+    box(stall,timber,0,.95,1.02,3.1,.35,.28);
+    for(let j=0;j<5;j++)mesh(new T.SphereGeometry(.16,7,6),mat(j%2?0xe4a44e:0x9e4c35,.8),stall,-1.1+j*.55,1.28,1.02);
+  }
   // Inn at the north side of the square, with a sign and porch.
   const inn=new T.Group();inn.position.set(10,groundY(10,-34),-34);group.add(inn);
   cottage(10,-34,10,11,0,1);

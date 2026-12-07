@@ -648,6 +648,13 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   }
 }
 
+
+.menu-topline{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.menu-top-actions{display:flex;align-items:center;gap:18px}
+.menu-music-toggle{border:1px solid #c6a97688;background:#0d1118bb;color:#e8d7b7;padding:9px 13px;border-radius:3px;font:600 9px Orbitron,sans-serif;letter-spacing:.12em;cursor:pointer;backdrop-filter:blur(6px)}
+.menu-music-toggle:hover{background:#b99b6c22;border-color:#e0c18c}
+.menu-music-toggle[aria-pressed="false"]{color:#9da6ae;border-color:#6c737a}
+@media(max-width:760px){.menu-top-actions{gap:9px}.menu-top-actions .menu-build{display:none!important}.menu-music-toggle{padding:8px 10px;font-size:8px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -657,7 +664,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   <div class="menu-scene" aria-hidden="true"></div>
   <div class="menu-topline">
     <div class="menu-brand">KIWAMI <span>ORIGINAL</span></div>
-    <div class="menu-build">EXPERIENCE 001 <i></i> DEMO BUILD</div>
+    <div class="menu-top-actions"><div class="menu-build">EXPERIENCE 001 <i></i> DEMO BUILD</div><button class="menu-music-toggle" id="menuMusicToggle" type="button" aria-pressed="true">♫ MUSIC ON</button></div>
   </div>
   <div class="menu-shell">
     <section class="menu-copy">
@@ -726,7 +733,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>
 <div class="pip" id="pip"><video id="preview" autoplay playsinline muted></video><canvas id="debug"></canvas></div>
 <div class="panel"><div id="message">Click the world to lock mouse. WASD move · SHIFT sprint · E casts nearby runes. Webcam hands enable gesture casting.</div><div class="actions"><button class="secondary" id="reset">RESET</button><button id="start">START HAND TRACKING</button></div></div>
-<audio id="realmMusic" src="../shoot-streak/assets/background.mp3" preload="auto" loop></audio>
+<audio id="realmMusic" src="../assets/The%20Ancient%20Scale.mp3" preload="auto" loop></audio>
 <video id="camera" autoplay playsinline muted></video>
 <script>
 (() => {
@@ -748,41 +755,39 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   const message = $('message');
   const realmMusic = $('realmMusic');
   const musicToggle = $('musicToggle');
+  const menuMusicToggle = $('menuMusicToggle');
   let musicEnabled = true;
   function syncMusicButton() {
-    if (!musicToggle) return;
-    musicToggle.textContent = musicEnabled ? '♫ MUSIC ON' : '♫ MUSIC OFF';
-    musicToggle.setAttribute('aria-pressed', String(musicEnabled));
-    musicToggle.setAttribute('aria-label', musicEnabled ? 'Mute background music' : 'Unmute background music');
+    [musicToggle, menuMusicToggle].forEach(button => {
+      if (!button) return;
+      button.textContent = musicEnabled ? '♫ MUSIC ON' : '♫ MUSIC OFF';
+      button.setAttribute('aria-pressed', String(musicEnabled));
+      button.setAttribute('aria-label', musicEnabled ? 'Mute background music' : 'Unmute background music');
+    });
   }
   function startRealmMusic() {
-    if (!realmMusic || !musicEnabled) return;
+    if (!realmMusic || !musicEnabled || !realmMusic.paused) return;
     realmMusic.loop = true;
-    realmMusic.volume = 0;
+    realmMusic.volume = 0.32;
+    realmMusic.muted = false;
     const playAttempt = realmMusic.play();
-    if (playAttempt && typeof playAttempt.then === 'function') {
-      playAttempt.then(() => {
-        const fadeStart = performance.now();
-        const fadeIn = now => {
-          if (!musicEnabled || realmMusic.paused) return;
-          const progress = Math.min(1, (now - fadeStart) / 1800);
-          realmMusic.volume = 0.32 * progress;
-          if (progress < 1) requestAnimationFrame(fadeIn);
-        };
-        requestAnimationFrame(fadeIn);
-      }).catch(error => console.warn('[SPELLREALM MUSIC] Playback unavailable:', error));
+    if (playAttempt && typeof playAttempt.catch === 'function') {
+      playAttempt.catch(error => console.info('[SPELLREALM MUSIC] Waiting for a user gesture:', error));
     }
   }
-  musicToggle?.addEventListener('click', () => {
+  function toggleRealmMusic() {
     musicEnabled = !musicEnabled;
-    if (musicEnabled) {
-      realmMusic.muted = false;
-      if (realmMusic.paused) realmMusic.play().catch(error => console.warn('[SPELLREALM MUSIC] Playback blocked:', error));
-    } else {
-      realmMusic.pause();
-    }
+    if (musicEnabled) startRealmMusic();
+    else realmMusic.pause();
     syncMusicButton();
-  });
+  }
+  musicToggle?.addEventListener('click', toggleRealmMusic);
+  menuMusicToggle?.addEventListener('click', toggleRealmMusic);
+  // Try autoplay for browsers that permit it; otherwise start on the first menu
+  // interaction, which satisfies browser autoplay-gesture requirements.
+  startRealmMusic();
+  menu?.addEventListener('pointerdown', event => { if (!event.target.closest('#menuMusicToggle')) startRealmMusic(); }, { once: true });
+  menu?.addEventListener('keydown', event => { if (event.target.id !== 'menuMusicToggle') startRealmMusic(); }, { once: true });
   syncMusicButton();
   $('menuPlay').addEventListener('click', () => {
     startRealmMusic();

@@ -726,7 +726,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>
 <div class="pip" id="pip"><video id="preview" autoplay playsinline muted></video><canvas id="debug"></canvas></div>
 <div class="panel"><div id="message">Click the world to lock mouse. WASD move · SHIFT sprint · E casts nearby runes. Webcam hands enable gesture casting.</div><div class="actions"><button class="secondary" id="reset">RESET</button><button id="start">START HAND TRACKING</button></div></div>
-<audio id="realmMusic" src="./assets/the-ancient-scale.mp3" preload="auto" loop></audio>
+<audio id="realmMusic" src="../shoot-streak/assets/background.mp3" preload="auto" loop></audio>
 <video id="camera" autoplay playsinline muted></video>
 <script>
 (() => {
@@ -818,6 +818,10 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
 import { createAtmosphere } from './world/atmosphere.js';
 import { buildOakhavenWorld } from './world/oakhaven-world.js';
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
@@ -845,7 +849,16 @@ for(const side of [-1,1]){
   const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
   shoulder.position.set(side*0.235,-0.48,-0.32); shoulder.scale.set(1.05,0.92,0.88); humanoidBase.add(shoulder);
 }
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMappingExposure=1.18;$('#world').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('#world').appendChild(renderer.domElement);
+// Cinematic highlight bloom. Sun shafts and the sky's solar halo are already in atmosphere.js.
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.68,.82);
+composer.addPass(bloomPass);
 
 // KIWAMI player character — the rigged hooded rogue stored with this game.
 // The player root owns world movement and yaw. The camera is an eye-height
@@ -1465,9 +1478,9 @@ function animate(){
  }
  updateRogueArms();
  atmosphere.update(t);
- renderer.render(scene,camera);
+ composer.render();
 }
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();console.info('[KIWAMI SCENE] Scene initialized; starting render loop');animate();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();console.info('[KIWAMI SCENE] Scene initialized; starting render loop');animate();
 </script>
 </body>
 </html>

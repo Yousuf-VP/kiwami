@@ -144,7 +144,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   ];
   const terrainHousePads=[...homes,[10,-34,10,11,0,1]];
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
-  const terrainGeo=new T.PlaneGeometry(150,150,240,240),pos=terrainGeo.attributes.position,colors=[];
+  const terrainGeo=new T.PlaneGeometry(150,150,300,300),pos=terrainGeo.attributes.position,colors=[];
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=-pos.getY(i);
     let height=terrainHeightAt(x,z);
@@ -181,7 +181,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Distant valley skirt and layered hills frame the play space.
   const horizon=mesh(new T.CylinderGeometry(94,112,20,64,1,true),mat(0x77845d,1,{side:T.BackSide}),group,0,-2,0,false,true);
   const hillMat=mat(0x65734e,1);
-  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=70+rand(-3,5),x=Math.cos(a)*r,z=Math.sin(a)*r;const h=rand(9,18),m=mesh(new T.ConeGeometry(rand(12,20),h,8,2),hillMat,group,x,terrainHeightAt(x,z)+h*.34,z,false,true);m.scale.z=rand(.85,1.35);m.rotation.y=rand(0,6.28);}
+  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=70+rand(-3,5),x=Math.cos(a)*r,z=Math.sin(a)*r;const h=rand(9,18),m=mesh(new T.ConeGeometry(rand(12,20),h,32,4),hillMat,group,x,terrainHeightAt(x,z)+h*.34,z,false,true);m.scale.z=rand(.85,1.35);m.rotation.y=rand(0,6.28);}
   // Terrain-aware ribbons create connected roads, tracks and verges.
   const pathMat=new T.MeshStandardMaterial({map:earthTexture,normalMap:earthNormal,roughnessMap:earthRough,normalScale:new T.Vector2(.35,.35),roughness:1});
   const vergeMat=mat(0x7e8953,1);
@@ -208,12 +208,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const squareMat=mat(0x777568,.98);
   const square=mesh(new T.CircleGeometry(10.5,64),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
   const cobbleMat=mat(0x99927f,.96);
-  for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.DodecahedronGeometry(s,0),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
+  for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.IcosahedronGeometry(s,1),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
   // A low circular stone fountain marks the village centre.
   const fountain=new T.Group();fountain.position.set(0,groundY(0,0),0);group.add(fountain);
   addCollider(0,0,2.45,2.45);
-  mesh(new T.CylinderGeometry(2.25,2.5,.75,24),paleStone,fountain,0,.38,0);
-  mesh(new T.CylinderGeometry(1.86,1.95,.12,24),darkStone,fountain,0,.79,0);
+  mesh(new T.CylinderGeometry(2.25,2.5,.75,48),paleStone,fountain,0,.38,0);
+  mesh(new T.CylinderGeometry(1.86,1.95,.12,48),darkStone,fountain,0,.79,0);
   const waterMat=new T.MeshPhysicalMaterial({color:0x5b9ca5,roughness:.16,metalness:.12,clearcoat:.8,transparent:true,opacity:.92});
   const water=mesh(new T.CircleGeometry(1.72,32),waterMat,fountain,0,.86,0,false,false);water.rotation.x=-Math.PI/2;
   mesh(new T.CylinderGeometry(.22,.35,1.2,8),paleStone,fountain,0,1.4,0);
@@ -222,17 +222,17 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   function tree(x,z,scale=1,seed=0,autumn=false){
     const g=new T.Group();g.position.set(x,groundY(x,z,0),z);g.scale.setScalar(scale);group.add(g);
     const bark=barkMat;
-    const h=rand(6.8,8.5),tr=mesh(new T.CylinderGeometry(.22,.58,h,12,5),bark,g,0,h/2,0);
-    const branchGeo=new T.CylinderGeometry(.035,.13,1,6,1),dummy=new T.Object3D(),up=new T.Vector3(0,1,0),branches=new T.InstancedMesh(branchGeo,bark,10);
+    const h=rand(6.8,8.5),tr=mesh(new T.CylinderGeometry(.28,.72,h,18,6),bark,g,0,h/2,0);
+    const branchGeo=new T.CylinderGeometry(.045,.17,1,10,2),dummy=new T.Object3D(),up=new T.Vector3(0,1,0),branches=new T.InstancedMesh(branchGeo,bark,10);
     for(let i=0;i<10;i++){const a=i*2.399+seed,sy=h*rand(.48,.72),start=new T.Vector3(0,sy,0),end=new T.Vector3(Math.cos(a)*rand(1.8,3.2),sy+rand(1.1,2.1),Math.sin(a)*rand(1.8,3.2)),d=end.clone().sub(start);dummy.position.copy(start).add(end).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,d.clone().normalize());dummy.scale.set(1,d.length(),1);dummy.updateMatrix();branches.setMatrixAt(i,dummy.matrix);}
     branches.castShadow=true;g.add(branches);
     const leafColors=autumn?[0x8c7041,0xa18a4c,0x657442]:[0x526d3d,0x6f8747,0x8b9952,0x3f5b35];
     const leafMats=leafColors.map(c=>mat(c,.96,{side:T.DoubleSide}));
     const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
-    const leaves=new T.InstancedMesh(leafGeo,leafMat,260),leafDummy=new T.Object3D();
-    for(let i=0;i<260;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
+    const leaves=new T.InstancedMesh(leafGeo,leafMat,360),leafDummy=new T.Object3D();
+    for(let i=0;i<360;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
     leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;g.add(leaves);
-    addCollider(x,z,.48*scale,.48*scale);
+    addCollider(x,z,.72*scale,.72*scale);
     return g;
   }
   tree(-8,-7,1.12,2);tree(8,-7,.78,5);tree(-25,14,.8,1);tree(25,10,.85,4);
@@ -240,26 +240,26 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   function cottage(x,z,w=7,d=8,angle=0,kind=0){
     const g=new T.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=angle;group.add(g);
     // Raised rubble-stone plinth with individually coursed foundation blocks.
-    box(g,darkStone,0,.22,0,w+.75,.48,d+.75);
+    box(g,darkStone,0,.29,0,w+.75,.62,d+.75);
     // The continuous plinth is the finished foundation; remove the
     // detached course blocks that previously protruded beyond its edges.
     // Close all four wall faces. Double-sided stone avoids accidental back-face culling.
     // Limewashed upper storey over a heavy, textured stone ground floor.
     // Separate masonry panels give every elevation a believable material break.
-    wallPanel(g,plasterMat,w,3.8,d,0,.42,0,Math.round(x*13+z*7));
+    // Four separate thick wall elevations; each panel has two faces with a real masonry depth.
     for(const side of [-1,1]){
-      const sideWall=wallPanel(g,plasterMat,d,3.8,w,side*w*.5,.42,0,Math.round(x*13+z*7)+side*19);
+      wallPanel(g,plasterMat,w,3.8,.24,0,.42,side*(d/2-.12),Math.round(x*13+z*7)+side*11);
+      const sideWall=wallPanel(g,plasterMat,d,3.8,.24,side*(w/2-.12),.42,0,Math.round(x*13+z*7)+side*19);
       sideWall.rotation.y=Math.PI/2;
-    }
-    for(const side of [-1,1]){
-      wallPanel(g,wallStone,w,1.52,.11,0,.42,side*(d/2-.035),Math.round(x*9+z*5)+side*3);
-      const returnStone=wallPanel(g,wallStone,d,1.52,.11,side*(w/2-.035),.42,0,Math.round(x*9+z*5)-side*7);
+      wallPanel(g,wallStone,w,1.52,.28,0,.42,side*(d/2-.14),Math.round(x*9+z*5)+side*3);
+      const returnStone=wallPanel(g,wallStone,d,1.52,.28,side*(w/2-.14),.42,0,Math.round(x*9+z*5)-side*7);
       returnStone.rotation.y=Math.PI/2;
     }
-    gableInfill(g,plasterMat,w,3.9,6.55,d,0);
+    // Thick front and rear gables, plus the two side gables.
     for(const side of [-1,1]){
-      const sideGable=gableInfill(g,plasterMat,d,3.9,6.55,w,0);
-      sideGable.position.x=side*w*.5;sideGable.rotation.y=Math.PI/2;
+      gableInfill(g,plasterMat,w,3.9,6.55,.22,side*(d/2-.11));
+      const sideGable=gableInfill(g,plasterMat,d,3.9,6.55,.22,0);
+      sideGable.position.x=side*(w/2-.11);sideGable.rotation.y=Math.PI/2;
     }
     // Exposed half-timber frame, diagonal braces and corner posts.
     for(const xx of [-w*.47,w*.47,0])box(g,timber,xx,2.08,d/2+.16,.2,3.92,.23);
@@ -387,9 +387,31 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=37+Math.sin(i*.17)*4.4+Math.sin(i*.055)*2.1;riverPts.push(new T.Vector3(x,groundY(x,z,.045),z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
   for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;const lx=p.x+side.x*w,lz=p.z+side.z*w,rx=p.x-side.x*w,rz=p.z-side.z*w;riverVerts.push(lx,groundY(lx,lz,.045),lz,rx,groundY(rx,rz,.045),rz);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+2,a+1,a+1,a+2,a+3);}}
-  const riverGeo=new T.BufferGeometry();riverGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));riverGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));riverGeo.setIndex(riverIdx);riverGeo.computeVertexNormals();
-  const riverMat=new T.MeshPhysicalMaterial({color:0x6ba9b4,roughness:.18,metalness:.08,clearcoat:.9,clearcoatRoughness:.12,transparent:true,opacity:.94});
-  mesh(riverGeo,riverMat,group,0,0,0,false,true);
+  // Procedural tiling normal map keeps the river self-contained (no remote texture dependency).
+  const normalSize=64,normalData=new Uint8Array(normalSize*normalSize*4);
+  for(let y=0;y<normalSize;y++)for(let x=0;x<normalSize;x++){
+    const i=(y*normalSize+x)*4;
+    normalData[i]=128+Math.sin(x*.31+y*.13)*22;
+    normalData[i+1]=128+Math.cos(y*.27-x*.11)*22;
+    normalData[i+2]=238;normalData[i+3]=255;
+  }
+  const waterNormals=new T.DataTexture(normalData,normalSize,normalSize,T.RGBAFormat);
+  waterNormals.wrapS=waterNormals.wrapT=T.RepeatWrapping;waterNormals.needsUpdate=true;
+  const waterLevel=riverPts.reduce((sum,p)=>sum+p.y,0)/riverPts.length;
+  const waterVerts=[];
+  for(let i=0;i<riverVerts.length;i+=3)waterVerts.push(riverVerts[i],-riverVerts[i+2],riverVerts[i+1]-waterLevel);
+  const waterGeo=new T.BufferGeometry();
+  waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));
+  waterGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));
+  waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
+  const riverWater=new Water(waterGeo,{
+    textureWidth:512,textureHeight:512,waterNormals,
+    sunDirection:new T.Vector3(.34,.82,.28).normalize(),
+    sunColor:0xffd6a0,waterColor:0x245b70,
+    distortionScale:3.8,alpha:.96,fog:true
+  });
+  riverWater.rotation.x=-Math.PI/2;riverWater.position.y=waterLevel;
+  riverWater.renderOrder=2;group.add(riverWater);
   const bankMat=mat(0x756e55,.98);
   for(const side of [-1,1]){const pts=riverPts.map(p=>[p.x+side*3.25,p.z]);ribbon(pts,1.05,bankMat,.01,110);}
   // Timber bridges are aligned perpendicular to the river tangent at each crossing.
@@ -412,14 +434,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const wheel=mesh(new T.TorusGeometry(2.1,.18,10,32),timber,mill,5,2.1,2);wheel.rotation.y=Math.PI/2;
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2,spoke=box(mill,timber,5+Math.cos(a)*1.05,2.1+Math.sin(a)*1.05,2,.16,2.1,.16);spoke.rotation.z=-a;}
   addCollider(49,8,4.95,4.45);
-  // Forest perimeter: layered oak, beech and pine silhouettes, not spherical clumps.
-  function pine(x,z,scale=1){
-    const g=new T.Group();g.position.set(x,groundY(x,z),z);g.scale.setScalar(scale);group.add(g);
-    mesh(new T.CylinderGeometry(.18,.36,5.8,8),barkMat,g,0,2.9,0);
-    for(let i=0;i<4;i++){const cone=mesh(new T.ConeGeometry(2.5-i*.43,3.3,9),grassMats[2],g,0,3.3+i*1.1,0);cone.castShadow=true;}
-    addCollider(x,z,.4*scale,.4*scale);
+  // Forest perimeter: broadleaf oak and beech only — no pine trees.
+  for(let i=0;i<84;i++){
+    const a=i/84*Math.PI*2,r=66+rand(-2.5,3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(Math.abs(x-37)<11)continue;
+    tree(x,z,rand(.82,1.22),i,i%8===0);
   }
-  for(let i=0;i<66;i++){const a=i/66*Math.PI*2,r=67+rand(-2.5,3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x-37)<11)continue;if(i%4===0)pine(x,z,rand(.8,1.18));else tree(x,z,rand(.72,1.08),i,i%9===0);}
   // Natural understorey: instanced grass blades and scattered shrubs away from paths/buildings.
   const bladeGeo=new T.BufferGeometry(),verts=[-.045,0,0,.045,0,0,0,.42,.025,-.045,0,0,0,.42,.025,.045,0,0];
   bladeGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3));bladeGeo.computeVertexNormals();
@@ -453,5 +473,5 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
-  return {group,terrain,homes:homes.length,trees:66,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms']};
+  return {group,terrain,homes:homes.length,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms']};
 }

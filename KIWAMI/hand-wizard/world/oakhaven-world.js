@@ -19,8 +19,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const woodTexture=makeTexture('#65472e',['#a17b4f','#34251b','#7b5838'],4200,512);
   const stoneTexture=makeTexture('#898575',['#b7ae98','#5d5e54','#9b9582'],5000,512);
   const earthTexture=makeTexture('#927650',['#c1a17a','#655039','#ad9068'],6500,512);
-  const grassTexture=makeTexture('#687d48',['#9aa45e','#405a32','#788c4b','#b1a16a'],9000,1024);
-  const groundNormal=normalFrom(grassTexture,1.25), groundRough=roughnessFrom(grassTexture,226,24);
+  // User-provided Oakhaven ground texture (stored in KIWAMI/assets).
+  const grassTexture=new T.TextureLoader().load(new URL('../../assets/GRASS.jpg',import.meta.url).href);
+  grassTexture.wrapS=T.RepeatWrapping;grassTexture.wrapT=T.RepeatWrapping;
+  grassTexture.repeat.set(20,20);grassTexture.colorSpace=T.SRGBColorSpace;grassTexture.anisotropy=8;
   const earthNormal=normalFrom(earthTexture,1.4), earthRough=roughnessFrom(earthTexture,232,18);
   const barkNormal=normalFrom(woodTexture,1.5), barkRough=roughnessFrom(woodTexture,230,20);
   const barkMat=new T.MeshStandardMaterial({color:0x8b6240,map:woodTexture,normalMap:barkNormal,roughnessMap:barkRough,bumpMap:woodTexture,bumpScale:.025,roughness:.98});
@@ -104,7 +106,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const terrainGeo=new T.PlaneGeometry(150,150,180,180),pos=terrainGeo.attributes.position,colors=[];
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i),h=terrainHeightAt(x,z);pos.setZ(i,h);const v=.9+Math.sin(x*.06)*Math.cos(z*.05)*.07;colors.push(.83*v,.88*v,.73*v);}
   terrainGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
-  const terrainMat=new T.MeshStandardMaterial({map:grassTexture,normalMap:groundNormal,roughnessMap:groundRough,normalScale:new T.Vector2(.42,.42),vertexColors:true,roughness:1});
+  const terrainMat=new T.MeshStandardMaterial({map:grassTexture,vertexColors:true,roughness:1});
   const terrain=mesh(terrainGeo,terrainMat,group);terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;
   // Distant valley skirt and layered hills frame the play space.
   const horizon=mesh(new T.CylinderGeometry(94,112,20,64,1,true),mat(0x77845d,1,{side:T.BackSide}),group,0,-2,0,false,true);

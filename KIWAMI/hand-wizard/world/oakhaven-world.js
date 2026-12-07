@@ -22,7 +22,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const rockTexture=new T.TextureLoader().load(new URL('../../assets/rock.jpg',import.meta.url).href);
   for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
   woodTexture.repeat.set(2,2);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
-  const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
+  const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), wallStone=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025,side:T.DoubleSide}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
   // Bark is reserved for tree trunks; exposed building timber uses a clean wood tone.
   const rockMat=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.075});
   const timber=mat(0x79583b,.94), timberLight=mat(0x9a744e,.9), roof=mat(0xffffff,.96,{map:plankTexture}), roofWarm=mat(0xffffff,.95,{map:plankTexture});
@@ -36,7 +36,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const earthNormal=normalFrom(earthTexture,1.4), earthRough=roughnessFrom(earthTexture,232,18);
   // TextureLoader images arrive asynchronously; do not draw woodTexture into
   // canvases during world construction. Use the colour map directly for bark.
-  const barkMat=new T.MeshStandardMaterial({color:0x8b6240,map:woodTexture,bumpMap:woodTexture,bumpScale:.018,roughness:.98});
+  const barkMat=new T.MeshStandardMaterial({color:0xd0a078,map:woodTexture,bumpMap:woodTexture,bumpScale:.012,roughness:.96});
   const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
   const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.translate(0,.285,0);
   const leafMat=mat(0xffffff,.96,{side:T.DoubleSide});
@@ -197,8 +197,17 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       box(g,paleStone,xx,.25+row*.2,d/2+.39,1.08,.19,.12);
       box(g,paleStone,xx,.25+row*.2,-d/2-.39,1.08,.19,.12);
     }
-    wallPanel(g,stone,w,3.8,d,0,.42,0,Math.round(x*13+z*7));
-    gableInfill(g,stone,w,3.9,6.55,d,0);
+    // Close all four wall faces. Double-sided stone avoids accidental back-face culling.
+    wallPanel(g,wallStone,w,3.8,d,0,.42,0,Math.round(x*13+z*7));
+    for(const side of [-1,1]){
+      const sideWall=wallPanel(g,wallStone,d,3.8,w,side*w*.5,.42,0,Math.round(x*13+z*7)+side*19);
+      sideWall.rotation.y=Math.PI/2;
+    }
+    gableInfill(g,wallStone,w,3.9,6.55,d,0);
+    for(const side of [-1,1]){
+      const sideGable=gableInfill(g,wallStone,d,3.9,6.55,w,0);
+      sideGable.position.x=side*w*.5;sideGable.rotation.y=Math.PI/2;
+    }
     // Exposed half-timber frame, diagonal braces and corner posts.
     for(const xx of [-w*.47,w*.47,0])box(g,timber,xx,2.25,d/2+.16,.2,4.35,.23);
     for(const yy of [.62,2.05,3.72])box(g,timber,0,yy,d/2+.17,w+.12,.17,.22);
@@ -346,7 +355,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Forest perimeter: layered oak, beech and pine silhouettes, not spherical clumps.
   function pine(x,z,scale=1){
     const g=new T.Group();g.position.set(x,groundY(x,z),z);g.scale.setScalar(scale);group.add(g);
-    mesh(new T.CylinderGeometry(.18,.36,5.8,8),timber,g,0,2.9,0);
+    mesh(new T.CylinderGeometry(.18,.36,5.8,8),barkMat,g,0,2.9,0);
     for(let i=0;i<4;i++){const cone=mesh(new T.ConeGeometry(2.5-i*.43,3.3,9),grassMats[2],g,0,3.3+i*1.1,0);cone.castShadow=true;}
   }
   for(let i=0;i<66;i++){const a=i/66*Math.PI*2,r=67+rand(-2.5,3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x-37)<11)continue;if(i%4===0)pine(x,z,rand(.8,1.18));else tree(x,z,rand(.72,1.08),i,i%9===0);}

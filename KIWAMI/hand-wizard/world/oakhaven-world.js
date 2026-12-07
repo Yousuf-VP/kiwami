@@ -319,8 +319,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   homes.forEach(h=>cottage(...h));
   // Market heart: paved irregular square, central well and covered trading stalls.
   const market=new T.Group();market.position.set(0,groundY(0,0,.06),0);group.add(market);
-  const plazaMat=mat(0x9b927c,.96),plazaEdge=mat(0x716c60,.98);
-  box(market,plazaEdge,0,.05,0,19,.16,16);
+  // Sink the platform's structural stone mass into the terrain so only the
+  // finished paving remains visible above ground. Both foundation and paving
+  // use the supplied stone.jpg with subtle bump detail.
+  const plazaMat=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.018}),plazaEdge=mat(0xd0c8b7,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.024});
+  box(market,plazaEdge,0,-.12,0,19,.42,16);
   for(let row=0;row<7;row++)for(let col=0;col<9;col++){
     const x=-8.2+col*2.05+(row%2)*.18,z=-6+row*2;
     const tile=box(market,plazaMat,x,.15,z,1.94,.12,1.88,rand(-.025,.025));

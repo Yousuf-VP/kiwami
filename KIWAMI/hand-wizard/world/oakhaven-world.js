@@ -183,8 +183,28 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const terrain=mesh(terrainGeo,terrainMat,group);terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;
   // Distant valley skirt and layered hills frame the play space.
   const horizon=mesh(new T.CylinderGeometry(94,112,20,64,1,true),mat(0x77845d,1,{side:T.BackSide}),group,0,-2,0,false,true);
-  const hillMat=mat(0x65734e,1);
-  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=70+rand(-3,5),x=Math.cos(a)*r,z=Math.sin(a)*r;const h=rand(9,18),m=mesh(new T.ConeGeometry(rand(12,20),h,32,4),hillMat,group,x,terrainHeightAt(x,z)+h*.34,z,false,true);m.scale.z=rand(.85,1.35);m.rotation.y=rand(0,6.28);}
+  // Distant valley rim: irregular layered ridges replace the repetitive cone mountains.
+  const ridgeMats=[mat(0x65734e,1),mat(0x77815b,1),mat(0x56694b,1)];
+  for(let i=0;i<30;i++){
+    const a=i/30*Math.PI*2,r=72+rand(-2,5),x=Math.cos(a)*r,z=Math.sin(a)*r;
+    const width=rand(8,15),depth=rand(7,13),height=rand(10,19),segments=18,rings=5;
+    const vertices=[],indices=[];
+    for(let ring=0;ring<=rings;ring++){
+      const t=ring/rings,radial=1-t*.88;
+      for(let j=0;j<segments;j++){
+        const ang=j/segments*Math.PI*2;
+        const irregular=1+Math.sin(ang*3+i*1.7)*.12+Math.cos(ang*5-i)*.07;
+        vertices.push(Math.cos(ang)*width*.5*radial*irregular,height*(1-t)+Math.sin(ang*2+i)*.45*radial,Math.sin(ang)*depth*.5*radial*irregular);
+      }
+    }
+    for(let ring=0;ring<rings;ring++)for(let j=0;j<segments;j++){
+      const n=(j+1)%segments,q=ring*segments+j,qn=ring*segments+n,up=(ring+1)*segments+j,upn=(ring+1)*segments+n;
+      indices.push(q,up,qn,qn,up,upn);
+    }
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+    const ridge=mesh(geo,ridgeMats[i%ridgeMats.length],group,x,terrainHeightAt(x,z)-.5,z,false,true);
+    ridge.rotation.y=rand(0,6.28);ridge.scale.set(1,rand(.85,1.25),1.15);
+  }
   // Terrain-aware ribbons create connected roads, tracks and verges.
   const pathMat=new T.MeshStandardMaterial({map:earthTexture,normalMap:earthNormal,roughnessMap:earthRough,normalScale:new T.Vector2(.35,.35),roughness:1});
   const vergeMat=mat(0x7e8953,1);
@@ -397,9 +417,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const normalSize=64,normalData=new Uint8Array(normalSize*normalSize*4);
   for(let y=0;y<normalSize;y++)for(let x=0;x<normalSize;x++){
     const i=(y*normalSize+x)*4;
-    normalData[i]=128+Math.sin(x*.31+y*.13)*22;
-    normalData[i+1]=128+Math.cos(y*.27-x*.11)*22;
-    normalData[i+2]=238;normalData[i+3]=255;
+    normalData[i]=128+Math.sin(x*.19+y*.11)*34+Math.sin(y*.37)*10;
+    normalData[i+1]=128+Math.cos(y*.17-x*.09)*34+Math.cos(x*.29)*9;
+    normalData[i+2]=232;normalData[i+3]=255;
   }
   const waterNormals=new T.DataTexture(normalData,normalSize,normalSize,T.RGBAFormat);
   waterNormals.wrapS=waterNormals.wrapT=T.RepeatWrapping;waterNormals.needsUpdate=true;
@@ -413,11 +433,34 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const riverWater=new Water(waterGeo,{
     textureWidth:512,textureHeight:512,waterNormals,
     sunDirection:new T.Vector3(.34,.82,.28).normalize(),
-    sunColor:0xffd6a0,waterColor:0x245b70,
-    distortionScale:3.8,alpha:.96,fog:true
+    sunColor:0xffe2bd,waterColor:0x174d62,
+    distortionScale:5.2,alpha:.98,fog:true
   });
   riverWater.rotation.x=-Math.PI/2;riverWater.position.y=waterLevel;
   riverWater.renderOrder=2;group.add(riverWater);
+  // Curved translucent waterfall at the southern river outlet.
+  const fallX=37+Math.sin((65+72)/2.05*.17)*4.4+Math.sin((65+72)/2.05*.055)*2.1;
+  const fallZ=-72,fallTop=waterLevel,fallDrop=5.2,fallWidth=5.1;
+  const fallCanvas=document.createElement('canvas');fallCanvas.width=128;fallCanvas.height=512;
+  const fallCtx=fallCanvas.getContext('2d'),fallGrad=fallCtx.createLinearGradient(0,0,128,0);
+  fallGrad.addColorStop(0,'rgba(150,218,235,0)');fallGrad.addColorStop(.16,'rgba(190,235,245,.62)');
+  fallGrad.addColorStop(.5,'rgba(225,248,250,.82)');fallGrad.addColorStop(.84,'rgba(170,224,238,.58)');fallGrad.addColorStop(1,'rgba(150,218,235,0)');
+  fallCtx.fillStyle=fallGrad;fallCtx.fillRect(0,0,128,512);
+  for(let i=0;i<42;i++){fallCtx.fillStyle='rgba(245,253,255,'+rand(.12,.48)+')';fallCtx.fillRect(rand(5,123),0,rand(1,4),512);}
+  const fallTexture=new T.CanvasTexture(fallCanvas);fallTexture.wrapS=T.RepeatWrapping;fallTexture.wrapT=T.RepeatWrapping;fallTexture.colorSpace=T.SRGBColorSpace;
+  const fallVerts=[],fallUvs=[],fallIndices=[],fallCols=24,fallRows=18;
+  for(let row=0;row<=fallRows;row++)for(let col=0;col<=fallCols;col++){
+    const u=col/fallCols,v=row/fallRows,x=(u-.5)*fallWidth;
+    fallVerts.push(x,fallTop-v*fallDrop,fallZ+Math.sin(u*Math.PI*2)*.16+Math.sin(v*8+u*12)*.045);fallUvs.push(u*2,v*3);
+    if(row<fallRows&&col<fallCols){const k=row*(fallCols+1)+col;fallIndices.push(k,k+fallCols+1,k+1,k+1,k+fallCols+1,k+fallCols+2);}
+  }
+  const fallGeo=new T.BufferGeometry();fallGeo.setAttribute('position',new T.Float32BufferAttribute(fallVerts,3));fallGeo.setAttribute('uv',new T.Float32BufferAttribute(fallUvs,2));fallGeo.setIndex(fallIndices);fallGeo.computeVertexNormals();
+  const fallMat=new T.MeshPhysicalMaterial({map:fallTexture,color:0xc8eff7,transparent:true,opacity:.78,roughness:.12,metalness:.08,clearcoat:1,side:T.DoubleSide,depthWrite:false});
+  const waterfall=mesh(fallGeo,fallMat,group,fallX,0,0,false,false);waterfall.renderOrder=3;
+  const foamMat=new T.MeshPhysicalMaterial({color:0xe7f5f3,roughness:.24,transparent:true,opacity:.68,clearcoat:.8});
+  const foam=mesh(new T.CircleGeometry(3.25,48),foamMat,group,fallX,fallTop-fallDrop+.08,fallZ-.12,false,false);foam.rotation.x=-Math.PI/2;foam.renderOrder=4;
+  const mistMat=new T.MeshBasicMaterial({color:0xd8e9e5,transparent:true,opacity:.12,depthWrite:false});
+  for(let i=0;i<9;i++){const puff=mesh(new T.SphereGeometry(rand(.45,.95),10,8),mistMat,group,fallX+rand(-2.4,2.4),fallTop-fallDrop+rand(.1,1.4),fallZ-rand(.2,1.8),false,false);puff.scale.y=.48;}
   const bankMat=mat(0x756e55,.98);
   for(const side of [-1,1]){const pts=riverPts.map(p=>[p.x+side*3.25,p.z]);ribbon(pts,1.05,bankMat,.01,110);}
   // Timber bridges are aligned perpendicular to the river tangent at each crossing.

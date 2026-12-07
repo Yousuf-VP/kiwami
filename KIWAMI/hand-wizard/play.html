@@ -1157,17 +1157,20 @@ function terrainHeightAt(worldX,worldZ) {
   const outerValley=-.8*wild;
   return foothill+ridges+riverCut+riverShoulder+centralShelf+outerValley-.15;
 }
+let cachedGroundX=Infinity,cachedGroundZ=Infinity,cachedGroundY=0;
 function getGroundContactY(x,z) {
+  // The terrain is static, so reuse the last raycast result until the player
+  // has moved far enough to need a new sample.
+  if(Math.hypot(x-cachedGroundX,z-cachedGroundZ)<.28)return cachedGroundY;
   const fallback=terrainHeightAt(x,z);
-  // Sample the same deformed mesh the renderer displays. This prevents a
-  // mismatch between the player's floor height and the visible terrain surface.
   oakhavenWorld.terrain.updateWorldMatrix(true,false);
   groundRayOrigin.set(x,fallback+24,z);
   groundRaycaster.set(groundRayOrigin,groundRayDirection);
   groundRaycaster.near=0;
   groundRaycaster.far=48;
   const hit=groundRaycaster.intersectObject(oakhavenWorld.terrain,false)[0];
-  return hit ? hit.point.y : fallback;
+  cachedGroundX=x;cachedGroundZ=z;cachedGroundY=hit?hit.point.y:fallback;
+  return cachedGroundY;
 }
 function updateFollowCamera() {
   // Keep the player root at the exact visible ground contact point every frame.

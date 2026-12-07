@@ -23,7 +23,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
   woodTexture.repeat.set(2,2);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
   const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), wallStone=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025,side:T.DoubleSide}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
-  const plasterMat=mat(0xd9c9a8,.98), limewashMat=mat(0xe6d8bb,.98);
+  const plasterMat=mat(0xd9c9a8,.98,{side:T.DoubleSide});
   // Bark is reserved for tree trunks; exposed building timber uses a clean wood tone.
   const rockMat=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.075});
   const timber=mat(0x79583b,.94), timberLight=mat(0x9a744e,.9), roof=mat(0xffffff,.96,{map:plankTexture}), roofWarm=mat(0xffffff,.95,{map:plankTexture});
@@ -110,7 +110,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
       geo.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));
-      geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+      geo.setIndex(side===1?[0,2,1,0,3,2]:[0,1,2,0,2,3]);geo.computeVertexNormals();
       mesh(geo,material,parent,0,0,0,true,true);
       for(let row=0;row<rows;row++){
         const t=(row+.5)/rows;

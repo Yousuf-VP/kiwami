@@ -16,11 +16,16 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const stoneTexture=new T.TextureLoader().load(new URL('../../assets/stone.jpg',import.meta.url).href);
   stoneTexture.wrapS=T.RepeatWrapping;stoneTexture.wrapT=T.RepeatWrapping;
   stoneTexture.repeat.set(2,2);stoneTexture.colorSpace=T.SRGBColorSpace;stoneTexture.anisotropy=8;
-  const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77766d,.98,{map:stoneTexture});
-  const timber=mat(0x563b27,.94), timberLight=mat(0x87613b,.9), roof=mat(0x55404a,.96), roofWarm=mat(0x765044,.95);
+  // User-provided wood, plank and rock textures from KIWAMI/assets.
+  const woodTexture=new T.TextureLoader().load(new URL('../../assets/wood.jpg',import.meta.url).href);
+  const plankTexture=new T.TextureLoader().load(new URL('../../assets/plank.jpg',import.meta.url).href);
+  const rockTexture=new T.TextureLoader().load(new URL('../../assets/rock.jpg',import.meta.url).href);
+  for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
+  woodTexture.repeat.set(2,2);plankTexture.repeat.set(2,2);rockTexture.repeat.set(2,2);
+  const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0xffffff,.98,{map:rockTexture});
+  const timber=mat(0xffffff,.94,{map:woodTexture}), timberLight=mat(0xffffff,.9,{map:woodTexture}), roof=mat(0xffffff,.96,{map:plankTexture}), roofWarm=mat(0xffffff,.95,{map:plankTexture});
   const iron=mat(0x353d3b,.62,.58), glass= new T.MeshPhysicalMaterial({color:0x9dc5c8,roughness:.18,metalness:.1,transmission:.08,transparent:true,opacity:.9});
   const grassMats=[mat(0x6c8247,1),mat(0x819454,1),mat(0x536d3e,1),mat(0x9a9a5d,1)];
-  const woodTexture=makeTexture('#65472e',['#a17b4f','#34251b','#7b5838'],4200,512);
   const earthTexture=makeTexture('#927650',['#c1a17a','#655039','#ad9068'],6500,512);
   // User-provided Oakhaven ground texture (stored in KIWAMI/assets).
   const grassTexture=new T.TextureLoader().load(new URL('../../assets/GRASS.jpg',import.meta.url).href);

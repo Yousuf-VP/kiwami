@@ -629,10 +629,16 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(let i=0;i<=120;i++){const t=i/120,d=Math.abs(riverCurve.getPoint(t).z-z);if(d<nearestZ){nearestZ=d;nearestT=t;}}
     const tangent=riverCurve.getTangent(nearestT);
     const bridge=new T.Group();
-    bridge.position.set(x,groundY(x,z,.12),z);
-    bridge.rotation.y=Math.atan2(tangent.x,tangent.z);
+    const bridgeAngle=Math.atan2(tangent.x,tangent.z);
+    const bridgeBaseY=groundY(x,z,.12);
+    bridge.position.set(x,bridgeBaseY,z);
+    bridge.rotation.y=bridgeAngle;
     group.add(bridge);
-    const deckY=localX=>.23+.82*(1-Math.pow(localX/4.25,2));
+    // Match both abutments to the actual bank heights, then lift the centre
+    // into a shallow arch. This prevents the bridge ends from being buried.
+    const bankA=terrainHeightAt(x-Math.cos(bridgeAngle)*4.25,z+Math.sin(bridgeAngle)*4.25)-bridgeBaseY+.16;
+    const bankB=terrainHeightAt(x+Math.cos(bridgeAngle)*4.25,z-Math.sin(bridgeAngle)*4.25)-bridgeBaseY+.16;
+    const deckY=localX=>{const t=(localX+4.25)/8.5;return bankA*(1-t)+bankB*t+.42*Math.sin(Math.PI*t);};
     for(let i=0;i<18;i++){
       const px=-4.25+i*.5,py=deckY(px);
       box(bridge,timberLight,px,py,0,.48,.17,3.05);

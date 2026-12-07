@@ -32,8 +32,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   grassTexture.wrapS=T.RepeatWrapping;grassTexture.wrapT=T.RepeatWrapping;
   grassTexture.repeat.set(20,20);grassTexture.colorSpace=T.SRGBColorSpace;grassTexture.anisotropy=8;
   const earthNormal=normalFrom(earthTexture,1.4), earthRough=roughnessFrom(earthTexture,232,18);
-  const barkNormal=normalFrom(woodTexture,1.5), barkRough=roughnessFrom(woodTexture,230,20);
-  const barkMat=new T.MeshStandardMaterial({color:0x8b6240,map:woodTexture,normalMap:barkNormal,roughnessMap:barkRough,bumpMap:woodTexture,bumpScale:.025,roughness:.98});
+  // TextureLoader images arrive asynchronously; do not draw woodTexture into
+  // canvases during world construction. Use the colour map directly for bark.
+  const barkMat=new T.MeshStandardMaterial({color:0x8b6240,map:woodTexture,bumpMap:woodTexture,bumpScale:.018,roughness:.98});
   const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
   const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.translate(0,.285,0);
   const leafMat=mat(0xffffff,.96,{side:T.DoubleSide});

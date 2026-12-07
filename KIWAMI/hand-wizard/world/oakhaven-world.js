@@ -128,6 +128,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         barge.rotation.z=-side*slope;
       }
     }
+    tiles.instanceMatrix.needsUpdate=true;
     tiles.castShadow=true;tiles.receiveShadow=true;parent.add(tiles);
     box(parent,trim,0,ridgeY+.1,0,.34,.22,depth+.25);
   }

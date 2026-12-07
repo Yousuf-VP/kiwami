@@ -135,9 +135,32 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     tiles.castShadow=true;tiles.receiveShadow=true;parent.add(tiles);
     box(parent,trim,0,ridgeY+.1,0,.34,.22,depth+.25);
   }
+  // House footprints are shared by terrain grading and the cottage builder.
+  const homes=[
+    [-13,-14,7.5,8,-.2,0],[18,-24,7,8,.08,1],[13,-14,8,9,.28,0],
+    [-34,17,7,8,.42,1],[17,1,7.5,8,-.4,0],[-23,25,7,8,.22,0],[12,18,7.5,8,-.18,1],
+    [20,42,8,9,.12,0],[27,-41,8,9,-.25,1],[-30,-22,7,8,.5,0]
+  ];
+  const terrainHousePads=[...homes,[10,-34,10,11,0,1]];
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
   const terrainGeo=new T.PlaneGeometry(150,150,240,240),pos=terrainGeo.attributes.position,colors=[];
-  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i);pos.setZ(i,terrainHeightAt(x,z));}
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=-pos.getY(i);
+    let height=terrainHeightAt(x,z);
+    // Grade a smooth, rotated rectangular pad beneath every cottage so its
+    // plinth rests on terrain instead of hovering over a sloped heightfield.
+    for(const [hx,hz,w,d,angle] of terrainHousePads){
+      const dx=x-hx,dz=z-hz,c=Math.cos(angle),s=Math.sin(angle);
+      const localX=c*dx-s*dz,localZ=s*dx+c*dz;
+      const edge=Math.max(Math.abs(localX)/(w*.5+.9),Math.abs(localZ)/(d*.5+.9));
+      const blend=1-smooth(1,1.48,edge);
+      if(blend>0){
+        const padHeight=terrainHeightAt(hx,hz);
+        height=height+(padHeight-height)*blend;
+      }
+    }
+    pos.setZ(i,height);
+  }
   terrainGeo.computeVertexNormals();
   const terrainNormals=terrainGeo.attributes.normal;
   for(let i=0;i<pos.count;i++){
@@ -217,11 +240,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const g=new T.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=angle;group.add(g);
     // Raised rubble-stone plinth with individually coursed foundation blocks.
     box(g,darkStone,0,.22,0,w+.75,.48,d+.75);
-    for(let row=0;row<2;row++)for(let i=0;i<Math.ceil((w+.5)/1.15);i++){
-      const xx=-(w/2)+.58+i*1.15+(row%2)*.16;
-      box(g,paleStone,xx,.25+row*.2,d/2+.39,1.08,.19,.12);
-      box(g,paleStone,xx,.25+row*.2,-d/2-.39,1.08,.19,.12);
-    }
+    // The continuous plinth is the finished foundation; remove the
+    // detached course blocks that previously protruded beyond its edges.
     // Close all four wall faces. Double-sided stone avoids accidental back-face culling.
     // Limewashed upper storey over a heavy, textured stone ground floor.
     // Separate masonry panels give every elevation a believable material break.
@@ -241,15 +261,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       sideGable.position.x=side*w*.5;sideGable.rotation.y=Math.PI/2;
     }
     // Exposed half-timber frame, diagonal braces and corner posts.
-    for(const xx of [-w*.47,w*.47,0])box(g,timber,xx,2.25,d/2+.16,.2,4.35,.23);
+    for(const xx of [-w*.47,w*.47,0])box(g,timber,xx,2.08,d/2+.16,.2,3.92,.23);
     for(const yy of [.62,2.05,3.72])box(g,timber,0,yy,d/2+.17,w+.12,.17,.22);
     for(const xx of [-w*.43,w*.43]){
       const brace=box(g,timber,xx,2.85,d/2+.2,.15,1.85,.19);brace.rotation.z=xx<0?-.68:.68;
-      box(g,timber,xx,2.55,d/2+.22,.95,1.08,.12,0);
     }
     // The timber frame wraps around both side elevations, not just the facade.
     for(const side of [-1,1]){
-      for(const zz of [-d*.46,0,d*.46])box(g,timber,side*(w/2+.16),2.2,zz,.22,4.25,.22);
+      for(const zz of [-d*.46,0,d*.46])box(g,timber,side*(w/2+.16),2.05,zz,.22,3.9,.22);
       for(const yy of [.62,2.05,3.72])box(g,timber,side*(w/2+.17),yy,0,.22,.17,d+.12);
       for(const zz of [-d*.34,d*.34]){
         const brace=box(g,timber,side*(w/2+.2),2.82,zz,.18,1.55,.16);
@@ -293,11 +312,6 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     return g;
   }
   // Settlement arranged in deliberate blocks around the green, leaving clear lanes.
-  const homes=[
-    [-13,-14,7.5,8,-.2,0],[18,-24,7,8,.08,1],[13,-14,8,9,.28,0],
-    [-34,17,7,8,.42,1],[17,1,7.5,8,-.4,0],[-23,25,7,8,.22,0],[12,18,7.5,8,-.18,1],
-    [20,42,8,9,.12,0],[27,-41,8,9,-.25,1],[-30,-22,7,8,.5,0]
-  ];
   homes.forEach(h=>cottage(...h));
   // Market heart: paved irregular square, central well and covered trading stalls.
   const market=new T.Group();market.position.set(0,groundY(0,0,.06),0);group.add(market);

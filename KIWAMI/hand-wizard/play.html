@@ -1207,6 +1207,7 @@ function getGroundContactY(x,z) {
   // heightfield live every frame so vertical movement stays smooth.
   if(Math.hypot(x-cachedGroundX,z-cachedGroundZ)>=.28){
     const fallback=terrainHeightAt(x,z);
+    oakhavenWorld.group.updateWorldMatrix(true,true);
     oakhavenWorld.terrain.updateWorldMatrix(true,false);
     groundRayOrigin.set(x,fallback+24,z);
     groundRaycaster.set(groundRayOrigin,groundRayDirection);
@@ -1265,7 +1266,7 @@ for(let i=0;i<1500;i++){
 const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
 const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xdce8ff,size:.72,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false}));
 stars.frustumCulled=false;stars.renderOrder=-998;scene.add(stars);
-const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshBasicMaterial({color:0xdce8ff}));
+const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshBasicMaterial({color:0xdce8ff,transparent:true,opacity:0}));
 moon.renderOrder=-997;scene.add(moon);
 const moonGlow=new THREE.PointLight(0x9bbce8,0,30,2);scene.add(moonGlow);
 const dayColor=new THREE.Color(),nightColor=new THREE.Color(),skyColor=new THREE.Color();

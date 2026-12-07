@@ -1270,7 +1270,10 @@ const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshBasi
 moon.renderOrder=-997;scene.add(moon);
 const moonGlow=new THREE.PointLight(0x9bbce8,0,30,2);scene.add(moonGlow);
 const dayColor=new THREE.Color(),nightColor=new THREE.Color(),skyColor=new THREE.Color();
-const cameraWorldPosition=new THREE.Vector3();
+const cameraWorldPosition=new THREE.Vector3(),sunDir=new THREE.Vector3();
+const sunDayColor=new THREE.Color(0xfff0d9),sunWarmColor=new THREE.Color(0xffa46b);
+const hemiDayColor=new THREE.Color(0xffe7ca),hemiNightColor=new THREE.Color(0x9db9e4);
+const groundDayColor=new THREE.Color(0x554b43),groundNightColor=new THREE.Color(0x182335);
 const dayFogColor=new THREE.Color(0xd9ad91),nightFogColor=new THREE.Color(0x101d32);
 const oakhavenWorld=buildOakhavenWorld({THREE,scene,terrainHeightAt,obstacles,sun});
 // Start on the clear main-road approach, not inside the market fountain/well.
@@ -1451,13 +1454,13 @@ function animate(){
  const phase=(t/240+.42)%1,angle=phase*Math.PI*2;
  const sunY=Math.sin(angle),daylight=THREE.MathUtils.smoothstep(sunY,-.16,.24);
  const night=1-daylight,golden=Math.exp(-Math.pow((sunY-.12)/.2,2));
- const sunDir=new THREE.Vector3(Math.cos(angle),sunY,Math.sin(angle)*.34).normalize();
+ sunDir.set(Math.cos(angle),sunY,Math.sin(angle)*.34).normalize();
  sun.position.copy(sunDir).multiplyScalar(82);
- sun.color.set(0xfff0d9).lerp(new THREE.Color(0xffa46b),golden*.72);
+ sun.color.copy(sunDayColor).lerp(sunWarmColor,golden*.72);
  sun.intensity=.025+daylight*(2.75+golden*.65);
  hemi.intensity=.2+daylight*.9+night*.12;
- hemi.color.set(0x9db9e4).lerp(new THREE.Color(0xffe7ca),daylight);
- hemi.groundColor.set(0x182335).lerp(new THREE.Color(0x554b43),daylight);
+ hemi.color.copy(hemiNightColor).lerp(hemiDayColor,daylight);
+ hemi.groundColor.copy(groundNightColor).lerp(groundDayColor,daylight);
  fill.intensity=.08+daylight*.3;
  warmFill.intensity=night*1.8+golden*1.4;
  moonLight.position.copy(sunDir).multiplyScalar(-78);

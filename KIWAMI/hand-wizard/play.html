@@ -1151,6 +1151,9 @@ function updatePlayer(delta) {
     dx = (-Math.sin(cameraYaw) * f + Math.cos(cameraYaw) * r) * speed * delta;
     dz = (-Math.cos(cameraYaw) * f - Math.sin(cameraYaw) * r) * speed * delta;
   }
+  // River current continuously carries the player downstream inside the channel.
+  const riverCurrent=oakhavenWorld.getRiverCurrent(playerRoot.position.x,playerRoot.position.z);
+  if(riverCurrent){dx+=riverCurrent.x*delta*1.65;dz+=riverCurrent.z*delta*1.65;}
   let moved=false;
   // Substep fast movement so a sprint cannot jump across a thin collider.
   const distance=Math.hypot(dx,dz);
@@ -1243,7 +1246,7 @@ const sun=new THREE.DirectionalLight(0xffb66b,3.35);sun.position.set(-52,17,-38)
 const atmosphere=createAtmosphere(scene,camera,sun);
 const fill=new THREE.DirectionalLight(0xffd7b0,.38);fill.position.set(28,20,24);scene.add(fill);
 const warmFill=new THREE.PointLight(0xffa64e,5,22,2);warmFill.position.set(-7,3,-3);scene.add(warmFill);
-const oakhavenWorld=buildOakhavenWorld({THREE,scene,terrainHeightAt,obstacles});
+const oakhavenWorld=buildOakhavenWorld({THREE,scene,terrainHeightAt,obstacles,sun});
 // Start on the clear main-road approach, not inside the market fountain/well.
 playerRoot.position.set(0,0,12);
 console.info('[KIWAMI OAKHAVEN] Full world generated',oakhavenWorld);

@@ -7,7 +7,7 @@ import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/o
  * trade street, riverside mill, chapel rise, farms and layered woodland.
  * All placements sample the same terrainHeightAt() function as the player.
  */
-export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, obstacles = [] }) {
+export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, obstacles = [], sun = null }) {
   const rand = (() => { let s = 0x0a4b3c21; return (a=0,b=1) => { s=(s*1664525+1013904223)>>>0; return a+(b-a)*(s/4294967296); }; })();
   const clamp = T.MathUtils.clamp;
   const smooth = (a,b,v) => { const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); };
@@ -140,11 +140,44 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     box(parent,trim,0,ridgeY+.1,0,.34,.22,depth+.25);
   }
   // House footprints are shared by terrain grading and the cottage builder.
-  const homes=[
-    [-13,-14,7.5,8,-.2,0],[18,-24,7,8,.08,1],[13,-14,8,9,.28,0],
-    [-34,17,7,8,.42,1],[17,1,7.5,8,-.4,0],[-23,25,7,8,.22,0],[12,18,7.5,8,-.18,1],
-    [20,42,8,9,.12,0],[27,-41,8,9,-.25,1],[-30,-22,7,8,.5,0]
+  const mainRoad=[[0,72],[1,48],[0,28],[-2,12],[0,-5],[3,-25],[0,-48],[4,-72]];
+  const westRoad=[[0,18],[-12,15],[-25,8],[-39,2],[-54,-2]];
+  const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
+  const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
+  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
+  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
+  const innLane=[[0,-32],[5,-33],[10,-34]];
+  // Authoritative street network: houses are placed from these centre lines.
+  const streetNetwork=[
+    {points:mainRoad,width:4.8},{points:westRoad,width:3.0},{points:eastRoad,width:3.1},
+    {points:chapelRoad,width:2.7},{points:farmRoad,width:2.8},{points:northRiverRoad,width:2.8},{points:innLane,width:2.1}
   ];
+  const homeSeeds=[
+    [-13,-14,7.5,8,0],[18,-24,7,8,1],[13,-14,8,9,0],[-34,17,7,8,1],[17,1,7.5,8,0],
+    [-23,25,7,8,0],[12,18,7.5,8,1],[20,42,8,9,0],[19,-55,8,9,1],[-30,-22,7,8,0]
+  ];
+  // Snap each cottage to the nearest usable street edge. Its front (+Z) is
+  // rotated toward the street; footprint clearance keeps the building off paths.
+  const homes=[],placedHomes=[];
+  for(const seed of homeSeeds){
+    const [sx,sz,w,d,kind]=seed;let best=null;
+    for(const street of streetNetwork)for(let j=0;j<street.points.length-1;j++){
+      const a=street.points[j],b=street.points[j+1],vx=b[0]-a[0],vz=b[1]-a[1],len2=vx*vx+vz*vz;
+      const t=clamp(((sx-a[0])*vx+(sz-a[1])*vz)/len2,0,1),rx=a[0]+vx*t,rz=a[1]+vz*t;
+      const len=Math.hypot(vx,vz),tx=vx/len,tz=vz/len,nx=-tz,nz=tx,offset=street.width*.5+d*.5+2.1;
+      for(const side of [-1,1]){
+        const x=rx+nx*offset*side,z=rz+nz*offset*side;
+        const riverX=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
+        let score=Math.hypot(x-sx,z-sz);
+        if(Math.abs(x-riverX)<8.5+w*.5)score+=30;
+        if(Math.hypot(x,z)<13)score+=22;
+        for(const h of placedHomes)if(Math.abs(x-h[0])<(w+h[2])*.5+3&&Math.abs(z-h[1])<(d+h[3])*.5+3)score+=50;
+        if(!best||score<best.score){const angle=Math.atan2(rx-x,rz-z);best={score,home:[x,z,w,d,angle,kind]};}
+      }
+    }
+    homes.push(best.home);placedHomes.push(best.home);
+  }
+  // The inn remains on its own short lane and is included in terrain grading.
   const terrainHousePads=[...homes,[10,-34,10,11,0,1]];
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
   const terrainGeo=new T.PlaneGeometry(150,150,300,300),pos=terrainGeo.attributes.position,colors=[];
@@ -226,13 +259,6 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=width*(.93+.07*Math.sin(t*Math.PI*2));const lx=p.x+side.x*w/2,lz=p.z+side.z*w/2,rx=p.x-side.x*w/2,rz=p.z-side.z*w/2;v.push(lx,groundY(lx,lz,offset),lz,rx,groundY(rx,rz,offset),rz);uv.push(0,t*10,1,t*10);if(i<segments){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,material,group,0,0,0,false,true);
   }
-  const mainRoad=[[0,72],[1,48],[0,28],[-2,12],[0,-5],[3,-25],[0,-48],[4,-72]];
-  const westRoad=[[0,18],[-12,15],[-25,8],[-39,2],[-54,-2]];
-  const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
-  const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
-  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
-  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
-  const innLane=[[0,-32],[5,-33],[10,-34]];
   ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);ribbon(innLane,2.1);
   // Fine shoulders soften the edges of the cart roads.
   for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8],[innLane,2.1]]){
@@ -411,9 +437,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const tile=box(market,plazaMat,x,.15,z,1.94,.12,1.88,rand(-.025,.025));
   }
   const well=new T.Group();well.position.set(0,.22,0);market.add(well);
-  mesh(new T.CylinderGeometry(1.12,1.3,1.15,12),paleStone,well,0,.58,0);
-  mesh(new T.CylinderGeometry(1.3,1.3,.18,12),stone,well,0,1.18,0);
-  mesh(new T.CylinderGeometry(.84,.84,.05,16),mat(0x4b7180,.2),well,0,1.29,0);
+  // Hollow masonry shaft: open centre, inner stone lining and a recessed floor.
+  const wellOuter=mesh(new T.CylinderGeometry(1.3,1.48,1.15,48,1,true),mat(0xb0a18a,.94,{side:T.DoubleSide}),well,0,.58,0);
+  const wellInner=mesh(new T.CylinderGeometry(1.04,1.2,1.12,48,1,true),mat(0x5c554b,.98,{side:T.DoubleSide}),well,0,.58,0);
+  mesh(new T.CylinderGeometry(1.08,1.08,.14,48),darkStone,well,0,.08,0);
+  const wellRim=mesh(new T.RingGeometry(1.02,1.42,64),paleStone,well,0,1.17,0,false,true);wellRim.rotation.x=-Math.PI/2;
   for(const x of [-1.35,1.35])box(well,timber,x,2.2,0,.16,2.1,.16);
   box(well,timber,0,3.3,0,3.1,.18,.2);gableRoof(well,3.2,2.4,3.38,4.35,roof,timber);
   // Two timber market awnings and produce counters.
@@ -474,6 +502,18 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // River channel follows the eastern valley, with natural banks and two crossings.
   const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=37+Math.sin(i*.17)*4.4+Math.sin(i*.055)*2.1;riverPts.push(new T.Vector3(x,groundY(x,z,.045),z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
+  // Nearest-channel query used by the player controller for buoyancy/current.
+  function getRiverCurrent(x,z){
+    let nearest=null,bestDistance=Infinity;
+    for(let i=0;i<=120;i++){
+      const t=i/120,p=riverCurve.getPoint(t),d=Math.hypot(x-p.x,z-p.z);
+      if(d<bestDistance){bestDistance=d;nearest={t,p};}
+    }
+    if(bestDistance>3.05)return null;
+    const tangent=riverCurve.getTangent(nearest.t);
+    const strength=(1-Math.min(bestDistance/3.05,1))*.95;
+    return {x:tangent.x*strength,z:tangent.z*strength,distance:bestDistance,waterLevel};
+  }
   for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;const lx=p.x+side.x*w,lz=p.z+side.z*w,rx=p.x-side.x*w,rz=p.z-side.z*w;riverVerts.push(lx,groundY(lx,lz,.045),lz,rx,groundY(rx,rz,.045),rz);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+2,a+1,a+1,a+2,a+3);}}
   // Procedural tiling normal map keeps the river self-contained (no remote texture dependency).
   const normalSize=64,normalData=new Uint8Array(normalSize*normalSize*4);
@@ -494,12 +534,21 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
   const riverWater=new Water(waterGeo,{
     textureWidth:512,textureHeight:512,waterNormals,
-    sunDirection:new T.Vector3(.34,.82,.28).normalize(),
-    sunColor:0xffe2bd,waterColor:0x174d62,
-    distortionScale:5.2,alpha:.98,fog:true
+    sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),
+    sunColor:0xffe8c9,waterColor:0x174d62,
+    distortionScale:7.4,alpha:.99,fog:true
   });
   riverWater.rotation.x=-Math.PI/2;riverWater.position.y=waterLevel;
   riverWater.renderOrder=2;group.add(riverWater);
+  // A separate physically reflective Water surface sits inside the hollow well.
+  const wellWater=new Water(new T.CircleGeometry(1.005,64),{
+    textureWidth:256,textureHeight:256,waterNormals,
+    sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),
+    sunColor:0xffe8c9,waterColor:0x244f59,
+    distortionScale:2.6,alpha:.96,fog:true
+  });
+  wellWater.rotation.x=-Math.PI/2;wellWater.position.set(0,1.02,0);
+  wellWater.renderOrder=3;well.add(wellWater);
   // Curved translucent waterfall at the southern river outlet.
   const fallX=37+Math.sin((65+72)/2.05*.17)*4.4+Math.sin((65+72)/2.05*.055)*2.1;
   const fallZ=-72,fallTop=waterLevel,fallDrop=5.2,fallWidth=5.1;
@@ -596,10 +645,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
-  return {group,terrain,homes:homes.length,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
+  return {group,terrain,homes:homes.length,getRiverCurrent,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0){
-      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time;
-      fallTexture.offset.y=-time*.62;
+      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*1.18;
+      if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*.72;
+      fallTexture.offset.y=-time*.82;
       foam.rotation.z=time*.12;
       mistPuffs.forEach((p,i)=>{p.position.y=p.userData.baseY+Math.sin(time*1.4+i)*.12;p.material.opacity=.09+Math.sin(time*1.8+i)*.025;});
     }

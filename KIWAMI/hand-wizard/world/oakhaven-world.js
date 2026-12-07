@@ -154,7 +154,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   ];
   const homeSeeds=[
     [-13,-14,7.5,8,0],[18,-24,7,8,1],[13,-14,8,9,0],[-34,17,7,8,1],[17,1,7.5,8,0],
-    [-23,25,7,8,0],[12,18,7.5,8,1],[20,42,8,9,0],[27,-41,8,9,1],[-30,-22,7,8,0]
+    [-23,25,7,8,0],[12,18,7.5,8,1],[20,42,8,9,0],[19,-55,8,9,1],[-30,-22,7,8,0]
   ];
   // Snap each cottage to the nearest usable street edge. Its front (+Z) is
   // rotated toward the street; footprint clearance keeps the building off paths.

@@ -1126,15 +1126,33 @@ function updatePlayer(delta) {
   setCharacterMotion(moved, sprinting);
 }
 function terrainHeightAt(worldX,worldZ) {
-  // Shared height function used by the terrain mesh, structures, roads and player feet.
+  // Shared Oakhaven heightfield: a protected village shelf inside a broad,
+  // sculpted valley with rolling foothills, ridgelines and a carved river bed.
   const x=worldX,z=worldZ;
-  const rolling=Math.sin(x*.032)*1.05+Math.cos(z*.037)*.82;
-  const ridgeNorth=2.25*Math.exp(-Math.pow((z+43)/17,2));
-  const ridgeWest=1.35*Math.exp(-Math.pow((x+47)/15,2));
-  const riverCut=-1.05*Math.exp(-Math.pow((x-37)/4.8,2));
-  const basin=-.55*Math.exp(-(x*x+z*z)/1550);
-  const detail=Math.sin(x*.19+Math.cos(z*.15))*.12+Math.cos(z*.17+x*.11)*.09;
-  return rolling+ridgeNorth+ridgeWest+riverCut+basin+detail-.25;
+  const smooth=(a,b,v)=>{const t=THREE.MathUtils.clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};
+  const radius=Math.hypot(x,z);
+  const wild=smooth(20,66,radius);
+  const lowFrequency=(Math.sin(x*.027+Math.sin(z*.021))*1.9+
+    Math.cos(z*.031-x*.014)*1.55+
+    Math.sin((x+z)*.052)*.72);
+  const midFrequency=(Math.sin(x*.105+Math.cos(z*.083))*0.48+
+    Math.cos(z*.117+x*.071)*0.34);
+  const detail=(Math.sin(x*.31+Math.cos(z*.24))*.11+
+    Math.cos(z*.29+x*.17)*.085);
+  const foothill=lowFrequency*wild+midFrequency*(.25+.75*wild)+detail;
+  const hill=(cx,cz,rx,rz,height)=>height*Math.exp(-(
+    Math.pow((x-cx)/rx,2)+Math.pow((z-cz)/rz,2)));
+  const ridges=
+    hill(-49,-34,17,23,8.8)+hill(46,-43,19,24,10.5)+
+    hill(-52,43,20,18,7.2)+hill(48,43,18,20,8.2)+
+    hill(-4,-66,25,13,4.5)+hill(5,67,28,12,3.8);
+  const riverCenter=37+Math.sin(z*.052)*4.4+Math.sin(z*.017)*2.1;
+  const riverDistance=x-riverCenter;
+  const riverCut=-3.15*Math.exp(-Math.pow(riverDistance/6.1,2));
+  const riverShoulder=1.15*Math.exp(-Math.pow((Math.abs(riverDistance)-8.2)/3.8,2));
+  const centralShelf=(1-wild)*(.18+Math.sin(x*.09)*.16+Math.cos(z*.085)*.13);
+  const outerValley=-.8*wild;
+  return foothill+ridges+riverCut+riverShoulder+centralShelf+outerValley-.15;
 }
 function updateFollowCamera() {
   // Keep the player's feet on the procedural terrain instead of forcing the

@@ -1157,20 +1157,22 @@ function terrainHeightAt(worldX,worldZ) {
   const outerValley=-.8*wild;
   return foothill+ridges+riverCut+riverShoulder+centralShelf+outerValley-.15;
 }
-let cachedGroundX=Infinity,cachedGroundZ=Infinity,cachedGroundY=0;
+let cachedGroundX=Infinity,cachedGroundZ=Infinity,cachedGroundOffset=0;
 function getGroundContactY(x,z) {
-  // The terrain is static, so reuse the last raycast result until the player
-  // has moved far enough to need a new sample.
-  if(Math.hypot(x-cachedGroundX,z-cachedGroundZ)<.28)return cachedGroundY;
-  const fallback=terrainHeightAt(x,z);
-  oakhavenWorld.terrain.updateWorldMatrix(true,false);
-  groundRayOrigin.set(x,fallback+24,z);
-  groundRaycaster.set(groundRayOrigin,groundRayDirection);
-  groundRaycaster.near=0;
-  groundRaycaster.far=48;
-  const hit=groundRaycaster.intersectObject(oakhavenWorld.terrain,false)[0];
-  cachedGroundX=x;cachedGroundZ=z;cachedGroundY=hit?hit.point.y:fallback;
-  return cachedGroundY;
+  // Re-raycast only after meaningful movement, but keep the procedural
+  // heightfield live every frame so vertical movement stays smooth.
+  if(Math.hypot(x-cachedGroundX,z-cachedGroundZ)>=.28){
+    const fallback=terrainHeightAt(x,z);
+    oakhavenWorld.terrain.updateWorldMatrix(true,false);
+    groundRayOrigin.set(x,fallback+24,z);
+    groundRaycaster.set(groundRayOrigin,groundRayDirection);
+    groundRaycaster.near=0;
+    groundRaycaster.far=48;
+    const hit=groundRaycaster.intersectObject(oakhavenWorld.terrain,false)[0];
+    cachedGroundX=x;cachedGroundZ=z;
+    cachedGroundOffset=hit?hit.point.y-fallback:0;
+  }
+  return terrainHeightAt(x,z)+cachedGroundOffset;
 }
 function updateFollowCamera() {
   // Keep the player root at the exact visible ground contact point every frame.

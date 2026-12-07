@@ -15,6 +15,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Shared collision registry: local-space oriented rectangles for solid world props.
   const addCollider=(x,z,halfX,halfZ=halfX,angle=0)=>obstacles.push({x,z,halfX,halfZ,angle});
   const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
+  const walkableSurfaces=[];
   const mat = (color, roughness=.9, metalness=0, extra={}) => { if (typeof metalness === 'object') { extra=metalness; metalness=0; } return new T.MeshStandardMaterial({color,roughness,metalness,...extra}); };
   // User-provided Oakhaven masonry texture (stored in KIWAMI/assets).
   const stoneTexture=new T.TextureLoader().load(new URL('../../assets/stone.jpg',import.meta.url).href);
@@ -635,7 +636,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const deckY=localX=>{const t=(localX+bridgeHalfSpan)/(bridgeHalfSpan*2);return bankA*(1-t)+bankB*t+.5*Math.sin(Math.PI*t);};
     for(let i=0;i<26;i++){
       const px=-6.25+i*.5,py=deckY(px);
-      box(bridge,timberLight,px,py,0,.49,.2,4.15);
+      const deckPlank=box(bridge,timberLight,px,py,0,.49,.2,4.15);
+      walkableSurfaces.push(deckPlank);
     }
     addCollider(x,z,6.3,2.2,bridgeAngle);
     for(const side of [-1,1]){
@@ -708,7 +710,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
-  return {group,terrain,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
+  return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0){
       if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*2.35;
       if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*1.05;

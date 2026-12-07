@@ -23,6 +23,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
   woodTexture.repeat.set(2,2);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
   const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), wallStone=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025,side:T.DoubleSide}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
+  const plasterMat=mat(0xd9c9a8,.98,{side:T.DoubleSide});
   // Bark is reserved for tree trunks; exposed building timber uses a clean wood tone.
   const rockMat=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.075});
   const timber=mat(0x79583b,.94), timberLight=mat(0x9a744e,.9), roof=mat(0xffffff,.96,{map:plankTexture}), roofWarm=mat(0xffffff,.95,{map:plankTexture});
@@ -89,29 +90,47 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   // Build a true two-plane pitched roof. Each slope runs from the ridge to
   // the eaves; shingles follow the slope instead of floating above the walls.
+  // Fully tiled pitched roofs: continuous underlay, individually staggered
+  // plank shingles, substantial eaves and finished bargeboards.
   function gableRoof(parent,w,d,eaveY,ridgeY,material,trim=timberLight){
-    const half=w*.54, rise=ridgeY-eaveY, run=half, slope=Math.atan2(rise,run);
-    const length=Math.hypot(run,rise), depth=d+.9, over=.34;
+    const run=w*.56,rise=ridgeY-eaveY,slope=Math.atan2(rise,run);
+    const depth=d+1.05,over=.42,rows=7,columns=Math.ceil(depth/.92);
+    const tileGeometry=new T.BoxGeometry(.88,.075,.86);
+    const tileCount=rows*columns*2;
+    const tiles=new T.InstancedMesh(tileGeometry,material,tileCount);
+    const dummy=new T.Object3D();
+    let index=0;
     for(const side of [-1,1]){
-      const panel=mesh(new T.BoxGeometry(length+.12,.18,depth),material,parent,side*run/2,(ridgeY+eaveY)/2,0);
-      panel.rotation.z=-side*slope;
-      // Raised seam battens and evenly spaced shingle courses sit on each slope.
-      for(let row=0;row<6;row++){
-        const t=(row+.5)/6, x=side*(run*t), y=ridgeY-rise*t+.13;
-        const course=mesh(new T.BoxGeometry(length/6+.04,.055,depth+.04),row%2?roofWarm:material,parent,x,y,0);
-        course.rotation.z=-side*slope;
+      const vertices=[
+        0,ridgeY,-depth*.5,
+        side*(run+over),eaveY-.08,-depth*.5,
+        side*(run+over),eaveY-.08,depth*.5,
+        0,ridgeY,depth*.5
+      ];
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geo.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));
+      geo.setIndex(side===1?[0,2,1,0,3,2]:[0,1,2,0,2,3]);geo.computeVertexNormals();
+      mesh(geo,material,parent,0,0,0,true,true);
+      for(let row=0;row<rows;row++){
+        const t=(row+.5)/rows;
+        for(let col=0;col<columns;col++){
+          const z=-depth*.5+(col+.5)*depth/columns+(row%2)*.12;
+          dummy.position.set(side*run*t,ridgeY-rise*t+.12,z);
+          dummy.rotation.set(0,0,-side*slope);
+          dummy.updateMatrix();tiles.setMatrixAt(index++,dummy.matrix);
+        }
       }
-      for(const z of [-d*.5-over*.35,d*.5+over*.35]){
-        const fascia=mesh(new T.BoxGeometry(length,.22,.2),trim,parent,side*run/2,(ridgeY+eaveY)/2,z);
-        fascia.rotation.z=-side*slope;
+      const fascia=mesh(new T.BoxGeometry(.2,.28,depth+.25),trim,parent,side*(run+over),eaveY-.03,0);
+      fascia.castShadow=true;
+      for(const z of [-depth*.5,depth*.5]){
+        const barge=mesh(new T.BoxGeometry(Math.hypot(run+over,rise),.2,.18),trim,parent,side*(run+over)*.5,(ridgeY+eaveY)*.5,z);
+        barge.rotation.z=-side*slope;
       }
     }
-    // Ridge cap and end gable fascia make the roof read as one joined structure.
-    box(parent,trim,0,ridgeY+.08,0,.28,.2,depth);
-    for(const z of [-depth*.5,depth*.5]){
-      const beam=mesh(new T.CylinderGeometry(.09,.09,length,8),trim,parent,0,(ridgeY+eaveY)/2,z);
-      beam.rotation.z=Math.PI/2;
-    }
+    tiles.instanceMatrix.needsUpdate=true;
+    tiles.castShadow=true;tiles.receiveShadow=true;parent.add(tiles);
+    box(parent,trim,0,ridgeY+.1,0,.34,.22,depth+.25);
   }
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
   const terrainGeo=new T.PlaneGeometry(150,150,240,240),pos=terrainGeo.attributes.position,colors=[];
@@ -198,14 +217,21 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       box(g,paleStone,xx,.25+row*.2,-d/2-.39,1.08,.19,.12);
     }
     // Close all four wall faces. Double-sided stone avoids accidental back-face culling.
-    wallPanel(g,wallStone,w,3.8,d,0,.42,0,Math.round(x*13+z*7));
+    // Limewashed upper storey over a heavy, textured stone ground floor.
+    // Separate masonry panels give every elevation a believable material break.
+    wallPanel(g,plasterMat,w,3.8,d,0,.42,0,Math.round(x*13+z*7));
     for(const side of [-1,1]){
-      const sideWall=wallPanel(g,wallStone,d,3.8,w,side*w*.5,.42,0,Math.round(x*13+z*7)+side*19);
+      const sideWall=wallPanel(g,plasterMat,d,3.8,w,side*w*.5,.42,0,Math.round(x*13+z*7)+side*19);
       sideWall.rotation.y=Math.PI/2;
     }
-    gableInfill(g,wallStone,w,3.9,6.55,d,0);
     for(const side of [-1,1]){
-      const sideGable=gableInfill(g,wallStone,d,3.9,6.55,w,0);
+      wallPanel(g,wallStone,w,1.52,.11,0,.42,side*(d/2-.035),Math.round(x*9+z*5)+side*3);
+      const returnStone=wallPanel(g,wallStone,d,1.52,.11,side*(w/2-.035),.42,0,Math.round(x*9+z*5)-side*7);
+      returnStone.rotation.y=Math.PI/2;
+    }
+    gableInfill(g,plasterMat,w,3.9,6.55,d,0);
+    for(const side of [-1,1]){
+      const sideGable=gableInfill(g,plasterMat,d,3.9,6.55,w,0);
       sideGable.position.x=side*w*.5;sideGable.rotation.y=Math.PI/2;
     }
     // Exposed half-timber frame, diagonal braces and corner posts.
@@ -214,6 +240,15 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(const xx of [-w*.43,w*.43]){
       const brace=box(g,timber,xx,2.85,d/2+.2,.15,1.85,.19);brace.rotation.z=xx<0?-.68:.68;
       box(g,timber,xx,2.55,d/2+.22,.95,1.08,.12,0);
+    }
+    // The timber frame wraps around both side elevations, not just the facade.
+    for(const side of [-1,1]){
+      for(const zz of [-d*.46,0,d*.46])box(g,timber,side*(w/2+.16),2.2,zz,.22,4.25,.22);
+      for(const yy of [.62,2.05,3.72])box(g,timber,side*(w/2+.17),yy,0,.22,.17,d+.12);
+      for(const zz of [-d*.34,d*.34]){
+        const brace=box(g,timber,side*(w/2+.2),2.82,zz,.18,1.55,.16);
+        brace.rotation.x=zz<0?-.62:.62;
+      }
     }
     const roofMat=kind%2?roofWarm:roof;
     gableRoof(g,w,d,4.05,6.55,roofMat,timber);

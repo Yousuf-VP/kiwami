@@ -58,16 +58,16 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const length=Math.hypot(run,rise), depth=d+.9, over=.34;
     for(const side of [-1,1]){
       const panel=mesh(new T.BoxGeometry(length+.12,.18,depth),material,parent,side*run/2,(ridgeY+eaveY)/2,0);
-      panel.rotation.z=side*slope;
+      panel.rotation.z=-side*slope;
       // Raised seam battens and evenly spaced shingle courses sit on each slope.
       for(let row=0;row<6;row++){
         const t=(row+.5)/6, x=side*(run*t), y=ridgeY-rise*t+.13;
         const course=mesh(new T.BoxGeometry(length/6+.04,.055,depth+.04),row%2?roofWarm:material,parent,x,y,0);
-        course.rotation.z=side*slope;
+        course.rotation.z=-side*slope;
       }
       for(const z of [-d*.5-over*.35,d*.5+over*.35]){
         const fascia=mesh(new T.BoxGeometry(length,.22,.2),trim,parent,side*run/2,(ridgeY+eaveY)/2,z);
-        fascia.rotation.z=side*slope;
+        fascia.rotation.z=-side*slope;
       }
     }
     // Ridge cap and end gable fascia make the roof read as one joined structure.

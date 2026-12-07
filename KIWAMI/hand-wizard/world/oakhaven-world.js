@@ -514,7 +514,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     }
   }
   // River channel follows the eastern valley, with natural banks and two crossings.
-  const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=37+Math.sin(i*.17)*4.4+Math.sin(i*.055)*2.1;riverPts.push(new T.Vector3(x,groundY(x,z,.045),z));}
+  // Match the exact centreline used by the terrain heightfield's carved channel.
+  const riverCenterAt=z=>37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
+  const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=riverCenterAt(z);riverPts.push(new T.Vector3(x,terrainHeightAt(x,z)+.92,z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
   // Nearest-channel query used by the player controller for buoyancy/current.
   function getRiverCurrent(x,z){
@@ -528,7 +530,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const strength=(1-Math.min(bestDistance/3.05,1))*.95;
     return {x:tangent.x*strength,z:tangent.z*strength,distance:bestDistance,waterLevel};
   }
-  for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;const lx=p.x+side.x*w,lz=p.z+side.z*w,rx=p.x-side.x*w,rz=p.z-side.z*w;riverVerts.push(lx,groundY(lx,lz,.045),lz,rx,groundY(rx,rz,.045),rz);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+2,a+1,a+1,a+2,a+3);}}
+  for(let i=0;i<=180;i++){const t=i/180,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=2.7+Math.sin(i*.21)*.22;const lx=p.x+side.x*w,lz=p.z+side.z*w,rx=p.x-side.x*w,rz=p.z-side.z*w;
+    // Keep the water surface level across the channel; do not drape it over hillside terrain.
+    riverVerts.push(lx,p.y,lz,rx,p.y,rz);riverUvs.push(0,t*20,1,t*20);if(i<180){const a=i*2;riverIdx.push(a,a+2,a+1,a+1,a+2,a+3);}}
   // Procedural tiling normal map keeps the river self-contained (no remote texture dependency).
   const normalSize=64,normalData=new Uint8Array(normalSize*normalSize*4);
   for(let y=0;y<normalSize;y++)for(let x=0;x<normalSize;x++){
@@ -564,7 +568,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   wellWater.rotation.x=-Math.PI/2;wellWater.position.set(0,1.02,0);
   wellWater.renderOrder=3;well.add(wellWater);
   // Curved translucent waterfall at the southern river outlet.
-  const fallX=37+Math.sin((65+72)/2.05*.17)*4.4+Math.sin((65+72)/2.05*.055)*2.1;
+  const fallX=riverCenterAt(-72);
   const fallZ=-72,fallTop=waterLevel,fallDrop=5.2,fallWidth=5.1;
   const fallCanvas=document.createElement('canvas');fallCanvas.width=128;fallCanvas.height=512;
   const fallCtx=fallCanvas.getContext('2d'),fallGrad=fallCtx.createLinearGradient(0,0,128,0);
@@ -602,7 +606,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Pebble bars and reeds are clustered along the waterline to soften both banks.
   // Timber bridges are aligned perpendicular to the river tangent at each crossing.
   for(const z of [-22,30]){
-    const x=37+Math.sin(((-72+z)/2.05)*.17)*4.4+Math.sin(((-72+z)/2.05)*.055)*2.1;
+    const x=riverCenterAt(z);
     const bridge=new T.Group();bridge.position.set(x,groundY(x,z,.08),z);bridge.rotation.y=.16;group.add(bridge);
     box(bridge,timber,0,.25,0,8.4,.38,3.2);
     for(let i=0;i<12;i++)box(bridge,timberLight,(i-5.5)*.68,.47,0,.62,.12,3.05);
@@ -649,10 +653,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   shrubs.castShadow=true;group.add(shrubs);
   // Scattered stones, reeds, logs and wildflowers add scale to the river meadow.
   const pebbleGeo=new T.IcosahedronGeometry(1,1),pebbleMat=rockMat,pebbles=new T.InstancedMesh(pebbleGeo,pebbleMat,220),pd=new T.Object3D();
-  for(let i=0;i<220;i++){const z=rand(-68,68),x=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1+(rand(-1,1)*4.2);pd.position.set(x,groundY(x,z,.12),z);pd.rotation.set(rand(0,3),rand(0,6.28),rand(0,3));const s=rand(.12,.42);pd.scale.set(s*1.5,s*.65,s);pd.updateMatrix();pebbles.setMatrixAt(i,pd.matrix);}
+  for(let i=0;i<220;i++){const z=rand(-68,68),x=riverCenterAt(z)+(rand(-1,1)*4.2);pd.position.set(x,groundY(x,z,.12),z);pd.rotation.set(rand(0,3),rand(0,6.28),rand(0,3));const s=rand(.12,.42);pd.scale.set(s*1.5,s*.65,s);pd.updateMatrix();pebbles.setMatrixAt(i,pd.matrix);}
   pebbles.castShadow=true;group.add(pebbles);
   const reedGeo=new T.ConeGeometry(.025,.9,4),reedMat=mat(0x849054,1),reeds=new T.InstancedMesh(reedGeo,reedMat,120),rd=new T.Object3D();
-  for(let i=0;i<120;i++){const z=rand(-68,68),x=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1+rand(-3.2,3.2);rd.position.set(x,groundY(x,z,.55),z);rd.rotation.set(0,rand(0,6.28),rand(-.2,.2));rd.updateMatrix();reeds.setMatrixAt(i,rd.matrix);}
+  for(let i=0;i<120;i++){const z=rand(-68,68),x=riverCenterAt(z)+rand(-3.2,3.2);rd.position.set(x,groundY(x,z,.55),z);rd.rotation.set(0,rand(0,6.28),rand(-.2,.2));rd.updateMatrix();reeds.setMatrixAt(i,rd.matrix);}
   group.add(reeds);
   // A few hand-placed props anchor the market and road edges.
   const barrelMat=mat(0x8a633e,.92);

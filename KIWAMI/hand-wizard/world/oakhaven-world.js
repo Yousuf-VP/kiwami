@@ -659,7 +659,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
-  return {group,terrain,homes:homes.length,getRiverCurrent,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
+  return {group,terrain,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0){
       if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*2.35;
       if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*1.05;

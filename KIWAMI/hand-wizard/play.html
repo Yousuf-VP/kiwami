@@ -786,8 +786,8 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   // Try autoplay for browsers that permit it; otherwise start on the first menu
   // interaction, which satisfies browser autoplay-gesture requirements.
   startRealmMusic();
-  menu?.addEventListener('pointerdown', startRealmMusic, { once: true });
-  menu?.addEventListener('keydown', startRealmMusic, { once: true });
+  menu?.addEventListener('pointerdown', event => { if (!event.target.closest('#menuMusicToggle')) startRealmMusic(); }, { once: true });
+  menu?.addEventListener('keydown', event => { if (event.target.id !== 'menuMusicToggle') startRealmMusic(); }, { once: true });
   syncMusicButton();
   $('menuPlay').addEventListener('click', () => {
     startRealmMusic();

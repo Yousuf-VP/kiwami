@@ -437,10 +437,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     distortionScale:5.2,alpha:.98,fog:true
   });
   riverWater.rotation.x=-Math.PI/2;riverWater.position.y=waterLevel;
-    riverWater.renderOrder=2;group.add(riverWater);
+  riverWater.renderOrder=2;group.add(riverWater);
   // Curved translucent waterfall at the southern river outlet.
   const fallX=37+Math.sin((65+72)/2.05*.17)*4.4+Math.sin((65+72)/2.05*.055)*2.1;
-  const fallZ=65,fallTop=groundY(fallX,fallZ,.08),fallDrop=5.2,fallWidth=5.1;
+  const fallZ=-72,fallTop=waterLevel,fallDrop=5.2,fallWidth=5.1;
   const fallCanvas=document.createElement('canvas');fallCanvas.width=128;fallCanvas.height=512;
   const fallCtx=fallCanvas.getContext('2d'),fallGrad=fallCtx.createLinearGradient(0,0,128,0);
   fallGrad.addColorStop(0,'rgba(150,218,235,0)');fallGrad.addColorStop(.16,'rgba(190,235,245,.62)');

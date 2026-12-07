@@ -51,6 +51,29 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   function box(parent,material,x,y,z,w,h,d,ry=0){
     const m=mesh(new T.BoxGeometry(w,h,d),material,parent,x,y,z);m.rotation.y=ry;return m;
   }
+  // Hand-built architectural surfaces: irregular stone courses and shaped gable ends.
+  // These are authored BufferGeometry meshes, not stacks of primitive blocks.
+  function wallPanel(parent, material, width, height, depth, x, y, z, seed=0) {
+    const v=[], uv=[], idx=[]; const rows=7, cols=9;
+    const jitter=(a,b)=>Math.sin((a+1)*12.9898+(b+1)*78.233+seed*37.719)*.035;
+    for(let side=0;side<2;side++) for(let r=0;r<=rows;r++) for(let col=0;col<=cols;col++){
+      const u=col/cols, t=r/rows, edge=(col===0||col===cols||r===0||r===rows)?0:jitter(col,r);
+      v.push((u-.5)*width+edge, t*height+edge*.5, (side?1:-1)*depth*.5);
+      uv.push(u*2,t*1.6);
+    }
+    const layer=(rows+1)*(cols+1);
+    for(let side=0;side<2;side++) for(let r=0;r<rows;r++) for(let col=0;col<cols;col++){
+      const a=side*layer+r*(cols+1)+col,b=a+1,d=a+cols+1,e=d+1;
+      if((r+col+side)%2){idx.push(a,d,b,b,d,e);}else{idx.push(a,d,e,a,e,b);}
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+    const m=mesh(g,material,parent,x,y,z);return m;
+  }
+  function gableInfill(parent, material, width, baseY, peakY, depth, z) {
+    const v=[-width/2,baseY,z-depth/2,width/2,baseY,z-depth/2,0,peakY,z-depth/2,-width/2,baseY,z+depth/2,width/2,baseY,z+depth/2,0,peakY,z+depth/2];
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex([0,1,2,3,5,4,0,3,4,0,4,1,1,4,5,1,5,2,2,5,3,2,3,0]);g.computeVertexNormals();
+    return mesh(g,material,parent);
+  }
   // Build a true two-plane pitched roof. Each slope runs from the ridge to
   // the eaves; shingles follow the slope instead of floating above the walls.
   function gableRoof(parent,w,d,eaveY,ridgeY,material,trim=timberLight){
@@ -142,7 +165,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   function cottage(x,z,w=7,d=8,angle=0,kind=0){
     const g=new T.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=angle;group.add(g);
     box(g,darkStone,0,.2,0,w+.5,.4,d+.5);
-    box(g,stone,0,2.05,0,w,3.8,d);
+    wallPanel(g,stone,w,3.8,d,0,.15,0,Math.round(x*13+z*7));
+    gableInfill(g,stone,w,3.9,6.55,d,0);
     for(const xx of [-w*.46,w*.46,0])box(g,timber,xx,2.05,d/2+.12,.18,4,.2);
     for(const yy of [.55,3.6])box(g,timber,0,yy,d/2+.14,w,.16,.18);
     for(const xx of [-w*.43,w*.43]){const b=box(g,timber,xx,2.7,d/2+.2,.13,1.55,.16);b.rotation.z=xx<0?-.52:.52;}

@@ -187,6 +187,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.DodecahedronGeometry(s,0),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
   // A low circular stone fountain marks the village centre.
   const fountain=new T.Group();fountain.position.set(0,groundY(0,0),0);group.add(fountain);
+  addCollider(0,0,2.45,2.45);
   mesh(new T.CylinderGeometry(2.25,2.5,.75,24),paleStone,fountain,0,.38,0);
   mesh(new T.CylinderGeometry(1.86,1.95,.12,24),darkStone,fountain,0,.79,0);
   const waterMat=new T.MeshPhysicalMaterial({color:0x5b9ca5,roughness:.16,metalness:.12,clearcoat:.8,transparent:true,opacity:.92});
@@ -307,7 +308,6 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const tile=box(market,plazaMat,x,.15,z,1.94,.12,1.88,rand(-.025,.025));
   }
   const well=new T.Group();well.position.set(0,.22,0);market.add(well);
-  addCollider(0,0,1.42,1.42);
   mesh(new T.CylinderGeometry(1.12,1.3,1.15,12),paleStone,well,0,.58,0);
   mesh(new T.CylinderGeometry(1.3,1.3,.18,12),stone,well,0,1.18,0);
   mesh(new T.CylinderGeometry(.84,.84,.05,16),mat(0x4b7180,.2),well,0,1.29,0);
@@ -342,8 +342,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const gate=new T.Group();gate.position.set(0,groundY(0,54),54);group.add(gate);
   for(const x of [-4.2,4.2]){mesh(new T.CylinderGeometry(.65,.85,5.2,10),stone,gate,x,2.6,0);const cap=mesh(new T.ConeGeometry(.9,1.2,8),roofWarm,gate,x,5.8,0);addCollider(x,54,.92,.92);}
   box(gate,timber,0,4.9,0,9,.45,.6);
-  for(const x of [-2.1,2.1]){box(gate,timber,x,1.8,0,.22,3.6,.4);for(let k=0;k<5;k++)box(gate,timber,x+(k-2)*.42,1.8,.24,.1,3.3,.12);}
-  for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,6),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
+  for(const x of [-2.1,2.1]){box(gate,timber,x,1.8,0,.22,3.6,.4);addCollider(x,54,.22,.42);for(let k=0;k<5;k++)box(gate,timber,x+(k-2)*.42,1.8,.24,.1,3.3,.12);}
+  for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,6),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;addCollider(x,z,.2,.2);if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
   // Natural exposed bedrock: irregular outcrops embedded into the valley slopes.
   // The wild rock texture is used only on geological formations, never on meadow ground.
   const outcropGeo=new T.IcosahedronGeometry(1,2);
@@ -358,6 +358,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z,sx,sy,sz] of outcropSpots){
     const base=groundY(x,z,-.12),rock=mesh(outcropGeo,rockMat,group,x,base+sy*.42,z,true,true);
     rock.scale.set(sx,sy,sz);rock.rotation.set(rand(-.18,.18),rand(0,6.28),rand(-.16,.16));
+    addCollider(x,z,sx*.72,sz*.72,rock.rotation.y);
   }
   // Smaller fractured stones cluster around larger outcrops to break their silhouettes.
   for(const [x,z] of outcropSpots){

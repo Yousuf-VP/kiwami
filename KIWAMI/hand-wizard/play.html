@@ -1226,6 +1226,8 @@ const atmosphere=createAtmosphere(scene,camera,sun);
 const fill=new THREE.DirectionalLight(0xffd7b0,.38);fill.position.set(28,20,24);scene.add(fill);
 const warmFill=new THREE.PointLight(0xffa64e,5,22,2);warmFill.position.set(-7,3,-3);scene.add(warmFill);
 const oakhavenWorld=buildOakhavenWorld({THREE,scene,terrainHeightAt,obstacles});
+// Start on the clear main-road approach, not inside the market fountain/well.
+playerRoot.position.set(0,0,12);
 console.info('[KIWAMI OAKHAVEN] Full world generated',oakhavenWorld);
 const sanctum=new THREE.Group();scene.add(sanctum);
 const runeGroup=new THREE.Group();scene.add(runeGroup);

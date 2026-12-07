@@ -51,6 +51,32 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   function box(parent,material,x,y,z,w,h,d,ry=0){
     const m=mesh(new T.BoxGeometry(w,h,d),material,parent,x,y,z);m.rotation.y=ry;return m;
   }
+  // Build a true two-plane pitched roof. Each slope runs from the ridge to
+  // the eaves; shingles follow the slope instead of floating above the walls.
+  function gableRoof(parent,w,d,eaveY,ridgeY,material,trim=timberLight){
+    const half=w*.54, rise=ridgeY-eaveY, run=half, slope=Math.atan2(rise,run);
+    const length=Math.hypot(run,rise), depth=d+.9, over=.34;
+    for(const side of [-1,1]){
+      const panel=mesh(new T.BoxGeometry(length+.12,.18,depth),material,parent,side*run/2,(ridgeY+eaveY)/2,0);
+      panel.rotation.z=-side*slope;
+      // Raised seam battens and evenly spaced shingle courses sit on each slope.
+      for(let row=0;row<6;row++){
+        const t=(row+.5)/6, x=side*(run*t), y=ridgeY-rise*t+.13;
+        const course=mesh(new T.BoxGeometry(length/6+.04,.055,depth+.04),row%2?roofWarm:material,parent,x,y,0);
+        course.rotation.z=-side*slope;
+      }
+      for(const z of [-d*.5-over*.35,d*.5+over*.35]){
+        const fascia=mesh(new T.BoxGeometry(length,.22,.2),trim,parent,side*run/2,(ridgeY+eaveY)/2,z);
+        fascia.rotation.z=-side*slope;
+      }
+    }
+    // Ridge cap and end gable fascia make the roof read as one joined structure.
+    box(parent,trim,0,ridgeY+.08,0,.28,.2,depth);
+    for(const z of [-depth*.5,depth*.5]){
+      const beam=mesh(new T.CylinderGeometry(.09,.09,length,8),trim,parent,0,(ridgeY+eaveY)/2,z);
+      beam.rotation.z=Math.PI/2;
+    }
+  }
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
   const terrainGeo=new T.PlaneGeometry(150,150,180,180),pos=terrainGeo.attributes.position,colors=[];
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=-pos.getY(i),h=terrainHeightAt(x,z);pos.setZ(i,h);const v=.9+Math.sin(x*.06)*Math.cos(z*.05)*.07;colors.push(.83*v,.88*v,.73*v);}
@@ -121,10 +147,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(const yy of [.55,3.6])box(g,timber,0,yy,d/2+.14,w,.16,.18);
     for(const xx of [-w*.43,w*.43]){const b=box(g,timber,xx,2.7,d/2+.2,.13,1.55,.16);b.rotation.z=xx<0?-.52:.52;}
     const roofMat=kind%2?roofWarm:roof;
-    for(const side of [-1,1]){
-      const panel=mesh(new T.BoxGeometry(w*.62,.2,d+1.05),roofMat,g,side*w*.25,5.05,0);panel.rotation.z=side*.58;
-      for(let row=0;row<5;row++){const tile=box(g,kind%2?roof:roofWarm,side*w*.25,4.95+row*.11,(row-2)*1.1,w*.65,.07,.12);tile.rotation.z=side*.58;}
-    }
+    gableRoof(g,w,d,4.05,6.55,roofMat,timber);
     box(g,timber,-w*.2,1.05,d/2+.18,1.15,2.1,.2);
     box(g,paleStone,-w*.2,2.18,d/2+.22,1.5,.2,.34);
     for(const wx of [w*.2,w*.4]){box(g,timber,wx,2.55,d/2+.17,1.1,1.25,.18);box(g,glass,wx,2.58,d/2+.28,.78,.9,.05);box(g,timber,wx-.57,2.58,d/2+.31,.14,1.32,.12);box(g,timber,wx+.57,2.58,d/2+.31,.14,1.32,.12);box(g,timber,wx,1.91,d/2+.31,1.28,.13,.16);box(g,timber,wx,3.22,d/2+.31,1.28,.13,.16);}
@@ -149,7 +172,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const chapel=new T.Group();chapel.position.set(-35,groundY(-35,-34),-34);group.add(chapel);
   box(chapel,darkStone,0,.25,0,12,.5,15);box(chapel,paleStone,0,3.4,0,10,6.2,13);
   for(const x of [-4.7,4.7])for(const z of [-5.5,5.5])box(chapel,stone,x,3.3,z,.65,6.2,.8);
-  const chapelRoof=mesh(new T.ConeGeometry(7.5,5,4),roof,chapel,0,8.6,0);chapelRoof.rotation.y=Math.PI/4;
+  gableRoof(chapel,10,13,6.55,10.2,roof,timber);
   box(chapel,timber,0,8.7,6.65,1.4,2.8,.2);
   const tower=box(chapel,paleStone,0,8.3,-5.7,3.3,9,3.3);
   const spire=mesh(new T.ConeGeometry(2.5,5,8),roof,chapel,0,15,-5.7);
@@ -180,12 +203,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   // Farmstead, tilled beds, crop rows, barn and livestock paddock south-west.
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
-  box(farm,timber,0,2.2,0,10,4.4,8);const barnRoof=mesh(new T.ConeGeometry(7,3.6,4),roofWarm,farm,0,5.8,0);barnRoof.rotation.y=Math.PI/4;
+  box(farm,timber,0,2.2,0,10,4.4,8);gableRoof(farm,10,8,4.45,7.25,roofWarm,timber);
   for(let row=0;row<5;row++){const z=-12+row*2.5;const bed=box(farm,earthTexture?mat(0x806341,1):earthTexture, -13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(new T.ConeGeometry(.09,.55,5),grassMats[1],farm,-16+j*.5,.48,z,false,true);sprout.rotation.z=rand(-.12,.12);}}
   for(let i=0;i<12;i++){const x=8+(i%4)*1.4,z=-5+Math.floor(i/4)*1.4;box(farm,timber,x,.75,z,.13,1.5,.13);}
   // Watermill by the river with wheel and millrace.
   const mill=new T.Group();mill.position.set(49,groundY(49,8),8);group.add(mill);
-  box(mill,paleStone,0,2.7,0,9,5.4,8);const millRoof=mesh(new T.ConeGeometry(6.2,3.5,4),roofWarm,mill,0,7,0);millRoof.rotation.y=Math.PI/4;
+  box(mill,paleStone,0,2.7,0,9,5.4,8);gableRoof(mill,9,8,5.45,8.1,roofWarm,timber);
   const wheel=mesh(new T.TorusGeometry(2.1,.18,10,32),timber,mill,5,2.1,2);wheel.rotation.y=Math.PI/2;
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2,spoke=box(mill,timber,5+Math.cos(a)*1.05,2.1+Math.sin(a)*1.05,2,.16,2.1,.16);spoke.rotation.z=-a;}
   obstacles.push({x:49,z:8,half:6});

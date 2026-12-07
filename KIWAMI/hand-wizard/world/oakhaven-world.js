@@ -140,6 +140,13 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     box(parent,trim,0,ridgeY+.1,0,.34,.22,depth+.25);
   }
   // House footprints are shared by terrain grading and the cottage builder.
+  const mainRoad=[[0,72],[1,48],[0,28],[-2,12],[0,-5],[3,-25],[0,-48],[4,-72]];
+  const westRoad=[[0,18],[-12,15],[-25,8],[-39,2],[-54,-2]];
+  const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
+  const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
+  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
+  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
+  const innLane=[[0,-32],[5,-33],[10,-34]];
   // Authoritative street network: houses are placed from these centre lines.
   const streetNetwork=[
     {points:mainRoad,width:4.8},{points:westRoad,width:3.0},{points:eastRoad,width:3.1},
@@ -252,13 +259,6 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(let i=0;i<=segments;i++){const t=i/segments,p=curve.getPoint(t),tan=curve.getTangent(t),side=new T.Vector3(-tan.z,0,tan.x).normalize(),w=width*(.93+.07*Math.sin(t*Math.PI*2));const lx=p.x+side.x*w/2,lz=p.z+side.z*w/2,rx=p.x-side.x*w/2,rz=p.z-side.z*w/2;v.push(lx,groundY(lx,lz,offset),lz,rx,groundY(rx,rz,offset),rz);uv.push(0,t*10,1,t*10);if(i<segments){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,material,group,0,0,0,false,true);
   }
-  const mainRoad=[[0,72],[1,48],[0,28],[-2,12],[0,-5],[3,-25],[0,-48],[4,-72]];
-  const westRoad=[[0,18],[-12,15],[-25,8],[-39,2],[-54,-2]];
-  const eastRoad=[[1,-8],[14,-9],[25,-13],[34,-19],[42,-27]];
-  const chapelRoad=[[-1,-24],[-12,-29],[-24,-32],[-35,-34]];
-  const farmRoad=[[-3,25],[-15,33],[-27,39],[-43,44]];
-  const northRiverRoad=[[0,33],[12,34],[24,33],[35,30]];
-  const innLane=[[0,-32],[5,-33],[10,-34]];
   ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);ribbon(innLane,2.1);
   // Fine shoulders soften the edges of the cart roads.
   for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8],[innLane,2.1]]){

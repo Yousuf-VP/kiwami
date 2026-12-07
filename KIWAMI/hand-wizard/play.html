@@ -1108,7 +1108,17 @@ function setCharacterMotion(moving, sprinting) {
   activeCharacterAction = next || null;
   if (activeCharacterAction) activeCharacterAction.reset().fadeIn(0.12).play();
 }
-function collidesAt(x, z) {  return obstacles.some(o => Math.abs(x-o.x) < o.half + playerRadius && Math.abs(z-o.z) < o.half + playerRadius);
+function collidesAt(x,z) {
+  for(const o of obstacles){
+    const dx=x-o.x,dz=z-o.z,angle=o.angle||0,c=Math.cos(angle),s=Math.sin(angle);
+    const localX=dx*c-dz*s,localZ=dx*s+dz*c;
+    const halfX=o.halfX??o.half??.5,halfZ=o.halfZ??o.half??.5;
+    const nearestX=THREE.MathUtils.clamp(localX,-halfX,halfX);
+    const nearestZ=THREE.MathUtils.clamp(localZ,-halfZ,halfZ);
+    const gapX=localX-nearestX,gapZ=localZ-nearestZ;
+    if(gapX*gapX+gapZ*gapZ<playerRadius*playerRadius)return true;
+  }
+  return false;
 }
 function updatePlayer(delta) {
   if (!gameStarted) { setCharacterMotion(false,false); return; }
@@ -1123,10 +1133,20 @@ function updatePlayer(delta) {
     dx = (-Math.sin(cameraYaw) * f + Math.cos(cameraYaw) * r) * speed * delta;
     dz = (-Math.cos(cameraYaw) * f - Math.sin(cameraYaw) * r) * speed * delta;
   }
-  let moved = false;
-  if (!collidesAt(playerRoot.position.x + dx, playerRoot.position.z)) { playerRoot.position.x += dx; moved ||= Math.abs(dx) > 0.0001; }
-  if (!collidesAt(playerRoot.position.x, playerRoot.position.z + dz)) { playerRoot.position.z += dz; moved ||= Math.abs(dz) > 0.0001; }
-  setCharacterMotion(moved, sprinting);
+  let moved=false;
+  // Substep fast movement so a sprint cannot jump across a thin collider.
+  const distance=Math.hypot(dx,dz);
+  const steps=Math.max(1,Math.ceil(distance/.14));
+  const stepX=dx/steps,stepZ=dz/steps;
+  for(let i=0;i<steps;i++){
+    if(!collidesAt(playerRoot.position.x+stepX,playerRoot.position.z)){
+      playerRoot.position.x+=stepX;moved ||= Math.abs(stepX)>.0001;
+    }
+    if(!collidesAt(playerRoot.position.x,playerRoot.position.z+stepZ)){
+      playerRoot.position.z+=stepZ;moved ||= Math.abs(stepZ)>.0001;
+    }
+  }
+  setCharacterMotion(moved,sprinting);
 }
 function terrainHeightAt(worldX,worldZ) {
   // Shared Oakhaven heightfield: a protected village shelf inside a broad,

@@ -13,7 +13,8 @@ export function createAtmosphere(scene, camera, sun) {
     sunDirection: { value: sun.position.clone().normalize() },
     time: { value: 0 },
     cloudCoverage: { value: 0.54 },
-    cloudOpacity: { value: 0.76 }
+    cloudOpacity: { value: 0.76 },
+    nightFactor: { value: 0 }
   };
 
   const sky = new THREE.Mesh(
@@ -38,6 +39,7 @@ export function createAtmosphere(scene, camera, sun) {
         uniform float time;
         uniform float cloudCoverage;
         uniform float cloudOpacity;
+        uniform float nightFactor;
 
         float hash21(vec2 p) {
           p = fract(p * vec2(123.34, 456.21));
@@ -79,7 +81,9 @@ export function createAtmosphere(scene, camera, sun) {
           float horizonFade = smoothstep(-0.08, 0.2, d.y);
           float clouds = cloudBand * horizonFade * cloudOpacity;
           float silver = pow(sunDot, 7.0)*0.24;
-          vec3 cloudColor = mix(vec3(0.58,0.39,0.43), vec3(1.0,0.77,0.58), 0.48 + silver);
+          vec3 dayCloudColor = mix(vec3(0.58,0.39,0.43), vec3(1.0,0.77,0.58), 0.48 + silver);
+          vec3 nightCloudColor = mix(vec3(0.035,0.065,0.12), vec3(0.16,0.22,0.32), detail);
+          vec3 cloudColor = mix(dayCloudColor,nightCloudColor,nightFactor);
           cloudColor *= 0.82 + detail*0.28;
           skyColor = mix(skyColor, cloudColor, clouds);
           gl_FragColor = vec4(skyColor, 1.0);
@@ -159,6 +163,7 @@ export function createAtmosphere(scene, camera, sun) {
     skyUniforms.groundColor.value.lerpColors(nightGround,dayGround,daylightFactor);
     skyUniforms.cloudOpacity.value=.48+daylightFactor*.28;
     skyUniforms.cloudCoverage.value=.5+daylightFactor*.04;
+    skyUniforms.nightFactor.value=1-daylightFactor;
     if(sunDirection)skyUniforms.sunDirection.value.copy(sunDirection).normalize();
   };
   const update = (elapsedSeconds = 0) => {

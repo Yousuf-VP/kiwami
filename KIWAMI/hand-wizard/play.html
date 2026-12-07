@@ -1269,6 +1269,8 @@ const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshBasi
 moon.renderOrder=-997;scene.add(moon);
 const moonGlow=new THREE.PointLight(0x9bbce8,0,30,2);scene.add(moonGlow);
 const dayColor=new THREE.Color(),nightColor=new THREE.Color(),skyColor=new THREE.Color();
+const cameraWorldPosition=new THREE.Vector3();
+const dayFogColor=new THREE.Color(0xd9ad91),nightFogColor=new THREE.Color(0x101d32);
 const oakhavenWorld=buildOakhavenWorld({THREE,scene,terrainHeightAt,obstacles,sun});
 // Start on the clear main-road approach, not inside the market fountain/well.
 playerRoot.position.set(0,0,12);
@@ -1459,13 +1461,16 @@ function animate(){
  warmFill.intensity=night*1.8+golden*1.4;
  moonLight.position.copy(sunDir).multiplyScalar(-78);
  moonLight.intensity=night*.78;
- moon.position.copy(camera.position).addScaledVector(sunDir,-132);
+ camera.getWorldPosition(cameraWorldPosition);
+ moon.position.copy(cameraWorldPosition).addScaledVector(sunDir,-132);
  moon.visible=night>.18;
  moon.material.opacity=THREE.MathUtils.clamp(night*1.5,0,1);
- stars.position.copy(camera.position);stars.material.opacity=THREE.MathUtils.smoothstep(night,.18,.72);
+ stars.position.copy(cameraWorldPosition);stars.material.opacity=THREE.MathUtils.smoothstep(night,.18,.72);
  moonGlow.position.copy(moon.position);moonGlow.intensity=night*.08;
+ scene.fog.color.copy(nightFogColor).lerp(dayFogColor,daylight);
+ scene.fog.density=.0084-daylight*.0016;
  atmosphere.setTimeOfDay(daylight,sunDir);
- oakhavenWorld.update(t);updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
+ oakhavenWorld.update(t,daylight,sunDir);updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
  castCooldown=Math.max(0,castCooldown-delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
  if(detector&&video.readyState>=2&&video.currentTime!==lastTime){

@@ -11,6 +11,10 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);color:#f7f2ff;font-family:Rajdhani,Arial,sans-serif}
 #world{position:fixed;inset:0}canvas{display:block}
 header{position:fixed;z-index:3;inset:0 0 auto;height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#080713e8,transparent)}
+.header-tools{display:flex;align-items:center;gap:14px}
+.music-toggle{padding:9px 12px;border:1px solid #b99aff88;border-radius:5px;background:linear-gradient(180deg,#34234f,#160f25);color:#eadcff;font:700 9px Orbitron;letter-spacing:.1em;box-shadow:inset 0 1px 0 #ffffff20,0 4px 12px #0006}
+.music-toggle[aria-pressed="false"]{border-color:#786d88;color:#aaa2bc;background:#171421}
+@media(max-width:650px){.header-tools{gap:7px}.header-tools .studio{display:none}.music-toggle{padding:8px 9px;font-size:8px}}
 .brand{font:700 12px Orbitron;letter-spacing:.17em}.brand span{color:var(--violet)}.studio{font:10px Orbitron;letter-spacing:.13em;color:#a9a0bd}
 .hud{position:fixed;z-index:3;left:24px;top:84px;display:grid;gap:7px;pointer-events:none}
 .kicker{font:9px Orbitron;letter-spacing:.18em;color:#9c91b7}.objective{font:600 18px Rajdhani}.sub{font-size:14px;color:#aaa2bc}
@@ -716,12 +720,13 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 </script>
 
 <div id="world"></div>
-<header><div class="brand"><span>KIWAMI</span> / SPELLREALM</div><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E ACTIVATE</div></header>
+<header><div class="brand"><span>KIWAMI</span> / SPELLREALM</div><div class="header-tools"><div class="studio">WASD MOVE · MOUSE LOOK · SHIFT SPRINT · E ACTIVATE</div><button class="music-toggle" id="musicToggle" type="button" aria-pressed="true" aria-label="Mute background music">♫ MUSIC ON</button></div></header>
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>
 <div class="pip" id="pip"><video id="preview" autoplay playsinline muted></video><canvas id="debug"></canvas></div>
 <div class="panel"><div id="message">Click the world to lock mouse. WASD move · SHIFT sprint · E casts nearby runes. Webcam hands enable gesture casting.</div><div class="actions"><button class="secondary" id="reset">RESET</button><button id="start">START HAND TRACKING</button></div></div>
+<audio id="realmMusic" src="./assets/the-ancient-scale.mp3" preload="auto" loop></audio>
 <video id="camera" autoplay playsinline muted></video>
 <script>
 (() => {
@@ -741,7 +746,46 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
   const $ = id => document.getElementById(id);
   const menu = $('mainMenu'), how = $('howPanel'), settings = $('settingsPanel');
   const message = $('message');
+  const realmMusic = $('realmMusic');
+  const musicToggle = $('musicToggle');
+  let musicEnabled = true;
+  function syncMusicButton() {
+    if (!musicToggle) return;
+    musicToggle.textContent = musicEnabled ? '♫ MUSIC ON' : '♫ MUSIC OFF';
+    musicToggle.setAttribute('aria-pressed', String(musicEnabled));
+    musicToggle.setAttribute('aria-label', musicEnabled ? 'Mute background music' : 'Unmute background music');
+  }
+  function startRealmMusic() {
+    if (!realmMusic || !musicEnabled) return;
+    realmMusic.loop = true;
+    realmMusic.volume = 0;
+    const playAttempt = realmMusic.play();
+    if (playAttempt && typeof playAttempt.then === 'function') {
+      playAttempt.then(() => {
+        const fadeStart = performance.now();
+        const fadeIn = now => {
+          if (!musicEnabled || realmMusic.paused) return;
+          const progress = Math.min(1, (now - fadeStart) / 1800);
+          realmMusic.volume = 0.32 * progress;
+          if (progress < 1) requestAnimationFrame(fadeIn);
+        };
+        requestAnimationFrame(fadeIn);
+      }).catch(error => console.warn('[SPELLREALM MUSIC] Playback unavailable:', error));
+    }
+  }
+  musicToggle?.addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+    if (musicEnabled) {
+      realmMusic.muted = false;
+      if (realmMusic.paused) realmMusic.play().catch(error => console.warn('[SPELLREALM MUSIC] Playback blocked:', error));
+    } else {
+      realmMusic.pause();
+    }
+    syncMusicButton();
+  });
+  syncMusicButton();
   $('menuPlay').addEventListener('click', () => {
+    startRealmMusic();
     window.__KIWAMI_START_REQUESTED = true;
     menu.classList.add('hidden');
     document.body.classList.remove('menu-open');

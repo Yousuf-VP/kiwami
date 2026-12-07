@@ -15,6 +15,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Shared collision registry: local-space oriented rectangles for solid world props.
   const addCollider=(x,z,halfX,halfZ=halfX,angle=0)=>obstacles.push({x,z,halfX,halfZ,angle});
   const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
+  const walkableSurfaces=[];
   const mat = (color, roughness=.9, metalness=0, extra={}) => { if (typeof metalness === 'object') { extra=metalness; metalness=0; } return new T.MeshStandardMaterial({color,roughness,metalness,...extra}); };
   // User-provided Oakhaven masonry texture (stored in KIWAMI/assets).
   const stoneTexture=new T.TextureLoader().load(new URL('../../assets/stone.jpg',import.meta.url).href);
@@ -323,30 +324,23 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     }
     limbs.count=limbCount;limbs.instanceMatrix.needsUpdate=true;limbs.castShadow=true;g.add(limbs);
     const leafColors=autumn?[0x8b6a3d,0xa98a4e,0x6f7542,0xb18b4c]:[0x344b2d,0x405b34,0x526d3b,0x688346,0x81944f,0x354d30,0x71864a];
-    const canopyGeo=new T.SphereGeometry(1,14,11),cp=canopyGeo.attributes.position;
-    for(let i=0;i<cp.count;i++){const x0=cp.getX(i),y0=cp.getY(i),z0=cp.getZ(i),n=1+Math.sin(x0*8+y0*5+seed)*.045+Math.cos(z0*9-y0*4)*.035;cp.setXYZ(i,x0*n,y0*n,z0*n);}
-    cp.needsUpdate=true;canopyGeo.computeVertexNormals();
-    const canopyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.98,vertexColors:true});
-    const canopy=new T.InstancedMesh(canopyGeo,canopyMat,52),leafDummy=new T.Object3D();
-    for(let i=0;i<52;i++){
-      const a=rand(0,Math.PI*2),u=rand(-.82,.82),r=Math.sqrt(1-u*u)*rand(.45,3.15);
-      leafDummy.position.set(Math.cos(a)*r+leanX,h*.73+u*2.05,Math.sin(a)*r+leanZ);
-      leafDummy.rotation.set(rand(-.28,.28),rand(0,6.28),rand(-.28,.28));
-      const s=rand(.58,1.08);leafDummy.scale.set(s*rand(1.0,1.42),s*rand(.68,1.02),s*rand(.92,1.34));
-      leafDummy.updateMatrix();canopy.setMatrixAt(i,leafDummy.matrix);
-      canopy.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));
+    // Individual broadleaf cards create a broken, organic canopy silhouette.
+    // There are no spherical leaf clumps: each leaf has a tapered blade shape,
+    // varied orientation, scale and natural colour, layered around branch tips.
+    const canopyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide});
+    const leafCount=360,leaves=new T.InstancedMesh(leafGeo,canopyMat,leafCount),leafDummy=new T.Object3D();
+    for(let i=0;i<leafCount;i++){
+      const a=rand(0,Math.PI*2),u=rand(-.88,.88);
+      const radial=Math.sqrt(1-u*u)*rand(1.15,3.65);
+      const clusterY=h*.73+u*2.35+rand(-.32,.32);
+      leafDummy.position.set(Math.cos(a)*radial+leanX,clusterY,Math.sin(a)*radial+leanZ);
+      leafDummy.rotation.set(rand(-1.0,1.0),a+rand(-.9,.9),rand(-1.1,1.1));
+      const s=rand(.52,.92);
+      leafDummy.scale.set(s*rand(.72,1.18),s*rand(1.05,1.75),1);
+      leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);
+      leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));
     }
-    canopy.instanceMatrix.needsUpdate=true;canopy.castShadow=true;canopy.receiveShadow=true;g.add(canopy);
-    // Smaller outer leaf clusters break up the crown silhouette without flat cards.
-    const tips=new T.InstancedMesh(canopyGeo,canopyMat,30),tipDummy=new T.Object3D();
-    for(let i=0;i<30;i++){
-      const a=rand(0,Math.PI*2),y=h*.72+rand(-1.2,2.4),r=rand(2.0,3.5);
-      tipDummy.position.set(Math.cos(a)*r+leanX,y,Math.sin(a)*r+leanZ);
-      tipDummy.rotation.set(rand(-.25,.25),rand(0,6.28),rand(-.25,.25));
-      const s=rand(.42,.78);tipDummy.scale.set(s*1.2,s*.8,s);tipDummy.updateMatrix();tips.setMatrixAt(i,tipDummy.matrix);
-      tips.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));
-    }
-    tips.instanceMatrix.needsUpdate=true;tips.castShadow=true;g.add(tips);
+    leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;leaves.receiveShadow=true;g.add(leaves);
     addCollider(x,z,.82*scale,.82*scale);
     return g;
   }
@@ -535,20 +529,20 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       const t=i/120,p=riverCurve.getPoint(t),d=Math.hypot(x-p.x,z-p.z);
       if(d<bestDistance){bestDistance=d;nearest={t,p};}
     }
-    if(bestDistance>2.3)return null;
+    if(bestDistance>6.0)return null;
     const tangent=riverCurve.getTangent(nearest.t);
-    const strength=(1-Math.min(bestDistance/2.3,1))*.95;
+    const strength=(1-Math.min(bestDistance/6.0,1))*.95;
     return {x:tangent.x*strength,z:tangent.z*strength,distance:bestDistance,waterLevel};
   }
   for(let i=0;i<=220;i++){
     const t=i/220,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t);
     const side=new T.Vector3(-tan.z,0,tan.x).normalize();
-    const halfWidth=1.68+Math.sin(i*.13)*.09+Math.sin(i*.037)*.06;
+    const halfWidth=5.55+Math.sin(i*.13)*.16+Math.sin(i*.037)*.1;
     const lx=p.x+side.x*halfWidth,lz=p.z+side.z*halfWidth;
     const rx=p.x-side.x*halfWidth,rz=p.z-side.z*halfWidth;
-    // A narrow, gently cambered watercourse sits low inside the carved banks.
-    riverVerts.push(lx,p.y-.025,lz,rx,p.y-.025,rz);
-    riverUvs.push(0,t*24,1,t*24);
+    // Broad continuous water surface fills the whole carved river channel.
+    riverVerts.push(lx,p.y-.08,lz,rx,p.y-.08,rz);
+    riverUvs.push(0,t*30,1,t*30);
     if(i<220){const a=i*2;riverIdx.push(a,a+2,a+1,a+1,a+2,a+3);}
   }
   // Procedural tiling normal map keeps the river self-contained (no remote texture dependency).
@@ -612,14 +606,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Sculpted riverbed and broad natural banks. The banks use exposed earth,
   // gravel and grass verges so the river reads as a channel, not a blue strip.
   const riverbedMat=mat(0x4c5949,1,{map:earthTexture,bumpMap:earthTexture,bumpScale:.035});
-  ribbon(riverPts.map(p=>[p.x,p.z]),4.25,riverbedMat,.035,140);
+  ribbon(riverPts.map(p=>[p.x,p.z]),12.1,riverbedMat,.035,160);
   const bankMat=new T.MeshStandardMaterial({color:0xb39a70,map:earthTexture,bumpMap:earthTexture,bumpScale:.055,roughness:1});
-  // Narrow, terrain-following banks blend the channel into the surrounding meadow.
+  // Broad, shallow banks frame the wider watercourse without leaving dry gaps.
   for(const side of [-1,1]){
-    const bankPts=riverPts.map(p=>[p.x+side*2.18,p.z]);
-    ribbon(bankPts,1.05,bankMat,.055,140);
-    const vergePts=riverPts.map(p=>[p.x+side*3.15,p.z]);
-    ribbon(vergePts,.42,vergeMat,.075,140);
+    const bankPts=riverPts.map(p=>[p.x+side*6.0,p.z]);
+    ribbon(bankPts,1.5,bankMat,.055,160);
+    const vergePts=riverPts.map(p=>[p.x+side*7.45,p.z]);
+    ribbon(vergePts,.62,vergeMat,.075,160);
   }
   // Curved timber footbridges: each plank rises into a shallow arch and the
   // handrails follow the same continuous curve. All visible wood uses plank.jpg.
@@ -634,27 +628,29 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     bridge.position.set(x,bridgeBaseY,z);
     bridge.rotation.y=bridgeAngle;
     group.add(bridge);
-    // Match both abutments to the actual bank heights, then lift the centre
-    // into a shallow arch. This prevents the bridge ends from being buried.
-    const bankA=terrainHeightAt(x-Math.cos(bridgeAngle)*4.25,z+Math.sin(bridgeAngle)*4.25)-bridgeBaseY+.16;
-    const bankB=terrainHeightAt(x+Math.cos(bridgeAngle)*4.25,z-Math.sin(bridgeAngle)*4.25)-bridgeBaseY+.16;
-    const deckY=localX=>{const t=(localX+4.25)/8.5;return bankA*(1-t)+bankB*t+.42*Math.sin(Math.PI*t);};
-    for(let i=0;i<18;i++){
-      const px=-4.25+i*.5,py=deckY(px);
-      box(bridge,timberLight,px,py,0,.48,.17,3.05);
+    // Extend the bridge beyond both banks and register a matching walkable
+    // collision footprint. The deck is continuous, not separated stepping planks.
+    const bridgeHalfSpan=6.25;
+    const bankA=terrainHeightAt(x-Math.cos(bridgeAngle)*bridgeHalfSpan,z+Math.sin(bridgeAngle)*bridgeHalfSpan)-bridgeBaseY+.2;
+    const bankB=terrainHeightAt(x+Math.cos(bridgeAngle)*bridgeHalfSpan,z-Math.sin(bridgeAngle)*bridgeHalfSpan)-bridgeBaseY+.2;
+    const deckY=localX=>{const t=(localX+bridgeHalfSpan)/(bridgeHalfSpan*2);return bankA*(1-t)+bankB*t+.5*Math.sin(Math.PI*t);};
+    for(let i=0;i<26;i++){
+      const px=-6.25+i*.5,py=deckY(px);
+      const deckPlank=box(bridge,timberLight,px,py,0,.49,.2,4.15);
+      walkableSurfaces.push(deckPlank);
     }
     for(const side of [-1,1]){
       const beamPts=[];
-      for(let i=0;i<=18;i++){const px=-4.25+i*.5;beamPts.push(new T.Vector3(px,deckY(px)-.19,side*1.38));}
+      for(let i=0;i<=26;i++){const px=-6.25+i*.5;beamPts.push(new T.Vector3(px,deckY(px)-.2,side*1.92));}
       const beamCurve=new T.CatmullRomCurve3(beamPts);
       mesh(new T.TubeGeometry(beamCurve,48,.15,8,false),timber,bridge);
       const railPts=[];
-      for(let i=0;i<=18;i++){const px=-4.25+i*.5;railPts.push(new T.Vector3(px,deckY(px)+.94,side*1.43));}
+      for(let i=0;i<=26;i++){const px=-6.25+i*.5;railPts.push(new T.Vector3(px,deckY(px)+1.02,side*1.98));}
       const railCurve=new T.CatmullRomCurve3(railPts);
       mesh(new T.TubeGeometry(railCurve,48,.105,8,false),timber,bridge);
-      for(let i=0;i<=8;i++){
-        const px=-4.05+i*1.0125,py=deckY(px);
-        box(bridge,timber,px,py+.48,side*1.43,.13,.88,.13);
+      for(let i=0;i<=10;i++){
+        const px=-5.95+i*1.19,py=deckY(px);
+        box(bridge,timber,px,py+.52,side*1.98,.15,.96,.15);
       }
     }
   }
@@ -713,10 +709,16 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
-  return {group,terrain,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
-    update(time=0){
+  return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
+    update(time=0,daylight=1,sunDirection=null){
       if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*2.35;
       if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*1.05;
+      for(const waterSurface of [riverWater,wellWater]){
+        const uniforms=waterSurface.material?.uniforms;
+        if(uniforms?.sunDirection&&sunDirection)uniforms.sunDirection.value.copy(sunDirection);
+        if(uniforms?.sunColor)uniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);
+        if(uniforms?.waterColor)uniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
+      }
       fallTexture.offset.y=-time*1.65;
       orbCore.position.y=2.05+Math.sin(time*1.35)*.075;orbShell.position.y=orbCore.position.y;
       orbRingA.position.y=orbCore.position.y;orbRingB.position.y=orbCore.position.y;

@@ -7,7 +7,7 @@ import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/o
  * trade street, riverside mill, chapel rise, farms and layered woodland.
  * All placements sample the same terrainHeightAt() function as the player.
  */
-export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, obstacles = [] }) {
+export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, obstacles = [], sun = null }) {
   const rand = (() => { let s = 0x0a4b3c21; return (a=0,b=1) => { s=(s*1664525+1013904223)>>>0; return a+(b-a)*(s/4294967296); }; })();
   const clamp = T.MathUtils.clamp;
   const smooth = (a,b,v) => { const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); };
@@ -437,9 +437,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const tile=box(market,plazaMat,x,.15,z,1.94,.12,1.88,rand(-.025,.025));
   }
   const well=new T.Group();well.position.set(0,.22,0);market.add(well);
-  mesh(new T.CylinderGeometry(1.12,1.3,1.15,12),paleStone,well,0,.58,0);
-  mesh(new T.CylinderGeometry(1.3,1.3,.18,12),stone,well,0,1.18,0);
-  mesh(new T.CylinderGeometry(.84,.84,.05,16),mat(0x4b7180,.2),well,0,1.29,0);
+  // Hollow masonry shaft: open centre, inner stone lining and a recessed floor.
+  const wellOuter=mesh(new T.CylinderGeometry(1.3,1.48,1.15,48,1,true),mat(0xb0a18a,.94,{side:T.DoubleSide}),well,0,.58,0);
+  const wellInner=mesh(new T.CylinderGeometry(1.04,1.2,1.12,48,1,true),mat(0x5c554b,.98,{side:T.DoubleSide}),well,0,.58,0);
+  mesh(new T.CylinderGeometry(1.08,1.08,.14,48),darkStone,well,0,.08,0);
+  const wellRim=mesh(new T.RingGeometry(1.02,1.42,64),paleStone,well,0,1.17,0,false,true);wellRim.rotation.x=-Math.PI/2;
   for(const x of [-1.35,1.35])box(well,timber,x,2.2,0,.16,2.1,.16);
   box(well,timber,0,3.3,0,3.1,.18,.2);gableRoof(well,3.2,2.4,3.38,4.35,roof,timber);
   // Two timber market awnings and produce counters.
@@ -532,12 +534,21 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
   const riverWater=new Water(waterGeo,{
     textureWidth:512,textureHeight:512,waterNormals,
-    sunDirection:new T.Vector3(.34,.82,.28).normalize(),
-    sunColor:0xffe2bd,waterColor:0x174d62,
-    distortionScale:5.2,alpha:.98,fog:true
+    sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),
+    sunColor:0xffe8c9,waterColor:0x174d62,
+    distortionScale:7.4,alpha:.99,fog:true
   });
   riverWater.rotation.x=-Math.PI/2;riverWater.position.y=waterLevel;
   riverWater.renderOrder=2;group.add(riverWater);
+  // A separate physically reflective Water surface sits inside the hollow well.
+  const wellWater=new Water(new T.CircleGeometry(1.005,64),{
+    textureWidth:256,textureHeight:256,waterNormals,
+    sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),
+    sunColor:0xffe8c9,waterColor:0x244f59,
+    distortionScale:2.6,alpha:.96,fog:true
+  });
+  wellWater.rotation.x=-Math.PI/2;wellWater.position.set(0,1.02,0);
+  wellWater.renderOrder=3;well.add(wellWater);
   // Curved translucent waterfall at the southern river outlet.
   const fallX=37+Math.sin((65+72)/2.05*.17)*4.4+Math.sin((65+72)/2.05*.055)*2.1;
   const fallZ=-72,fallTop=waterLevel,fallDrop=5.2,fallWidth=5.1;
@@ -636,8 +647,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
   return {group,terrain,homes:homes.length,getRiverCurrent,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0){
-      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time;
-      fallTexture.offset.y=-time*.62;
+      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*1.18;
+      if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*.72;
+      fallTexture.offset.y=-time*.82;
       foam.rotation.z=time*.12;
       mistPuffs.forEach((p,i)=>{p.position.y=p.userData.baseY+Math.sin(time*1.4+i)*.12;p.material.opacity=.09+Math.sin(time*1.8+i)*.025;});
     }

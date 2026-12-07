@@ -7,9 +7,9 @@ import * as THREE from 'three';
  */
 export function createAtmosphere(scene, camera, sun) {
   const skyUniforms = {
-    topColor: { value: new THREE.Color(0x397db8) },
-    horizonColor: { value: new THREE.Color(0xc5d9df) },
-    groundColor: { value: new THREE.Color(0x68735c) },
+    topColor: { value: new THREE.Color(0x654b78) },
+    horizonColor: { value: new THREE.Color(0xf2b58a) },
+    groundColor: { value: new THREE.Color(0x78614a) },
     sunDirection: { value: sun.position.clone().normalize() },
     time: { value: 0 },
     cloudCoverage: { value: 0.54 },
@@ -66,7 +66,7 @@ export function createAtmosphere(scene, camera, sun) {
           float sunDot = max(dot(d, normalize(sunDirection)), 0.0);
           float disk = smoothstep(0.99915, 0.99972, sunDot);
           float halo = pow(sunDot, 22.0)*0.22 + pow(sunDot, 90.0)*0.28;
-          skyColor += vec3(1.0,0.73,0.43)*(disk*2.0 + halo);
+          skyColor += vec3(1.0,0.56,0.28)*(disk*2.0 + halo);
 
           // Direction-projected cloud field avoids a visible dome seam at the horizon.
           vec2 cloudUV = d.xz / max(0.24, d.y + 0.38);
@@ -79,7 +79,7 @@ export function createAtmosphere(scene, camera, sun) {
           float horizonFade = smoothstep(-0.08, 0.2, d.y);
           float clouds = cloudBand * horizonFade * cloudOpacity;
           float silver = pow(sunDot, 7.0)*0.24;
-          vec3 cloudColor = mix(vec3(0.48,0.56,0.61), vec3(0.96,0.94,0.87), 0.48 + silver);
+          vec3 cloudColor = mix(vec3(0.58,0.39,0.43), vec3(1.0,0.77,0.58), 0.48 + silver);
           cloudColor *= 0.82 + detail*0.28;
           skyColor = mix(skyColor, cloudColor, clouds);
           gl_FragColor = vec4(skyColor, 1.0);
@@ -135,7 +135,7 @@ export function createAtmosphere(scene, camera, sun) {
           float centerFade=1.0-smoothstep(0.02,0.72,dist);
           float edgeFade=smoothstep(0.0,0.18,dist);
           float alpha=shafts/36.0*centerFade*edgeFade*intensity*0.22;
-          gl_FragColor=vec4(1.0,0.79,0.55,alpha);
+          gl_FragColor=vec4(1.0,0.64,0.36,alpha);
         }
       `
     })

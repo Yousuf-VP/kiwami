@@ -9,6 +9,7 @@ import * as THREE from 'three';
 export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, obstacles = [] }) {
   const rand = (() => { let s = 0x0a4b3c21; return (a=0,b=1) => { s=(s*1664525+1013904223)>>>0; return a+(b-a)*(s/4294967296); }; })();
   const clamp = T.MathUtils.clamp;
+  const smooth = (a,b,v) => { const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); };
   const groundY = (x,z,offset=.04) => terrainHeightAt(x,z)+offset;
   // Shared collision registry: local-space oriented rectangles for solid world props.
   const addCollider=(x,z,halfX,halfZ=halfX,angle=0)=>obstacles.push({x,z,halfX,halfZ,angle});

@@ -1151,6 +1151,9 @@ function updatePlayer(delta) {
     dx = (-Math.sin(cameraYaw) * f + Math.cos(cameraYaw) * r) * speed * delta;
     dz = (-Math.cos(cameraYaw) * f - Math.sin(cameraYaw) * r) * speed * delta;
   }
+  // River current continuously carries the player downstream inside the channel.
+  const riverCurrent=oakhavenWorld.getRiverCurrent(playerRoot.position.x,playerRoot.position.z);
+  if(riverCurrent){dx+=riverCurrent.x*delta*1.65;dz+=riverCurrent.z*delta*1.65;}
   let moved=false;
   // Substep fast movement so a sprint cannot jump across a thin collider.
   const distance=Math.hypot(dx,dz);

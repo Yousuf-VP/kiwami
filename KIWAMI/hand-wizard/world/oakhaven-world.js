@@ -34,7 +34,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // The supplied plank texture is used across visible carpentry, not only roof shingles.
   // Keep bark on wood.jpg; use plank.jpg for cut timber, doors, stalls, bridges and rails.
   const timber=mat(0xffffff,.9,{map:plankTexture,bumpMap:plankTexture,bumpScale:.018}), timberLight=mat(0xffffff,.86,{map:plankTexture,bumpMap:plankTexture,bumpScale:.012}), roof=mat(0xffffff,.96,{map:plankTexture,bumpMap:plankTexture,bumpScale:.012}), roofWarm=mat(0xffffff,.95,{map:plankTexture,bumpMap:plankTexture,bumpScale:.012});
-  const iron=mat(0x353d3b,.62,.58), glass= new T.MeshPhysicalMaterial({color:0x9dc5c8,roughness:.18,metalness:.1,transmission:.08,transparent:true,opacity:.9});
+  const iron=mat(0x353d3b,.62,.58), glass= new T.MeshPhysicalMaterial({color:0xc6e8ee,roughness:.075,metalness:.04,transmission:.82,thickness:.18,ior:1.48,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.45,transparent:true,opacity:.98,side:T.DoubleSide});
   const grassMats=[mat(0x6c8247,1),mat(0x819454,1),mat(0x536d3e,1),mat(0x9a9a5d,1)];
   const earthTexture=makeTexture('#927650',['#c1a17a','#655039','#ad9068'],6500,512);
   // User-provided Oakhaven ground texture (stored in KIWAMI/assets).
@@ -278,7 +278,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const waterMat=new T.MeshPhysicalMaterial({color:0x5b9ca5,roughness:.16,metalness:.12,clearcoat:.8,transparent:true,opacity:.92});
   const water=mesh(new T.CircleGeometry(1.72,32),waterMat,fountain,0,.86,0,false,false);water.rotation.x=-Math.PI/2;
   mesh(new T.CylinderGeometry(.22,.35,1.2,8),paleStone,fountain,0,1.4,0);
-  mesh(new T.SphereGeometry(.42,12,10),mat(0x8fb8b0,.18,.3),fountain,0,2.05,0,false,false);
+  const orbCore=mesh(new T.SphereGeometry(.48,48,32),new T.MeshPhysicalMaterial({color:0xbfeeff,metalness:.28,roughness:.08,transmission:.34,thickness:.6,ior:1.42,clearcoat:1,clearcoatRoughness:.025,emissive:0x4b9dbb,emissiveIntensity:1.05}),fountain,0,2.05,0,false,false);
+  const orbShell=mesh(new T.SphereGeometry(.58,40,28),new T.MeshPhysicalMaterial({color:0x8bdfff,metalness:.12,roughness:.04,transmission:.92,thickness:.12,ior:1.33,transparent:true,opacity:.18,clearcoat:1,side:T.DoubleSide,depthWrite:false}),fountain,0,2.05,0,false,false);
+  const orbRingA=mesh(new T.TorusGeometry(.72,.025,10,96),new T.MeshStandardMaterial({color:0xd9f6ff,metalness:.82,roughness:.16,emissive:0x3c9bbd,emissiveIntensity:.42}),fountain,0,2.05,0,false,false);orbRingA.rotation.set(.72,.2,.1);
+  const orbRingB=mesh(new T.TorusGeometry(.88,.012,8,96),new T.MeshStandardMaterial({color:0x9ce8ff,metalness:.72,roughness:.2,emissive:0x237ca8,emissiveIntensity:.28}),fountain,0,2.05,0,false,false);orbRingB.rotation.set(-.5,.8,.3);
+  const orbLight=new T.PointLight(0x8edfff,2.2,11,2);orbLight.position.set(0,2.05,0);fountain.add(orbLight);
   // Landmark oak with a visible branching structure and leaf-card clusters.
   // Broadleaf trees rebuilt with tapered organic trunks, branching limbs and
   // overlapping irregular foliage masses. The foliage is instanced per tree.
@@ -318,24 +322,24 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       }
     }
     limbs.count=limbCount;limbs.instanceMatrix.needsUpdate=true;limbs.castShadow=true;g.add(limbs);
-    const leafColors=autumn?[0x8b6a3d,0xa98a4e,0x6f7542,0xb18b4c]:[0x405b34,0x526d3b,0x688346,0x81944f,0x354d30];
+    const leafColors=autumn?[0x8b6a3d,0xa98a4e,0x6f7542,0xb18b4c]:[0x344b2d,0x405b34,0x526d3b,0x688346,0x81944f,0x354d30,0x71864a];
     const canopyGeo=new T.SphereGeometry(1,14,11),cp=canopyGeo.attributes.position;
     for(let i=0;i<cp.count;i++){const x0=cp.getX(i),y0=cp.getY(i),z0=cp.getZ(i),n=1+Math.sin(x0*8+y0*5+seed)*.045+Math.cos(z0*9-y0*4)*.035;cp.setXYZ(i,x0*n,y0*n,z0*n);}
     cp.needsUpdate=true;canopyGeo.computeVertexNormals();
     const canopyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.98,vertexColors:true});
-    const canopy=new T.InstancedMesh(canopyGeo,canopyMat,34),leafDummy=new T.Object3D();
-    for(let i=0;i<34;i++){
-      const a=rand(0,Math.PI*2),u=rand(-.82,.82),r=Math.sqrt(1-u*u)*rand(.55,3.0);
-      leafDummy.position.set(Math.cos(a)*r+leanX,h*.73+u*2.0,Math.sin(a)*r+leanZ);
-      leafDummy.rotation.set(rand(-.22,.22),rand(0,6.28),rand(-.22,.22));
-      const s=rand(.72,1.28);leafDummy.scale.set(s*rand(1.0,1.35),s*rand(.72,1.08),s*rand(.95,1.3));
+    const canopy=new T.InstancedMesh(canopyGeo,canopyMat,52),leafDummy=new T.Object3D();
+    for(let i=0;i<52;i++){
+      const a=rand(0,Math.PI*2),u=rand(-.82,.82),r=Math.sqrt(1-u*u)*rand(.45,3.15);
+      leafDummy.position.set(Math.cos(a)*r+leanX,h*.73+u*2.05,Math.sin(a)*r+leanZ);
+      leafDummy.rotation.set(rand(-.28,.28),rand(0,6.28),rand(-.28,.28));
+      const s=rand(.58,1.08);leafDummy.scale.set(s*rand(1.0,1.42),s*rand(.68,1.02),s*rand(.92,1.34));
       leafDummy.updateMatrix();canopy.setMatrixAt(i,leafDummy.matrix);
       canopy.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));
     }
     canopy.instanceMatrix.needsUpdate=true;canopy.castShadow=true;canopy.receiveShadow=true;g.add(canopy);
     // Smaller outer leaf clusters break up the crown silhouette without flat cards.
-    const tips=new T.InstancedMesh(canopyGeo,canopyMat,18),tipDummy=new T.Object3D();
-    for(let i=0;i<18;i++){
+    const tips=new T.InstancedMesh(canopyGeo,canopyMat,30),tipDummy=new T.Object3D();
+    for(let i=0;i<30;i++){
       const a=rand(0,Math.PI*2),y=h*.72+rand(-1.2,2.4),r=rand(2.0,3.5);
       tipDummy.position.set(Math.cos(a)*r+leanX,y,Math.sin(a)*r+leanZ);
       tipDummy.rotation.set(rand(-.25,.25),rand(0,6.28),rand(-.25,.25));
@@ -347,6 +351,16 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     return g;
   }
   tree(-8,-7,1.12,2);tree(8,-7,.78,5);tree(-25,14,.8,1);tree(25,10,.85,4);
+  // Mid-valley woodland adds natural tree clusters while preserving clear paths and house approaches.
+  let woodlandCount=0;
+  for(let attempt=0;attempt<220&&woodlandCount<22;attempt++){
+    const x=rand(-57,57),z=rand(-57,57),riverX=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
+    if(Math.hypot(x,z)<22||Math.abs(x-riverX)<9||Math.hypot(x+35,z+34)<12||Math.hypot(x+39,z-39)<12||Math.hypot(x-10,z+34)<12)continue;
+    if(homes.some(h=>Math.hypot(x-h[0],z-h[1])<10))continue;
+    const nearRoad=streetNetwork.some(st=>st.points.slice(1).some((p,j)=>{const a=st.points[j],dx=p[0]-a[0],dz=p[1]-a[1],l=dx*dx+dz*dz,t=clamp(((x-a[0])*dx+(z-a[1])*dz)/l,0,1);return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<5;}));
+    if(nearRoad)continue;
+    tree(x,z,rand(.55,.82),attempt+91,attempt%9===0);woodlandCount++;
+  }
   // Detailed half-timber cottages; all fronts face their connected lane.
   function cottage(x,z,w=7,d=8,angle=0,kind=0){
     const g=new T.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=angle;group.add(g);
@@ -536,7 +550,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     textureWidth:512,textureHeight:512,waterNormals,
     sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),
     sunColor:0xffe8c9,waterColor:0x174d62,
-    distortionScale:7.4,alpha:.99,fog:true
+    distortionScale:10.2,alpha:1,fog:true
   });
   riverWater.rotation.x=-Math.PI/2;riverWater.position.y=waterLevel;
   riverWater.renderOrder=2;group.add(riverWater);
@@ -545,7 +559,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     textureWidth:256,textureHeight:256,waterNormals,
     sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),
     sunColor:0xffe8c9,waterColor:0x244f59,
-    distortionScale:2.6,alpha:.96,fog:true
+    distortionScale:3.8,alpha:.99,fog:true
   });
   wellWater.rotation.x=-Math.PI/2;wellWater.position.set(0,1.02,0);
   wellWater.renderOrder=3;well.add(wellWater);
@@ -647,9 +661,13 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
   return {group,terrain,homes:homes.length,getRiverCurrent,trees:88,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0){
-      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*1.18;
-      if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*.72;
-      fallTexture.offset.y=-time*.82;
+      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*2.35;
+      if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*1.05;
+      fallTexture.offset.y=-time*1.65;
+      orbCore.position.y=2.05+Math.sin(time*1.35)*.075;orbShell.position.y=orbCore.position.y;
+      orbRingA.position.y=orbCore.position.y;orbRingB.position.y=orbCore.position.y;
+      orbRingA.rotation.y=time*.48;orbRingB.rotation.z=-time*.34;
+      orbLight.intensity=1.9+Math.sin(time*2.1)*.35;
       foam.rotation.z=time*.12;
       mistPuffs.forEach((p,i)=>{p.position.y=p.userData.baseY+Math.sin(time*1.4+i)*.12;p.material.opacity=.09+Math.sin(time*1.8+i)*.025;});
     }

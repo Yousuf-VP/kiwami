@@ -10,6 +10,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const rand = (() => { let s = 0x0a4b3c21; return (a=0,b=1) => { s=(s*1664525+1013904223)>>>0; return a+(b-a)*(s/4294967296); }; })();
   const clamp = T.MathUtils.clamp;
   const groundY = (x,z,offset=.04) => terrainHeightAt(x,z)+offset;
+  // Shared collision registry: local-space oriented rectangles for solid world props.
+  const addCollider=(x,z,halfX,halfZ=halfX,angle=0)=>obstacles.push({x,z,halfX,halfZ,angle});
   const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
   const mat = (color, roughness=.9, metalness=0, extra={}) => { if (typeof metalness === 'object') { extra=metalness; metalness=0; } return new T.MeshStandardMaterial({color,roughness,metalness,...extra}); };
   // User-provided Oakhaven masonry texture (stored in KIWAMI/assets).
@@ -23,7 +25,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
   woodTexture.repeat.set(2,2);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
   const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), wallStone=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025,side:T.DoubleSide}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
-  const plasterMat=mat(0xd9c9a8,.98,{side:T.DoubleSide});
+  // No flat white plaster: every cottage wall and gable uses the user's stone texture.
+  const plasterMat=mat(0xb8a98e,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.022,side:T.DoubleSide});
   // Bark is reserved for tree trunks; exposed building timber uses a clean wood tone.
   const rockMat=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.075});
   const timber=mat(0x79583b,.94), timberLight=mat(0x9a744e,.9), roof=mat(0xffffff,.96,{map:plankTexture}), roofWarm=mat(0xffffff,.95,{map:plankTexture});
@@ -184,6 +187,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.DodecahedronGeometry(s,0),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
   // A low circular stone fountain marks the village centre.
   const fountain=new T.Group();fountain.position.set(0,groundY(0,0),0);group.add(fountain);
+  addCollider(0,0,2.45,2.45);
   mesh(new T.CylinderGeometry(2.25,2.5,.75,24),paleStone,fountain,0,.38,0);
   mesh(new T.CylinderGeometry(1.86,1.95,.12,24),darkStone,fountain,0,.79,0);
   const waterMat=new T.MeshPhysicalMaterial({color:0x5b9ca5,roughness:.16,metalness:.12,clearcoat:.8,transparent:true,opacity:.92});
@@ -203,7 +207,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
     const leaves=new T.InstancedMesh(leafGeo,leafMat,260),leafDummy=new T.Object3D();
     for(let i=0;i<260;i++){const a=rand(0,Math.PI*2),u=rand(-1,1),r=Math.sqrt(1-u*u)*rand(.3,3.8);leafDummy.position.set(Math.cos(a)*r,h*.68+u*2.05,Math.sin(a)*r);leafDummy.rotation.set(rand(-.7,.7),rand(0,6.28),rand(-.8,.8));const s=rand(.55,1.2);leafDummy.scale.set(s,s,s);leafDummy.updateMatrix();leaves.setMatrixAt(i,leafDummy.matrix);leaves.setColorAt(i,new T.Color(leafColors[Math.floor(rand(0,leafColors.length))]));}
-    leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;g.add(leaves);return g;
+    leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;g.add(leaves);
+    addCollider(x,z,.48*scale,.48*scale);
+    return g;
   }
   tree(-8,-7,1.12,2);tree(8,-7,.78,5);tree(-25,14,.8,1);tree(25,10,.85,4);
   // Detailed half-timber cottages; all fronts face their connected lane.
@@ -282,7 +288,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       box(g,iron,lx,ly,lz,.16,.22,.16);
       const glow=mesh(new T.BoxGeometry(.22,.3,.22),mat(0xffc36e,.35,{emissive:0xff8a32,emissiveIntensity:1.5}),g,lx,ly-.13,lz);
     }
-    obstacles.push({x,z,half:Math.max(w,d)*.48});
+    // Rotated rectangular footprint covers the complete house, including its doorway.
+    addCollider(x,z,w*.5+.62,d*.5+.62,angle);
     return g;
   }
   // Settlement arranged in deliberate blocks around the green, leaving clear lanes.
@@ -309,6 +316,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Two timber market awnings and produce counters.
   for(const [x,z,c] of [[-5.3,-1.8,0xc16f43],[5.3,1.8,0x9c493d]]){
     const stall=new T.Group();stall.position.set(x,.18,z);market.add(stall);
+    addCollider(x,z,1.82,1.28);
     for(const sx of [-1.35,1.35])for(const sz of [-.85,.85])box(stall,timber,sx,1.35,sz,.13,2.7,.13);
     box(stall,mat(c,.82),0,2.72,0,3.25,.16,2.2);
     box(stall,timber,0,.95,1.02,3.1,.35,.28);
@@ -329,13 +337,13 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const tower=box(chapel,paleStone,0,8.3,-5.7,3.3,9,3.3);
   const spire=mesh(new T.ConeGeometry(2.5,5,8),roof,chapel,0,15,-5.7);
   const cross=box(chapel,iron,0,18,-5.7,.22,2.2,.22);
-  obstacles.push({x:-35,z:-34,half:7});
+  addCollider(-35,-34,6.45,7.9);
   // Southern gatehouse and palisade ring with a wide road opening.
   const gate=new T.Group();gate.position.set(0,groundY(0,54),54);group.add(gate);
-  for(const x of [-4.2,4.2]){mesh(new T.CylinderGeometry(.65,.85,5.2,10),stone,gate,x,2.6,0);const cap=mesh(new T.ConeGeometry(.9,1.2,8),roofWarm,gate,x,5.8,0);}
+  for(const x of [-4.2,4.2]){mesh(new T.CylinderGeometry(.65,.85,5.2,10),stone,gate,x,2.6,0);const cap=mesh(new T.ConeGeometry(.9,1.2,8),roofWarm,gate,x,5.8,0);addCollider(x,54,.92,.92);}
   box(gate,timber,0,4.9,0,9,.45,.6);
-  for(const x of [-2.1,2.1]){box(gate,timber,x,1.8,0,.22,3.6,.4);for(let k=0;k<5;k++)box(gate,timber,x+(k-2)*.42,1.8,.24,.1,3.3,.12);}
-  for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,6),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
+  for(const x of [-2.1,2.1]){box(gate,timber,x,1.8,0,.22,3.6,.4);addCollider(x,54,.22,.42);for(let k=0;k<5;k++)box(gate,timber,x+(k-2)*.42,1.8,.24,.1,3.3,.12);}
+  for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,6),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;addCollider(x,z,.2,.2);if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
   // Natural exposed bedrock: irregular outcrops embedded into the valley slopes.
   // The wild rock texture is used only on geological formations, never on meadow ground.
   const outcropGeo=new T.IcosahedronGeometry(1,2);
@@ -350,6 +358,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z,sx,sy,sz] of outcropSpots){
     const base=groundY(x,z,-.12),rock=mesh(outcropGeo,rockMat,group,x,base+sy*.42,z,true,true);
     rock.scale.set(sx,sy,sz);rock.rotation.set(rand(-.18,.18),rand(0,6.28),rand(-.16,.16));
+    addCollider(x,z,sx*.72,sz*.72,rock.rotation.y);
   }
   // Smaller fractured stones cluster around larger outcrops to break their silhouettes.
   for(const [x,z] of outcropSpots){
@@ -378,6 +387,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   // Farmstead, tilled beds, crop rows, barn and livestock paddock south-west.
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
+  addCollider(-39,39,5.25,4.25);
   box(farm,timber,0,2.2,0,10,4.4,8);gableRoof(farm,10,8,4.45,7.25,roofWarm,timber);
   for(let row=0;row<5;row++){const z=-12+row*2.5;const bed=box(farm,earthTexture?mat(0x806341,1):earthTexture, -13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(new T.ConeGeometry(.09,.55,5),grassMats[1],farm,-16+j*.5,.48,z,false,true);sprout.rotation.z=rand(-.12,.12);}}
   for(let i=0;i<12;i++){const x=8+(i%4)*1.4,z=-5+Math.floor(i/4)*1.4;box(farm,timber,x,.75,z,.13,1.5,.13);}
@@ -386,12 +396,13 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   box(mill,paleStone,0,2.7,0,9,5.4,8);gableRoof(mill,9,8,5.45,8.1,roofWarm,timber);
   const wheel=mesh(new T.TorusGeometry(2.1,.18,10,32),timber,mill,5,2.1,2);wheel.rotation.y=Math.PI/2;
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2,spoke=box(mill,timber,5+Math.cos(a)*1.05,2.1+Math.sin(a)*1.05,2,.16,2.1,.16);spoke.rotation.z=-a;}
-  obstacles.push({x:49,z:8,half:6});
+  addCollider(49,8,4.95,4.45);
   // Forest perimeter: layered oak, beech and pine silhouettes, not spherical clumps.
   function pine(x,z,scale=1){
     const g=new T.Group();g.position.set(x,groundY(x,z),z);g.scale.setScalar(scale);group.add(g);
     mesh(new T.CylinderGeometry(.18,.36,5.8,8),barkMat,g,0,2.9,0);
     for(let i=0;i<4;i++){const cone=mesh(new T.ConeGeometry(2.5-i*.43,3.3,9),grassMats[2],g,0,3.3+i*1.1,0);cone.castShadow=true;}
+    addCollider(x,z,.4*scale,.4*scale);
   }
   for(let i=0;i<66;i++){const a=i/66*Math.PI*2,r=67+rand(-2.5,3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x-37)<11)continue;if(i%4===0)pine(x,z,rand(.8,1.18));else tree(x,z,rand(.72,1.08),i,i%9===0);}
   // Natural understorey: instanced grass blades and scattered shrubs away from paths/buildings.
@@ -424,8 +435,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   group.add(reeds);
   // A few hand-placed props anchor the market and road edges.
   const barrelMat=mat(0x8a633e,.92);
-  for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}}
+  for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
-  for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);}
+  for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
   return {group,terrain,homes:homes.length,trees:66,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms']};
 }

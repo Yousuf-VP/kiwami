@@ -639,7 +639,6 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       const deckPlank=box(bridge,timberLight,px,py,0,.49,.2,4.15);
       walkableSurfaces.push(deckPlank);
     }
-    addCollider(x,z,6.3,2.2,bridgeAngle);
     for(const side of [-1,1]){
       const beamPts=[];
       for(let i=0;i<=26;i++){const px=-6.25+i*.5;beamPts.push(new T.Vector3(px,deckY(px)-.2,side*1.92));}
@@ -711,9 +710,15 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
   return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
-    update(time=0){
+    update(time=0,daylight=1,sunDirection=null){
       if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*2.35;
       if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*1.05;
+      for(const waterSurface of [riverWater,wellWater]){
+        const uniforms=waterSurface.material?.uniforms;
+        if(uniforms?.sunDirection&&sunDirection)uniforms.sunDirection.value.copy(sunDirection);
+        if(uniforms?.sunColor)uniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);
+        if(uniforms?.waterColor)uniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
+      }
       fallTexture.offset.y=-time*1.65;
       orbCore.position.y=2.05+Math.sin(time*1.35)*.075;orbShell.position.y=orbCore.position.y;
       orbRingA.position.y=orbCore.position.y;orbRingB.position.y=orbCore.position.y;

@@ -148,6 +148,19 @@ export function createAtmosphere(scene, camera, sun) {
   const projectedSun = new THREE.Vector3();
   const sunToCamera = new THREE.Vector3();
   const cameraDirection = new THREE.Vector3();
+  const dayTop=new THREE.Color(0x654b78),nightTop=new THREE.Color(0x071426);
+  const dayHorizon=new THREE.Color(0xf2b58a),nightHorizon=new THREE.Color(0x263b58);
+  const dayGround=new THREE.Color(0x78614a),nightGround=new THREE.Color(0x101b2a);
+  let daylightFactor=1;
+  const setTimeOfDay=(daylight,sunDirection)=>{
+    daylightFactor=THREE.MathUtils.clamp(daylight,0,1);
+    skyUniforms.topColor.value.lerpColors(nightTop,dayTop,daylightFactor);
+    skyUniforms.horizonColor.value.lerpColors(nightHorizon,dayHorizon,daylightFactor);
+    skyUniforms.groundColor.value.lerpColors(nightGround,dayGround,daylightFactor);
+    skyUniforms.cloudOpacity.value=.48+daylightFactor*.28;
+    skyUniforms.cloudCoverage.value=.5+daylightFactor*.04;
+    if(sunDirection)skyUniforms.sunDirection.value.copy(sunDirection).normalize();
+  };
   const update = (elapsedSeconds = 0) => {
     camera.getWorldPosition(sky.position);
     skyUniforms.time.value = elapsedSeconds;
@@ -161,7 +174,7 @@ export function createAtmosphere(scene, camera, sun) {
     const onscreen = sunInFront && projectedSun.z < 1 &&
       Math.abs(projectedSun.x) < 1.15 && Math.abs(projectedSun.y) < 1.15;
     raysUniforms.sunScreen.value.set(projectedSun.x*0.5+0.5, projectedSun.y*0.5+0.5);
-    raysUniforms.intensity.value = onscreen ? 0.86 : 0.0;
+    raysUniforms.intensity.value = onscreen ? 0.86*daylightFactor : 0.0;
     raysUniforms.time.value = elapsedSeconds;
 
     const distance = 0.22;
@@ -170,5 +183,5 @@ export function createAtmosphere(scene, camera, sun) {
   };
 
   update(0);
-  return { update, sky, rays };
+  return { update, setTimeOfDay, sky, rays };
 }

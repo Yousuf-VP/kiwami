@@ -1412,7 +1412,7 @@ function animate(){
  requestAnimationFrame(animate);
  if(window.__KIWAMI_START_REQUESTED) gameStarted=true;
  const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;
- const t=now*.001;updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
+ const t=now*.001;oakhavenWorld.update(t);updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
  castCooldown=Math.max(0,castCooldown-delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
  if(detector&&video.readyState>=2&&video.currentTime!==lastTime){

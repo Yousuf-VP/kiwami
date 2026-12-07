@@ -327,7 +327,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     // Individual broadleaf cards create a broken, organic canopy silhouette.
     // There are no spherical leaf clumps: each leaf has a tapered blade shape,
     // varied orientation, scale and natural colour, layered around branch tips.
-    const canopyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide,vertexColors:true});
+    const canopyMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.96,side:T.DoubleSide});
     const leafCount=360,leaves=new T.InstancedMesh(leafGeo,canopyMat,leafCount),leafDummy=new T.Object3D();
     for(let i=0;i<leafCount;i++){
       const a=rand(0,Math.PI*2),u=rand(-.88,.88);

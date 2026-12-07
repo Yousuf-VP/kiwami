@@ -125,16 +125,16 @@ export function createAtmosphere(scene, camera, sun) {
           vec2 p=vUv;
           float shafts=0.0;
           float illumination=1.0;
-          for(int i=0;i<36;i++){
+          for(int i=0;i<48;i++){
             p-=stepUV;
             float n=hash(floor(p*vec2(95.0,65.0)+time*0.12));
             float streak=smoothstep(0.34,0.96,n);
             shafts += streak*illumination;
-            illumination*=0.965;
+            illumination*=0.972;
           }
           float centerFade=1.0-smoothstep(0.02,0.72,dist);
           float edgeFade=smoothstep(0.0,0.18,dist);
-          float alpha=shafts/36.0*centerFade*edgeFade*intensity*0.22;
+          float alpha=shafts/48.0*centerFade*edgeFade*intensity*0.34;
           gl_FragColor=vec4(1.0,0.64,0.36,alpha);
         }
       `
@@ -161,7 +161,7 @@ export function createAtmosphere(scene, camera, sun) {
     const onscreen = sunInFront && projectedSun.z < 1 &&
       Math.abs(projectedSun.x) < 1.15 && Math.abs(projectedSun.y) < 1.15;
     raysUniforms.sunScreen.value.set(projectedSun.x*0.5+0.5, projectedSun.y*0.5+0.5);
-    raysUniforms.intensity.value = onscreen ? 0.62 : 0.0;
+    raysUniforms.intensity.value = onscreen ? 0.86 : 0.0;
     raysUniforms.time.value = elapsedSeconds;
 
     const distance = 0.22;

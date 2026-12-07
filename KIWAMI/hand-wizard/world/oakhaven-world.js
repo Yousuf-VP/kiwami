@@ -12,12 +12,15 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const groundY = (x,z,offset=.04) => terrainHeightAt(x,z)+offset;
   const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
   const mat = (color, roughness=.9, metalness=0, extra={}) => { if (typeof metalness === 'object') { extra=metalness; metalness=0; } return new T.MeshStandardMaterial({color,roughness,metalness,...extra}); };
-  const stone = mat(0x8c8777,.94), paleStone=mat(0xb2a68d,.92), darkStone=mat(0x45483f,.98);
+  // User-provided Oakhaven masonry texture (stored in KIWAMI/assets).
+  const stoneTexture=new T.TextureLoader().load(new URL('../../assets/stone.jpg',import.meta.url).href);
+  stoneTexture.wrapS=T.RepeatWrapping;stoneTexture.wrapT=T.RepeatWrapping;
+  stoneTexture.repeat.set(2,2);stoneTexture.colorSpace=T.SRGBColorSpace;stoneTexture.anisotropy=8;
+  const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77766d,.98,{map:stoneTexture});
   const timber=mat(0x563b27,.94), timberLight=mat(0x87613b,.9), roof=mat(0x55404a,.96), roofWarm=mat(0x765044,.95);
   const iron=mat(0x353d3b,.62,.58), glass= new T.MeshPhysicalMaterial({color:0x9dc5c8,roughness:.18,metalness:.1,transmission:.08,transparent:true,opacity:.9});
   const grassMats=[mat(0x6c8247,1),mat(0x819454,1),mat(0x536d3e,1),mat(0x9a9a5d,1)];
   const woodTexture=makeTexture('#65472e',['#a17b4f','#34251b','#7b5838'],4200,512);
-  const stoneTexture=makeTexture('#898575',['#b7ae98','#5d5e54','#9b9582'],5000,512);
   const earthTexture=makeTexture('#927650',['#c1a17a','#655039','#ad9068'],6500,512);
   // User-provided Oakhaven ground texture (stored in KIWAMI/assets).
   const grassTexture=new T.TextureLoader().load(new URL('../../assets/GRASS.jpg',import.meta.url).href);

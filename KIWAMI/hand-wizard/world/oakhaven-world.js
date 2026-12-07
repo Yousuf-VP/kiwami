@@ -634,6 +634,19 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const bankA=terrainHeightAt(x-Math.cos(bridgeAngle)*bridgeHalfSpan,z+Math.sin(bridgeAngle)*bridgeHalfSpan)-bridgeBaseY+.2;
     const bankB=terrainHeightAt(x+Math.cos(bridgeAngle)*bridgeHalfSpan,z-Math.sin(bridgeAngle)*bridgeHalfSpan)-bridgeBaseY+.2;
     const deckY=localX=>{const t=(localX+bridgeHalfSpan)/(bridgeHalfSpan*2);return bankA*(1-t)+bankB*t+.5*Math.sin(Math.PI*t);};
+    // Invisible continuous curved collision skin beneath the separated planks.
+    // The raycaster can never slip through the tiny seams between deck boards.
+    const walkPositions=[],walkIndices=[];
+    for(let i=0;i<=26;i++){
+      const px=-6.25+i*.5,y=deckY(px)+.105;
+      walkPositions.push(px,y,-2.075,px,y,2.075);
+      if(i<26){const k=i*2;walkIndices.push(k,k+2,k+1,k+1,k+2,k+3);}
+    }
+    const walkGeometry=new T.BufferGeometry();
+    walkGeometry.setAttribute('position',new T.Float32BufferAttribute(walkPositions,3));
+    walkGeometry.setIndex(walkIndices);walkGeometry.computeVertexNormals();
+    const walkSkin=mesh(walkGeometry,new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false,colorWrite:false}),bridge,0,0,0,false,false);
+    walkableSurfaces.push(walkSkin);
     for(let i=0;i<26;i++){
       const px=-6.25+i*.5,py=deckY(px);
       const deckPlank=box(bridge,timberLight,px,py,0,.49,.2,4.15);

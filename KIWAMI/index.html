@@ -33,15 +33,22 @@
 
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="motion-effects.css">
+  <link rel="stylesheet" href="cinematic-home.css">
   <script src="script.js" defer></script>
   <script type="module" src="account-home.js"></script>
   <script type="module" src="hand-cursor.js"></script>
   <script src="motion-effects.js" defer></script>
   <script src="starfield.js" defer></script>
+  <script src="cinematic-home.js" defer></script>
 <style>body>main,body>footer{position:relative;z-index:1}</style>
 </head>
 
 <body>
+  <div class="cinematic-bg" aria-hidden="true">
+    <div class="cinematic-layer cinematic-nebula-back" data-depth="1.8"></div>
+    <div class="cinematic-layer cinematic-nebula-mid" data-depth="3.2"></div>
+    <div class="cinematic-layer cinematic-dust" data-depth="4.6"></div>
+  </div>
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
   <div class="ambient ambient-three"></div>

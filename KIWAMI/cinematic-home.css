@@ -1,0 +1,76 @@
+/* KIWAMI cinematic nebula atmosphere + depth layers */
+.cinematic-bg {
+  position: fixed;
+  inset: -5vh -4vw;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  contain: paint;
+  background:
+    radial-gradient(ellipse at 52% 42%, rgba(23, 35, 91, .16), transparent 56%),
+    linear-gradient(180deg, rgba(3, 5, 15, .12), rgba(3, 4, 12, .32) 58%, rgba(2, 3, 9, .55));
+}
+.cinematic-bg::before,
+.cinematic-bg::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+}
+.cinematic-bg::before {
+  z-index: 4;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 22%, rgba(2, 3, 10, .22) 68%, rgba(1, 2, 7, .72) 112%),
+    linear-gradient(90deg, rgba(2, 3, 10, .32), transparent 26%, transparent 74%, rgba(2, 3, 10, .3));
+}
+.cinematic-bg::after {
+  z-index: 3;
+  opacity: .2;
+  background: repeating-linear-gradient(115deg, transparent 0 115px, rgba(119, 153, 255, .07) 116px, transparent 118px 245px);
+  mask-image: radial-gradient(ellipse at 50% 38%, #000, transparent 72%);
+}
+.cinematic-layer {
+  position: absolute;
+  inset: -10%;
+  will-change: transform;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+  transition: transform .18s linear;
+}
+.cinematic-nebula-back {
+  z-index: 0;
+  opacity: .9;
+  background:
+    radial-gradient(ellipse 48% 34% at 18% 18%, rgba(45, 76, 190, .27), transparent 74%),
+    radial-gradient(ellipse 42% 30% at 82% 32%, rgba(119, 31, 145, .22), transparent 74%),
+    radial-gradient(ellipse 34% 26% at 56% 78%, rgba(17, 89, 150, .2), transparent 78%);
+  filter: blur(38px);
+}
+.cinematic-nebula-mid {
+  z-index: 1;
+  opacity: .8;
+  background:
+    radial-gradient(ellipse 29% 24% at 34% 38%, rgba(36, 90, 210, .2), transparent 72%),
+    radial-gradient(ellipse 27% 22% at 73% 64%, rgba(190, 40, 139, .15), transparent 74%),
+    radial-gradient(ellipse 20% 17% at 88% 14%, rgba(0, 194, 226, .11), transparent 75%);
+  filter: blur(25px);
+}
+.cinematic-dust {
+  z-index: 2;
+  opacity: .24;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgba(210, 225, 255, .9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 34% 68%, rgba(165, 190, 255, .8) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 67% 31%, rgba(255, 210, 247, .75) 50%, transparent 100%),
+    radial-gradient(1px 1px at 83% 76%, rgba(190, 220, 255, .8) 50%, transparent 100%),
+    radial-gradient(1px 1px at 92% 42%, rgba(190, 220, 255, .7) 50%, transparent 100%);
+  background-size: 410px 330px, 520px 430px, 610px 490px, 470px 390px, 560px 460px;
+  mask-image: radial-gradient(ellipse at 50% 42%, #000 18%, transparent 85%);
+}
+@media (max-width: 700px) {
+  .cinematic-bg { inset: -2vh -3vw; }
+  .cinematic-nebula-back, .cinematic-nebula-mid { filter: blur(48px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-layer { transition: none; transform: none !important; }
+}

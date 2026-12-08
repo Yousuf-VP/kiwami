@@ -812,23 +812,33 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0,daylight=1,sunDirection=null){
       waterNormals.offset.y=time*.006;
+      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*.48;
       if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*.42;
       animatedLights.forEach(lamp=>{
-        const flicker=.88+Math.sin(time*8.2+lamp.phase)*.075+Math.sin(time*17.1+lamp.phase*1.7)*.045;
-        lamp.light.intensity=lamp.base*(.12+(1-daylight)*.88)*flicker;
-        lamp.flame.scale.x=.72*(1+Math.sin(time*12+lamp.phase)*.12);
-        lamp.flame.scale.y=.86*(1+Math.sin(time*9.4+lamp.phase)*.1);
-        lamp.flame.rotation.z=Math.sin(time*7.3+lamp.phase)*.055;
-        lamp.inner.scale.y=.55*(1+Math.sin(time*13+lamp.phase)*.12);
-        lamp.flameSide.scale.x=.58*(1+Math.sin(time*10.6+lamp.phase)*.1);
+        const flicker=.86+Math.sin(time*8.2+lamp.phase)*.09+Math.sin(time*17.1+lamp.phase*1.7)*.055;
+        lamp.light.intensity=lamp.base*(.1+(1-daylight)*.9)*flicker;
+        lamp.flame.material.uniforms.uTime.value=time;
+        lamp.flame.material.uniforms.uHeat.value=flicker;
+        lamp.inner.material.uniforms.uTime.value=time+.16;
+        lamp.inner.material.uniforms.uHeat.value=flicker;
+        lamp.flameSide.material.uniforms.uTime.value=time+.31;
+        lamp.flameSide.material.uniforms.uHeat.value=flicker;
+        for(let i=0;i<lamp.sparkCount;i++){
+          const age=(time*.72+lamp.phase+i*.173)%1,a=i*2.399+lamp.phase;
+          lamp.sparkPositions[i*3]=Math.cos(a)*(.04+age*.13);
+          lamp.sparkPositions[i*3+1]=-.06+age*.78;
+          lamp.sparkPositions[i*3+2]=Math.sin(a)*(.04+age*.13);
+        }
+        lamp.sparkGeo.attributes.position.needsUpdate=true;
+        lamp.sparks.material.opacity=.48+Math.sin(time*12+lamp.phase)*.22;
       });
-      for(const waterSurface of [riverWater,wellWater]){
+      for(const waterSurface of [wellWater]){
         const uniforms=waterSurface.material?.uniforms;
         if(uniforms?.sunDirection&&sunDirection)uniforms.sunDirection.value.copy(sunDirection);
         if(uniforms?.sunColor)uniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);
         if(uniforms?.waterColor)uniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
       }
-      fallTexture.offset.y=-time*.62;
+      fallTexture.offset.y=-time*1.35;
       orbCore.position.y=2.05+Math.sin(time*1.35)*.075;orbShell.position.y=orbCore.position.y;
       orbRingA.position.y=orbCore.position.y;orbRingB.position.y=orbCore.position.y;
       orbRingA.rotation.y=time*.48;orbRingB.rotation.z=-time*.34;

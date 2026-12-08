@@ -1,0 +1,15 @@
+/* KIWAMI game-card depth interaction — independent of the site theme. */
+.game-card{--card-rx:0deg;--card-ry:0deg;--image-x:0px;--image-y:0px;transform-style:preserve-3d;perspective:1100px;will-change:transform;transition:transform .28s cubic-bezier(.2,.75,.25,1),border-color .3s ease,box-shadow .3s ease}
+.game-card.is-tilting{transform:perspective(1100px) rotateX(var(--card-rx)) rotateY(var(--card-ry)) translateY(-5px)}
+.game-art{position:relative;overflow:hidden;isolation:isolate;transform-style:preserve-3d}
+.game-art::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--shine-x,50%) var(--shine-y,50%),rgba(255,255,255,.16),transparent 42%);mix-blend-mode:screen;transition:opacity .28s ease}
+.game-card.is-tilting .game-art::after{opacity:.75}
+.game-art img{position:relative;z-index:1;transform:translate3d(var(--image-x),var(--image-y),24px) scale(1);transform-origin:center;backface-visibility:hidden;transition:transform .55s cubic-bezier(.2,.75,.25,1),filter .4s ease;will-change:transform}
+.game-card.is-tilting .game-art img{transform:translate3d(var(--image-x),var(--image-y),38px) scale(1.105);filter:saturate(1.08) contrast(1.025)}
+.game-art .art-code,.game-art .art-index,.game-art .art-word{transform:translateZ(42px);backface-visibility:hidden}
+.game-card.is-pressed{transform:perspective(1100px) rotateX(0deg) rotateY(0deg) translateY(2px) scale(.994);transition-duration:.12s;box-shadow:0 8px 22px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.04)}
+.game-card.is-pressed .game-art img{transform:translate3d(var(--image-x),var(--image-y),52px) scale(1.13);filter:saturate(1.12) contrast(1.04)}
+.game-card.is-pressed .game-art::after{opacity:.95}
+@media(hover:hover) and (pointer:fine){.game-card{cursor:pointer}}
+@media(hover:none),(pointer:coarse){.game-card.is-tilting{transform:none}.game-card:active .game-art img{transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){.game-card,.game-art img,.game-art::after{transition:none!important;transform:none!important}}

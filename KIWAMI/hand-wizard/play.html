@@ -1314,7 +1314,7 @@ for(let i=0;i<2600;i++){
 const moonTexture=new THREE.CanvasTexture(moonCanvas);moonTexture.colorSpace=THREE.SRGBColorSpace;moonTexture.anisotropy=8;
 const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,96,64),new THREE.MeshStandardMaterial({
  map:moonTexture,bumpMap:moonTexture,bumpScale:.055,roughness:1,
- emissive:0x8793a8,emissiveMap:moonTexture,emissiveIntensity:.22,color:0xe6e9ee
+ emissive:0x8793a8,emissiveMap:moonTexture,emissiveIntensity:.22,color:0xe6e9ee,transparent:true,opacity:0,depthWrite:false
 }));
 moon.renderOrder=-997;scene.add(moon);
 const moonGlow=new THREE.PointLight(0x9bbce8,0,30,2);scene.add(moonGlow);

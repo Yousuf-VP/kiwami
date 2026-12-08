@@ -11,3 +11,6 @@
 @media(max-width:800px){.account-nav-group{order:2;margin-left:auto;margin-right:8px}.account-nav-link{min-height:33px;padding-inline:8px;font-size:8px}.account-nav-icon{display:none}.nav-actions{gap:8px}.nav-actions>.nav-cta{display:none}}
 @media(max-width:520px){.account-nav-group{gap:2px}.account-nav-link{min-height:31px;padding-inline:7px;font-size:7px;letter-spacing:.04em}.account-nav-profile{max-width:76px}.account-nav-profile span:last-child{max-width:52px}.account-nav-login{padding-inline:6px}.nav-actions .cursor-toggle{display:none}}
 @media(prefers-reduced-motion:reduce){.account-nav-link{transition:none}}
+
+/* The account controls now live in the connected glass capsule. */
+.nav-links .nav-account-link{display:none}

@@ -262,7 +262,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // The inn remains on its own short lane and is included in terrain grading.
   const terrainHousePads=[...homes,[10,-34,10,11,0,1]];
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
-  const terrainGeo=new T.PlaneGeometry(150,150,300,300),pos=terrainGeo.attributes.position,colors=[];
+  const terrainGeo=new T.PlaneGeometry(220,220,440,440),pos=terrainGeo.attributes.position,colors=[];
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=-pos.getY(i);
     let height=terrainHeightAt(x,z);
@@ -271,8 +271,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(const [hx,hz,w,d,angle] of terrainHousePads){
       const dx=x-hx,dz=z-hz,c=Math.cos(angle),s=Math.sin(angle);
       const localX=c*dx-s*dz,localZ=s*dx+c*dz;
-      const edge=Math.max(Math.abs(localX)/(w*.5+.9),Math.abs(localZ)/(d*.5+.9));
-      const blend=1-smooth(1,1.48,edge);
+      const edge=Math.max(Math.abs(localX)/(w*.5+1.25),Math.abs(localZ)/(d*.5+1.25));
+      const blend=1-smooth(1.12,1.72,edge);
       if(blend>0){
         const padHeight=terrainHeightAt(hx,hz);
         height=height+(padHeight-height)*blend;
@@ -655,11 +655,16 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // when the planar-reflection helper cannot resolve this curved heightfield.
   const riverMaterial=new T.ShaderMaterial({
     uniforms:{uTime:{value:0},uSunDirection:{value:new T.Vector3(-.82,.35,-.42).normalize()},uDaylight:{value:1}},
-    vertexShader:`varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;
-      void main(){vUv=uv;vec4 world=modelMatrix*vec4(position,1.0);vWorldPosition=world.xyz;
+    vertexShader:`uniform float uTime;varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;varying float vWave;
+      void main(){vUv=uv;vec3 displaced=position;
+        float a=sin(uv.y*48.0-uTime*2.8+sin(uv.x*13.0+uTime*.4)*1.4);
+        float b=sin(uv.y*23.0-uTime*1.65+uv.x*19.0);
+        float c=sin(uv.y*105.0-uTime*4.1+uv.x*8.0);
+        float wave=a*.105+b*.055+c*.018;displaced.y+=wave;vWave=wave;
+        vec4 world=modelMatrix*vec4(displaced,1.0);vWorldPosition=world.xyz;
         vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,
     fragmentShader:`uniform float uTime;uniform vec3 uSunDirection;uniform float uDaylight;
-      varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;
+      varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;varying float vWave;
       void main(){
         vec2 uv=vUv;vec3 V=normalize(cameraPosition-vWorldPosition);vec3 L=normalize(uSunDirection);
         float phase=uTime;
@@ -668,6 +673,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         float w3=sin(uv.y*310.0-phase*6.1+uv.x*13.0);
         vec3 N=normalize(vNormal+vec3(cos(uv.x*23.0+phase*.4)*.11+cos(uv.x*42.0+uv.y*17.0)*.07,0.0,
           cos(uv.y*165.0-phase*4.2)*.22+cos(uv.y*91.0-phase*2.7+uv.x*42.0)*.13));
+        N=normalize(N+vec3(cos(uv.y*48.0-uTime*2.8)*.18+cos(uv.y*23.0-uTime*1.65)*.08,0.0,cos(uv.x*13.0+uTime*.4)*.12));
         float ndv=max(dot(N,V),0.0),fresnel=pow(1.0-ndv,4.0);
         float waveMask=smoothstep(-.1,.9,w1*.48+w2*.36+w3*.16);
         float fineRidges=pow(max(0.0,w3*.5+.5),8.0);
@@ -682,7 +688,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         float sharpGlare=pow(sunAlignment,105.0)*(.15+uDaylight*4.8);
         float microGlitter=pow(max(dot(reflect(-L,normalize(N+vec3(w1*.08,w2*.05,w3*.08))),V),0.0),190.0)*(.1+uDaylight*2.4);
         water+=vec3(.72,.82,.88)*broadGlare+vec3(1.0,.94,.78)*(sharpGlare+microGlitter*fineRidges);
-        water+=vec3(.055,.15,.17)*waveMask*.22;
+        water+=vec3(.055,.15,.17)*waveMask*.22+vec3(.025,.065,.075)*clamp(abs(vWave)*2.0,0.0,.3);
         water=mix(water,vec3(.72,.86,.88),edgeFoam*.13);
         water+=vec3(.035,.055,.06)*max(dot(N,L),0.0)*uDaylight;
         gl_FragColor=vec4(water,1.0);
@@ -762,15 +768,17 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const tangent=riverCurve.getTangent(nearestT);
     const bridge=new T.Group();
     const bridgeAngle=Math.atan2(tangent.x,tangent.z);
-    const bridgeBaseY=groundY(x,z,.12);
+    const bankHeightA=terrainHeightAt(x-Math.cos(bridgeAngle)*6.25,z+Math.sin(bridgeAngle)*6.25);
+    const bankHeightB=terrainHeightAt(x+Math.cos(bridgeAngle)*6.25,z-Math.sin(bridgeAngle)*6.25);
+    const bridgeBaseY=(bankHeightA+bankHeightB)*.5+.28;
     bridge.position.set(x,bridgeBaseY,z);
     bridge.rotation.y=bridgeAngle;
     group.add(bridge);
     // Extend the bridge beyond both banks and register a matching walkable
     // collision footprint. The deck is continuous, not separated stepping planks.
     const bridgeHalfSpan=6.25;
-    const bankA=terrainHeightAt(x-Math.cos(bridgeAngle)*bridgeHalfSpan,z+Math.sin(bridgeAngle)*bridgeHalfSpan)-bridgeBaseY+.2;
-    const bankB=terrainHeightAt(x+Math.cos(bridgeAngle)*bridgeHalfSpan,z-Math.sin(bridgeAngle)*bridgeHalfSpan)-bridgeBaseY+.2;
+    const bankA=0.0;
+    const bankB=0.0;
     const deckY=localX=>{const t=(localX+bridgeHalfSpan)/(bridgeHalfSpan*2);return bankA*(1-t)+bankB*t+.5*Math.sin(Math.PI*t);};
     // Invisible continuous curved collision skin beneath the separated planks.
     // The raycaster can never slip through the tiny seams between deck boards.
@@ -868,19 +876,19 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2,spoke=box(mill,timber,5+Math.cos(a)*1.05,2.1+Math.sin(a)*1.05,2,.16,2.1,.16);spoke.rotation.z=-a;}
   addCollider(49,8,4.95,4.45);
   // Forest perimeter: broadleaf oak and beech only — no pine trees.
-  for(let i=0;i<84;i++){
-    const a=i/84*Math.PI*2,r=66+rand(-2.5,3.5),x=Math.cos(a)*r,z=Math.sin(a)*r;
+  for(let i=0;i<108;i++){
+    const a=i/108*Math.PI*2,r=91+rand(-3.5,4.5),x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.abs(x-37)<11)continue;
     tree(x,z,rand(.82,1.22),i,i%8===0);
   }
   // Natural understorey: instanced grass blades and scattered shrubs away from paths/buildings.
   const bladeGeo=new T.BufferGeometry(),verts=[-.045,0,0,.045,0,0,0,.42,.025,-.045,0,0,0,.42,.025,.045,0,0];
   bladeGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3));bladeGeo.computeVertexNormals();
-  const bladeCounts=[9500,7800,5200,3500],bladeMeshes=grassMats.map((m,i)=>new T.InstancedMesh(bladeGeo,m,bladeCounts[i])),dummy=new T.Object3D(),used=[0,0,0,0];
+  const bladeCounts=[10500,9000,6500,4500],bladeMeshes=grassMats.map((m,i)=>new T.InstancedMesh(bladeGeo,m,bladeCounts[i])),dummy=new T.Object3D(),used=[0,0,0,0];
   const roadLines=[mainRoad,westRoad,eastRoad,chapelRoad,farmRoad,northRiverRoad,innLane];
   const distanceToSegment=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?clamp(((px-a[0])*dx+(pz-a[1])*dz)/l,0,1):0;return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t);};
-  for(let i=0;i<26000;i++){
-    const x=rand(-70,70),z=rand(-70,70);
+  for(let i=0;i<33000;i++){
+    const x=rand(-96,96),z=rand(-96,96);
     if(Math.hypot(x,z)<11||Math.abs(x-37)<5.8)continue;
     if(homes.some(h=>Math.hypot(x-h[0],z-h[1])<6.2))continue;
     if(roadLines.some(line=>line.slice(1).some((b,j)=>distanceToSegment(x,z,line[j],b)<2.5)))continue;
@@ -889,6 +897,23 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     dummy.position.set(x,groundY(x,z,.015),z);dummy.rotation.set(rand(-.1,.1),rand(0,6.28),rand(-.12,.12));const s=rand(.65,1.35);dummy.scale.set(s,s,s);dummy.updateMatrix();bladeMeshes[k].setMatrixAt(n,dummy.matrix);
   }
   bladeMeshes.forEach((m,i)=>{m.count=Math.min(used[i],bladeCounts[i]);m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;group.add(m);});
+  // Dense, low roadside grass verges: seeded tufts sit just outside the dirt
+  // carriageway so the walking surface remains clear and readable.
+  const vergeBladeCount=6200,vergeGrass=new T.InstancedMesh(bladeGeo,grassMats[1],vergeBladeCount),vergeDummy=new T.Object3D();
+  let vergeUsed=0;
+  for(const line of roadLines)for(let j=0;j<line.length-1;j++){
+    const a=line[j],b=line[j+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+    const width=streetNetwork.find(st=>st.points===line)?.width||2.8;
+    const count=Math.max(18,Math.floor(len*2.1));
+    for(let k=0;k<count&&vergeUsed<vergeBladeCount;k++)for(const side of [-1,1]){
+      if(vergeUsed>=vergeBladeCount)break;
+      const t=(k+rand(.08,.92))/count,off=width*.5+rand(.22,1.05),x=a[0]+dx*t+nx*side*off,z=a[1]+dz*t+nz*side*off;
+      if(homes.some(h=>Math.hypot(x-h[0],z-h[1])<Math.max(h[2],h[3])*.52+1.1))continue;
+      vergeDummy.position.set(x,groundY(x,z,.018),z);vergeDummy.rotation.set(rand(-.08,.08),rand(0,6.28),rand(-.1,.1));
+      const sc=rand(.72,1.18);vergeDummy.scale.set(sc,sc*rand(.75,1.15),sc);vergeDummy.updateMatrix();vergeGrass.setMatrixAt(vergeUsed++,vergeDummy.matrix);
+    }
+  }
+  vergeGrass.count=vergeUsed;vergeGrass.instanceMatrix.needsUpdate=true;vergeGrass.frustumCulled=false;group.add(vergeGrass);
   const shrubSpots=[[-31,-24],[-47,-8],[-28,29],[26,31],[57,-17],[59,30],[-55,23],[8,51],[28,-49],[-53,-35],[53,48],[-18,51]];
   const shrubs=new T.InstancedMesh(leafGeo,leafMat,shrubSpots.length*10),sd=new T.Object3D();let si=0;
   for(const [x,z] of shrubSpots)for(let j=0;j<10;j++){

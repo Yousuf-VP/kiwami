@@ -9,3 +9,85 @@
 .primary-button:disabled{opacity:.62;cursor:wait;transform:none;box-shadow:none}
 #kiwami-starfield{pointer-events:none}
 @media(prefers-reduced-motion:reduce){.primary-button{transition:none}}
+
+/* KIWAMI ID — cinematic sign-in panel refresh */
+body{
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(88,65,190,.3),transparent 38%),
+    radial-gradient(ellipse at 86% 24%,rgba(35,93,185,.22),transparent 36%),
+    radial-gradient(ellipse at 58% 88%,rgba(175,47,150,.19),transparent 42%),
+    #05040e;
+}
+.account-panel{
+  position:relative;
+  overflow:hidden;
+  border-color:rgba(190,168,255,.27);
+  border-radius:25px;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(129,95,232,.2),transparent 46%),
+    linear-gradient(145deg,rgba(23,20,54,.94),rgba(7,9,25,.96) 72%);
+  box-shadow:0 32px 110px rgba(0,0,0,.56),0 0 70px rgba(113,82,219,.18),inset 0 1px 0 rgba(255,255,255,.11);
+}
+.account-panel::before{
+  content:"";
+  position:absolute;
+  top:0;left:9%;right:9%;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(206,188,255,.9),rgba(117,181,255,.75),transparent);
+  box-shadow:0 0 18px rgba(160,135,255,.55);
+  pointer-events:none;
+}
+.panel-heading{color:#c2b3ff}
+.panel-heading b{padding:7px 9px;border:1px solid rgba(113,225,194,.22);border-radius:99px;background:rgba(73,191,156,.07);letter-spacing:.12em}
+.form-heading{margin-top:31px}
+.form-heading small{color:#c5aaff}
+.form-heading h2{
+  font-size:clamp(23px,3vw,28px);
+  letter-spacing:-.055em;
+  background:linear-gradient(100deg,#fff 0%,#d7caff 48%,#9cbdff 100%);
+  background-clip:text;-webkit-background-clip:text;color:transparent;
+}
+.form-heading p{font-size:12px;color:#aeb0cc}
+form{gap:17px}
+label{color:#c5c4df;font-size:8px;letter-spacing:.13em}
+input{
+  height:49px;
+  border-color:rgba(175,164,230,.2);
+  border-radius:11px;
+  background:linear-gradient(120deg,rgba(5,7,22,.88),rgba(15,13,37,.8));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+input::placeholder{color:#6f7397}
+input:hover{border-color:rgba(183,160,255,.42)}
+input:focus{
+  border-color:#b29aff;
+  background:rgba(12,10,34,.96);
+  box-shadow:0 0 0 3px rgba(151,119,239,.15),0 0 24px rgba(132,102,231,.1);
+}
+.primary-button{
+  min-height:54px;
+  margin-top:9px;
+  border-color:rgba(216,198,255,.48);
+  border-radius:12px;
+  background:linear-gradient(105deg,#7858e4 0%,#684bd0 48%,#8c4bbd 100%);
+  box-shadow:0 10px 30px rgba(100,69,204,.34),inset 0 1px 0 rgba(255,255,255,.25);
+  font-size:10px;
+  letter-spacing:.09em;
+}
+.primary-button:hover{
+  border-color:rgba(232,218,255,.8);
+  background:linear-gradient(105deg,#9274f2 0%,#785ce0 48%,#a85dce 100%);
+  box-shadow:0 14px 38px rgba(113,76,219,.42),0 0 24px rgba(162,125,255,.16),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.text-button{color:#b7b5d2}
+.text-button b{color:#e0d1ff}
+.form-message{
+  border-color:rgba(177,153,255,.19);
+  background:linear-gradient(100deg,rgba(119,89,194,.1),rgba(74,111,190,.07));
+  color:#c0c1dc;
+}
+.orbit-core{box-shadow:0 0 70px rgba(140,102,255,.34),inset 0 0 32px rgba(192,164,255,.16)}
+@media(prefers-reduced-motion:reduce){
+  input,.primary-button{transition:none}
+}

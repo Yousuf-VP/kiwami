@@ -1293,7 +1293,29 @@ for(let i=0;i<1500;i++){
 const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
 const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xdce8ff,size:.72,sizeAttenuation:false,transparent:true,opacity:0,depthWrite:false}));
 stars.frustumCulled=false;stars.renderOrder=-998;scene.add(stars);
-const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshBasicMaterial({color:0xdce8ff,transparent:true,opacity:0}));
+// High-resolution lunar surface: mottled albedo, crater rims and subtle relief.
+const moonCanvas=document.createElement('canvas');moonCanvas.width=1024;moonCanvas.height=512;
+const moonCtx=moonCanvas.getContext('2d');
+const lunarBase=moonCtx.createLinearGradient(0,0,1024,512);lunarBase.addColorStop(0,'#c5cad1');lunarBase.addColorStop(.48,'#969eaa');lunarBase.addColorStop(1,'#d2d5d9');
+moonCtx.fillStyle=lunarBase;moonCtx.fillRect(0,0,1024,512);
+let lunarSeed=81273;const lunarRand=()=>{lunarSeed=(lunarSeed*1664525+1013904223)>>>0;return lunarSeed/4294967296;};
+for(let i=0;i<145;i++){
+ const x=lunarRand()*1024,y=lunarRand()*512,r=3+lunarRand()*24;
+ const crater=moonCtx.createRadialGradient(x-r*.22,y-r*.28,r*.08,x,y,r);
+ crater.addColorStop(0,'rgba(65,72,83,.24)');crater.addColorStop(.58,'rgba(95,103,114,.16)');
+ crater.addColorStop(.78,'rgba(239,241,242,.28)');crater.addColorStop(1,'rgba(69,77,88,.04)');
+ moonCtx.fillStyle=crater;moonCtx.beginPath();moonCtx.arc(x,y,r,0,Math.PI*2);moonCtx.fill();
+}
+for(let i=0;i<2600;i++){
+ const x=lunarRand()*1024,y=lunarRand()*512,r=.35+lunarRand()*1.5;
+ moonCtx.fillStyle=lunarRand()>.5?'rgba(255,255,255,.055)':'rgba(35,43,55,.045)';
+ moonCtx.beginPath();moonCtx.arc(x,y,r,0,Math.PI*2);moonCtx.fill();
+}
+const moonTexture=new THREE.CanvasTexture(moonCanvas);moonTexture.colorSpace=THREE.SRGBColorSpace;moonTexture.anisotropy=8;
+const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,96,64),new THREE.MeshStandardMaterial({
+ map:moonTexture,bumpMap:moonTexture,bumpScale:.055,roughness:1,
+ emissive:0x8793a8,emissiveMap:moonTexture,emissiveIntensity:.22,color:0xe6e9ee,transparent:true,opacity:0,depthWrite:false
+}));
 moon.renderOrder=-997;scene.add(moon);
 const moonGlow=new THREE.PointLight(0x9bbce8,0,30,2);scene.add(moonGlow);
 const dayColor=new THREE.Color(),nightColor=new THREE.Color(),skyColor=new THREE.Color();

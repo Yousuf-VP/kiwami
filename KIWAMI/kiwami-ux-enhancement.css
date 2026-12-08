@@ -131,3 +131,28 @@ a:focus-visible, button:focus-visible, input:focus-visible {
     animation-duration: .01ms !important;
   }
 }
+
+/* Local cursor spotlights on controls; visual-only and pointer-transparent. */
+.button, .nav-cta, .account-nav-link, .circle-control, .primary-button,
+.cursor-toggle, .game-link {
+  position: relative;
+  isolation: isolate;
+}
+.button::before, .nav-cta::before, .account-nav-link::before,
+.circle-control::before, .primary-button::before, .cursor-toggle::before,
+.game-link::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(130px circle at var(--kwm-spot-x, 50%) var(--kwm-spot-y, 50%),
+    rgba(255,255,255,.13), rgba(139,92,246,.11) 38%, transparent 74%);
+  transition: opacity .28s var(--kwm-ease);
+}
+.button:hover::before, .nav-cta:hover::before, .account-nav-link:hover::before,
+.circle-control:hover::before, .primary-button:hover::before,
+.cursor-toggle:hover::before, .game-link:hover::before { opacity: 1; }
+.nav-link:active { transform: translateY(0) scale(.97); }

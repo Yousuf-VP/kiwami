@@ -2189,6 +2189,8 @@ async function submitGlobalBestScore(finalScoreValue, survivalSeconds) {
       p_difficulty: selectedDifficulty
     });
     if (error) throw error;
+    // Mirror each completed run into the shared KIWAMI player history when its migration is active.
+    try { await supabase.rpc("submit_kiwami_game_score", { p_game_id: "dodge-core", p_score: scoreValue, p_details: { survival_ms: survivalMs, difficulty: selectedDifficulty } }); } catch (_) {}
     const status = document.querySelector("[data-leaderboard-status]");
     if (status) status.textContent = "RUN RECORD SUBMITTED. GLOBAL POSITION UPDATED WHEN VERIFIED.";
     if (!document.getElementById("leaderboard-panel")?.classList.contains("hidden")) await loadGlobalLeaderboard();

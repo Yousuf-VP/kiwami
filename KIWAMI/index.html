@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="motion-effects.css">
   <script src="script.js" defer></script>
+  <script type="module" src="account-home.js"></script>
   <script type="module" src="hand-cursor.js"></script>
   <script src="motion-effects.js" defer></script>
 </head>
@@ -56,6 +57,7 @@
         <a href="./games.html" class="nav-link">Games</a>
         <a href="#studio" class="nav-link">Studio</a>
         <a href="#developer" class="nav-link">Developer</a>
+        <a href="./account.html" class="nav-link nav-account-link">KIWAMI ID</a>
       </div>
 
       <div class="nav-actions">
@@ -106,6 +108,22 @@
           <span class="meta-divider"></span>
           <span>EST. 2026</span>
         </div>
+
+        <aside class="home-player-card reveal" id="homePlayerCard" aria-live="polite">
+          <div class="home-player-orbit" aria-hidden="true"></div>
+          <div class="home-player-avatar" id="homePlayerAvatar">K</div>
+          <div class="home-player-copy">
+            <span class="home-player-kicker">KIWAMI PLAYER NETWORK</span>
+            <strong id="homePlayerName">YOUR PLAYER PROFILE</strong>
+            <span id="homePlayerStatus">One account. Every world.</span>
+          </div>
+          <a class="home-player-action" id="homePlayerAction" href="./account.html">CREATE ACCOUNT <span>↗</span></a>
+          <div class="home-player-stats" id="homePlayerStats" hidden>
+            <span><b id="homePlayerLevel">1</b><small>LEVEL</small></span>
+            <span><b id="homePlayerGames">0</b><small>RECORDS</small></span>
+            <span><b id="homePlayerXP">0</b><small>XP</small></span>
+          </div>
+        </aside>
       </div>
 
       <div class="hero-art reveal reveal-delay">

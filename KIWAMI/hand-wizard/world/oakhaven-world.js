@@ -101,12 +101,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const makeFlameMaterial=(seed)=>new T.ShaderMaterial({
       uniforms:{uTime:{value:0},uSeed:{value:seed},uHeat:{value:1}},
       transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-      vertexShader:\`varying vec2 vUv;uniform float uTime;uniform float uSeed;
+      vertexShader:`varying vec2 vUv;uniform float uTime;uniform float uSeed;
         void main(){vUv=uv;vec3 p=position;float sway=sin(uTime*8.0+uSeed+p.y*8.0)*.05*p.y;
           p.x+=sway+sin(uTime*13.0+uSeed+p.y*15.0)*.018*p.y;
           p.y+=sin(uTime*10.0+uSeed+p.y*7.0)*.018*p.y;
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}\`,
-      fragmentShader:\`varying vec2 vUv;uniform float uTime;uniform float uSeed;uniform float uHeat;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+      fragmentShader:`varying vec2 vUv;uniform float uTime;uniform float uSeed;uniform float uHeat;
         float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+uSeed)*43758.5453);}
         float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
           return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -119,7 +119,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
           c=mix(c,vec3(1.0,.96,.78),exp(-pow((uv.x-.5)*12.0,2.0))*smoothstep(.08,.48,uv.y)*.92);
           gl_FragColor=vec4(c,alpha*uHeat);
           #include <tonemapping_fragment>
-          #include <colorspace_fragment>}\`
+          #include <colorspace_fragment>}`
     });
     const flameGeo=new T.PlaneGeometry(.48,.92,5,18);
     const flameMat=makeFlameMaterial(phase),innerMat=makeFlameMaterial(phase+.23),sideMat=makeFlameMaterial(phase+.47);

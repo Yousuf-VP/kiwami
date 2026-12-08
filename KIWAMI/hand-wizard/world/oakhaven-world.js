@@ -778,10 +778,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // A stone-and-timber lookout hut sits on the summit, with a lit window and hearth lantern.
   const summit=new T.Group();summit.position.set(peakX,groundY(peakX,peakZ,.18),peakZ);group.add(summit);
   box(summit,timber,0,.16,0,6.1,.32,5.6);
-  wallPanel(summit,wallStone,5.8,2.8,.3,0,.32,2.65,4);
-  wallPanel(summit,wallStone,5.8,2.8,.3,0,.32,-2.65,5);
-  const hutSideA=wallPanel(summit,wallStone,5.3,2.8,.3,0,.32,0,6);hutSideA.rotation.y=Math.PI/2;
-  const hutSideB=wallPanel(summit,wallStone,5.3,2.8,.3,0,.32,0,7);hutSideB.rotation.y=-Math.PI/2;
+  wallPanel(summit,wallStone,2.25,2.8,.3,-1.78,.32,2.65,4);
+  wallPanel(summit,wallStone,2.25,2.8,.3,1.78,.32,2.65,5);
+  box(summit,wallStone,0,2.72,2.65,1.25,.55,.3);
+  wallPanel(summit,wallStone,5.8,2.8,.3,0,.32,-2.65,6);
+  const hutSideA=wallPanel(summit,wallStone,5.3,2.8,.3,-2.75,.32,0,7);hutSideA.rotation.y=Math.PI/2;
+  const hutSideB=wallPanel(summit,wallStone,5.3,2.8,.3,2.75,.32,0,8);hutSideB.rotation.y=-Math.PI/2;
   gableInfill(summit,wallStone,5.8,3.12,4.8,.3,2.65);
   gableInfill(summit,wallStone,5.8,3.12,4.8,.3,-2.65);
   gableRoof(summit,5.9,5.6,3.15,5.05,roofWarm,timber);
@@ -793,10 +795,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     box(summit,iron,wx,1.85,2.88,.82,.075,.08);
   }
   makeLantern(summit,-2.25,2.35,2.95,.78);
-  addCollider(peakX,peakZ+2.55,3,.22);
-  addCollider(peakX,peakZ-2.55,3,.22);
-  addCollider(peakX-2.8,peakZ,.22,2.5);
-  addCollider(peakX+2.8,peakZ,.22,2.5);
+  addCollider(peakX-1.78,peakZ+2.65,1.18,.2);
+  addCollider(peakX+1.78,peakZ+2.65,1.18,.2);
+  addCollider(peakX,peakZ-2.65,3,.2);
+  addCollider(peakX-2.75,peakZ,.2,2.55);
+  addCollider(peakX+2.75,peakZ,.2,2.55);
   // Farmstead, tilled beds, crop rows, barn and livestock paddock south-west.
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
   addCollider(-39,39,5.25,4.25);
@@ -879,7 +882,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         lamp.sparkGeo.attributes.position.needsUpdate=true;
         lamp.sparks.material.opacity=.48+Math.sin(time*12+lamp.phase)*.22;
       });
-      for(const waterSurface of [wellWater]){
+      for(const waterSurface of [riverWater,wellWater]){
         const uniforms=waterSurface.material?.uniforms;
         if(uniforms?.sunDirection&&sunDirection)uniforms.sunDirection.value.copy(sunDirection);
         if(uniforms?.sunColor)uniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);

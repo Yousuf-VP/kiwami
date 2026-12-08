@@ -89,7 +89,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const m=mesh(new T.BoxGeometry(w,h,d),material,parent,x,y,z);m.rotation.y=ry;return m;
   }
   // Detailed iron-and-glass lanterns with a sheltered animated flame.
-  function makeLantern(parent,x,y,z,scale=1){
+  function makeLantern(parent,x,y,z,scale=1,floorY=0){
     const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
     const glassGlow=new T.MeshPhysicalMaterial({color:0xffc979,emissive:0xff8a32,emissiveIntensity:.42,roughness:.2,metalness:0,transparent:true,opacity:.25,transmission:.22,thickness:.06,clearcoat:.8,depthWrite:false,side:T.DoubleSide});
     mesh(new T.CylinderGeometry(.18,.2,.075,16),iron,g,0,-.27,0);
@@ -140,9 +140,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     g.add(sparks);
     const light=new T.PointLight(0xffa04a,0,scale*17,1.55);light.position.set(0,.02,0);g.add(light);
     const groundSpot=new T.SpotLight(0xffb45f,0,14*scale,Math.PI/3,0.82,1.45);
-    groundSpot.position.set(0,-.02,0);groundSpot.target.position.set(0,-y-.08,0);g.add(groundSpot,groundSpot.target);
+    groundSpot.position.set(0,-.02,0);groundSpot.target.position.set(0,floorY-y+.06,0);g.add(groundSpot,groundSpot.target);
     const glowMaterial=new T.MeshBasicMaterial({map:groundGlowTexture,color:0xffc078,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false});
-    const groundGlow=mesh(new T.CircleGeometry(2.9,48),glowMaterial,g,0,-y-.035,0,false,false);groundGlow.rotation.x=-Math.PI/2;groundGlow.renderOrder=1;
+    const groundGlow=mesh(new T.CircleGeometry(2.9,48),glowMaterial,g,0,floorY-y+.04,0,false,false);groundGlow.rotation.x=-Math.PI/2;groundGlow.renderOrder=1;
     animatedLights.push({light,groundSpot,groundGlow,flame,inner,flameSide,sparks,sparkPositions,sparkGeo,sparkCount,base:17*scale,spotBase:27*scale,phase});
     return g;
   }
@@ -838,7 +838,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     box(summit,iron,wx,1.85,2.88,.075,.98,.08);
     box(summit,iron,wx,1.85,2.88,.82,.075,.08);
   }
-  makeLantern(summit,-2.25,2.35,2.95,.78);
+  makeLantern(summit,-2.25,2.35,2.95,.78,.34);
   addCollider(peakX-1.78,peakZ+2.65,1.18,.2);
   addCollider(peakX+1.78,peakZ+2.65,1.18,.2);
   addCollider(peakX,peakZ-2.65,3,.2);

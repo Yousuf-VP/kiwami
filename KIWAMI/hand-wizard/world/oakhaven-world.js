@@ -262,7 +262,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // The inn remains on its own short lane and is included in terrain grading.
   const terrainHousePads=[...homes,[10,-34,10,11,0,1]];
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
-  const terrainGeo=new T.PlaneGeometry(220,220,440,440),pos=terrainGeo.attributes.position,colors=[];
+  const terrainGeo=new T.PlaneGeometry(260,260,520,520),pos=terrainGeo.attributes.position,colors=[];
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=-pos.getY(i);
     let height=terrainHeightAt(x,z);
@@ -310,7 +310,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         return Math.max(best,p.h*Math.exp(-(d*d)/(2*p.width*p.width)));
       },0);
       const rolling=2.2+peak+Math.sin(a*17+Math.sin(a*5)*2)*1.25+Math.sin(a*31)*.42;
-      const radius=73+u*34+Math.sin(a*7+u*9)*.85;
+      const radius=86+u*42+Math.sin(a*7+u*9)*.95;
       const x=Math.cos(a)*radius,z=Math.sin(a)*radius;
       const base=terrainHeightAt(x,z)-1.6;
       const shoulder=rolling*radialFade;
@@ -335,10 +335,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const mountainWall=mesh(ridgeGeo,ridgeMaterial,group,0,0,0,false,true);
   mountainWall.name='Textured sculpted Oakhaven mountain ridgeline';
   const horizonMaterial=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.09,side:T.BackSide});
-  const horizon=mesh(new T.CylinderGeometry(112,126,28,256,12,true),horizonMaterial,group,0,-5,0,false,true);
+  const horizon=mesh(new T.CylinderGeometry(132,148,32,288,14,true),horizonMaterial,group,0,-5,0,false,true);
   // Terrain-aware ribbons create connected roads, tracks and verges.
   const pathMat=new T.MeshStandardMaterial({map:dirtTexture,normalMap:earthNormal,roughnessMap:earthRough,normalScale:new T.Vector2(.35,.35),roughness:1});
-  const vergeMat=mat(0x7e8953,1);
+  const vergeMat=new T.MeshStandardMaterial({color:0xffffff,map:earthTexture,bumpMap:earthTexture,bumpScale:.035,roughness:1});
   function ribbon(points,width,material=pathMat,offset=.065,segments=70){
     const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p[0],groundY(p[0],p[1],offset),p[1])));
     const v=[],uv=[],idx=[];
@@ -346,11 +346,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,material,group,0,0,0,false,true);
   }
   ribbon(mainRoad,4.8);ribbon(westRoad,3.0);ribbon(eastRoad,3.1);ribbon(chapelRoad,2.7);ribbon(farmRoad,2.8);ribbon(northRiverRoad,2.8);ribbon(innLane,2.1);
-  // Fine shoulders soften the edges of the cart roads.
-  for(const [pts,w] of [[mainRoad,4.8],[westRoad,3],[eastRoad,3.1],[chapelRoad,2.7],[farmRoad,2.8],[northRiverRoad,2.8],[innLane,2.1]]){
-    const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],groundY(p[0],p[1],.075),p[1])));
-    for(const side of [-1,1]){const edge=c.getPoints(50).map((p,i)=>{const t=c.getTangent(i/50),n=new T.Vector3(-t.z,0,t.x).normalize();return [p.x+n.x*side*w*.58,p.z+n.z*side*w*.58];});ribbon(edge,.22,vergeMat,.045,50);}
-  }
+  // No continuous verge ribbons: the road edges blend directly into terrain.
+  // Individual roadside grass tufts provide the natural transition instead.
   // Central market green and cobbled square.
   const squareMat=mat(0xffffff,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.018});
   const square=mesh(new T.CircleGeometry(10.5,96),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
@@ -657,38 +654,39 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     uniforms:{uTime:{value:0},uSunDirection:{value:new T.Vector3(-.82,.35,-.42).normalize()},uDaylight:{value:1}},
     vertexShader:`uniform float uTime;varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;varying float vWave;
       void main(){vUv=uv;vec3 displaced=position;
-        float a=sin(uv.y*48.0-uTime*2.8+sin(uv.x*13.0+uTime*.4)*1.4);
-        float b=sin(uv.y*23.0-uTime*1.65+uv.x*19.0);
-        float c=sin(uv.y*105.0-uTime*4.1+uv.x*8.0);
-        float wave=a*.105+b*.055+c*.018;displaced.y+=wave;vWave=wave;
+        vec2 p=displaced.xz;
+        float a=sin(dot(p,vec2(.72,.69))*.22-uTime*1.05);
+        float b=sin(dot(p,vec2(-.38,.92))*.39-uTime*1.48+1.1);
+        float c=sin(dot(p,vec2(.98,-.18))*.68-uTime*2.05+.7);
+        float wave=a*.105+b*.052+c*.018;displaced.y+=wave;vWave=wave;
         vec4 world=modelMatrix*vec4(displaced,1.0);vWorldPosition=world.xyz;
         vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,
     fragmentShader:`uniform float uTime;uniform vec3 uSunDirection;uniform float uDaylight;
       varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;varying float vWave;
       void main(){
-        vec2 uv=vUv;vec3 V=normalize(cameraPosition-vWorldPosition);vec3 L=normalize(uSunDirection);
+        vec2 uv=vUv;vec2 p=vWorldPosition.xz;vec3 V=normalize(cameraPosition-vWorldPosition);vec3 L=normalize(uSunDirection);
         float phase=uTime;
-        float w1=sin(uv.y*165.0-phase*4.2+sin(uv.x*23.0+phase*.4)*1.8);
-        float w2=sin(uv.y*91.0-phase*2.7+uv.x*42.0+sin(uv.y*17.0)*.8);
-        float w3=sin(uv.y*310.0-phase*6.1+uv.x*13.0);
-        vec3 N=normalize(vNormal+vec3(cos(uv.x*23.0+phase*.4)*.11+cos(uv.x*42.0+uv.y*17.0)*.07,0.0,
-          cos(uv.y*165.0-phase*4.2)*.22+cos(uv.y*91.0-phase*2.7+uv.x*42.0)*.13));
-        N=normalize(N+vec3(cos(uv.y*48.0-uTime*2.8)*.18+cos(uv.y*23.0-uTime*1.65)*.08,0.0,cos(uv.x*13.0+uTime*.4)*.12));
+        float q1=dot(p,vec2(.72,.69))*.22-phase*1.05;
+        float q2=dot(p,vec2(-.38,.92))*.39-phase*1.48+1.1;
+        float q3=dot(p,vec2(.98,-.18))*.68-phase*2.05+.7;
+        float w1=sin(q1),w2=sin(q2),w3=sin(q3);
+        vec3 N=normalize(vNormal+vec3(cos(q1)*.12+cos(q2)*.075+cos(q3)*.025,0.0,
+          sin(q1)*.10+sin(q2)*.065+sin(q3)*.022));
         float ndv=max(dot(N,V),0.0),fresnel=pow(1.0-ndv,4.0);
-        float waveMask=smoothstep(-.1,.9,w1*.48+w2*.36+w3*.16);
-        float fineRidges=pow(max(0.0,w3*.5+.5),8.0);
-        float edgeFoam=1.0-smoothstep(.02,.19,min(uv.x,1.0-uv.x));
+        float crest=smoothstep(.15,.92,w1*.58+w2*.3+w3*.12);
+        float fineRidges=pow(max(0.0,w3*.5+.5),7.0);
+        float edgeFoam=1.0-smoothstep(.015,.17,min(uv.x,1.0-uv.x));
         vec3 deep=mix(vec3(.006,.025,.038),vec3(.012,.065,.085),uDaylight);
         vec3 shallow=mix(vec3(.018,.075,.084),vec3(.035,.16,.17),uDaylight);
         vec3 skyReflect=mix(vec3(.025,.055,.095),vec3(.48,.66,.72),uDaylight);
-        vec3 water=mix(deep,shallow,smoothstep(.02,.42,waveMask)*.32);
-        water=mix(water,skyReflect,clamp(fresnel*.72,0.0,.68));
+        vec3 water=mix(deep,shallow,crest*.34);
+        water=mix(water,skyReflect,clamp(fresnel*.78,0.0,.72));
         vec3 R=reflect(-L,N);float sunAlignment=max(dot(R,V),0.0);
-        float broadGlare=pow(sunAlignment,18.0)*(.08+uDaylight*.72);
-        float sharpGlare=pow(sunAlignment,105.0)*(.15+uDaylight*4.8);
-        float microGlitter=pow(max(dot(reflect(-L,normalize(N+vec3(w1*.08,w2*.05,w3*.08))),V),0.0),190.0)*(.1+uDaylight*2.4);
-        water+=vec3(.72,.82,.88)*broadGlare+vec3(1.0,.94,.78)*(sharpGlare+microGlitter*fineRidges);
-        water+=vec3(.055,.15,.17)*waveMask*.22+vec3(.025,.065,.075)*clamp(abs(vWave)*2.0,0.0,.3);
+        float broadGlare=pow(sunAlignment,22.0)*(.12+uDaylight*1.25);
+        float sharpGlare=pow(sunAlignment,92.0)*(.2+uDaylight*9.0);
+        float microGlitter=pow(max(dot(reflect(-L,normalize(N+vec3(w1*.07,w2*.05,w3*.03))),V),0.0),145.0)*(.12+uDaylight*4.2);
+        water+=vec3(.76,.86,.92)*broadGlare+vec3(1.0,.96,.82)*(sharpGlare+microGlitter*fineRidges);
+        water+=vec3(.055,.15,.17)*crest*.2+vec3(.025,.065,.075)*clamp(abs(vWave)*2.0,0.0,.3);
         water=mix(water,vec3(.72,.86,.88),edgeFoam*.13);
         water+=vec3(.035,.055,.06)*max(dot(N,L),0.0)*uDaylight;
         gl_FragColor=vec4(water,1.0);
@@ -777,8 +775,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     // Extend the bridge beyond both banks and register a matching walkable
     // collision footprint. The deck is continuous, not separated stepping planks.
     const bridgeHalfSpan=6.25;
-    const bankA=0.0;
-    const bankB=0.0;
+    const bankA=bankHeightA-bridgeBaseY+.12;
+    const bankB=bankHeightB-bridgeBaseY+.12;
     const deckY=localX=>{const t=(localX+bridgeHalfSpan)/(bridgeHalfSpan*2);return bankA*(1-t)+bankB*t+.5*Math.sin(Math.PI*t);};
     // Invisible continuous curved collision skin beneath the separated planks.
     // The raycaster can never slip through the tiny seams between deck boards.
@@ -876,19 +874,19 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2,spoke=box(mill,timber,5+Math.cos(a)*1.05,2.1+Math.sin(a)*1.05,2,.16,2.1,.16);spoke.rotation.z=-a;}
   addCollider(49,8,4.95,4.45);
   // Forest perimeter: broadleaf oak and beech only — no pine trees.
-  for(let i=0;i<108;i++){
-    const a=i/108*Math.PI*2,r=91+rand(-3.5,4.5),x=Math.cos(a)*r,z=Math.sin(a)*r;
+  for(let i=0;i<128;i++){
+    const a=i/128*Math.PI*2,r=110+rand(-4.5,5.5),x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.abs(x-37)<11)continue;
     tree(x,z,rand(.82,1.22),i,i%8===0);
   }
   // Natural understorey: instanced grass blades and scattered shrubs away from paths/buildings.
   const bladeGeo=new T.BufferGeometry(),verts=[-.045,0,0,.045,0,0,0,.42,.025,-.045,0,0,0,.42,.025,.045,0,0];
   bladeGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3));bladeGeo.computeVertexNormals();
-  const bladeCounts=[10500,9000,6500,4500],bladeMeshes=grassMats.map((m,i)=>new T.InstancedMesh(bladeGeo,m,bladeCounts[i])),dummy=new T.Object3D(),used=[0,0,0,0];
+  const bladeCounts=[13000,11000,8000,5500],bladeMeshes=grassMats.map((m,i)=>new T.InstancedMesh(bladeGeo,m,bladeCounts[i])),dummy=new T.Object3D(),used=[0,0,0,0];
   const roadLines=[mainRoad,westRoad,eastRoad,chapelRoad,farmRoad,northRiverRoad,innLane];
   const distanceToSegment=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?clamp(((px-a[0])*dx+(pz-a[1])*dz)/l,0,1):0;return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t);};
-  for(let i=0;i<33000;i++){
-    const x=rand(-96,96),z=rand(-96,96);
+  for(let i=0;i<42000;i++){
+    const x=rand(-112,112),z=rand(-112,112);
     if(Math.hypot(x,z)<11||Math.abs(x-37)<5.8)continue;
     if(homes.some(h=>Math.hypot(x-h[0],z-h[1])<6.2))continue;
     if(roadLines.some(line=>line.slice(1).some((b,j)=>distanceToSegment(x,z,line[j],b)<2.5)))continue;
@@ -899,7 +897,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   bladeMeshes.forEach((m,i)=>{m.count=Math.min(used[i],bladeCounts[i]);m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;group.add(m);});
   // Dense, low roadside grass verges: seeded tufts sit just outside the dirt
   // carriageway so the walking surface remains clear and readable.
-  const vergeBladeCount=6200,vergeGrass=new T.InstancedMesh(bladeGeo,grassMats[1],vergeBladeCount),vergeDummy=new T.Object3D();
+  const vergeBladeCount=7600,vergeGrass=new T.InstancedMesh(bladeGeo,grassMats[1],vergeBladeCount),vergeDummy=new T.Object3D();
   let vergeUsed=0;
   for(const line of roadLines)for(let j=0;j<line.length-1;j++){
     const a=line[j],b=line[j+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;

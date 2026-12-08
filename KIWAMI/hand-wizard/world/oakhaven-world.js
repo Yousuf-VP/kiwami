@@ -27,7 +27,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const plankTexture=new T.TextureLoader().load(new URL('../../assets/plank.jpg',import.meta.url).href);
   const rockTexture=new T.TextureLoader().load(new URL('../../assets/rock.jpg',import.meta.url).href);
   for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
-  woodTexture.repeat.set(2,2);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
+  woodTexture.repeat.set(1.25,1.45);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
   const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), wallStone=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025,side:T.DoubleSide}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
   // No flat white plaster: every cottage wall and gable uses the user's stone texture.
   const plasterMat=mat(0xb8a98e,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.022,side:T.DoubleSide});
@@ -46,7 +46,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const earthNormal=normalFrom(earthTexture,1.4), earthRough=roughnessFrom(earthTexture,232,18);
   // TextureLoader images arrive asynchronously; do not draw woodTexture into
   // canvases during world construction. Use the colour map directly for bark.
-  const barkMat=new T.MeshStandardMaterial({color:0xd0a078,map:woodTexture,bumpMap:woodTexture,bumpScale:.012,roughness:.96});
+  const barkCanvas=document.createElement('canvas');barkCanvas.width=512;barkCanvas.height=512;
+  const barkCtx=barkCanvas.getContext('2d'),barkGrad=barkCtx.createLinearGradient(0,0,512,0);
+  barkGrad.addColorStop(0,'#777');barkGrad.addColorStop(.2,'#b5b5b5');barkGrad.addColorStop(.46,'#666');barkGrad.addColorStop(.72,'#a4a4a4');barkGrad.addColorStop(1,'#626262');
+  barkCtx.fillStyle=barkGrad;barkCtx.fillRect(0,0,512,512);
+  for(let i=0;i<1900;i++){const x=rand(0,512),y=rand(0,512),len=rand(10,145);barkCtx.strokeStyle='rgba(20,20,20,'+rand(.08,.3)+')';barkCtx.lineWidth=rand(.5,2.6);barkCtx.beginPath();barkCtx.moveTo(x,y);barkCtx.bezierCurveTo(x+rand(-5,5),y+len*.3,x+rand(-8,8),y+len*.7,x+rand(-3,3),y+len);barkCtx.stroke();}
+  for(let i=0;i<125;i++){const x=rand(0,512),y=rand(0,512);barkCtx.strokeStyle='rgba(235,235,235,.2)';barkCtx.lineWidth=rand(.5,2);barkCtx.beginPath();barkCtx.moveTo(x,y);barkCtx.lineTo(x+rand(-2,2),y+rand(12,45));barkCtx.stroke();}
+  const barkBump=new T.CanvasTexture(barkCanvas);barkBump.wrapS=barkBump.wrapT=T.RepeatWrapping;barkBump.repeat.set(1.25,1.45);
+  const barkMat=new T.MeshStandardMaterial({color:0xffffff,map:woodTexture,bumpMap:barkBump,bumpScale:.085,roughness:1});
   const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
   const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.translate(0,.285,0);
   const leafMat=mat(0xffffff,.96,{side:T.DoubleSide});
@@ -77,7 +84,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Detailed iron-and-glass lanterns with a sheltered animated flame.
   function makeLantern(parent,x,y,z,scale=1){
     const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
-    const glassGlow=new T.MeshPhysicalMaterial({color:0xffc979,emissive:0xff8a32,emissiveIntensity:.42,roughness:.2,metalness:0,transparent:true,opacity:.34,transmission:.18,thickness:.06,clearcoat:.8,side:T.DoubleSide});
+    const glassGlow=new T.MeshPhysicalMaterial({color:0xffc979,emissive:0xff8a32,emissiveIntensity:.42,roughness:.2,metalness:0,transparent:true,opacity:.25,transmission:.22,thickness:.06,clearcoat:.8,depthWrite:false,side:T.DoubleSide});
     mesh(new T.CylinderGeometry(.18,.2,.075,16),iron,g,0,-.27,0);
     mesh(new T.CylinderGeometry(.15,.18,.055,16),iron,g,0,.27,0);
     mesh(new T.CylinderGeometry(.045,.055,.12,12),iron,g,0,.36,0);
@@ -90,19 +97,42 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       mesh(new T.BoxGeometry(.012,.42,.19),glassGlow,g,side*.14,0,0,false,false);
       mesh(new T.BoxGeometry(.19,.42,.012),glassGlow,g,0,0,side*.11,false,false);
     }
-    const flameShape=new T.Shape();
-    flameShape.moveTo(0,-.18);
-    flameShape.bezierCurveTo(-.17,-.02,-.09,.17,0,.38);
-    flameShape.bezierCurveTo(.035,.22,.22,.08,.13,-.08);
-    flameShape.bezierCurveTo(.1,-.16,.045,-.19,0,-.18);
-    const flameGeo=new T.ShapeGeometry(flameShape,12);
-    const flameMat=new T.MeshBasicMaterial({color:0xff9a35,transparent:true,opacity:.94,side:T.DoubleSide,depthWrite:false,toneMapped:false});
-    const innerMat=new T.MeshBasicMaterial({color:0xffe3a0,transparent:true,opacity:.88,side:T.DoubleSide,depthWrite:false,toneMapped:false});
-    const flame=mesh(flameGeo,flameMat,g,0,-.01,.015,false,false);flame.scale.set(.72,.86,1);
-    const inner=mesh(flameGeo,innerMat,g,0,-.08,.035,false,false);inner.scale.set(.34,.55,1);
-    const flameSide=mesh(flameGeo,flameMat,g,0,-.01,-.015,false,false);flameSide.rotation.y=Math.PI/2;flameSide.scale.set(.58,.78,1);
-    const light=new T.PointLight(0xffa64e,0,scale*10,2);light.position.set(0,.02,0);g.add(light);
-    animatedLights.push({light,flame,inner,flameSide,base:2.5*scale,phase:rand(0,Math.PI*2)});
+    const phase=rand(0,Math.PI*2);
+    const makeFlameMaterial=(seed)=>new T.ShaderMaterial({
+      uniforms:{uTime:{value:0},uSeed:{value:seed},uHeat:{value:1}},
+      transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+      vertexShader:`varying vec2 vUv;uniform float uTime;uniform float uSeed;
+        void main(){vUv=uv;vec3 p=position;float sway=sin(uTime*8.0+uSeed+p.y*8.0)*.05*p.y;
+          p.x+=sway+sin(uTime*13.0+uSeed+p.y*15.0)*.018*p.y;
+          p.y+=sin(uTime*10.0+uSeed+p.y*7.0)*.018*p.y;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+      fragmentShader:`varying vec2 vUv;uniform float uTime;uniform float uSeed;uniform float uHeat;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+uSeed)*43758.5453);}
+        float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+        void main(){vec2 uv=vUv;float n=noise(vec2(uv.x*7.0,uv.y*5.0-uTime*2.8));
+          float edge=abs(uv.x-.5);float width=mix(.43,.035,uv.y)+.08*(n-.5);
+          float body=1.0-smoothstep(width-.035,width+.035,edge);
+          float alpha=body*smoothstep(.02,.2,uv.y)*(1.0-smoothstep(.76,1.0,uv.y))*(.78+.22*n);
+          vec3 c=mix(vec3(1.0,.12,.012),vec3(1.0,.38,.025),smoothstep(.04,.35,uv.y));
+          c=mix(c,vec3(1.0,.78,.28),smoothstep(.32,.72,uv.y));
+          c=mix(c,vec3(1.0,.96,.78),exp(-pow((uv.x-.5)*12.0,2.0))*smoothstep(.08,.48,uv.y)*.92);
+          gl_FragColor=vec4(c,alpha*uHeat);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>}`
+    });
+    const flameGeo=new T.PlaneGeometry(.48,.92,5,18);
+    const flameMat=makeFlameMaterial(phase),innerMat=makeFlameMaterial(phase+.23),sideMat=makeFlameMaterial(phase+.47);
+    const flame=mesh(flameGeo,flameMat,g,0,-.015,.018,false,false);flame.scale.set(.76,.82,1);
+    const inner=mesh(new T.PlaneGeometry(.2,.52,3,12),innerMat,g,0,-.1,.032,false,false);inner.scale.set(.62,.72,1);
+    const flameSide=mesh(flameGeo,sideMat,g,0,-.015,-.018,false,false);flameSide.rotation.y=Math.PI/2;flameSide.scale.set(.62,.72,1);
+    mesh(new T.CylinderGeometry(.018,.025,.09,10),iron,g,0,-.235,0,false,false);
+    const sparkCount=10,sparkPositions=new Float32Array(sparkCount*3),sparkGeo=new T.BufferGeometry();
+    sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPositions,3));
+    const sparks=new T.Points(sparkGeo,new T.PointsMaterial({color:0xffc06a,size:.032,transparent:true,opacity:.82,depthWrite:false,blending:T.AdditiveBlending}));
+    g.add(sparks);
+    const light=new T.PointLight(0xff9a42,0,scale*13,2);light.position.set(0,.02,0);g.add(light);
+    animatedLights.push({light,flame,inner,flameSide,sparks,sparkPositions,sparkGeo,sparkCount,base:3.1*scale,phase});
     return g;
   }
   function addPathTorch(x,z){
@@ -307,9 +337,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(const side of [-1,1]){const edge=c.getPoints(50).map((p,i)=>{const t=c.getTangent(i/50),n=new T.Vector3(-t.z,0,t.x).normalize();return [p.x+n.x*side*w*.58,p.z+n.z*side*w*.58];});ribbon(edge,.22,vergeMat,.045,50);}
   }
   // Central market green and cobbled square.
-  const squareMat=mat(0x777568,.98);
-  const square=mesh(new T.CircleGeometry(10.5,64),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
-  const cobbleMat=mat(0x99927f,.96);
+  const squareMat=mat(0xffffff,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.018});
+  const square=mesh(new T.CircleGeometry(10.5,96),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
+  const cobbleMat=mat(0xffffff,.96,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025});
   for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.IcosahedronGeometry(s,2),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
   // A low circular stone fountain marks the village centre.
   const fountain=new T.Group();fountain.position.set(0,groundY(0,0),0);group.add(fountain);
@@ -334,7 +364,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       new T.Vector3(0,0,0),new T.Vector3(leanX*.25,h*.28,leanZ*.25),
       new T.Vector3(leanX*.55,h*.62,leanZ*.55),new T.Vector3(leanX,h,leanZ)
     ]);
-    const trunkSegments=18,radialSegments=12,frames=trunkCurve.computeFrenetFrames(trunkSegments,false);
+    const trunkSegments=32,radialSegments=20,frames=trunkCurve.computeFrenetFrames(trunkSegments,false);
     const trunkPos=[],trunkUv=[],trunkIndex=[];
     for(let i=0;i<=trunkSegments;i++){
       const t=i/trunkSegments,center=trunkCurve.getPointAt(t),radius=.56*(1-t)+.115*t;
@@ -342,7 +372,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         const a=j/radialSegments*Math.PI*2,n=frames.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i],Math.sin(a));
         const rough=1+Math.sin(a*5+t*19+seed)*.035;
         trunkPos.push(center.x+n.x*radius*rough,center.y+n.y*radius*rough,center.z+n.z*radius*rough);
-        trunkUv.push(j/radialSegments,t*3);
+        trunkUv.push(j/radialSegments,t*1.45);
         if(i<trunkSegments&&j<radialSegments){const k=i*(radialSegments+1)+j;trunkIndex.push(k,k+radialSegments+1,k+1,k+1,k+radialSegments+1,k+radialSegments+2);}
       }
     }
@@ -559,6 +589,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const riverCenterAt=z=>37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
   const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=riverCenterAt(z);riverPts.push(new T.Vector3(x,terrainHeightAt(x,z)+.18,z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
+  const waterLevel=riverPts.reduce((sum,p)=>sum+p.y,0)/riverPts.length;
   // Current flows from the rocky headwater at +Z toward the southern outlet.
   // Bridge crossings are excluded so the river current cannot slide the player sideways.
   function getRiverCurrent(x,z){
@@ -582,7 +613,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(let j=0;j<=waterCols;j++){
       const u=j/waterCols,across=(u-.5)*2*halfWidth;
       const x=p.x+side.x*across,z=p.z+side.z*across;
-      riverVerts.push(x,terrainHeightAt(x,z)+.19,z);
+      riverVerts.push(x,terrainHeightAt(x,z)+.19-waterLevel,z);
       riverUvs.push(u,t*30);
       if(i<waterRows&&j<waterCols){
         const a=i*(waterCols+1)+j,b=a+waterCols+1;
@@ -594,21 +625,19 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const normalSize=128,normalData=new Uint8Array(normalSize*normalSize*4);
   for(let y=0;y<normalSize;y++)for(let x=0;x<normalSize;x++){
     const i=(y*normalSize+x)*4;
-    normalData[i]=128+Math.sin(x*.11+y*.07)*8+Math.sin(y*.19)*3;
-    normalData[i+1]=128+Math.cos(y*.13-x*.06)*8+Math.cos(x*.17)*3;
+    normalData[i]=128+Math.sin(x*.11+y*.07)*23+Math.sin(y*.19)*8;
+    normalData[i+1]=128+Math.cos(y*.13-x*.06)*23+Math.cos(x*.17)*8;
     normalData[i+2]=254;normalData[i+3]=255;
   }
   const waterNormals=new T.DataTexture(normalData,normalSize,normalSize,T.RGBAFormat);
   waterNormals.wrapS=waterNormals.wrapT=T.RepeatWrapping;waterNormals.needsUpdate=true;
   waterNormals.magFilter=T.LinearFilter;waterNormals.minFilter=T.LinearMipmapLinearFilter;waterNormals.generateMipmaps=true;
-  const waterLevel=riverPts.reduce((sum,p)=>sum+p.y,0)/riverPts.length;
   const waterGeo=new T.BufferGeometry();
   waterGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));
   waterGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));
   waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
-  const riverMaterial=new T.MeshPhysicalMaterial({color:0x83bac4,roughness:.2,metalness:.025,clearcoat:1,clearcoatRoughness:.12,normalMap:waterNormals,normalScale:new T.Vector2(.035,.035),envMapIntensity:.8,side:T.DoubleSide});
-  const riverWater=new T.Mesh(waterGeo,riverMaterial);
-  riverWater.name='Terrain-conforming Oakhaven river';riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
+  const riverWater=new Water(waterGeo,{textureWidth:512,textureHeight:512,waterNormals,sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),sunColor:0xffe4bd,waterColor:0x174858,distortionScale:2.6,alpha:.98,fog:true});
+  riverWater.name='Flowing reflective Oakhaven river';riverWater.position.y=waterLevel;riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
   // A separate physically reflective Water surface sits inside the hollow well.
   const wellWater=new Water(new T.CircleGeometry(1.005,64),{
     textureWidth:256,textureHeight:256,waterNormals,
@@ -641,6 +670,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const headX=riverCenterAt(72),headZ=72,headBase=terrainHeightAt(headX,headZ)+.19,headDrop=3.6;
   const headwater=mesh(new T.PlaneGeometry(4.1,headDrop,2,24),fallMat.clone(),group,headX,headBase+headDrop*.5,headZ+1.05,false,false);
   headwater.rotation.y=Math.PI;headwater.renderOrder=3;
+  const waterfallSprays=[];
+  for(const source of [{x:fallX,z:fallZ-.12,top:fallTop,drop:fallDrop,width:fallWidth},{x:headX,z:headZ+1.05,top:headBase+headDrop,drop:headDrop,width:4.1}]){
+    const count=96,positions=new Float32Array(count*3),phases=new Float32Array(count);
+    for(let i=0;i<count;i++){phases[i]=rand(0,1);positions[i*3]=source.x+rand(-source.width*.5,source.width*.5);positions[i*3+1]=source.top-rand(0,source.drop);positions[i*3+2]=source.z+rand(-.3,.3);}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));
+    const points=new T.Points(geo,new T.PointsMaterial({color:0xdaf8ff,size:.085,transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending}));
+    points.frustumCulled=false;group.add(points);waterfallSprays.push({points,positions,phases,source});
+  }
   for(let i=0;i<18;i++){
     const side=i%2?1:-1,offset=rand(2.3,5.1),rx=headX+side*offset,rz=headZ+rand(-1.4,2.8),ry=terrainHeightAt(rx,rz);
     const b=mesh(new T.DodecahedronGeometry(rand(.75,1.5),2),rockMat,group,rx,ry+.25,rz,true,true);
@@ -721,11 +758,54 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const x=riverCenterAt(z);
     addPathTorch(x-7.8,z-1.8);addPathTorch(x+7.8,z+1.8);
   }
+  // Mountain ascent: a broad switchback track climbs the rocky headwater peak.
+  const peakX=51,peakZ=58,trailPoints=[[49,32],[54,36],[58,41],[58,46],[56,51],[53,55],[51,58]];
+  const mountainTrail=ribbon(trailPoints,2.65,rockMat,.18,150);
+  mountainTrail.material=rockMat;
+  addPathTorch(55,40);addPathTorch(57,51);
+  const trailCurve=new T.CatmullRomCurve3(trailPoints.map(([x,z])=>new T.Vector3(x,groundY(x,z,.2),z)));
+  for(let i=0;i<48;i++){
+    const t=(i+.5)/48,p=trailCurve.getPoint(t),tan=trailCurve.getTangent(t),step=mesh(new T.BoxGeometry(2.35,.16,.42),rockMat,group,p.x,groundY(p.x,p.z,.2)+.08,p.z,false,true);
+    step.rotation.y=Math.atan2(tan.x,tan.z);step.rotation.z=rand(-.035,.035);
+  }
+  // Rock outcrops break up the grass on the mountain's steeper shoulders.
+  for(let i=0;i<54;i++){
+    const a=rand(0,Math.PI*2),r=rand(8.2,17.5),x=peakX+Math.cos(a)*r,z=peakZ+Math.sin(a)*r;
+    if(trailPoints.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<2.2))continue;
+    const rock=mesh(new T.SphereGeometry(1,24,16),rockMat,group,x,groundY(x,z,.24),z,true,true);
+    const size=rand(.65,1.75);rock.scale.set(size*rand(1.1,1.8),size*rand(.55,1.1),size*rand(.9,1.5));
+    rock.rotation.set(rand(-.25,.25),rand(0,6.28),rand(-.22,.22));
+  }
+  // A stone-and-timber lookout hut sits on the summit, with a lit window and hearth lantern.
+  const summit=new T.Group();summit.position.set(peakX,groundY(peakX,peakZ,.18),peakZ);group.add(summit);
+  box(summit,timber,0,.16,0,6.1,.32,5.6);
+  wallPanel(summit,wallStone,2.25,2.8,.3,-1.78,.32,2.65,4);
+  wallPanel(summit,wallStone,2.25,2.8,.3,1.78,.32,2.65,5);
+  box(summit,wallStone,0,2.72,2.65,1.25,.55,.3);
+  wallPanel(summit,wallStone,5.8,2.8,.3,0,.32,-2.65,6);
+  const hutSideA=wallPanel(summit,wallStone,5.3,2.8,.3,-2.75,.32,0,7);hutSideA.rotation.y=Math.PI/2;
+  const hutSideB=wallPanel(summit,wallStone,5.3,2.8,.3,2.75,.32,0,8);hutSideB.rotation.y=-Math.PI/2;
+  gableInfill(summit,wallStone,5.8,3.12,4.8,.3,2.65);
+  gableInfill(summit,wallStone,5.8,3.12,4.8,.3,-2.65);
+  gableRoof(summit,5.9,5.6,3.15,5.05,roofWarm,timber);
+  box(summit,timberLight,-.55,1.45,2.45,1.05,2.25,.12,-.9);
+  box(summit,iron,-.42,1.48,2.93,.08,.08,.06);
+  for(const wx of [-1.75,1.75]){
+    box(summit,glass,wx,1.85,2.83,.72,.88,.055);
+    box(summit,iron,wx,1.85,2.88,.075,.98,.08);
+    box(summit,iron,wx,1.85,2.88,.82,.075,.08);
+  }
+  makeLantern(summit,-2.25,2.35,2.95,.78);
+  addCollider(peakX-1.78,peakZ+2.65,1.18,.2);
+  addCollider(peakX+1.78,peakZ+2.65,1.18,.2);
+  addCollider(peakX,peakZ-2.65,3,.2);
+  addCollider(peakX-2.75,peakZ,.2,2.55);
+  addCollider(peakX+2.75,peakZ,.2,2.55);
   // Farmstead, tilled beds, crop rows, barn and livestock paddock south-west.
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
   addCollider(-39,39,5.25,4.25);
   box(farm,timber,0,2.2,0,10,4.4,8);gableRoof(farm,10,8,4.45,7.25,roofWarm,timber);
-  for(let row=0;row<5;row++){const z=-12+row*2.5;box(farm,mat(0x806341,1),-13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(leafGeo,leafMat,farm,-16+j*.5,.44,z,false,true);sprout.rotation.set(rand(-.2,.2),rand(0,6.28),rand(-.3,.3));sprout.scale.set(.38,.8,.5);}}
+  for(let row=0;row<5;row++){const z=-12+row*2.5;box(farm,mat(0xffffff,1,{map:earthTexture,bumpMap:earthTexture,bumpScale:.03}),-13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(leafGeo,leafMat,farm,-16+j*.5,.44,z,false,true);sprout.rotation.set(rand(-.2,.2),rand(0,6.28),rand(-.3,.3));sprout.scale.set(.38,.8,.5);}}
   for(let i=0;i<12;i++){const x=8+(i%4)*1.4,z=-5+Math.floor(i/4)*1.4;box(farm,timber,x,.75,z,.13,1.5,.13);}
   // Watermill by the river with wheel and millrace.
   const mill=new T.Group();mill.position.set(49,groundY(49,8),8);group.add(mill);
@@ -776,22 +856,32 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   pebbles.castShadow=true;group.add(pebbles);
   // A few hand-placed props anchor the market and road edges.
-  const barrelMat=mat(0x8a633e,.92);
+  const barrelMat=mat(0xffffff,.92,{map:plankTexture,bumpMap:plankTexture,bumpScale:.02});
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,14),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
   return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0,daylight=1,sunDirection=null){
       waterNormals.offset.y=time*.006;
+      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*.48;
       if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*.42;
       animatedLights.forEach(lamp=>{
-        const flicker=.88+Math.sin(time*8.2+lamp.phase)*.075+Math.sin(time*17.1+lamp.phase*1.7)*.045;
-        lamp.light.intensity=lamp.base*(.12+(1-daylight)*.88)*flicker;
-        lamp.flame.scale.x=.72*(1+Math.sin(time*12+lamp.phase)*.12);
-        lamp.flame.scale.y=.86*(1+Math.sin(time*9.4+lamp.phase)*.1);
-        lamp.flame.rotation.z=Math.sin(time*7.3+lamp.phase)*.055;
-        lamp.inner.scale.y=.55*(1+Math.sin(time*13+lamp.phase)*.12);
-        lamp.flameSide.scale.x=.58*(1+Math.sin(time*10.6+lamp.phase)*.1);
+        const flicker=.86+Math.sin(time*8.2+lamp.phase)*.09+Math.sin(time*17.1+lamp.phase*1.7)*.055;
+        lamp.light.intensity=lamp.base*(.1+(1-daylight)*.9)*flicker;
+        lamp.flame.material.uniforms.uTime.value=time;
+        lamp.flame.material.uniforms.uHeat.value=flicker;
+        lamp.inner.material.uniforms.uTime.value=time+.16;
+        lamp.inner.material.uniforms.uHeat.value=flicker;
+        lamp.flameSide.material.uniforms.uTime.value=time+.31;
+        lamp.flameSide.material.uniforms.uHeat.value=flicker;
+        for(let i=0;i<lamp.sparkCount;i++){
+          const age=(time*.72+lamp.phase+i*.173)%1,a=i*2.399+lamp.phase;
+          lamp.sparkPositions[i*3]=Math.cos(a)*(.04+age*.13);
+          lamp.sparkPositions[i*3+1]=-.06+age*.78;
+          lamp.sparkPositions[i*3+2]=Math.sin(a)*(.04+age*.13);
+        }
+        lamp.sparkGeo.attributes.position.needsUpdate=true;
+        lamp.sparks.material.opacity=.48+Math.sin(time*12+lamp.phase)*.22;
       });
       for(const waterSurface of [riverWater,wellWater]){
         const uniforms=waterSurface.material?.uniforms;
@@ -799,7 +889,18 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         if(uniforms?.sunColor)uniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);
         if(uniforms?.waterColor)uniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
       }
-      fallTexture.offset.y=-time*.62;
+      fallTexture.offset.y=-time*1.35;
+      waterfallSprays.forEach(system=>{
+        const {positions,phases,source}=system;
+        for(let i=0;i<phases.length;i++){
+          const age=(time*.82+phases[i])%1;
+          positions[i*3]=source.x+Math.sin(time*2.4+phases[i]*9)*.18+Math.sin(phases[i]*31)*source.width*.34;
+          positions[i*3+1]=source.top-age*source.drop;
+          positions[i*3+2]=source.z+Math.sin(time*3.1+phases[i]*12)*.25+age*.32;
+        }
+        system.points.geometry.attributes.position.needsUpdate=true;
+        system.points.material.opacity=.42+Math.sin(time*7+source.z)*.16;
+      });
       orbCore.position.y=2.05+Math.sin(time*1.35)*.075;orbShell.position.y=orbCore.position.y;
       orbRingA.position.y=orbCore.position.y;orbRingB.position.y=orbCore.position.y;
       orbRingA.rotation.y=time*.48;orbRingB.rotation.z=-time*.34;

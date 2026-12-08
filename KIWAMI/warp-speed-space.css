@@ -60,3 +60,22 @@ body > main, body > footer, .all-games-main, .site-footer,
 @media (prefers-reduced-motion: reduce) {
   #kwmWarpStars { opacity: .2; }
 }
+
+/* User-supplied KIWAMI background image with layered cursor parallax. */
+.kwm-space-haze {
+  background-image:
+    linear-gradient(180deg, rgba(3, 4, 16, .34), rgba(3, 4, 14, .48)),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR1uXyiQ0Xd2dAZv0ia6a_rGS_I4JEFLVI1gu3fiHX8uG0G8y2WLagK1gPd&s=10");
+  background-size: cover, 112% 112%;
+  background-position: center, calc(50% + var(--kwm-parallax-x)) calc(50% + var(--kwm-parallax-y));
+  background-repeat: no-repeat;
+  will-change: background-position;
+}
+@media (max-width: 700px) {
+  .kwm-space-haze {
+    background-size: cover, 125% 115%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kwm-space-haze { background-position: center, center; }
+}

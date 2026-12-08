@@ -74,3 +74,15 @@
 @media (prefers-reduced-motion: reduce) {
   .cinematic-layer { transition: none; transform: none !important; }
 }
+
+/* Stronger visible depth movement; JS supplies smoothed pointer coordinates. */
+.cinematic-layer{
+  transition:none;
+  transform:translate3d(var(--px,0px),var(--py,0px),0) scale(1.12);
+}
+.cinematic-nebula-back{filter:blur(44px);opacity:1}
+.cinematic-nebula-mid{filter:blur(30px);opacity:.95}
+.cinematic-dust{opacity:.34}
+@media(max-width:700px){
+  .cinematic-layer{transform:translate3d(var(--px,0px),var(--py,0px),0) scale(1.08)}
+}

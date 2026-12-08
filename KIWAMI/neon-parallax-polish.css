@@ -1,0 +1,95 @@
+/* KIWAMI neon spectrum + layered cursor parallax. Additive visual layer. */
+:root {
+  --kwm-parallax-x: 0px;
+  --kwm-parallax-y: 0px;
+  --kwm-neon-cyan: #36f5ff;
+  --kwm-neon-violet: #a56bff;
+  --kwm-neon-pink: #ff4fc8;
+  --kwm-neon-blue: #5278ff;
+}
+.kwm-space-haze {
+  background:
+    radial-gradient(ellipse at calc(18% + var(--kwm-parallax-x) * .18) calc(28% + var(--kwm-parallax-y) * .18), rgba(106, 48, 222, .38), transparent 43%),
+    radial-gradient(ellipse at calc(78% - var(--kwm-parallax-x) * .12) calc(62% - var(--kwm-parallax-y) * .12), rgba(0, 185, 231, .23), transparent 39%),
+    radial-gradient(ellipse at calc(52% + var(--kwm-parallax-x) * .1) calc(108% + var(--kwm-parallax-y) * .1), rgba(220, 38, 190, .22), transparent 48%),
+    linear-gradient(180deg, rgba(3, 4, 16, .08), rgba(3, 4, 14, .34));
+  transition: background-position .2s ease-out;
+}
+.kwm-space-haze::before {
+  transform: translate3d(calc(var(--kwm-parallax-x) * -.34), calc(var(--kwm-parallax-y) * -.34), 0) rotate(-18deg);
+  filter: drop-shadow(0 0 28px rgba(165, 107, 255, .22));
+}
+.kwm-space-haze::after {
+  transform: translate3d(calc(var(--kwm-parallax-x) * .52), calc(var(--kwm-parallax-y) * .52), 0) rotate(-18deg);
+}
+#kwmWarpStars {
+  transform: translate3d(calc(var(--kwm-parallax-x) * .12), calc(var(--kwm-parallax-y) * .12), 0);
+  transition: opacity .35s ease;
+  will-change: transform;
+}
+
+/* Brighter spectrum accents while preserving the original KIWAMI identity. */
+.gradient-text {
+  background-image: linear-gradient(100deg, #54f5ff 0%, #8b78ff 36%, #ff54c8 70%, #ff9cfa 100%);
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 17px rgba(151, 91, 255, .2));
+  animation: kwm-neon-gradient 9s ease-in-out infinite alternate;
+}
+@keyframes kwm-neon-gradient {
+  to { background-position: 100% 50%; }
+}
+.hero-title, .all-games-hero h1, .account-intro h1 {
+  text-shadow: 0 0 32px rgba(117, 74, 255, .12);
+}
+.eyebrow-dot, .status-dot {
+  box-shadow: 0 0 9px currentColor, 0 0 19px rgba(0, 240, 255, .55);
+}
+.navbar {
+  border-color: rgba(156, 128, 255, .27);
+  box-shadow: 0 16px 54px rgba(0,0,0,.34), 0 0 24px rgba(113,83,255,.15),
+    0 0 18px rgba(0,224,255,.08), inset 0 1px 0 rgba(255,255,255,.13);
+}
+.game-card, .experience-card, .studio-panel, .developer-card, .home-player-card,
+.account-panel {
+  border-color: rgba(153, 128, 255, .25);
+  box-shadow: 0 22px 64px rgba(0,0,0,.3), 0 0 22px rgba(128,79,255,.12),
+    inset 0 1px 0 rgba(255,255,255,.11);
+  transition: transform .55s cubic-bezier(.22,1,.36,1), border-color .4s ease,
+    box-shadow .45s ease, background .45s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  .game-card:hover, .experience-card:hover, .studio-panel:hover,
+  .developer-card:hover, .home-player-card:hover, .account-panel:hover {
+    border-color: rgba(80, 230, 255, .48);
+    box-shadow: 0 28px 76px rgba(0,0,0,.4), 0 0 28px rgba(0,224,255,.17),
+      0 0 46px rgba(171,75,255,.2), inset 0 1px 0 rgba(255,255,255,.17);
+  }
+  .button-primary:hover, .nav-cta:hover, .primary-button:hover {
+    filter: brightness(1.13) saturate(1.16);
+    box-shadow: 0 0 18px rgba(0,235,255,.25), 0 0 38px rgba(171,83,255,.25),
+      0 12px 35px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+}
+.button-primary, .nav-cta, .primary-button {
+  background-image: linear-gradient(110deg, rgba(0,205,255,.18), rgba(131,75,255,.22) 48%, rgba(255,57,185,.18));
+  border-color: rgba(139, 158, 255, .4);
+}
+.account-panel {
+  box-shadow: 0 28px 90px rgba(0,0,0,.42), 0 0 35px rgba(132,76,255,.17),
+    0 0 20px rgba(0,225,255,.08), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.account-panel input:focus {
+  box-shadow: 0 0 0 3px rgba(0,226,255,.12), 0 0 28px rgba(125,93,255,.2);
+}
+@media (max-width: 700px) {
+  .game-card, .experience-card, .studio-panel, .developer-card, .home-player-card,
+  .account-panel { box-shadow: 0 15px 42px rgba(0,0,0,.3), 0 0 17px rgba(128,79,255,.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gradient-text { animation: none; }
+  .kwm-space-haze::before, .kwm-space-haze::after, #kwmWarpStars { transition: none; }
+}

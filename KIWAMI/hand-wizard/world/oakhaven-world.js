@@ -97,19 +97,42 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       mesh(new T.BoxGeometry(.012,.42,.19),glassGlow,g,side*.14,0,0,false,false);
       mesh(new T.BoxGeometry(.19,.42,.012),glassGlow,g,0,0,side*.11,false,false);
     }
-    const flameShape=new T.Shape();
-    flameShape.moveTo(0,-.18);
-    flameShape.bezierCurveTo(-.17,-.02,-.09,.17,0,.38);
-    flameShape.bezierCurveTo(.035,.22,.22,.08,.13,-.08);
-    flameShape.bezierCurveTo(.1,-.16,.045,-.19,0,-.18);
-    const flameGeo=new T.ShapeGeometry(flameShape,12);
-    const flameMat=new T.MeshBasicMaterial({color:0xff9a35,transparent:true,opacity:.94,side:T.DoubleSide,depthWrite:false,toneMapped:false});
-    const innerMat=new T.MeshBasicMaterial({color:0xffe3a0,transparent:true,opacity:.88,side:T.DoubleSide,depthWrite:false,toneMapped:false});
-    const flame=mesh(flameGeo,flameMat,g,0,-.01,.015,false,false);flame.scale.set(.72,.86,1);
-    const inner=mesh(flameGeo,innerMat,g,0,-.08,.035,false,false);inner.scale.set(.34,.55,1);
-    const flameSide=mesh(flameGeo,flameMat,g,0,-.01,-.015,false,false);flameSide.rotation.y=Math.PI/2;flameSide.scale.set(.58,.78,1);
-    const light=new T.PointLight(0xffa64e,0,scale*10,2);light.position.set(0,.02,0);g.add(light);
-    animatedLights.push({light,flame,inner,flameSide,base:2.5*scale,phase:rand(0,Math.PI*2)});
+    const phase=rand(0,Math.PI*2);
+    const makeFlameMaterial=(seed)=>new T.ShaderMaterial({
+      uniforms:{uTime:{value:0},uSeed:{value:seed},uHeat:{value:1}},
+      transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+      vertexShader:\`varying vec2 vUv;uniform float uTime;uniform float uSeed;
+        void main(){vUv=uv;vec3 p=position;float sway=sin(uTime*8.0+uSeed+p.y*8.0)*.05*p.y;
+          p.x+=sway+sin(uTime*13.0+uSeed+p.y*15.0)*.018*p.y;
+          p.y+=sin(uTime*10.0+uSeed+p.y*7.0)*.018*p.y;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}\`,
+      fragmentShader:\`varying vec2 vUv;uniform float uTime;uniform float uSeed;uniform float uHeat;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+uSeed)*43758.5453);}
+        float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+        void main(){vec2 uv=vUv;float n=noise(vec2(uv.x*7.0,uv.y*5.0-uTime*2.8));
+          float edge=abs(uv.x-.5);float width=mix(.43,.035,uv.y)+.08*(n-.5);
+          float body=1.0-smoothstep(width-.035,width+.035,edge);
+          float alpha=body*smoothstep(.02,.2,uv.y)*(1.0-smoothstep(.76,1.0,uv.y))*(.78+.22*n);
+          vec3 c=mix(vec3(1.0,.12,.012),vec3(1.0,.38,.025),smoothstep(.04,.35,uv.y));
+          c=mix(c,vec3(1.0,.78,.28),smoothstep(.32,.72,uv.y));
+          c=mix(c,vec3(1.0,.96,.78),exp(-pow((uv.x-.5)*12.0,2.0))*smoothstep(.08,.48,uv.y)*.92);
+          gl_FragColor=vec4(c,alpha*uHeat);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>}\`
+    });
+    const flameGeo=new T.PlaneGeometry(.48,.92,5,18);
+    const flameMat=makeFlameMaterial(phase),innerMat=makeFlameMaterial(phase+.23),sideMat=makeFlameMaterial(phase+.47);
+    const flame=mesh(flameGeo,flameMat,g,0,-.015,.018,false,false);flame.scale.set(.76,.82,1);
+    const inner=mesh(new T.PlaneGeometry(.2,.52,3,12),innerMat,g,0,-.1,.032,false,false);inner.scale.set(.62,.72,1);
+    const flameSide=mesh(flameGeo,sideMat,g,0,-.015,-.018,false,false);flameSide.rotation.y=Math.PI/2;flameSide.scale.set(.62,.72,1);
+    mesh(new T.CylinderGeometry(.018,.025,.09,10),iron,g,0,-.235,0,false,false);
+    const sparkCount=10,sparkPositions=new Float32Array(sparkCount*3),sparkGeo=new T.BufferGeometry();
+    sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPositions,3));
+    const sparks=new T.Points(sparkGeo,new T.PointsMaterial({color:0xffc06a,size:.032,transparent:true,opacity:.82,depthWrite:false,blending:T.AdditiveBlending}));
+    g.add(sparks);
+    const light=new T.PointLight(0xff9a42,0,scale*13,2);light.position.set(0,.02,0);g.add(light);
+    animatedLights.push({light,flame,inner,flameSide,sparks,sparkPositions,sparkGeo,sparkCount,base:3.1*scale,phase});
     return g;
   }
   function addPathTorch(x,z){

@@ -1,0 +1,62 @@
+/* KIWAMI warp-speed space background — visual layer only */
+.kwm-space-haze {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 18% 28%, rgba(70, 34, 150, .28), transparent 42%),
+    radial-gradient(ellipse at 78% 62%, rgba(0, 116, 190, .15), transparent 38%),
+    radial-gradient(ellipse at 52% 108%, rgba(129, 38, 190, .17), transparent 48%),
+    linear-gradient(180deg, rgba(3, 4, 16, .18), rgba(3, 4, 14, .42));
+}
+.kwm-space-haze::before {
+  content: "";
+  position: absolute;
+  width: min(54vw, 760px);
+  aspect-ratio: 1;
+  top: -25%;
+  right: -13%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 32%, rgba(186, 151, 255, .8) 0 1%, rgba(106, 71, 190, .48) 8%, rgba(35, 24, 85, .8) 31%, rgba(8, 10, 30, .95) 58%, transparent 69%);
+  box-shadow: 0 0 90px rgba(107, 73, 218, .22), inset -28px -18px 55px rgba(0, 0, 0, .55);
+  opacity: .55;
+  transform: rotate(-18deg);
+}
+.kwm-space-haze::after {
+  content: "";
+  position: absolute;
+  width: 70vw;
+  height: 38vw;
+  left: -22%;
+  bottom: -25%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(65, 33, 140, .22), rgba(0, 158, 214, .08) 35%, transparent 70%);
+  filter: blur(35px);
+  transform: rotate(-18deg);
+}
+#kwmWarpStars {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  opacity: .98;
+}
+body > main, body > footer, .all-games-main, .site-footer,
+.account-header, .account-layout, .account-footer {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 700px) {
+  .kwm-space-haze::before { width: 90vw; top: -12%; right: -38%; opacity: .4; }
+  .kwm-space-haze::after { width: 110vw; height: 70vw; }
+  #kwmWarpStars { opacity: .82; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #kwmWarpStars { opacity: .2; }
+}

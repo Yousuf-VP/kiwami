@@ -3364,7 +3364,7 @@ input.hand-cursor-hover,textarea.hand-cursor-hover,select.hand-cursor-hover{bord
 
 /* KIWAMI NEBULA ATMOSPHERE */
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: -3; pointer-events: none; opacity: .9;
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .9;
   background:
     radial-gradient(ellipse at 16% 18%, rgba(91, 53, 194, .23), transparent 34%),
     radial-gradient(ellipse at 78% 24%, rgba(28, 73, 180, .2), transparent 37%),
@@ -3374,7 +3374,7 @@ body::before {
   background-size: 140% 140%; animation: nebulaDrift 32s ease-in-out infinite alternate;
 }
 body::after {
-  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: .42;
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .42;
   background-image:
     radial-gradient(1px 1px at 8% 14%, rgba(255,255,255,.9) 98%, transparent),
     radial-gradient(1px 1px at 22% 66%, rgba(195,205,255,.85) 98%, transparent),

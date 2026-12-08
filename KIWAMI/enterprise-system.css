@@ -1,0 +1,267 @@
+/* KIWAMI — enterprise visual system: Vercel precision × Apple product storytelling */
+:root{
+  --bg:#08090b;--bg-deep:#050608;--panel:rgba(18,19,23,.78);--panel-solid:#111216;
+  --line:rgba(255,255,255,.105);--line-strong:rgba(255,255,255,.17);
+  --text:#f5f5f7;--muted:#a1a1aa;--muted-2:#71717a;
+  --violet:#a78bfa;--cyan:#a5b4fc;--font-display:"DM Sans",sans-serif;--font-body:"DM Sans",sans-serif;
+  --page-width:1160px;
+}
+html{scroll-behavior:smooth;scroll-padding-top:100px}
+body{background:#08090b;color:var(--text);font-family:var(--font-body);letter-spacing:-.012em}
+body::before{opacity:.52!important;background:radial-gradient(ellipse at 50% -12%,rgba(111,91,170,.18),transparent 48%),radial-gradient(ellipse at 92% 45%,rgba(61,76,125,.09),transparent 34%),linear-gradient(180deg,#090a0d,#08090b 65%)!important;animation:none!important}
+body::after{opacity:.07!important}
+.cinematic-bg{opacity:.38;background:linear-gradient(180deg,rgba(7,8,11,.18),#08090b 90%)}
+.cinematic-bg::after{display:none}
+.cinematic-nebula-back{filter:blur(58px);opacity:.48}
+.cinematic-nebula-mid{filter:blur(48px);opacity:.38}
+.cinematic-dust{opacity:.09}
+.ambient{opacity:.045!important;filter:blur(150px)}
+.noise-overlay{opacity:.018}
+.section-shell{width:min(var(--page-width),calc(100% - 64px))}
+.section-space{padding-top:116px}
+
+/* Navigation — restrained, aligned, and consistent */
+.site-header{top:12px;padding-inline:24px}
+.navbar{width:min(1240px,100%);min-height:64px;padding:8px 12px 8px 18px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(12,13,16,.82);box-shadow:0 12px 40px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.055);backdrop-filter:blur(24px) saturate(125%);-webkit-backdrop-filter:blur(24px) saturate(125%)}
+.navbar::before{background:linear-gradient(110deg,rgba(255,255,255,.045),transparent 38%,transparent 75%,rgba(167,139,250,.035))}
+.site-header.header-scrolled{top:8px}
+.site-header.header-scrolled .navbar{border-color:rgba(255,255,255,.14);box-shadow:0 14px 44px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06)}
+.brand{gap:9px}.brand-logo-image{width:32px;height:32px;filter:none}
+.brand-name{font:700 13px "DM Sans",sans-serif;letter-spacing:.16em}
+.brand-period{color:#b7a3ff}
+.nav-links{gap:28px}
+.nav-link{color:#a1a1aa;font:500 12px "DM Sans",sans-serif}
+.nav-link::after{height:1px;background:#c4b5fd;box-shadow:none}
+.nav-link:hover,.nav-link.active{color:#fff}
+.nav-cta{padding:10px 14px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.055);color:#f4f4f5;font:600 11px "DM Sans",sans-serif}
+.nav-cta span{color:#c4b5fd}
+.nav-cta:hover{border-color:rgba(196,181,253,.42);background:rgba(196,181,253,.09);box-shadow:0 5px 20px rgba(0,0,0,.22);transform:translateY(-1px)}
+.account-nav-group{gap:2px;padding:3px;border-color:rgba(255,255,255,.11);border-radius:11px;background:rgba(255,255,255,.035);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(18px)}
+.account-nav-group:before{display:none}
+.account-nav-link{min-height:32px;padding-inline:10px;border-radius:8px;color:#c4c4cc;font:600 9px "DM Sans",sans-serif;letter-spacing:.055em}
+.account-nav-link:hover{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.07);box-shadow:none;transform:none}
+.account-nav-signup{border-color:rgba(196,181,253,.25);background:rgba(167,139,250,.12);box-shadow:none}
+.account-nav-signup:hover{border-color:rgba(196,181,253,.48);background:rgba(167,139,250,.18);box-shadow:none}
+.account-nav-signup span,.account-nav-icon{color:#c4b5fd;text-shadow:none}
+.cursor-toggle{opacity:.76;filter:grayscale(.35)}
+.menu-toggle{border-radius:9px;background:rgba(255,255,255,.04)}
+
+/* Product-page hero */
+.hero{min-height:850px;grid-template-columns:1fr;gap:4px;padding-top:160px;padding-bottom:92px;text-align:center}
+.hero-copy{display:flex;flex-direction:column;align-items:center;padding-top:0}
+.eyebrow{justify-content:center;color:#a1a1aa;font:600 9px "DM Sans",sans-serif;letter-spacing:.16em}
+.eyebrow-dot,.status-dot{width:6px;height:6px;background:#b7a3ff;box-shadow:0 0 9px rgba(183,163,255,.45)}
+.hero-title{max-width:1000px;margin-top:25px;font:600 clamp(48px,7.6vw,96px)/.99 "DM Sans",sans-serif;letter-spacing:-.075em;text-wrap:balance}
+.gradient-text{color:#d8ccff;background:linear-gradient(100deg,#f5f3ff 0%,#c4b5fd 55%,#a5b4fc 100%);background-clip:text;-webkit-background-clip:text;animation:none}
+.hero-description{max-width:620px;margin-top:24px;color:#a1a1aa;font-size:16px;line-height:1.75;text-wrap:balance}
+.hero-actions{justify-content:center;gap:11px;margin-top:30px}
+.button{min-height:46px;padding-inline:19px;border-radius:10px;font:600 12px "DM Sans",sans-serif;letter-spacing:0;gap:18px}
+.button:hover{transform:translateY(-2px)}
+.button-primary{border-color:rgba(196,181,253,.34);background:#eeeaff;color:#17131f;box-shadow:0 5px 22px rgba(167,139,250,.12)}
+.button-primary:hover{border-color:#fff;background:#fff;box-shadow:0 8px 26px rgba(167,139,250,.2)}
+.button-primary span{color:#5b4b83}
+.button-quiet,.button-outline{border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.035);color:#e4e4e7}
+.button-quiet:hover,.button-outline:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.075);color:#fff}
+.hero-meta{justify-content:center;margin-top:32px;color:#777780;font:500 8px "DM Sans",sans-serif;letter-spacing:.1em}
+.hero-art{min-height:210px;margin-top:-5px;perspective:none}
+.hero-logo-image{width:clamp(140px,16vw,205px);max-height:205px;filter:drop-shadow(0 12px 35px rgba(0,0,0,.45));opacity:.9}
+.hero-bottom-line{bottom:24px;color:#777780;font:500 8px "DM Sans",sans-serif;letter-spacing:.13em}
+.scroll-line{background:linear-gradient(90deg,#b7a3ff,transparent)}
+.home-player-card{width:min(100%,540px);grid-template-columns:44px minmax(0,1fr) auto;margin-top:30px;padding:13px 15px;border-color:rgba(255,255,255,.11);border-radius:13px;background:rgba(18,19,24,.7);box-shadow:0 12px 38px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.045);backdrop-filter:blur(20px)}
+.home-player-orbit{opacity:.2}
+.home-player-avatar{width:42px;height:42px;border:1px solid rgba(196,181,253,.25);border-radius:11px;background:linear-gradient(145deg,#5e5480,#272333);box-shadow:none;font:700 15px "DM Sans",sans-serif}
+.home-player-kicker{color:#aaa0c7;font:600 7px "DM Sans",sans-serif;letter-spacing:.13em}
+.home-player-copy strong{font:600 10px "DM Sans",sans-serif;letter-spacing:.04em}
+.home-player-copy>span:last-child{color:#a1a1aa;font-size:10px}
+.home-player-action{padding:9px 11px;border-color:rgba(196,181,253,.22);border-radius:8px;background:rgba(167,139,250,.08);color:#e7ddff;font:600 8px "DM Sans",sans-serif}
+.home-player-action:hover{border-color:rgba(196,181,253,.45);background:rgba(167,139,250,.14);transform:translateY(-1px)}
+.home-player-stats b{font:600 12px "DM Sans",sans-serif}
+
+/* Editorial section hierarchy */
+.section-heading{align-items:end;margin-bottom:34px}
+.section-heading h2,.studio-content h2,.cta-panel h2{font:600 clamp(34px,4.7vw,58px)/1.04 "DM Sans",sans-serif;letter-spacing:-.065em}
+.section-heading .eyebrow{justify-content:flex-start}
+.section-intro{max-width:340px;color:#a1a1aa;font-size:13px;line-height:1.75}
+.toolbar-label,.games-footer,.game-category,.game-status,.art-code,.art-index,.modal-kicker,.modal-footer,.stat-box span,.skill-heading,.developer-availability,.developer-visual-tag,.developer-visual-bottom,.developer-bottom,.footer-column h4,.footer-small,.footer-bottom{font-family:"DM Sans",sans-serif;letter-spacing:.1em}
+.toolbar-label{color:#85858e;font-size:8px}
+.circle-control{border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.035);color:#d4d4d8}
+.circle-control:hover{border-color:rgba(196,181,253,.38);background:rgba(167,139,250,.1);color:#fff;box-shadow:none;transform:translateY(-1px)}
+.games-track{gap:16px}
+.game-card{border:1px solid rgba(255,255,255,.105);border-radius:15px;background:#111216;box-shadow:0 12px 38px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035);transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.game-card:hover{transform:translateY(-4px);border-color:rgba(196,181,253,.28);box-shadow:0 20px 48px rgba(0,0,0,.3),0 0 0 1px rgba(196,181,253,.04)}
+.game-art{background:#0d0e12}
+.art-code,.art-index{text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.game-card-content{padding:20px 20px 22px;background:#111216}
+.game-category{color:#92929b;font-size:8px}
+.game-status{color:#a1a1aa;font-size:8px}
+.game-status i{background:#b7a3ff;box-shadow:none}
+.status-progress i{background:#8f9bb8;box-shadow:none}
+.game-card h3{font:600 19px "DM Sans",sans-serif;letter-spacing:-.035em}
+.game-card-content p{color:#a1a1aa;font-size:12px;line-height:1.75}
+.game-link{color:#d0c4ff;font:600 11px "DM Sans",sans-serif}
+.game-link:hover{color:#fff}
+.games-footer{color:#85858e;font-size:8px}
+.games-footer-line{background:linear-gradient(90deg,#b7a3ff,transparent)}
+.experience-card{border:1px solid rgba(255,255,255,.11);border-radius:16px;background:#111216;box-shadow:0 16px 48px rgba(0,0,0,.2)}
+.experience-art{background:radial-gradient(circle at 50% 50%,rgba(120,106,170,.15),transparent 48%),#0d0e12}
+.experience-art::before{opacity:.2}
+.experience-orbit{border-color:rgba(196,181,253,.2);box-shadow:none}
+.experience-hand{filter:grayscale(.35);opacity:.8}
+.experience-code,.experience-tag{color:#a1a1aa;font-family:"DM Sans",sans-serif}
+.experience-content h3{font:600 30px "DM Sans",sans-serif;letter-spacing:-.045em}
+.experience-content p{color:#a1a1aa}
+.studio-panel{border:1px solid rgba(255,255,255,.11);border-radius:18px;background:radial-gradient(circle at 80% 45%,rgba(110,92,158,.11),transparent 34%),#111216;box-shadow:0 22px 65px rgba(0,0,0,.22)}
+.studio-content p{color:#a1a1aa}
+.studio-ring{border-color:rgba(196,181,253,.14);box-shadow:none}
+.studio-ring-b{border-color:rgba(255,255,255,.12)}
+.studio-ring-c{border-color:rgba(196,181,253,.22);box-shadow:none}
+.studio-symbol{filter:none}
+.studio-panel-bottom{color:#85858e}
+.developer-card{border:1px solid rgba(255,255,255,.11);border-radius:18px;background:#111216;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.developer-card:hover{border-color:rgba(196,181,253,.24);box-shadow:0 24px 65px rgba(0,0,0,.28)}
+.developer-visual{background:radial-gradient(circle at 50% 45%,rgba(122,105,168,.17),transparent 45%),#0d0e12}
+.developer-grid{opacity:.18}
+.developer-orbit{border-color:rgba(196,181,253,.15)}
+.developer-orbit-two{border-color:rgba(255,255,255,.1)}
+.developer-monogram{background:linear-gradient(145deg,#f5f3ff,#b7a3ff 70%,#8585a8);background-clip:text;-webkit-background-clip:text;filter:none}
+.developer-info h3{font:600 clamp(30px,4vw,44px) "DM Sans",sans-serif;letter-spacing:-.06em}
+.developer-info h3 span{color:#c4b5fd}
+.developer-bio,.developer-role{color:#a1a1aa}
+.skill-list span{border-color:rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.035);color:#c4c4cc}
+.developer-availability{color:#a1a1aa}
+.developer-availability i{background:#b7a3ff;box-shadow:none}
+.cta-panel{border:1px solid rgba(255,255,255,.11);border-radius:18px;background:radial-gradient(circle at 78% 48%,rgba(124,101,174,.14),transparent 35%),#111216;box-shadow:0 22px 70px rgba(0,0,0,.24)}
+.cta-panel p{color:#a1a1aa}
+.cta-watermark{color:rgba(255,255,255,.035)}
+.site-footer{border-top:1px solid rgba(255,255,255,.09);background:#08090b}
+.footer-brand-column>p,.footer-note p{color:#a1a1aa}
+.footer-small,.footer-bottom{color:#71717a}
+.footer-column h4{color:#a1a1aa}
+.footer-column>a{color:#a1a1aa}
+.footer-column>a:hover,.footer-column .back-top{color:#c4b5fd}
+.footer-bottom{border-color:rgba(255,255,255,.08)}
+
+/* All-games catalogue */
+.all-games-main{padding-top:150px}
+.all-games-hero h1{font:600 clamp(48px,7vw,82px)/1 "DM Sans",sans-serif;letter-spacing:-.075em}
+.all-games-hero p{color:#a1a1aa;font-size:16px;line-height:1.75}
+.all-games-grid{gap:18px}
+.all-games-grid .game-card-content{min-height:240px}
+
+/* Account — same visual language, without the arcade neon */
+.account-header{width:min(1160px,calc(100% - 48px));padding:20px 0}
+.account-brand{font:700 13px "DM Sans",sans-serif;letter-spacing:.14em}
+.account-brand img{width:30px;height:30px}
+.account-brand span span{color:#c4b5fd}
+.back-home{color:#a1a1aa;font:600 9px "DM Sans",sans-serif;letter-spacing:.08em}
+body:has(.account-layout){background:#08090b}
+body:has(.account-layout)::before{opacity:.5;background:radial-gradient(ellipse at 50% 0%,rgba(111,91,170,.17),transparent 48%),#08090b;animation:none}
+.account-scene{background:radial-gradient(ellipse at 50% 45%,rgba(90,82,130,.08),transparent 56%)}
+.scene-orbit{opacity:.25;filter:none}
+.scene-light{opacity:.07;filter:blur(150px)}
+.account-layout{width:min(1080px,calc(100% - 48px));grid-template-columns:1fr minmax(360px,460px);gap:clamp(45px,8vw,110px)}
+.account-intro h1{font:600 clamp(42px,5.5vw,68px)/1.02 "DM Sans",sans-serif;letter-spacing:-.075em}
+.account-intro h1 span{background:linear-gradient(100deg,#f5f3ff,#c4b5fd 55%,#a5b4fc);background-clip:text;-webkit-background-clip:text}
+.account-intro>p{color:#a1a1aa;font-size:14px;line-height:1.8}
+.eyebrow{color:#a1a1aa}
+.eyebrow i{background:#b7a3ff;box-shadow:none}
+.world-list{color:#a1a1aa;font:600 8px "DM Sans",sans-serif}
+.orbit-ring{border-color:rgba(196,181,253,.15);box-shadow:none}
+.ring-two{border-color:rgba(255,255,255,.1)}
+.orbit-core{border-color:rgba(255,255,255,.15);border-radius:22px;background:linear-gradient(145deg,#292536,#111116);box-shadow:0 18px 45px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08);font-family:"DM Sans",sans-serif}
+.orbit-dot{background:#b7a3ff;box-shadow:none}
+.account-panel{border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(18,19,23,.92);box-shadow:0 28px 90px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.055);backdrop-filter:blur(24px)}
+.account-panel::before{background:linear-gradient(90deg,transparent,rgba(196,181,253,.48),transparent);box-shadow:none}
+.account-panel::after{border-color:rgba(255,255,255,.035);border-radius:14px}
+.panel-heading{border-color:rgba(255,255,255,.09);color:#c4b5fd;font:600 8px "DM Sans",sans-serif}
+.panel-heading b{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#a1a1aa}
+.form-heading small,.profile-top small{color:#b7a3ff;font:600 8px "DM Sans",sans-serif}
+.form-heading h2{font:600 25px "DM Sans",sans-serif;letter-spacing:-.055em}
+.form-heading p{color:#a1a1aa}
+label{color:#c4c4cc;font:600 9px "DM Sans",sans-serif;letter-spacing:.06em}
+input{border-color:rgba(255,255,255,.13);border-radius:9px;background:#0c0d11;color:#fff;font:500 12px "DM Sans",sans-serif}
+input:hover{border-color:rgba(255,255,255,.24)}
+input:focus{border-color:#b7a3ff;box-shadow:0 0 0 3px rgba(183,163,255,.12)}
+.primary-button{border:1px solid rgba(196,181,253,.3);border-radius:9px;background:#e9e4f5;color:#17131f;box-shadow:none;font:600 10px "DM Sans",sans-serif;letter-spacing:.04em}
+.primary-button span{color:#6c5a91}
+.primary-button:hover{border-color:#fff;background:#fff;box-shadow:0 8px 24px rgba(167,139,250,.13)}
+.text-button{color:#a1a1aa;font:500 11px "DM Sans",sans-serif}
+.text-button b{color:#d3c7f5;font:600 9px "DM Sans",sans-serif}
+.form-message{border-color:rgba(255,255,255,.09);border-radius:8px;background:rgba(255,255,255,.025);color:#a1a1aa}
+.panel-footer,.account-footer{color:#71717a;font:600 7px "DM Sans",sans-serif;letter-spacing:.1em}
+.profile-avatar{border:1px solid rgba(196,181,253,.2);border-radius:12px;background:linear-gradient(145deg,#5e5480,#272333);box-shadow:none;font:700 20px "DM Sans",sans-serif}
+.profile-metrics div,.record-row{border-color:rgba(255,255,255,.1);border-radius:9px;background:rgba(255,255,255,.025)}
+.profile-metrics b{font:600 18px "DM Sans",sans-serif}
+.profile-metrics span,.records-heading span{color:#a1a1aa;font:600 7px "DM Sans",sans-serif}
+.record-row b{font:600 9px "DM Sans",sans-serif}
+.record-row span{color:#c4b5fd;font:600 11px "DM Sans",sans-serif}
+.empty-records{border-color:rgba(255,255,255,.12);color:#a1a1aa}
+.account-footer{width:min(1160px,calc(100% - 48px))}
+#kiwami-starfield{opacity:.12}
+
+/* Consistent mobile behavior and reduced motion */
+@media(max-width:1000px){
+ .nav-links{gap:18px}.navbar{padding-inline:12px}
+ .hero{min-height:760px;padding-top:145px}
+ .account-layout{gap:36px}
+}
+@media(max-width:800px){
+ .section-space{padding-top:84px}
+ .hero{min-height:auto;padding-top:135px;padding-bottom:100px;gap:0}
+ .hero-art{min-height:170px;margin-top:4px}
+ .hero-logo-image{width:150px;max-height:150px}
+ .hero-meta{margin-top:25px}
+ .section-heading{align-items:flex-start;flex-direction:column;gap:15px}
+ .section-intro{max-width:520px}
+ .account-layout{grid-template-columns:1fr;max-width:500px;padding-top:28px}
+ .account-intro h1{font-size:46px}
+ .orbit-art{display:none}
+ .all-games-main{padding-top:125px}
+}
+@media(max-width:680px){
+ .section-shell{width:calc(100% - 36px)}
+ .site-header{top:8px;padding-inline:10px}
+ .navbar{min-height:58px;border-radius:13px}
+ .nav-links{gap:14px}
+ .nav-link{font-size:10px}
+ .brand-name{font-size:11px}
+ .brand-logo-image{width:28px;height:28px}
+ .account-nav-group{gap:1px;padding:2px}
+ .account-nav-link{min-height:29px;padding-inline:7px;font-size:7px}
+ .hero{padding-top:116px}
+ .hero-title{font-size:clamp(42px,11vw,64px)}
+ .hero-description{font-size:14px}
+ .hero-art{min-height:140px}
+ .hero-logo-image{width:125px;max-height:125px}
+ .home-player-card{grid-template-columns:40px minmax(0,1fr);gap:10px}
+ .home-player-action{grid-column:1/-1;justify-content:center}
+ .home-player-stats{grid-column:1/-1;justify-content:space-around}
+ .games-track{grid-template-columns:1fr}
+ .experience-card{grid-template-columns:1fr}
+ .experience-art{min-height:220px}
+ .studio-panel{grid-template-columns:1fr;padding:38px 25px}
+ .studio-visual{min-height:220px}
+ .developer-card{grid-template-columns:1fr}
+ .developer-visual{min-height:270px}
+ .all-games-grid{grid-template-columns:1fr}
+ .account-header,.account-footer{width:calc(100% - 32px)}
+ .account-layout{width:calc(100% - 32px)}
+ .account-panel{padding:21px}
+}
+@media(max-width:520px){
+ .nav-links{display:none}
+ .nav-actions{margin-left:auto}
+ .nav-actions>.nav-cta{display:none}
+ .account-nav-profile{max-width:70px}
+ .account-nav-profile span:last-child{max-width:45px}
+ .account-nav-login{padding-inline:6px}
+ .cursor-toggle{display:none!important}
+ .hero-meta{flex-wrap:wrap;font-size:7px}
+ .hero-bottom-line{font-size:7px}
+ .all-games-hero h1{font-size:48px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .cinematic-layer{transform:none!important}
+}

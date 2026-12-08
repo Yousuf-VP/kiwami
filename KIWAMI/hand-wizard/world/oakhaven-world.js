@@ -16,6 +16,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const addCollider=(x,z,halfX,halfZ=halfX,angle=0)=>obstacles.push({x,z,halfX,halfZ,angle});
   const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
   const walkableSurfaces=[];
+  const animatedLights=[];
   const mat = (color, roughness=.9, metalness=0, extra={}) => { if (typeof metalness === 'object') { extra=metalness; metalness=0; } return new T.MeshStandardMaterial({color,roughness,metalness,...extra}); };
   // User-provided Oakhaven masonry texture (stored in KIWAMI/assets).
   const stoneTexture=new T.TextureLoader().load(new URL('../../assets/stone.jpg',import.meta.url).href);
@@ -72,6 +73,45 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   function box(parent,material,x,y,z,w,h,d,ry=0){
     const m=mesh(new T.BoxGeometry(w,h,d),material,parent,x,y,z);m.rotation.y=ry;return m;
+  }
+  // Detailed iron-and-glass lanterns with a sheltered animated flame.
+  function makeLantern(parent,x,y,z,scale=1){
+    const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
+    const glassGlow=new T.MeshPhysicalMaterial({color:0xffc979,emissive:0xff8a32,emissiveIntensity:.42,roughness:.2,metalness:0,transparent:true,opacity:.34,transmission:.18,thickness:.06,clearcoat:.8,side:T.DoubleSide});
+    mesh(new T.CylinderGeometry(.18,.2,.075,16),iron,g,0,-.27,0);
+    mesh(new T.CylinderGeometry(.15,.18,.055,16),iron,g,0,.27,0);
+    mesh(new T.CylinderGeometry(.045,.055,.12,12),iron,g,0,.36,0);
+    mesh(new T.TorusGeometry(.105,.025,8,20),iron,g,0,.46,0);
+    for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+      const px=Math.cos(a)*.145,pz=Math.sin(a)*.115;
+      mesh(new T.CylinderGeometry(.018,.018,.48,8),iron,g,px,0,pz);
+    }
+    for(const side of [-1,1]){
+      mesh(new T.BoxGeometry(.012,.42,.19),glassGlow,g,side*.14,0,0,false,false);
+      mesh(new T.BoxGeometry(.19,.42,.012),glassGlow,g,0,0,side*.11,false,false);
+    }
+    const flameShape=new T.Shape();
+    flameShape.moveTo(0,-.18);
+    flameShape.bezierCurveTo(-.17,-.02,-.09,.17,0,.38);
+    flameShape.bezierCurveTo(.035,.22,.22,.08,.13,-.08);
+    flameShape.bezierCurveTo(.1,-.16,.045,-.19,0,-.18);
+    const flameGeo=new T.ShapeGeometry(flameShape,12);
+    const flameMat=new T.MeshBasicMaterial({color:0xff9a35,transparent:true,opacity:.94,side:T.DoubleSide,depthWrite:false,toneMapped:false});
+    const innerMat=new T.MeshBasicMaterial({color:0xffe3a0,transparent:true,opacity:.88,side:T.DoubleSide,depthWrite:false,toneMapped:false});
+    const flame=mesh(flameGeo,flameMat,g,0,-.01,.015,false,false);flame.scale.set(.72,.86,1);
+    const inner=mesh(flameGeo,innerMat,g,0,-.08,.035,false,false);inner.scale.set(.34,.55,1);
+    const flameSide=mesh(flameGeo,flameMat,g,0,-.01,-.015,false,false);flameSide.rotation.y=Math.PI/2;flameSide.scale.set(.58,.78,1);
+    const light=new T.PointLight(0xffa64e,0,scale*10,2);light.position.set(0,.02,0);g.add(light);
+    animatedLights.push({light,flame,inner,flameSide,base:2.5*scale,phase:rand(0,Math.PI*2)});
+    return g;
+  }
+  function addPathTorch(x,z){
+    const post=new T.Group();post.position.set(x,groundY(x,z,.02),z);group.add(post);
+    mesh(new T.CylinderGeometry(.075,.13,2.55,14,3),barkMat,post,0,1.28,0);
+    mesh(new T.CylinderGeometry(.19,.23,.16,12),iron,post,0,.12,0);
+    const arm=mesh(new T.CylinderGeometry(.045,.06,.58,10),iron,post,.22,2.48,0);arm.rotation.z=Math.PI/2;
+    makeLantern(post,.42,2.68,0,.82);
+    addCollider(x,z,.2,.2);
   }
   // Hand-built architectural surfaces: irregular stone courses and shaped gable ends.
   // These are authored BufferGeometry meshes, not stacks of primitive blocks.
@@ -431,12 +471,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     box(g,roofMat,-w*.2,3.45,d/2+.85,2.25,.16,1.35);
     for(const side of [-1,1]){const post=box(g,timber,-w*.2+side*.92,1.8,d/2+1.32,.14,3.3,.14);const bracket=box(g,timber,-w*.2+side*.53,3.05,d/2+1.08,.12,.85,.12);bracket.rotation.z=side*.62;}
     const chimney=box(g,paleStone,w*.28,6.15,-d*.2,.82,2.1,.9);box(g,darkStone,w*.28,7.23,-d*.2,.96,.18,1.02);
-    // Warm lanterns flanking the entry.
+    // Detailed glass lanterns at the entry and a warm interior hanging lamp.
     for(const side of [-1,1]){
-      const lx=-w*.2+side*1.05,ly=2.45,lz=d/2+.48;
-      box(g,iron,lx,ly,lz,.16,.22,.16);
-      const glow=mesh(new T.BoxGeometry(.22,.3,.22),mat(0xffc36e,.35,{emissive:0xff8a32,emissiveIntensity:1.5}),g,lx,ly-.13,lz);
+      const lx=-w*.2+side*1.05,lz=d/2+.48;
+      makeLantern(g,lx,2.45,lz,.76);
     }
+    makeLantern(g,0,3.05,0,.62);
     // Rotated rectangular footprint covers the complete house, including its doorway.
     addCollider(x,z,w*.5+.62,d*.5+.62,angle);
     return g;
@@ -520,56 +560,58 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // River channel follows the eastern valley, with natural banks and two crossings.
   // Match the exact centreline used by the terrain heightfield's carved channel.
   const riverCenterAt=z=>37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
-  const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=riverCenterAt(z);riverPts.push(new T.Vector3(x,terrainHeightAt(x,z)+.92,z));}
+  const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=riverCenterAt(z);riverPts.push(new T.Vector3(x,terrainHeightAt(x,z)+.18,z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
-  // Nearest-channel query used by the player controller for buoyancy/current.
+  // Current flows from the rocky headwater at +Z toward the southern outlet.
+  // Bridge crossings are excluded so the river current cannot slide the player sideways.
   function getRiverCurrent(x,z){
+    if([-22,30].some(bridgeZ=>Math.abs(z-bridgeZ)<3.6&&Math.abs(x-riverCenterAt(bridgeZ))<7.4))return null;
     let nearest=null,bestDistance=Infinity;
     for(let i=0;i<=120;i++){
       const t=i/120,p=riverCurve.getPoint(t),d=Math.hypot(x-p.x,z-p.z);
       if(d<bestDistance){bestDistance=d;nearest={t,p};}
     }
-    if(bestDistance>6.0)return null;
-    const tangent=riverCurve.getTangent(nearest.t);
-    const strength=(1-Math.min(bestDistance/6.0,1))*.95;
-    return {x:tangent.x*strength,z:tangent.z*strength,distance:bestDistance,waterLevel};
+    if(bestDistance>6.8)return null;
+    const tangent=riverCurve.getTangent(nearest.t),strength=(1-Math.min(bestDistance/6.8,1))*.72;
+    return {x:-tangent.x*strength,z:-tangent.z*strength,distance:bestDistance,waterLevel};
   }
-  for(let i=0;i<=220;i++){
-    const t=i/220,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t);
+  // Subdivided water follows the actual carved terrain cross-section instead
+  // of floating as a flat ribbon. This produces a filled, terrain-water look.
+  const waterRows=260,waterCols=18,riverHalfWidth=6.35;
+  for(let i=0;i<=waterRows;i++){
+    const t=i/waterRows,p=riverCurve.getPoint(t),tan=riverCurve.getTangent(t);
     const side=new T.Vector3(-tan.z,0,tan.x).normalize();
-    const halfWidth=5.55+Math.sin(i*.13)*.16+Math.sin(i*.037)*.1;
-    const lx=p.x+side.x*halfWidth,lz=p.z+side.z*halfWidth;
-    const rx=p.x-side.x*halfWidth,rz=p.z-side.z*halfWidth;
-    // Broad continuous water surface fills the whole carved river channel.
-    riverVerts.push(lx,p.y-.08,lz,rx,p.y-.08,rz);
-    riverUvs.push(0,t*30,1,t*30);
-    if(i<220){const a=i*2;riverIdx.push(a,a+2,a+1,a+1,a+2,a+3);}
+    const halfWidth=riverHalfWidth+Math.sin(i*.13)*.12+Math.sin(i*.037)*.08;
+    for(let j=0;j<=waterCols;j++){
+      const u=j/waterCols,across=(u-.5)*2*halfWidth;
+      const x=p.x+side.x*across,z=p.z+side.z*across;
+      riverVerts.push(x,terrainHeightAt(x,z)+.19,z);
+      riverUvs.push(u,t*30);
+      if(i<waterRows&&j<waterCols){
+        const a=i*(waterCols+1)+j,b=a+waterCols+1;
+        riverIdx.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
   }
-  // Procedural tiling normal map keeps the river self-contained (no remote texture dependency).
-  const normalSize=64,normalData=new Uint8Array(normalSize*normalSize*4);
+  // Very subtle normal detail keeps reflections calm rather than choppy.
+  const normalSize=128,normalData=new Uint8Array(normalSize*normalSize*4);
   for(let y=0;y<normalSize;y++)for(let x=0;x<normalSize;x++){
     const i=(y*normalSize+x)*4;
-    normalData[i]=128+Math.sin(x*.19+y*.11)*34+Math.sin(y*.37)*10;
-    normalData[i+1]=128+Math.cos(y*.17-x*.09)*34+Math.cos(x*.29)*9;
-    normalData[i+2]=232;normalData[i+3]=255;
+    normalData[i]=128+Math.sin(x*.11+y*.07)*8+Math.sin(y*.19)*3;
+    normalData[i+1]=128+Math.cos(y*.13-x*.06)*8+Math.cos(x*.17)*3;
+    normalData[i+2]=254;normalData[i+3]=255;
   }
   const waterNormals=new T.DataTexture(normalData,normalSize,normalSize,T.RGBAFormat);
   waterNormals.wrapS=waterNormals.wrapT=T.RepeatWrapping;waterNormals.needsUpdate=true;
+  waterNormals.magFilter=T.LinearFilter;waterNormals.minFilter=T.LinearMipmapLinearFilter;waterNormals.generateMipmaps=true;
   const waterLevel=riverPts.reduce((sum,p)=>sum+p.y,0)/riverPts.length;
-  const waterVerts=[];
-  for(let i=0;i<riverVerts.length;i+=3)waterVerts.push(riverVerts[i],-riverVerts[i+2],riverVerts[i+1]-waterLevel);
   const waterGeo=new T.BufferGeometry();
-  waterGeo.setAttribute('position',new T.Float32BufferAttribute(waterVerts,3));
+  waterGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));
   waterGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));
   waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
-  const riverWater=new Water(waterGeo,{
-    textureWidth:512,textureHeight:512,waterNormals,
-    sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),
-    sunColor:0xffe8c9,waterColor:0x174d62,
-    distortionScale:10.2,alpha:1,fog:true
-  });
-  riverWater.rotation.x=-Math.PI/2;riverWater.position.y=waterLevel;
-  riverWater.renderOrder=2;group.add(riverWater);
+  const riverMaterial=new T.MeshPhysicalMaterial({color:0x83bac4,roughness:.2,metalness:.025,clearcoat:1,clearcoatRoughness:.12,normalMap:waterNormals,normalScale:new T.Vector2(.035,.035),envMapIntensity:.8,side:T.DoubleSide});
+  const riverWater=new T.Mesh(waterGeo,riverMaterial);
+  riverWater.name='Terrain-conforming Oakhaven river';riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
   // A separate physically reflective Water surface sits inside the hollow well.
   const wellWater=new Water(new T.CircleGeometry(1.005,64),{
     textureWidth:256,textureHeight:256,waterNormals,
@@ -581,7 +623,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   wellWater.renderOrder=3;well.add(wellWater);
   // Curved translucent waterfall at the southern river outlet.
   const fallX=riverCenterAt(-72);
-  const fallZ=-72,fallTop=waterLevel,fallDrop=5.2,fallWidth=5.1;
+  const fallZ=-72,fallTop=terrainHeightAt(fallX,fallZ)+.19,fallDrop=5.2,fallWidth=5.1;
   const fallCanvas=document.createElement('canvas');fallCanvas.width=128;fallCanvas.height=512;
   const fallCtx=fallCanvas.getContext('2d'),fallGrad=fallCtx.createLinearGradient(0,0,128,0);
   fallGrad.addColorStop(0,'rgba(150,218,235,0)');fallGrad.addColorStop(.16,'rgba(190,235,245,.62)');
@@ -598,6 +640,15 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const fallGeo=new T.BufferGeometry();fallGeo.setAttribute('position',new T.Float32BufferAttribute(fallVerts,3));fallGeo.setAttribute('uv',new T.Float32BufferAttribute(fallUvs,2));fallGeo.setIndex(fallIndices);fallGeo.computeVertexNormals();
   const fallMat=new T.MeshPhysicalMaterial({map:fallTexture,color:0xc8eff7,transparent:true,opacity:.78,roughness:.12,metalness:.08,clearcoat:1,side:T.DoubleSide,depthWrite:false});
   const waterfall=mesh(fallGeo,fallMat,group,fallX,0,0,false,false);waterfall.renderOrder=3;
+  // Rocky mountain headwater at the raised end of the stream.
+  const headX=riverCenterAt(72),headZ=72,headBase=terrainHeightAt(headX,headZ)+.19,headDrop=3.6;
+  const headwater=mesh(new T.PlaneGeometry(4.1,headDrop,2,24),fallMat.clone(),group,headX,headBase+headDrop*.5,headZ+1.05,false,false);
+  headwater.rotation.y=Math.PI;headwater.renderOrder=3;
+  for(let i=0;i<18;i++){
+    const side=i%2?1:-1,offset=rand(2.3,5.1),rx=headX+side*offset,rz=headZ+rand(-1.4,2.8),ry=terrainHeightAt(rx,rz);
+    const b=mesh(new T.DodecahedronGeometry(rand(.75,1.5),1),rockMat,group,rx,ry+.25,rz,true,true);
+    b.scale.set(rand(1.1,1.8),rand(.7,1.35),rand(.9,1.55));b.rotation.set(rand(-.22,.22),rand(0,6.28),rand(-.22,.22));
+  }
   const foamMat=new T.MeshPhysicalMaterial({color:0xe7f5f3,roughness:.24,transparent:true,opacity:.68,clearcoat:.8});
   const foam=mesh(new T.CircleGeometry(3.25,48),foamMat,group,fallX,fallTop-fallDrop+.08,fallZ-.12,false,false);foam.rotation.x=-Math.PI/2;foam.renderOrder=4;
   const mistMat=new T.MeshBasicMaterial({color:0xd8e9e5,transparent:true,opacity:.12,depthWrite:false});
@@ -605,14 +656,13 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(let i=0;i<9;i++){const puff=mesh(new T.SphereGeometry(rand(.45,.95),12,10),mistMat,group,fallX+rand(-2.4,2.4),fallTop-fallDrop+rand(.1,1.4),fallZ-rand(.2,1.8),false,false);puff.scale.y=.48;puff.userData.baseY=puff.position.y;mistPuffs.push(puff);}
   // Sculpted riverbed and broad natural banks. The banks use exposed earth,
   // gravel and grass verges so the river reads as a channel, not a blue strip.
-  const riverbedMat=mat(0x4c5949,1,{map:earthTexture,bumpMap:earthTexture,bumpScale:.035});
-  ribbon(riverPts.map(p=>[p.x,p.z]),12.1,riverbedMat,.035,160);
   const bankMat=new T.MeshStandardMaterial({color:0xb39a70,map:earthTexture,bumpMap:earthTexture,bumpScale:.055,roughness:1});
-  // Broad, shallow banks frame the wider watercourse without leaving dry gaps.
+  // Gravel and grass shoulders stay outside the water boundary; the sculpted
+  // terrain itself forms the riverbed, with no dark overlay ribbon.
   for(const side of [-1,1]){
-    const bankPts=riverPts.map(p=>[p.x+side*6.0,p.z]);
-    ribbon(bankPts,1.5,bankMat,.055,160);
-    const vergePts=riverPts.map(p=>[p.x+side*7.45,p.z]);
+    const bankPts=riverPts.map(p=>[p.x+side*7.15,p.z]);
+    ribbon(bankPts,1.15,bankMat,.055,160);
+    const vergePts=riverPts.map(p=>[p.x+side*8.35,p.z]);
     ribbon(vergePts,.62,vergeMat,.075,160);
   }
   // Curved timber footbridges: each plank rises into a shallow arch and the
@@ -666,6 +716,13 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         box(bridge,timber,px,py+.52,side*1.98,.15,.96,.15);
       }
     }
+  }
+  // Warm path torches guide the town lanes and bridge approaches.
+  const torchSpots=[[-4.4,55],[4.4,39],[-4.4,22],[4.4,5],[-4.4,-12],[4.4,-29],[-4.4,-47],[4.4,-63]];
+  for(const [x,z] of torchSpots)addPathTorch(x,z);
+  for(const z of [-22,30]){
+    const x=riverCenterAt(z);
+    addPathTorch(x-7.8,z-1.8);addPathTorch(x+7.8,z+1.8);
   }
   // Farmstead, tilled beds, crop rows, barn and livestock paddock south-west.
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
@@ -724,15 +781,24 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
   return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0,daylight=1,sunDirection=null){
-      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*2.35;
-      if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*1.05;
+      waterNormals.offset.y=time*.006;
+      if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*.42;
+      animatedLights.forEach(lamp=>{
+        const flicker=.88+Math.sin(time*8.2+lamp.phase)*.075+Math.sin(time*17.1+lamp.phase*1.7)*.045;
+        lamp.light.intensity=lamp.base*(.12+(1-daylight)*.88)*flicker;
+        lamp.flame.scale.x=.72*(1+Math.sin(time*12+lamp.phase)*.12);
+        lamp.flame.scale.y=.86*(1+Math.sin(time*9.4+lamp.phase)*.1);
+        lamp.flame.rotation.z=Math.sin(time*7.3+lamp.phase)*.055;
+        lamp.inner.scale.y=.55*(1+Math.sin(time*13+lamp.phase)*.12);
+        lamp.flameSide.scale.x=.58*(1+Math.sin(time*10.6+lamp.phase)*.1);
+      });
       for(const waterSurface of [riverWater,wellWater]){
         const uniforms=waterSurface.material?.uniforms;
         if(uniforms?.sunDirection&&sunDirection)uniforms.sunDirection.value.copy(sunDirection);
         if(uniforms?.sunColor)uniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);
         if(uniforms?.waterColor)uniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
       }
-      fallTexture.offset.y=-time*1.65;
+      fallTexture.offset.y=-time*.62;
       orbCore.position.y=2.05+Math.sin(time*1.35)*.075;orbShell.position.y=orbCore.position.y;
       orbRingA.position.y=orbCore.position.y;orbRingB.position.y=orbCore.position.y;
       orbRingA.rotation.y=time*.48;orbRingB.rotation.z=-time*.34;

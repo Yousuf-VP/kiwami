@@ -310,7 +310,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const squareMat=mat(0x777568,.98);
   const square=mesh(new T.CircleGeometry(10.5,64),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
   const cobbleMat=mat(0x99927f,.96);
-  for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.IcosahedronGeometry(s,1),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
+  for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.IcosahedronGeometry(s,2),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
   // A low circular stone fountain marks the village centre.
   const fountain=new T.Group();fountain.position.set(0,groundY(0,0),0);group.add(fountain);
   addCollider(0,0,2.45,2.45);
@@ -318,7 +318,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   mesh(new T.CylinderGeometry(1.86,1.95,.12,48),darkStone,fountain,0,.79,0);
   const waterMat=new T.MeshPhysicalMaterial({color:0x5b9ca5,roughness:.16,metalness:.12,clearcoat:.8,transparent:true,opacity:.92});
   const water=mesh(new T.CircleGeometry(1.72,32),waterMat,fountain,0,.86,0,false,false);water.rotation.x=-Math.PI/2;
-  mesh(new T.CylinderGeometry(.22,.35,1.2,8),paleStone,fountain,0,1.4,0);
+  mesh(new T.CylinderGeometry(.22,.35,1.2,18),paleStone,fountain,0,1.4,0);
   const orbCore=mesh(new T.SphereGeometry(.48,48,32),new T.MeshPhysicalMaterial({color:0xbfeeff,metalness:.28,roughness:.08,transmission:.34,thickness:.6,ior:1.42,clearcoat:1,clearcoatRoughness:.025,emissive:0x4b9dbb,emissiveIntensity:1.05}),fountain,0,2.05,0,false,false);
   const orbShell=mesh(new T.SphereGeometry(.58,40,28),new T.MeshPhysicalMaterial({color:0x8bdfff,metalness:.12,roughness:.04,transmission:.92,thickness:.12,ior:1.33,transparent:true,opacity:.18,clearcoat:1,side:T.DoubleSide,depthWrite:false}),fountain,0,2.05,0,false,false);
   const orbRingA=mesh(new T.TorusGeometry(.72,.025,10,96),new T.MeshStandardMaterial({color:0xd9f6ff,metalness:.82,roughness:.16,emissive:0x3c9bbd,emissiveIntensity:.42}),fountain,0,2.05,0,false,false);orbRingA.rotation.set(.72,.2,.1);
@@ -506,7 +506,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(const sx of [-1.35,1.35])for(const sz of [-.85,.85])box(stall,timber,sx,1.35,sz,.13,2.7,.13);
     box(stall,mat(c,.82),0,2.72,0,3.25,.16,2.2);
     box(stall,timber,0,.95,1.02,3.1,.35,.28);
-    for(let j=0;j<5;j++)mesh(new T.SphereGeometry(.16,7,6),mat(j%2?0xe4a44e:0x9e4c35,.8),stall,-1.1+j*.55,1.28,1.02);
+    for(let j=0;j<5;j++)mesh(new T.SphereGeometry(.16,16,12),mat(j%2?0xe4a44e:0x9e4c35,.8),stall,-1.1+j*.55,1.28,1.02);
   }
   // Inn at the north side of the square, with a sign and porch.
   const inn=new T.Group();inn.position.set(10,groundY(10,-34),-34);group.add(inn);
@@ -521,15 +521,15 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   gableRoof(chapel,10,13,6.55,10.2,roof,timber);
   box(chapel,timber,0,8.7,6.65,1.4,2.8,.2);
   const tower=box(chapel,paleStone,0,8.3,-5.7,3.3,9,3.3);
-  const spire=mesh(new T.ConeGeometry(2.5,5,8),roof,chapel,0,15,-5.7);
+  const spire=mesh(new T.ConeGeometry(2.5,5,24),roof,chapel,0,15,-5.7);
   const cross=box(chapel,iron,0,18,-5.7,.22,2.2,.22);
   addCollider(-35,-34,6.45,7.9);
   // Southern gatehouse and palisade ring with a wide road opening.
   const gate=new T.Group();gate.position.set(0,groundY(0,54),54);group.add(gate);
-  for(const x of [-4.2,4.2]){mesh(new T.CylinderGeometry(.65,.85,5.2,10),stone,gate,x,2.6,0);const cap=mesh(new T.ConeGeometry(.9,1.2,8),roofWarm,gate,x,5.8,0);addCollider(x,54,.92,.92);}
+  for(const x of [-4.2,4.2]){mesh(new T.CylinderGeometry(.65,.85,5.2,10),stone,gate,x,2.6,0);const cap=mesh(new T.ConeGeometry(.9,1.2,18),roofWarm,gate,x,5.8,0);addCollider(x,54,.92,.92);}
   box(gate,timber,0,4.9,0,9,.45,.6);
   for(const x of [-2.1,2.1]){box(gate,timber,x,1.8,0,.22,3.6,.4);addCollider(x,54,.22,.42);for(let k=0;k<5;k++)box(gate,timber,x+(k-2)*.42,1.8,.24,.1,3.3,.12);}
-  for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,6),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;addCollider(x,z,.2,.2);if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
+  for(let i=0;i<104;i++){const a=i/104*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*45;if(Math.abs(x)<6&&z>42)continue;const y=groundY(x,z);const post=mesh(new T.CylinderGeometry(.09,.15,2.9,14),timber,group,x,y+1.45,z);post.rotation.z=Math.cos(a)*-.07;post.rotation.x=Math.sin(a)*.07;addCollider(x,z,.2,.2);if(i%2===0){const rail=box(group,timber,x,y+2.05,z,2.1,.13,.15,-a);}}
   // Natural exposed bedrock: irregular outcrops embedded into the valley slopes.
   // The wild rock texture is used only on geological formations, never on meadow ground.
   const outcropGeo=new T.IcosahedronGeometry(1,2);
@@ -550,7 +550,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   for(const [x,z] of outcropSpots){
     for(let j=0;j<3;j++){
       const a=rand(0,Math.PI*2),r=rand(2.2,4.2),px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
-      const size=rand(.45,1.05),b=mesh(new T.IcosahedronGeometry(1,1),rockMat,group,px,groundY(px,pz,size*.22),pz,true,true);
+      const size=rand(.45,1.05),b=mesh(new T.IcosahedronGeometry(1,2),rockMat,group,px,groundY(px,pz,size*.22),pz,true,true);
       b.scale.set(size*rand(1.1,1.8),size*rand(.65,1.05),size*rand(.9,1.5));b.rotation.set(rand(-.3,.3),rand(0,6.28),rand(-.3,.3));
     }
   }
@@ -643,7 +643,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   headwater.rotation.y=Math.PI;headwater.renderOrder=3;
   for(let i=0;i<18;i++){
     const side=i%2?1:-1,offset=rand(2.3,5.1),rx=headX+side*offset,rz=headZ+rand(-1.4,2.8),ry=terrainHeightAt(rx,rz);
-    const b=mesh(new T.DodecahedronGeometry(rand(.75,1.5),1),rockMat,group,rx,ry+.25,rz,true,true);
+    const b=mesh(new T.DodecahedronGeometry(rand(.75,1.5),2),rockMat,group,rx,ry+.25,rz,true,true);
     b.scale.set(rand(1.1,1.8),rand(.7,1.35),rand(.9,1.55));b.rotation.set(rand(-.22,.22),rand(0,6.28),rand(-.22,.22));
   }
   const foamMat=new T.MeshPhysicalMaterial({color:0xe7f5f3,roughness:.24,transparent:true,opacity:.68,clearcoat:.8});
@@ -766,7 +766,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   shrubs.castShadow=true;group.add(shrubs);
   // River stones are placed only on the banks. No reeds, stakes or stick-like
   // props are allowed inside the flowing water surface.
-  const pebbleGeo=new T.IcosahedronGeometry(1,1),pebbleMat=rockMat,pebbles=new T.InstancedMesh(pebbleGeo,pebbleMat,140),pd=new T.Object3D();
+  const pebbleGeo=new T.IcosahedronGeometry(1,2),pebbleMat=rockMat,pebbles=new T.InstancedMesh(pebbleGeo,pebbleMat,140),pd=new T.Object3D();
   for(let i=0;i<140;i++){
     const z=rand(-68,68),side=rand(0,1)<.5?-1:1;
     const x=riverCenterAt(z)+side*rand(2.45,4.15);
@@ -779,7 +779,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const barrelMat=mat(0x8a633e,.92);
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
-  for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,4),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
+  for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,14),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}
   return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0,daylight=1,sunDirection=null){
       waterNormals.offset.y=time*.006;

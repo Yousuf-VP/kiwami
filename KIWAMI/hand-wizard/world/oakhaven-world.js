@@ -762,6 +762,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const peakX=51,peakZ=69,trailPoints=[[36,55],[40,56],[44,59],[43,63],[46,66],[49,68],[51,69]];
   const mountainTrail=ribbon(trailPoints,2.65,rockMat,.18,150);
   mountainTrail.material=rockMat;
+  addPathTorch(42,58);addPathTorch(48,67);
   const trailCurve=new T.CatmullRomCurve3(trailPoints.map(([x,z])=>new T.Vector3(x,groundY(x,z,.2),z)));
   for(let i=0;i<48;i++){
     const t=(i+.5)/48,p=trailCurve.getPoint(t),tan=trailCurve.getTangent(t),step=mesh(new T.BoxGeometry(2.35,.16,.42),rockMat,group,p.x,groundY(p.x,p.z,.2)+.08,p.z,false,true);
@@ -787,7 +788,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   gableInfill(summit,wallStone,5.8,3.12,4.8,.3,2.65);
   gableInfill(summit,wallStone,5.8,3.12,4.8,.3,-2.65);
   gableRoof(summit,5.9,5.6,3.15,5.05,roofWarm,timber);
-  box(summit,timberLight,0,1.45,2.84,1.05,2.25,.12);
+  box(summit,timberLight,-.55,1.45,2.45,1.05,2.25,.12,-.9);
   box(summit,iron,-.42,1.48,2.93,.08,.08,.06);
   for(const wx of [-1.75,1.75]){
     box(summit,glass,wx,1.85,2.83,.72,.88,.055);

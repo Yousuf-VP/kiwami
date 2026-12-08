@@ -27,7 +27,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const plankTexture=new T.TextureLoader().load(new URL('../../assets/plank.jpg',import.meta.url).href);
   const rockTexture=new T.TextureLoader().load(new URL('../../assets/rock.jpg',import.meta.url).href);
   for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
-  woodTexture.repeat.set(2,2);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
+  woodTexture.repeat.set(1.25,1.45);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
   const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), wallStone=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025,side:T.DoubleSide}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
   // No flat white plaster: every cottage wall and gable uses the user's stone texture.
   const plasterMat=mat(0xb8a98e,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.022,side:T.DoubleSide});
@@ -46,7 +46,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const earthNormal=normalFrom(earthTexture,1.4), earthRough=roughnessFrom(earthTexture,232,18);
   // TextureLoader images arrive asynchronously; do not draw woodTexture into
   // canvases during world construction. Use the colour map directly for bark.
-  const barkMat=new T.MeshStandardMaterial({color:0xd0a078,map:woodTexture,bumpMap:woodTexture,bumpScale:.012,roughness:.96});
+  const barkCanvas=document.createElement('canvas');barkCanvas.width=512;barkCanvas.height=512;
+  const barkCtx=barkCanvas.getContext('2d'),barkGrad=barkCtx.createLinearGradient(0,0,512,0);
+  barkGrad.addColorStop(0,'#777');barkGrad.addColorStop(.2,'#b5b5b5');barkGrad.addColorStop(.46,'#666');barkGrad.addColorStop(.72,'#a4a4a4');barkGrad.addColorStop(1,'#626262');
+  barkCtx.fillStyle=barkGrad;barkCtx.fillRect(0,0,512,512);
+  for(let i=0;i<1900;i++){const x=rand(0,512),y=rand(0,512),len=rand(10,145);barkCtx.strokeStyle='rgba(20,20,20,'+rand(.08,.3)+')';barkCtx.lineWidth=rand(.5,2.6);barkCtx.beginPath();barkCtx.moveTo(x,y);barkCtx.bezierCurveTo(x+rand(-5,5),y+len*.3,x+rand(-8,8),y+len*.7,x+rand(-3,3),y+len);barkCtx.stroke();}
+  for(let i=0;i<125;i++){const x=rand(0,512),y=rand(0,512);barkCtx.strokeStyle='rgba(235,235,235,.2)';barkCtx.lineWidth=rand(.5,2);barkCtx.beginPath();barkCtx.moveTo(x,y);barkCtx.lineTo(x+rand(-2,2),y+rand(12,45));barkCtx.stroke();}
+  const barkBump=new T.CanvasTexture(barkCanvas);barkBump.wrapS=barkBump.wrapT=T.RepeatWrapping;barkBump.repeat.set(1.25,1.45);
+  const barkMat=new T.MeshStandardMaterial({color:0xffffff,map:woodTexture,bumpMap:barkBump,bumpScale:.085,roughness:1});
   const leafShape=new T.Shape();leafShape.moveTo(0,0);leafShape.quadraticCurveTo(.18,.16,.43,.36);leafShape.quadraticCurveTo(.22,.42,0,.57);leafShape.quadraticCurveTo(-.18,.42,-.43,.36);leafShape.quadraticCurveTo(-.18,.16,0,0);
   const leafGeo=new T.ShapeGeometry(leafShape,4);leafGeo.translate(0,.285,0);
   const leafMat=mat(0xffffff,.96,{side:T.DoubleSide});
@@ -334,7 +341,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       new T.Vector3(0,0,0),new T.Vector3(leanX*.25,h*.28,leanZ*.25),
       new T.Vector3(leanX*.55,h*.62,leanZ*.55),new T.Vector3(leanX,h,leanZ)
     ]);
-    const trunkSegments=18,radialSegments=12,frames=trunkCurve.computeFrenetFrames(trunkSegments,false);
+    const trunkSegments=32,radialSegments=20,frames=trunkCurve.computeFrenetFrames(trunkSegments,false);
     const trunkPos=[],trunkUv=[],trunkIndex=[];
     for(let i=0;i<=trunkSegments;i++){
       const t=i/trunkSegments,center=trunkCurve.getPointAt(t),radius=.56*(1-t)+.115*t;
@@ -342,7 +349,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         const a=j/radialSegments*Math.PI*2,n=frames.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i],Math.sin(a));
         const rough=1+Math.sin(a*5+t*19+seed)*.035;
         trunkPos.push(center.x+n.x*radius*rough,center.y+n.y*radius*rough,center.z+n.z*radius*rough);
-        trunkUv.push(j/radialSegments,t*3);
+        trunkUv.push(j/radialSegments,t*1.45);
         if(i<trunkSegments&&j<radialSegments){const k=i*(radialSegments+1)+j;trunkIndex.push(k,k+radialSegments+1,k+1,k+1,k+radialSegments+1,k+radialSegments+2);}
       }
     }
@@ -606,9 +613,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   waterGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));
   waterGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));
   waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
-  const riverMaterial=new T.MeshPhysicalMaterial({color:0x83bac4,roughness:.2,metalness:.025,clearcoat:1,clearcoatRoughness:.12,normalMap:waterNormals,normalScale:new T.Vector2(.035,.035),envMapIntensity:.8,side:T.DoubleSide});
-  const riverWater=new T.Mesh(waterGeo,riverMaterial);
-  riverWater.name='Terrain-conforming Oakhaven river';riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
+  const riverWater=new Water(waterGeo,{textureWidth:512,textureHeight:512,waterNormals,sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),sunColor:0xffe4bd,waterColor:0x174858,distortionScale:2.6,alpha:.98,fog:true});
+  riverWater.name='Flowing reflective Oakhaven river';riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
   // A separate physically reflective Water surface sits inside the hollow well.
   const wellWater=new Water(new T.CircleGeometry(1.005,64),{
     textureWidth:256,textureHeight:256,waterNormals,

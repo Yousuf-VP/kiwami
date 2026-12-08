@@ -1,0 +1,158 @@
+/* KIWAMI UX enhancement layer
+   Additive only: keeps existing markup, IDs, classes, and feature styles intact. */
+:root {
+  --kwm-ease: cubic-bezier(.22, 1, .36, 1);
+  --kwm-glass: rgba(10, 12, 29, .62);
+  --kwm-glass-edge: rgba(218, 224, 255, .15);
+  --kwm-violet-rim: rgba(145, 105, 255, .22);
+  --kwm-cyan-rim: rgba(0, 226, 255, .16);
+  --kwm-pointer-x: 50vw;
+  --kwm-pointer-y: 24vh;
+}
+
+/* Quiet pointer-reactive atmosphere layered into existing background elements. */
+.noise-overlay {
+  background-image:
+    radial-gradient(560px circle at var(--kwm-pointer-x) var(--kwm-pointer-y), rgba(113, 83, 222, .105), transparent 68%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+}
+.cinematic-bg { transform: translate3d(calc((var(--kwm-pointer-x) - 50vw) * -.008), calc((var(--kwm-pointer-y) - 45vh) * -.008), 0); transition: transform .7s var(--kwm-ease); }
+.motionverse-scene { background-image: radial-gradient(520px circle at var(--kwm-pointer-x) var(--kwm-pointer-y), rgba(98, 74, 196, .09), transparent 70%); }
+
+/* Frosted surfaces: retain each component's existing dimensions and layout. */
+.navbar, .account-nav-group, .game-card, .studio-panel, .developer-card,
+.home-player-card, .account-panel, .orbit-core {
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+.navbar, .game-card, .studio-panel, .developer-card, .home-player-card,
+.account-panel {
+  border-color: var(--kwm-glass-edge);
+  box-shadow:
+    0 22px 64px rgba(0, 0, 0, .27),
+    0 0 34px var(--kwm-violet-rim),
+    inset 0 1px 0 rgba(255, 255, 255, .105),
+    inset 0 -1px 0 rgba(95, 120, 255, .055);
+}
+.navbar:hover, .account-nav-group:hover {
+  border-color: rgba(153, 139, 255, .34);
+  box-shadow: 0 18px 55px rgba(0,0,0,.36), 0 0 30px var(--kwm-violet-rim),
+    0 0 20px var(--kwm-cyan-rim), inset 0 1px 0 rgba(255,255,255,.16);
+}
+.game-card:hover, .studio-panel:hover, .developer-card:hover, .home-player-card:hover {
+  border-color: rgba(151, 133, 255, .36);
+  box-shadow: 0 30px 78px rgba(0,0,0,.36), 0 0 34px var(--kwm-violet-rim),
+    0 0 24px var(--kwm-cyan-rim), inset 0 1px 0 rgba(255,255,255,.14);
+}
+
+/* Consistent tactile timing without replacing existing transition properties. */
+a, button, .game-card, .studio-panel, .developer-card, .home-player-card,
+.account-panel, .account-nav-link, .game-link, .circle-control {
+  transition-timing-function: var(--kwm-ease);
+}
+.button, .nav-cta, .account-nav-link, .circle-control, .game-link,
+.cursor-toggle, .primary-button, .text-button, .back-home {
+  -webkit-tap-highlight-color: transparent;
+}
+.button:active, .nav-cta:active, .account-nav-link:active, .circle-control:active,
+.game-link:active, .cursor-toggle:active, .primary-button:active, .text-button:active {
+  transform: translateY(0) scale(.975);
+  filter: brightness(1.08);
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover, .nav-cta:hover, .account-nav-link:hover, .circle-control:hover,
+  .primary-button:hover, .text-button:hover {
+    transform: translateY(-3px);
+  }
+  .game-link:hover { transform: translateY(-2px); }
+  .button-primary:hover, .nav-cta:hover, .primary-button:hover {
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .25), 0 0 25px rgba(0, 225, 255, .16),
+      0 0 28px rgba(139, 92, 246, .16), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+  .nav-link:hover { text-shadow: 0 0 18px rgba(0, 230, 255, .38); }
+}
+
+/* Clean inner rim and refined focus states. */
+.button, .nav-cta, .primary-button, .circle-control, .cursor-toggle {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.11);
+}
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 2px solid rgba(0, 232, 255, .82);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 5px rgba(0, 232, 255, .09);
+}
+.hero-title, .section-heading h2, .all-games-hero h1, .account-intro h1 {
+  text-wrap: balance;
+  letter-spacing: -.045em;
+}
+.hero-description, .section-intro, .game-card-content p, .studio-content p,
+.account-intro>p, .form-heading p {
+  line-height: 1.82;
+  text-wrap: pretty;
+}
+
+/* The account experience receives the same glass/rim language without changing form behavior. */
+.account-scene {
+  background:
+    radial-gradient(600px circle at var(--kwm-pointer-x) var(--kwm-pointer-y), rgba(110, 81, 218, .12), transparent 70%),
+    radial-gradient(ellipse at 50% 48%, rgba(40,39,96,.16), transparent 54%);
+}
+.account-panel {
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(23, 20, 52, .78), rgba(8, 10, 27, .78));
+  box-shadow: 0 30px 95px rgba(0,0,0,.45), 0 0 48px rgba(121,83,218,.13),
+    inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(0,225,255,.05);
+}
+.account-panel input {
+  transition: border-color .28s var(--kwm-ease), background .28s var(--kwm-ease),
+    box-shadow .28s var(--kwm-ease), transform .28s var(--kwm-ease);
+}
+.account-panel input:focus {
+  border-color: rgba(0, 226, 255, .52);
+  background-color: rgba(17, 22, 48, .86);
+  box-shadow: 0 0 0 3px rgba(0,226,255,.08), 0 0 24px rgba(125,93,255,.1);
+}
+.world-list span, .profile-metrics>div, .game-records {
+  border-color: rgba(183,165,255,.16);
+  background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(14,14,38,.42));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+@media (max-width: 700px) {
+  .navbar, .game-card, .studio-panel, .developer-card, .account-panel {
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(12px) saturate(130%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-bg { transform: none !important; transition: none !important; }
+  a, button, .game-card, .studio-panel, .developer-card, .home-player-card,
+  .account-panel, .account-nav-link, .game-link, .circle-control {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+
+/* Local cursor spotlights on controls; visual-only and pointer-transparent. */
+.button, .nav-cta, .account-nav-link, .circle-control, .primary-button,
+.cursor-toggle, .game-link {
+  position: relative;
+  isolation: isolate;
+}
+.button::before, .nav-cta::before, .account-nav-link::before,
+.circle-control::before, .primary-button::before, .cursor-toggle::before,
+.game-link::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(130px circle at var(--kwm-spot-x, 50%) var(--kwm-spot-y, 50%),
+    rgba(255,255,255,.13), rgba(139,92,246,.11) 38%, transparent 74%);
+  transition: opacity .28s var(--kwm-ease);
+}
+.button:hover::before, .nav-cta:hover::before, .account-nav-link:hover::before,
+.circle-control:hover::before, .primary-button:hover::before,
+.cursor-toggle:hover::before, .game-link:hover::before { opacity: 1; }
+.nav-link:active { transform: translateY(0) scale(.97); }

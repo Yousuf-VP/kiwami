@@ -670,6 +670,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const headX=riverCenterAt(72),headZ=72,headBase=terrainHeightAt(headX,headZ)+.19,headDrop=3.6;
   const headwater=mesh(new T.PlaneGeometry(4.1,headDrop,2,24),fallMat.clone(),group,headX,headBase+headDrop*.5,headZ+1.05,false,false);
   headwater.rotation.y=Math.PI;headwater.renderOrder=3;
+  const waterfallSprays=[];
+  for(const source of [{x:fallX,z:fallZ-.12,top:fallTop,drop:fallDrop,width:fallWidth},{x:headX,z:headZ+1.05,top:headBase+headDrop,drop:headDrop,width:4.1}]){
+    const count=96,positions=new Float32Array(count*3),phases=new Float32Array(count);
+    for(let i=0;i<count;i++){phases[i]=rand(0,1);positions[i*3]=source.x+rand(-source.width*.5,source.width*.5);positions[i*3+1]=source.top-rand(0,source.drop);positions[i*3+2]=source.z+rand(-.3,.3);}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));
+    const points=new T.Points(geo,new T.PointsMaterial({color:0xdaf8ff,size:.085,transparent:true,opacity:.68,depthWrite:false,blending:T.AdditiveBlending}));
+    points.frustumCulled=false;group.add(points);waterfallSprays.push({points,positions,phases,source});
+  }
   for(let i=0;i<18;i++){
     const side=i%2?1:-1,offset=rand(2.3,5.1),rx=headX+side*offset,rz=headZ+rand(-1.4,2.8),ry=terrainHeightAt(rx,rz);
     const b=mesh(new T.DodecahedronGeometry(rand(.75,1.5),2),rockMat,group,rx,ry+.25,rz,true,true);
@@ -750,6 +758,45 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     const x=riverCenterAt(z);
     addPathTorch(x-7.8,z-1.8);addPathTorch(x+7.8,z+1.8);
   }
+  // Mountain ascent: a broad switchback track climbs the rocky headwater peak.
+  const peakX=51,peakZ=69,trailPoints=[[36,55],[40,56],[44,59],[43,63],[46,66],[49,68],[51,69]];
+  const mountainTrail=ribbon(trailPoints,2.65,rockMat,.18,150);
+  mountainTrail.material=rockMat;
+  const trailCurve=new T.CatmullRomCurve3(trailPoints.map(([x,z])=>new T.Vector3(x,groundY(x,z,.2),z)));
+  for(let i=0;i<48;i++){
+    const t=(i+.5)/48,p=trailCurve.getPoint(t),tan=trailCurve.getTangent(t),step=mesh(new T.BoxGeometry(2.35,.16,.42),rockMat,group,p.x,groundY(p.x,p.z,.2)+.08,p.z,false,true);
+    step.rotation.y=Math.atan2(tan.x,tan.z);step.rotation.z=rand(-.035,.035);
+  }
+  // Rock outcrops break up the grass on the mountain's steeper shoulders.
+  for(let i=0;i<54;i++){
+    const a=rand(0,Math.PI*2),r=rand(8.2,17.5),x=peakX+Math.cos(a)*r,z=peakZ+Math.sin(a)*r;
+    if(trailPoints.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<2.2))continue;
+    const rock=mesh(new T.SphereGeometry(1,24,16),rockMat,group,x,groundY(x,z,.24),z,true,true);
+    const size=rand(.65,1.75);rock.scale.set(size*rand(1.1,1.8),size*rand(.55,1.1),size*rand(.9,1.5));
+    rock.rotation.set(rand(-.25,.25),rand(0,6.28),rand(-.22,.22));
+  }
+  // A stone-and-timber lookout hut sits on the summit, with a lit window and hearth lantern.
+  const summit=new T.Group();summit.position.set(peakX,groundY(peakX,peakZ,.18),peakZ);group.add(summit);
+  box(summit,timber,0,.16,0,6.1,.32,5.6);
+  wallPanel(summit,wallStone,5.8,2.8,.3,0,.32,2.65,4);
+  wallPanel(summit,wallStone,5.8,2.8,.3,0,.32,-2.65,5);
+  const hutSideA=wallPanel(summit,wallStone,5.3,2.8,.3,0,.32,0,6);hutSideA.rotation.y=Math.PI/2;
+  const hutSideB=wallPanel(summit,wallStone,5.3,2.8,.3,0,.32,0,7);hutSideB.rotation.y=-Math.PI/2;
+  gableInfill(summit,wallStone,5.8,3.12,4.8,.3,2.65);
+  gableInfill(summit,wallStone,5.8,3.12,4.8,.3,-2.65);
+  gableRoof(summit,5.9,5.6,3.15,5.05,roofWarm,timber);
+  box(summit,timberLight,0,1.45,2.84,1.05,2.25,.12);
+  box(summit,iron,-.42,1.48,2.93,.08,.08,.06);
+  for(const wx of [-1.75,1.75]){
+    box(summit,glass,wx,1.85,2.83,.72,.88,.055);
+    box(summit,iron,wx,1.85,2.88,.075,.98,.08);
+    box(summit,iron,wx,1.85,2.88,.82,.075,.08);
+  }
+  makeLantern(summit,-2.25,2.35,2.95,.78);
+  addCollider(peakX,peakZ+2.55,3,.22);
+  addCollider(peakX,peakZ-2.55,3,.22);
+  addCollider(peakX-2.8,peakZ,.22,2.5);
+  addCollider(peakX+2.8,peakZ,.22,2.5);
   // Farmstead, tilled beds, crop rows, barn and livestock paddock south-west.
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
   addCollider(-39,39,5.25,4.25);
@@ -839,6 +886,17 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         if(uniforms?.waterColor)uniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
       }
       fallTexture.offset.y=-time*1.35;
+      waterfallSprays.forEach(system=>{
+        const {positions,phases,source}=system;
+        for(let i=0;i<phases.length;i++){
+          const age=(time*.82+phases[i])%1;
+          positions[i*3]=source.x+Math.sin(time*2.4+phases[i]*9)*.18+Math.sin(phases[i]*31)*source.width*.34;
+          positions[i*3+1]=source.top-age*source.drop;
+          positions[i*3+2]=source.z+Math.sin(time*3.1+phases[i]*12)*.25+age*.32;
+        }
+        system.points.geometry.attributes.position.needsUpdate=true;
+        system.points.material.opacity=.42+Math.sin(time*7+source.z)*.16;
+      });
       orbCore.position.y=2.05+Math.sin(time*1.35)*.075;orbShell.position.y=orbCore.position.y;
       orbRingA.position.y=orbCore.position.y;orbRingB.position.y=orbCore.position.y;
       orbRingA.rotation.y=time*.48;orbRingB.rotation.z=-time*.34;

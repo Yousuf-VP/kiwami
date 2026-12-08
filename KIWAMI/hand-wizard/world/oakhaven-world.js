@@ -632,7 +632,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       riverUvs.push(u,t*30);
       if(i<waterRows&&j<waterCols){
         const a=i*(waterCols+1)+j,b=a+waterCols+1;
-        riverIdx.push(a,b,a+1,a+1,b,b+1);
+        riverIdx.push(a,a+1,b,a+1,b+1,b);
       }
     }
   }

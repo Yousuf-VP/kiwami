@@ -1161,7 +1161,7 @@ function updatePlayer(delta) {
   const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   const inputLength = Math.hypot(forward, strafe);
   const sprinting = (keys.ShiftLeft || keys.ShiftRight) && inputLength > 0;
-  const speed = sprinting ? sprintSpeed : moveSpeed;
+  let speed = sprinting ? sprintSpeed : moveSpeed;
   let dx = 0, dz = 0;
   if (inputLength > 0) {
     const f = forward / inputLength, r = strafe / inputLength;
@@ -1170,7 +1170,15 @@ function updatePlayer(delta) {
   }
   // River current continuously carries the player downstream inside the channel.
   const riverCurrent=oakhavenWorld.getRiverCurrent(playerRoot.position.x,playerRoot.position.z);
-  if(riverCurrent){dx+=riverCurrent.x*delta*1.65;dz+=riverCurrent.z*delta*1.65;}
+  if(riverCurrent){
+    // Wading drag and downstream force provide simple water-body physics.
+    // The current query excludes bridge decks, so this never slides the player
+    // sideways while crossing a bridge.
+    speed*=.68;
+    dx*=.68;dz*=.68;
+    dx+=riverCurrent.x*delta*1.9;
+    dz+=riverCurrent.z*delta*1.9;
+  }
   let moved=false;
   // Substep fast movement so a sprint cannot jump across a thin collider.
   const distance=Math.hypot(dx,dz);
@@ -1206,7 +1214,8 @@ function terrainHeightAt(worldX,worldZ) {
   const ridges=
     hill(-49,-34,17,23,8.8)+hill(46,-43,19,24,10.5)+
     hill(-52,43,20,18,7.2)+hill(48,43,18,20,8.2)+
-    hill(-4,-66,25,13,4.5)+hill(5,67,28,12,3.8)+hill(37,70,14,15,8.5);
+    hill(-4,-66,25,13,4.5)+hill(5,67,28,12,3.8)+
+    hill(37,70,14,15,8.5)+hill(51,69,15,17,22);
   const riverCenter=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
   const riverDistance=x-riverCenter;
   // A deeper, narrower channel creates visible sloped banks around the water.

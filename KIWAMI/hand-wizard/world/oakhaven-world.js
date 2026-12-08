@@ -262,7 +262,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // The inn remains on its own short lane and is included in terrain grading.
   const terrainHousePads=[...homes,[10,-34,10,11,0,1]];
   // Heightfield meadow with a real rolling profile; no flat overlay plane.
-  const terrainGeo=new T.PlaneGeometry(210,210,420,420),pos=terrainGeo.attributes.position,colors=[];
+  const terrainGeo=new T.PlaneGeometry(220,220,440,440),pos=terrainGeo.attributes.position,colors=[];
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=-pos.getY(i);
     let height=terrainHeightAt(x,z);

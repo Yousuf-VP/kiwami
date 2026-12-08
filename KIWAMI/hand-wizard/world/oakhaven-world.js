@@ -759,10 +759,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     addPathTorch(x-7.8,z-1.8);addPathTorch(x+7.8,z+1.8);
   }
   // Mountain ascent: a broad switchback track climbs the rocky headwater peak.
-  const peakX=51,peakZ=69,trailPoints=[[49,43],[54,47],[58,52],[58,57],[56,62],[53,66],[51,69]];
+  const peakX=51,peakZ=58,trailPoints=[[49,32],[54,36],[58,41],[58,46],[56,51],[53,55],[51,58]];
   const mountainTrail=ribbon(trailPoints,2.65,rockMat,.18,150);
   mountainTrail.material=rockMat;
-  addPathTorch(55,51);addPathTorch(57,62);
+  addPathTorch(55,40);addPathTorch(57,51);
   const trailCurve=new T.CatmullRomCurve3(trailPoints.map(([x,z])=>new T.Vector3(x,groundY(x,z,.2),z)));
   for(let i=0;i<48;i++){
     const t=(i+.5)/48,p=trailCurve.getPoint(t),tan=trailCurve.getTangent(t),step=mesh(new T.BoxGeometry(2.35,.16,.42),rockMat,group,p.x,groundY(p.x,p.z,.2)+.08,p.z,false,true);

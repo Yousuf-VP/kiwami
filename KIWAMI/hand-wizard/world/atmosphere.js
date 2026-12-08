@@ -66,9 +66,9 @@ export function createAtmosphere(scene, camera, sun) {
           skyColor = mix(skyColor, horizonColor, haze*0.22);
 
           float sunDot = max(dot(d, normalize(sunDirection)), 0.0);
-          float disk = smoothstep(0.99915, 0.99972, sunDot);
-          float halo = pow(sunDot, 22.0)*0.22 + pow(sunDot, 90.0)*0.28;
-          skyColor += vec3(1.0,0.56,0.28)*(disk*2.0 + halo);
+          float disk = smoothstep(0.99955, 0.99988, sunDot);
+          float halo = pow(sunDot, 10.0)*0.12 + pow(sunDot, 34.0)*0.22 + pow(sunDot, 110.0)*0.32;
+          skyColor += vec3(1.0,0.73,0.48)*(disk*3.8 + halo);
 
           // Direction-projected cloud field avoids a visible dome seam at the horizon.
           vec2 cloudUV = d.xz / max(0.24, d.y + 0.38);

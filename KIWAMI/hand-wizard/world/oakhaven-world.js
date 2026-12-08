@@ -589,6 +589,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const riverCenterAt=z=>37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
   const riverPts=[];for(let i=0;i<=70;i++){const z=-72+i*2.05,x=riverCenterAt(z);riverPts.push(new T.Vector3(x,terrainHeightAt(x,z)+.18,z));}
   const riverCurve=new T.CatmullRomCurve3(riverPts),riverVerts=[],riverUvs=[],riverIdx=[];
+  const waterLevel=riverPts.reduce((sum,p)=>sum+p.y,0)/riverPts.length;
   // Current flows from the rocky headwater at +Z toward the southern outlet.
   // Bridge crossings are excluded so the river current cannot slide the player sideways.
   function getRiverCurrent(x,z){
@@ -612,7 +613,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(let j=0;j<=waterCols;j++){
       const u=j/waterCols,across=(u-.5)*2*halfWidth;
       const x=p.x+side.x*across,z=p.z+side.z*across;
-      riverVerts.push(x,terrainHeightAt(x,z)+.19,z);
+      riverVerts.push(x,terrainHeightAt(x,z)+.19-waterLevel,z);
       riverUvs.push(u,t*30);
       if(i<waterRows&&j<waterCols){
         const a=i*(waterCols+1)+j,b=a+waterCols+1;
@@ -631,13 +632,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const waterNormals=new T.DataTexture(normalData,normalSize,normalSize,T.RGBAFormat);
   waterNormals.wrapS=waterNormals.wrapT=T.RepeatWrapping;waterNormals.needsUpdate=true;
   waterNormals.magFilter=T.LinearFilter;waterNormals.minFilter=T.LinearMipmapLinearFilter;waterNormals.generateMipmaps=true;
-  const waterLevel=riverPts.reduce((sum,p)=>sum+p.y,0)/riverPts.length;
   const waterGeo=new T.BufferGeometry();
   waterGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));
   waterGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));
   waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
   const riverWater=new Water(waterGeo,{textureWidth:512,textureHeight:512,waterNormals,sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),sunColor:0xffe4bd,waterColor:0x174858,distortionScale:2.6,alpha:.98,fog:true});
-  riverWater.name='Flowing reflective Oakhaven river';riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
+  riverWater.name='Flowing reflective Oakhaven river';riverWater.position.y=waterLevel;riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
   // A separate physically reflective Water surface sits inside the hollow well.
   const wellWater=new Water(new T.CircleGeometry(1.005,64),{
     textureWidth:256,textureHeight:256,waterNormals,

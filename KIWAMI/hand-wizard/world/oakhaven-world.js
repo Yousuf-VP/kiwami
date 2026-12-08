@@ -84,7 +84,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   // Detailed iron-and-glass lanterns with a sheltered animated flame.
   function makeLantern(parent,x,y,z,scale=1){
     const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(scale);parent.add(g);
-    const glassGlow=new T.MeshPhysicalMaterial({color:0xffc979,emissive:0xff8a32,emissiveIntensity:.42,roughness:.2,metalness:0,transparent:true,opacity:.34,transmission:.18,thickness:.06,clearcoat:.8,side:T.DoubleSide});
+    const glassGlow=new T.MeshPhysicalMaterial({color:0xffc979,emissive:0xff8a32,emissiveIntensity:.42,roughness:.2,metalness:0,transparent:true,opacity:.25,transmission:.22,thickness:.06,clearcoat:.8,depthWrite:false,side:T.DoubleSide});
     mesh(new T.CylinderGeometry(.18,.2,.075,16),iron,g,0,-.27,0);
     mesh(new T.CylinderGeometry(.15,.18,.055,16),iron,g,0,.27,0);
     mesh(new T.CylinderGeometry(.045,.055,.12,12),iron,g,0,.36,0);
@@ -337,9 +337,9 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(const side of [-1,1]){const edge=c.getPoints(50).map((p,i)=>{const t=c.getTangent(i/50),n=new T.Vector3(-t.z,0,t.x).normalize();return [p.x+n.x*side*w*.58,p.z+n.z*side*w*.58];});ribbon(edge,.22,vergeMat,.045,50);}
   }
   // Central market green and cobbled square.
-  const squareMat=mat(0x777568,.98);
-  const square=mesh(new T.CircleGeometry(10.5,64),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
-  const cobbleMat=mat(0x99927f,.96);
+  const squareMat=mat(0xffffff,.98,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.018});
+  const square=mesh(new T.CircleGeometry(10.5,96),squareMat,group,0,groundY(0,0,.045),0,false,true);square.rotation.x=-Math.PI/2;
+  const cobbleMat=mat(0xffffff,.96,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025});
   for(let i=0;i<76;i++){const a=i*2.399,r=rand(4.8,9.4),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z,.13),s=rand(.22,.48);const c=mesh(new T.IcosahedronGeometry(s,2),i%4?cobbleMat:paleStone,group,x,y,z,false,true);c.scale.y=.22;c.rotation.y=rand(0,6.28);}
   // A low circular stone fountain marks the village centre.
   const fountain=new T.Group();fountain.position.set(0,groundY(0,0),0);group.add(fountain);
@@ -624,8 +624,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const normalSize=128,normalData=new Uint8Array(normalSize*normalSize*4);
   for(let y=0;y<normalSize;y++)for(let x=0;x<normalSize;x++){
     const i=(y*normalSize+x)*4;
-    normalData[i]=128+Math.sin(x*.11+y*.07)*8+Math.sin(y*.19)*3;
-    normalData[i+1]=128+Math.cos(y*.13-x*.06)*8+Math.cos(x*.17)*3;
+    normalData[i]=128+Math.sin(x*.11+y*.07)*23+Math.sin(y*.19)*8;
+    normalData[i+1]=128+Math.cos(y*.13-x*.06)*23+Math.cos(x*.17)*8;
     normalData[i+2]=254;normalData[i+3]=255;
   }
   const waterNormals=new T.DataTexture(normalData,normalSize,normalSize,T.RGBAFormat);
@@ -804,7 +804,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
   addCollider(-39,39,5.25,4.25);
   box(farm,timber,0,2.2,0,10,4.4,8);gableRoof(farm,10,8,4.45,7.25,roofWarm,timber);
-  for(let row=0;row<5;row++){const z=-12+row*2.5;box(farm,mat(0x806341,1),-13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(leafGeo,leafMat,farm,-16+j*.5,.44,z,false,true);sprout.rotation.set(rand(-.2,.2),rand(0,6.28),rand(-.3,.3));sprout.scale.set(.38,.8,.5);}}
+  for(let row=0;row<5;row++){const z=-12+row*2.5;box(farm,mat(0xffffff,1,{map:earthTexture,bumpMap:earthTexture,bumpScale:.03}),-13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(leafGeo,leafMat,farm,-16+j*.5,.44,z,false,true);sprout.rotation.set(rand(-.2,.2),rand(0,6.28),rand(-.3,.3));sprout.scale.set(.38,.8,.5);}}
   for(let i=0;i<12;i++){const x=8+(i%4)*1.4,z=-5+Math.floor(i/4)*1.4;box(farm,timber,x,.75,z,.13,1.5,.13);}
   // Watermill by the river with wheel and millrace.
   const mill=new T.Group();mill.position.set(49,groundY(49,8),8);group.add(mill);
@@ -855,7 +855,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   }
   pebbles.castShadow=true;group.add(pebbles);
   // A few hand-placed props anchor the market and road edges.
-  const barrelMat=mat(0x8a633e,.92);
+  const barrelMat=mat(0xffffff,.92,{map:plankTexture,bumpMap:plankTexture,bumpScale:.02});
   for(const [x,z] of [[-22,4],[22,-4],[-10,37],[18,-35],[43,18]]){const y=groundY(x,z);mesh(new T.CylinderGeometry(.38,.44,1,12),barrelMat,group,x,y+.5,z);for(const h of [.2,.78]){const hoop=mesh(new T.TorusGeometry(.41,.035,7,16),iron,group,x,y+h,z);hoop.rotation.x=Math.PI/2;}addCollider(x,z,.5,.5);}
   // Small stone boundary markers and signposts guide the outer paths.
   for(const [x,z] of [[-54,0],[0,-65],[55,-35],[-48,47]]){mesh(new T.BoxGeometry(.55,1.3,.55),paleStone,group,x,groundY(x,z)+.65,z);mesh(new T.ConeGeometry(.5,.55,14),roofWarm,group,x,groundY(x,z)+1.55,z);addCollider(x,z,.38,.38);}

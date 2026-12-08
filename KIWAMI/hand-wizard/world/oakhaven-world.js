@@ -17,6 +17,11 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const group = new T.Group(); group.name='Oakhaven — complete world'; scene.add(group);
   const walkableSurfaces=[];
   const animatedLights=[];
+  const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=256;
+  const glowCtx=glowCanvas.getContext('2d'),glowGradient=glowCtx.createRadialGradient(128,128,4,128,128,126);
+  glowGradient.addColorStop(0,'rgba(255,220,145,.9)');glowGradient.addColorStop(.2,'rgba(255,166,75,.52)');glowGradient.addColorStop(.55,'rgba(255,116,38,.16)');glowGradient.addColorStop(1,'rgba(255,100,20,0)');
+  glowCtx.fillStyle=glowGradient;glowCtx.fillRect(0,0,256,256);
+  const groundGlowTexture=new T.CanvasTexture(glowCanvas);groundGlowTexture.colorSpace=T.SRGBColorSpace;
   const mat = (color, roughness=.9, metalness=0, extra={}) => { if (typeof metalness === 'object') { extra=metalness; metalness=0; } return new T.MeshStandardMaterial({color,roughness,metalness,...extra}); };
   // User-provided Oakhaven masonry texture (stored in KIWAMI/assets).
   const stoneTexture=new T.TextureLoader().load(new URL('../../assets/stone.jpg',import.meta.url).href);
@@ -26,6 +31,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const woodTexture=new T.TextureLoader().load(new URL('../../assets/wood.jpg',import.meta.url).href);
   const plankTexture=new T.TextureLoader().load(new URL('../../assets/plank.jpg',import.meta.url).href);
   const rockTexture=new T.TextureLoader().load(new URL('../../assets/rock.jpg',import.meta.url).href);
+  const dirtTexture=new T.TextureLoader().load(new URL('../../assets/dirt.jpg',import.meta.url).href);
+  dirtTexture.wrapS=T.RepeatWrapping;dirtTexture.wrapT=T.RepeatWrapping;dirtTexture.repeat.set(2.2,2.2);dirtTexture.colorSpace=T.SRGBColorSpace;dirtTexture.anisotropy=8;
   for(const tex of [woodTexture,plankTexture,rockTexture]){tex.wrapS=T.RepeatWrapping;tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;}
   woodTexture.repeat.set(1.25,1.45);plankTexture.repeat.set(2,2);rockTexture.repeat.set(1.4,1.4);
   const stone = mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025}), wallStone=mat(0xffffff,.94,{map:stoneTexture,bumpMap:stoneTexture,bumpScale:.025,side:T.DoubleSide}), paleStone=mat(0xc8bea9,.92,{map:stoneTexture}), darkStone=mat(0x77736a,.98,{map:stoneTexture});
@@ -131,8 +138,12 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     sparkGeo.setAttribute('position',new T.BufferAttribute(sparkPositions,3));
     const sparks=new T.Points(sparkGeo,new T.PointsMaterial({color:0xffc06a,size:.032,transparent:true,opacity:.82,depthWrite:false,blending:T.AdditiveBlending}));
     g.add(sparks);
-    const light=new T.PointLight(0xff9a42,0,scale*13,2);light.position.set(0,.02,0);g.add(light);
-    animatedLights.push({light,flame,inner,flameSide,sparks,sparkPositions,sparkGeo,sparkCount,base:3.1*scale,phase});
+    const light=new T.PointLight(0xffa04a,0,scale*17,1.55);light.position.set(0,.02,0);g.add(light);
+    const groundSpot=new T.SpotLight(0xffb45f,0,14*scale,Math.PI/3,0.82,1.45);
+    groundSpot.position.set(0,-.02,0);groundSpot.target.position.set(0,-y-.08,0);g.add(groundSpot,groundSpot.target);
+    const glowMaterial=new T.MeshBasicMaterial({map:groundGlowTexture,color:0xffc078,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false});
+    const groundGlow=mesh(new T.CircleGeometry(2.9,48),glowMaterial,g,0,-y-.035,0,false,false);groundGlow.rotation.x=-Math.PI/2;groundGlow.renderOrder=1;
+    animatedLights.push({light,groundSpot,groundGlow,flame,inner,flameSide,sparks,sparkPositions,sparkGeo,sparkCount,base:17*scale,spotBase:27*scale,phase});
     return g;
   }
   function addPathTorch(x,z){
@@ -287,7 +298,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const terrain=mesh(terrainGeo,terrainMat,group);terrain.rotation.x=-Math.PI/2;terrain.receiveShadow=true;
   // Continuous rugged mountain wall: one connected, sculpted ridgeline with
   // broad shoulders and irregular peaks — no isolated cone or inverted-cone meshes.
-  const ridgeSegments=260,ridgeRows=14,ridgeVertices=[],ridgeIndices=[],ridgeColors=[];
+  const ridgeSegments=420,ridgeRows=32,ridgeVertices=[],ridgeIndices=[],ridgeColors=[],ridgeUvs=[];
   const peakSeeds=Array.from({length:19},(_,i)=>({a:i/19*Math.PI*2+rand(-.045,.045),h:rand(10,20),width:rand(.055,.105)}));
   const ridgeColorA=new T.Color(0x59664b),ridgeColorB=new T.Color(0x89906a),ridgeColorC=new T.Color(0x414f3e);
   for(let row=0;row<=ridgeRows;row++){
@@ -307,6 +318,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
       const color=ridgeColorA.clone().lerp(ridgeColorB,clamp(shoulder/19,0,.72)).lerp(ridgeColorC,cr*.18);
       ridgeVertices.push(x,base+shoulder,z);
       ridgeColors.push(color.r,color.g,color.b);
+      ridgeUvs.push(j/ridgeSegments*12,u*3.5);
       if(row<ridgeRows&&j<ridgeSegments){
         const k=row*(ridgeSegments+1)+j;
         ridgeIndices.push(k,k+ridgeSegments+1,k+1,k+1,k+ridgeSegments+1,k+ridgeSegments+2);
@@ -316,13 +328,16 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const ridgeGeo=new T.BufferGeometry();
   ridgeGeo.setAttribute('position',new T.Float32BufferAttribute(ridgeVertices,3));
   ridgeGeo.setAttribute('color',new T.Float32BufferAttribute(ridgeColors,3));
+  ridgeGeo.setAttribute('uv',new T.Float32BufferAttribute(ridgeUvs,2));
   ridgeGeo.setIndex(ridgeIndices);ridgeGeo.computeVertexNormals();
-  const ridgeMaterial=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:T.DoubleSide});
+  const mountainTexture=rockTexture.clone();mountainTexture.wrapS=mountainTexture.wrapT=T.RepeatWrapping;mountainTexture.repeat.set(1,1);mountainTexture.needsUpdate=true;
+  const ridgeMaterial=new T.MeshStandardMaterial({color:0xffffff,map:mountainTexture,bumpMap:mountainTexture,bumpScale:.12,vertexColors:true,roughness:1,side:T.DoubleSide});
   const mountainWall=mesh(ridgeGeo,ridgeMaterial,group,0,0,0,false,true);
-  mountainWall.name='Oakhaven continuous mountain ridgeline';
-  const horizon=mesh(new T.CylinderGeometry(112,126,28,96,1,true),mat(0x657052,1,{side:T.BackSide}),group,0,-5,0,false,true);
+  mountainWall.name='Textured sculpted Oakhaven mountain ridgeline';
+  const horizonMaterial=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.09,side:T.BackSide});
+  const horizon=mesh(new T.CylinderGeometry(112,126,28,256,12,true),horizonMaterial,group,0,-5,0,false,true);
   // Terrain-aware ribbons create connected roads, tracks and verges.
-  const pathMat=new T.MeshStandardMaterial({map:earthTexture,normalMap:earthNormal,roughnessMap:earthRough,normalScale:new T.Vector2(.35,.35),roughness:1});
+  const pathMat=new T.MeshStandardMaterial({map:dirtTexture,normalMap:earthNormal,roughnessMap:earthRough,normalScale:new T.Vector2(.35,.35),roughness:1});
   const vergeMat=mat(0x7e8953,1);
   function ribbon(points,width,material=pathMat,offset=.065,segments=70){
     const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p[0],groundY(p[0],p[1],offset),p[1])));
@@ -636,8 +651,36 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   waterGeo.setAttribute('position',new T.Float32BufferAttribute(riverVerts,3));
   waterGeo.setAttribute('uv',new T.Float32BufferAttribute(riverUvs,2));
   waterGeo.setIndex(riverIdx);waterGeo.computeVertexNormals();
-  const riverWater=new Water(waterGeo,{textureWidth:512,textureHeight:512,waterNormals,sunDirection:(sun?.position?.clone().normalize()||new T.Vector3(-.82,.27,-.49).normalize()),sunColor:0xffe4bd,waterColor:0x174858,distortionScale:2.6,alpha:.98,fog:true});
-  riverWater.name='Flowing reflective Oakhaven river';riverWater.position.y=waterLevel;riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
+  // A dedicated river shader guarantees a visible, opaque water surface even
+  // when the planar-reflection helper cannot resolve this curved heightfield.
+  const riverMaterial=new T.ShaderMaterial({
+    uniforms:{uTime:{value:0},uSunDirection:{value:new T.Vector3(-.82,.35,-.42).normalize()},uDaylight:{value:1}},
+    vertexShader:`varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;
+      void main(){vUv=uv;vec4 world=modelMatrix*vec4(position,1.0);vWorldPosition=world.xyz;
+        vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,
+    fragmentShader:`uniform float uTime;uniform vec3 uSunDirection;uniform float uDaylight;
+      varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;
+      void main(){vec3 N=normalize(vNormal);vec3 V=normalize(cameraPosition-vWorldPosition);vec3 L=normalize(uSunDirection);
+        float f=pow(1.0-max(dot(N,V),0.0),2.4);
+        float a=sin(vUv.y*210.0-uTime*3.8+sin(vUv.x*18.0)*1.2);
+        float b=sin(vUv.y*93.0-uTime*2.1+vUv.x*31.0);
+        float ripples=smoothstep(.35,.98,a*.55+b*.45);
+        float shallow=1.0-smoothstep(0.0,.24,abs(vUv.x-.5));
+        vec3 deep=mix(vec3(.012,.045,.062),vec3(.018,.105,.13),uDaylight);
+        vec3 edge=mix(vec3(.035,.16,.18),vec3(.055,.25,.27),uDaylight);
+        vec3 color=mix(deep,edge,shallow*.48);
+        color+=vec3(.025,.095,.105)*ripples;
+        float spec=pow(max(dot(reflect(-L,N),V),0.0),42.0)*(0.18+uDaylight*1.8);
+        float glint=pow(max(dot(reflect(-L,N),V),0.0),110.0)*(0.2+uDaylight*3.4);
+        color+=vec3(.42,.62,.67)*spec+vec3(.8,.88,.9)*glint;
+        color+=vec3(.025,.055,.07)*f;
+        gl_FragColor=vec4(color,1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>}`,
+    side:T.DoubleSide,transparent:false,depthWrite:true
+  });
+  const riverWater=new T.Mesh(waterGeo,riverMaterial);
+  riverWater.name='Visible animated Oakhaven river';riverWater.position.y=waterLevel;riverWater.renderOrder=2;riverWater.castShadow=false;riverWater.receiveShadow=true;group.add(riverWater);
   // A separate physically reflective Water surface sits inside the hollow well.
   const wellWater=new Water(new T.CircleGeometry(1.005,64),{
     textureWidth:256,textureHeight:256,waterNormals,
@@ -863,11 +906,17 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   return {group,terrain,walkableSurfaces,homes:homes.length,getRiverCurrent,trees:110,grassBlades:used.reduce((a,b)=>a+b,0),landmarks:['market green','inn','chapel','south gate','river bridges','watermill','farms'],
     update(time=0,daylight=1,sunDirection=null){
       waterNormals.offset.y=time*.006;
-      if(riverWater.material?.uniforms?.time)riverWater.material.uniforms.time.value=time*.48;
+      riverMaterial.uniforms.uTime.value=time*.82;
+      riverMaterial.uniforms.uDaylight.value=daylight;
+      if(sunDirection)riverMaterial.uniforms.uSunDirection.value.copy(sunDirection).normalize();
       if(wellWater.material?.uniforms?.time)wellWater.material.uniforms.time.value=time*.42;
       animatedLights.forEach(lamp=>{
         const flicker=.86+Math.sin(time*8.2+lamp.phase)*.09+Math.sin(time*17.1+lamp.phase*1.7)*.055;
-        lamp.light.intensity=lamp.base*(.1+(1-daylight)*.9)*flicker;
+        const nightBoost=.22+(1-daylight)*1.05;
+        lamp.light.intensity=lamp.base*nightBoost*flicker;
+        lamp.groundSpot.intensity=lamp.spotBase*(.12+(1-daylight)*1.08)*flicker;
+        lamp.groundGlow.material.opacity=(.12+(1-daylight)*.55)*flicker;
+        lamp.groundGlow.scale.setScalar(.92+Math.sin(time*2.2+lamp.phase)*.035);
         lamp.flame.material.uniforms.uTime.value=time;
         lamp.flame.material.uniforms.uHeat.value=flicker;
         lamp.inner.material.uniforms.uTime.value=time+.16;
@@ -883,12 +932,10 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         lamp.sparkGeo.attributes.position.needsUpdate=true;
         lamp.sparks.material.opacity=.48+Math.sin(time*12+lamp.phase)*.22;
       });
-      for(const waterSurface of [riverWater,wellWater]){
-        const uniforms=waterSurface.material?.uniforms;
-        if(uniforms?.sunDirection&&sunDirection)uniforms.sunDirection.value.copy(sunDirection);
-        if(uniforms?.sunColor)uniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);
-        if(uniforms?.waterColor)uniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
-      }
+      const wellUniforms=wellWater.material?.uniforms;
+      if(wellUniforms?.sunDirection&&sunDirection)wellUniforms.sunDirection.value.copy(sunDirection);
+      if(wellUniforms?.sunColor)wellUniforms.sunColor.value.set(0x9bbce8).lerp(new T.Color(0xffe8c9),daylight);
+      if(wellUniforms?.waterColor)wellUniforms.waterColor.value.set(0x07182c).lerp(new T.Color(0x174d62),daylight);
       fallTexture.offset.y=-time*1.35;
       waterfallSprays.forEach(system=>{
         const {positions,phases,source}=system;

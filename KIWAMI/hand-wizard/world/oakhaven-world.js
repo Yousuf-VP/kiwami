@@ -330,8 +330,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   ridgeGeo.setAttribute('color',new T.Float32BufferAttribute(ridgeColors,3));
   ridgeGeo.setAttribute('uv',new T.Float32BufferAttribute(ridgeUvs,2));
   ridgeGeo.setIndex(ridgeIndices);ridgeGeo.computeVertexNormals();
-  const mountainTexture=rockTexture.clone();mountainTexture.wrapS=mountainTexture.wrapT=T.RepeatWrapping;mountainTexture.repeat.set(1,1);mountainTexture.needsUpdate=true;
-  const ridgeMaterial=new T.MeshStandardMaterial({color:0xffffff,map:mountainTexture,bumpMap:mountainTexture,bumpScale:.12,vertexColors:true,roughness:1,side:T.DoubleSide});
+  const mountainTexture=rockTexture.clone();mountainTexture.wrapS=mountainTexture.wrapT=T.RepeatWrapping;mountainTexture.repeat.set(12,3);mountainTexture.needsUpdate=true;
+  const ridgeMaterial=new T.MeshStandardMaterial({color:0xffffff,map:mountainTexture,bumpMap:mountainTexture,bumpScale:.19,roughness:.96,side:T.DoubleSide});
   const mountainWall=mesh(ridgeGeo,ridgeMaterial,group,0,0,0,false,true);
   mountainWall.name='Textured sculpted Oakhaven mountain ridgeline';
   const horizonMaterial=mat(0xffffff,.99,{map:rockTexture,bumpMap:rockTexture,bumpScale:.09,side:T.BackSide});
@@ -452,8 +452,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     // Separate masonry panels give every elevation a believable material break.
     // Four separate thick wall elevations; each panel has two faces with a real masonry depth.
     for(const side of [-1,1]){
-      wallPanel(g,plasterMat,w,3.8,.24,0,.42,side*(d/2-.12),Math.round(x*13+z*7)+side*11);
-      const sideWall=wallPanel(g,plasterMat,d,3.8,.24,side*(w/2-.12),.42,0,Math.round(x*13+z*7)+side*19);
+      wallPanel(g,plasterMat,w,2.28,.24,0,1.94,side*(d/2-.20),Math.round(x*13+z*7)+side*11);
+      const sideWall=wallPanel(g,plasterMat,d,2.28,.24,side*(w/2-.20),1.94,0,Math.round(x*13+z*7)+side*19);
       sideWall.rotation.y=Math.PI/2;
       wallPanel(g,wallStone,w,1.52,.28,0,.42,side*(d/2-.14),Math.round(x*9+z*5)+side*3);
       const returnStone=wallPanel(g,wallStone,d,1.52,.28,side*(w/2-.14),.42,0,Math.round(x*9+z*5)-side*7);
@@ -461,8 +461,8 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     }
     // Thick front and rear gables, plus the two side gables.
     for(const side of [-1,1]){
-      gableInfill(g,plasterMat,w,3.9,6.55,.22,side*(d/2-.11));
-      const sideGable=gableInfill(g,plasterMat,d,3.9,6.55,.22,0);
+      gableInfill(g,plasterMat,w,4.22,6.55,.22,side*(d/2-.11));
+      const sideGable=gableInfill(g,plasterMat,d,4.22,6.55,.22,0);
       sideGable.position.x=side*(w/2-.11);sideGable.rotation.y=Math.PI/2;
     }
     // Exposed half-timber frame, diagonal braces and corner posts.
@@ -660,21 +660,32 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
         vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,
     fragmentShader:`uniform float uTime;uniform vec3 uSunDirection;uniform float uDaylight;
       varying vec2 vUv;varying vec3 vWorldPosition;varying vec3 vNormal;
-      void main(){vec3 N=normalize(vNormal);vec3 V=normalize(cameraPosition-vWorldPosition);vec3 L=normalize(uSunDirection);
-        float f=pow(1.0-max(dot(N,V),0.0),2.4);
-        float a=sin(vUv.y*210.0-uTime*3.8+sin(vUv.x*18.0)*1.2);
-        float b=sin(vUv.y*93.0-uTime*2.1+vUv.x*31.0);
-        float ripples=smoothstep(.35,.98,a*.55+b*.45);
-        float shallow=1.0-smoothstep(0.0,.24,abs(vUv.x-.5));
-        vec3 deep=mix(vec3(.012,.045,.062),vec3(.018,.105,.13),uDaylight);
-        vec3 edge=mix(vec3(.035,.16,.18),vec3(.055,.25,.27),uDaylight);
-        vec3 color=mix(deep,edge,shallow*.48);
-        color+=vec3(.025,.095,.105)*ripples;
-        float spec=pow(max(dot(reflect(-L,N),V),0.0),42.0)*(0.18+uDaylight*1.8);
-        float glint=pow(max(dot(reflect(-L,N),V),0.0),110.0)*(0.2+uDaylight*3.4);
-        color+=vec3(.42,.62,.67)*spec+vec3(.8,.88,.9)*glint;
-        color+=vec3(.025,.055,.07)*f;
-        gl_FragColor=vec4(color,1.0);
+      void main(){
+        vec2 uv=vUv;vec3 V=normalize(cameraPosition-vWorldPosition);vec3 L=normalize(uSunDirection);
+        float phase=uTime;
+        float w1=sin(uv.y*165.0-phase*4.2+sin(uv.x*23.0+phase*.4)*1.8);
+        float w2=sin(uv.y*91.0-phase*2.7+uv.x*42.0+sin(uv.y*17.0)*.8);
+        float w3=sin(uv.y*310.0-phase*6.1+uv.x*13.0);
+        vec3 N=normalize(vNormal+vec3(cos(uv.x*23.0+phase*.4)*.11+cos(uv.x*42.0+uv.y*17.0)*.07,0.0,
+          cos(uv.y*165.0-phase*4.2)*.22+cos(uv.y*91.0-phase*2.7+uv.x*42.0)*.13));
+        float ndv=max(dot(N,V),0.0),fresnel=pow(1.0-ndv,4.0);
+        float waveMask=smoothstep(-.1,.9,w1*.48+w2*.36+w3*.16);
+        float fineRidges=pow(max(0.0,w3*.5+.5),8.0);
+        float edgeFoam=1.0-smoothstep(.02,.19,min(uv.x,1.0-uv.x));
+        vec3 deep=mix(vec3(.006,.025,.038),vec3(.012,.065,.085),uDaylight);
+        vec3 shallow=mix(vec3(.018,.075,.084),vec3(.035,.16,.17),uDaylight);
+        vec3 skyReflect=mix(vec3(.025,.055,.095),vec3(.48,.66,.72),uDaylight);
+        vec3 water=mix(deep,shallow,smoothstep(.02,.42,waveMask)*.32);
+        water=mix(water,skyReflect,clamp(fresnel*.72,0.0,.68));
+        vec3 R=reflect(-L,N);float sunAlignment=max(dot(R,V),0.0);
+        float broadGlare=pow(sunAlignment,18.0)*(.08+uDaylight*.72);
+        float sharpGlare=pow(sunAlignment,105.0)*(.15+uDaylight*4.8);
+        float microGlitter=pow(max(dot(reflect(-L,normalize(N+vec3(w1*.08,w2*.05,w3*.08))),V),0.0),190.0)*(.1+uDaylight*2.4);
+        water+=vec3(.72,.82,.88)*broadGlare+vec3(1.0,.94,.78)*(sharpGlare+microGlitter*fineRidges);
+        water+=vec3(.055,.15,.17)*waveMask*.22;
+        water=mix(water,vec3(.72,.86,.88),edgeFoam*.13);
+        water+=vec3(.035,.055,.06)*max(dot(N,L),0.0)*uDaylight;
+        gl_FragColor=vec4(water,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>}`,
     side:T.DoubleSide,transparent:false,depthWrite:true

@@ -657,6 +657,16 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 @media(max-width:760px){.menu-top-actions{gap:9px}.menu-top-actions .menu-build{display:none!important}.menu-music-toggle{padding:8px 10px;font-size:8px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>
+#timeDebugToggle{position:fixed;z-index:6;right:24px;top:190px;padding:8px 11px;border:1px solid #d2b77999;border-radius:4px;background:#1d1820e8;color:#ead8b6;font:700 9px Orbitron;letter-spacing:.12em;cursor:pointer}
+#timeDebugPanel{display:none;position:fixed;z-index:6;right:24px;top:228px;width:250px;padding:14px 15px;border:1px solid #c6a97688;border-radius:5px;background:#100e1def;box-shadow:0 12px 36px #0009}
+#timeDebugPanel.open{display:block}
+#timeDebugPanel label{display:block;margin-bottom:8px;color:#d9c9a7;font:10px Orbitron;letter-spacing:.1em}
+#timeDebugPanel input{width:100%;accent-color:#d2b779}
+#timeDebugReadout{display:block;margin:8px 0 12px;color:#eee0c2;font:12px Orbitron}
+#timeDebugAuto{width:100%;padding:9px;border:1px solid #a88d62;background:#30271d;color:#f1dfbd;font:10px Orbitron;cursor:pointer}
+@media(max-width:650px){#timeDebugToggle{right:14px;top:190px}#timeDebugPanel{right:14px;top:228px;width:220px}}
+</style>
 </head>
 <body>
 
@@ -731,6 +741,13 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>
+<button id="timeDebugToggle" type="button">TIME DEBUG</button>
+<div id="timeDebugPanel">
+  <label for="timeDebugSlider">WORLD TIME · 24 HOUR CLOCK</label>
+  <input id="timeDebugSlider" type="range" min="0" max="23.9" step=".1" value="16">
+  <output id="timeDebugReadout">16:00 · MANUAL</output>
+  <button id="timeDebugAuto" type="button">RESUME DAY / NIGHT CYCLE</button>
+</div>
 <div class="pip" id="pip"><video id="preview" autoplay playsinline muted></video><canvas id="debug"></canvas></div>
 <div class="panel"><div id="message">Click the world to lock mouse. WASD move · SHIFT sprint · E casts nearby runes. Webcam hands enable gesture casting.</div><div class="actions"><button class="secondary" id="reset">RESET</button><button id="start">START HAND TRACKING</button></div></div>
 <audio id="realmMusic" src="../assets/The%20Ancient%20Scale.mp3" preload="auto" loop></audio>
@@ -1189,17 +1206,18 @@ function terrainHeightAt(worldX,worldZ) {
   const ridges=
     hill(-49,-34,17,23,8.8)+hill(46,-43,19,24,10.5)+
     hill(-52,43,20,18,7.2)+hill(48,43,18,20,8.2)+
-    hill(-4,-66,25,13,4.5)+hill(5,67,28,12,3.8);
+    hill(-4,-66,25,13,4.5)+hill(5,67,28,12,3.8)+hill(37,70,14,15,8.5);
   const riverCenter=37+Math.sin((z+72)/2.05*.17)*4.4+Math.sin((z+72)/2.05*.055)*2.1;
   const riverDistance=x-riverCenter;
   // A deeper, narrower channel creates visible sloped banks around the water.
   // Wide, gently sloped river basin: the water can fill the channel without
   // exposing a narrow blue ribbon or spilling onto the upper meadow.
-  const riverCut=-4.9*Math.exp(-Math.pow(riverDistance/7.35,2));
-  const riverShoulder=1.25*Math.exp(-Math.pow((Math.abs(riverDistance)-10.2)/3.1,2));
+  const riverCut=-4.9*Math.exp(-Math.pow(riverDistance/8.4,2));
+  const riverShoulder=1.25*Math.exp(-Math.pow((Math.abs(riverDistance)-11.4)/3.4,2));
+  const riverGrade=3.4*((z+72)/144)*Math.exp(-Math.pow(riverDistance/10.5,2));
   const centralShelf=(1-wild)*(.18+Math.sin(x*.09)*.16+Math.cos(z*.085)*.13);
   const outerValley=-.8*wild;
-  return foothill+ridges+riverCut+riverShoulder+centralShelf+outerValley-.15;
+  return foothill+ridges+riverCut+riverShoulder+riverGrade+centralShelf+outerValley-.15;
 }
 let cachedGroundX=Infinity,cachedGroundZ=Infinity,cachedGroundOffset=0;
 function getGroundContactY(x,z) {
@@ -1244,7 +1262,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)) keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });
-// OAKHAVEN — continuous 4-minute day/night cycle, beginning in late afternoon.
+// OAKHAVEN — slower 15-minute day/night cycle, beginning in late afternoon.
 scene.background=new THREE.Color(0x17243a);
 scene.fog=new THREE.FogExp2(0x29384a,.0068);
 const hemi=new THREE.HemisphereLight(0xffe7ca,0x554b43,1.0);scene.add(hemi);
@@ -1276,6 +1294,25 @@ const hemiDayColor=new THREE.Color(0xffe7ca),hemiNightColor=new THREE.Color(0x9d
 const groundDayColor=new THREE.Color(0x554b43),groundNightColor=new THREE.Color(0x182335);
 const dayFogColor=new THREE.Color(0xd9ad91),nightFogColor=new THREE.Color(0x101d32);
 const oakhavenWorld=buildOakhavenWorld({THREE,scene,terrainHeightAt,obstacles,sun});
+let debugTimeHours=null;
+const dayCycleSeconds=900;
+const timeDebugSlider=document.getElementById('timeDebugSlider');
+const timeDebugReadout=document.getElementById('timeDebugReadout');
+const formatWorldTime=hours=>{
+  const h=Math.floor(hours)%24,m=Math.floor((hours-Math.floor(hours))*60);
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+};
+document.getElementById('timeDebugToggle')?.addEventListener('click',()=>{
+  document.getElementById('timeDebugPanel')?.classList.toggle('open');
+});
+timeDebugSlider?.addEventListener('input',()=>{
+  debugTimeHours=Number(timeDebugSlider.value);
+  if(timeDebugReadout)timeDebugReadout.textContent=formatWorldTime(debugTimeHours)+' · MANUAL';
+});
+document.getElementById('timeDebugAuto')?.addEventListener('click',()=>{
+  debugTimeHours=null;
+  if(timeDebugReadout)timeDebugReadout.textContent='AUTO · DAY / NIGHT CYCLE';
+});
 // Start on the clear main-road approach, not inside the market fountain/well.
 playerRoot.position.set(0,0,12);
 console.info('[KIWAMI OAKHAVEN] Full world generated',oakhavenWorld);
@@ -1450,8 +1487,13 @@ function animate(){
  if(window.__KIWAMI_START_REQUESTED) gameStarted=true;
  const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;
  const t=now*.001;
- // 240-second loop: late afternoon -> sunset -> moonlit night -> sunrise -> noon.
- const phase=(t/240+.42)%1,angle=phase*Math.PI*2;
+ // 900-second loop: late afternoon -> sunset -> moonlit night -> sunrise.
+ // The debug slider freezes the world at any hour without changing gameplay.
+ const phase=debugTimeHours===null?(t/dayCycleSeconds+.42)%1:(debugTimeHours/24+.75)%1;
+ const angle=phase*Math.PI*2;
+ const clockHours=(phase*24+6)%24;
+ if(debugTimeHours===null&&timeDebugSlider&&!timeDebugSlider.matches(':active'))timeDebugSlider.value=String(clockHours);
+ if(timeDebugReadout&&debugTimeHours===null)timeDebugReadout.textContent=formatWorldTime(clockHours)+' · AUTO';
  const sunY=Math.sin(angle),daylight=THREE.MathUtils.smoothstep(sunY,-.16,.24);
  const night=1-daylight,golden=Math.exp(-Math.pow((sunY-.12)/.2,2));
  sunDir.set(Math.cos(angle),sunY,Math.sin(angle)*.34).normalize();

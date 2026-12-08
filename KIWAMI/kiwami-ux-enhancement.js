@@ -30,6 +30,21 @@
     if (!frame) frame = requestAnimationFrame(render);
   }, { passive: true });
 
+  const spotlightTargets = document.querySelectorAll(
+    ".button, .nav-cta, .account-nav-link, .circle-control, .primary-button, .cursor-toggle, .game-link"
+  );
+  spotlightTargets.forEach(target => {
+    target.addEventListener("pointermove", event => {
+      const bounds = target.getBoundingClientRect();
+      target.style.setProperty("--kwm-spot-x", (event.clientX - bounds.left) + "px");
+      target.style.setProperty("--kwm-spot-y", (event.clientY - bounds.top) + "px");
+    }, { passive: true });
+    target.addEventListener("pointerleave", () => {
+      target.style.setProperty("--kwm-spot-x", "50%");
+      target.style.setProperty("--kwm-spot-y", "50%");
+    }, { passive: true });
+  });
+
   window.addEventListener("blur", () => {
     nextX = window.innerWidth * .5;
     nextY = window.innerHeight * .24;

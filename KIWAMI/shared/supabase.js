@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../shoot-streak/supabase-config.js";
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"kiwami-auth-v1"}});
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 export function getPlayerLevel(totalXp=0){return Math.max(1,Math.floor(Math.sqrt(Math.max(0,Number(totalXp)||0)/100)));}
 export async function submitGameScore(gameId,score,details={}){
  const allowed=new Set(["dodge-core","hand-ninja","spell-realm","hand-labs"]);

@@ -1,0 +1,77 @@
+/* KIWAMI visual polish layer — preserves the original neon/cosmic identity. */
+:root { --kwm-violet: #8b5cf6; --kwm-cyan: #00f0ff; --kwm-pink: #ff3cac; }
+html { scrollbar-color: rgba(139,92,246,.7) #050608; }
+body::after {
+  content: ""; position: fixed; z-index: 1000; top: 0; left: 0; width: 100%; height: 2px;
+  transform: scaleX(var(--kwm-scroll, 0)); transform-origin: left center;
+  background: linear-gradient(90deg, var(--kwm-cyan), var(--kwm-violet), var(--kwm-pink));
+  box-shadow: 0 0 14px rgba(139,92,246,.65); pointer-events: none;
+}
+.navbar { isolation: isolate; }
+.navbar::after {
+  content: ""; position: absolute; z-index: -1; inset: -1px; border-radius: inherit;
+  background: linear-gradient(110deg, transparent 20%, rgba(139,92,246,.12) 48%, transparent 76%);
+  background-size: 220% 100%; opacity: 0; pointer-events: none; transition: opacity .35s ease;
+}
+.navbar:hover::after { opacity: 1; animation: kwm-nav-glint 2.8s ease-in-out infinite; }
+@keyframes kwm-nav-glint { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+.hero-art { isolation: isolate; }
+.hero-art::before, .hero-art::after {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; aspect-ratio: 1;
+  border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%);
+}
+.hero-art::before {
+  width: min(92%, 490px);
+  background: radial-gradient(circle, rgba(112,65,255,.22), rgba(0,240,255,.09) 34%, rgba(255,60,172,.06) 52%, transparent 72%);
+  filter: blur(16px); animation: kwm-core-breathe 7s ease-in-out infinite;
+}
+.hero-art::after {
+  width: min(82%, 410px); border: 1px solid rgba(139,92,246,.22);
+  box-shadow: 0 0 36px rgba(139,92,246,.09), inset 0 0 30px rgba(0,240,255,.04);
+  animation: kwm-ring-turn 36s linear infinite;
+}
+.hero-logo-image {
+  position: relative; z-index: 1; max-width: min(100%, 430px);
+  filter: drop-shadow(0 0 24px rgba(139,92,246,.22)) drop-shadow(0 0 52px rgba(0,240,255,.12));
+  animation: kwm-logo-hover 7s ease-in-out infinite;
+  transition: filter .35s ease;
+}
+.hero-art:hover .hero-logo-image {
+  filter: drop-shadow(0 0 30px rgba(139,92,246,.34)) drop-shadow(0 0 68px rgba(0,240,255,.2));
+}
+@keyframes kwm-core-breathe { 0%,100% { opacity:.65; scale:.94; } 50% { opacity:1; scale:1.08; } }
+@keyframes kwm-ring-turn { to { rotate: 360deg; } }
+@keyframes kwm-logo-hover { 0%,100% { transform: translateY(0) rotateX(0deg); } 50% { transform: translateY(-9px) rotateX(2deg); } }
+.button-primary { position: relative; overflow: hidden; isolation: isolate; }
+.button-primary::after {
+  content: ""; position: absolute; z-index: -1; top: -60%; bottom: -60%; left: -45%; width: 30%;
+  transform: rotate(22deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent);
+  transition: left .65s cubic-bezier(.2,.8,.2,1);
+}
+.button-primary:hover::after { left: 125%; }
+.game-card, .experience-card, .developer-card, .studio-panel { position: relative; }
+.game-card::before, .experience-card::before, .developer-card::before, .studio-panel::before {
+  content: ""; position: absolute; z-index: 4; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; background: radial-gradient(340px circle at var(--kwm-spot-x,50%) var(--kwm-spot-y,50%), rgba(139,92,246,.16), transparent 68%);
+  transition: opacity .3s ease;
+}
+.game-card:hover::before, .experience-card:hover::before, .developer-card:hover::before, .studio-panel:hover::before { opacity: 1; }
+.game-card, .experience-card, .developer-card, .studio-panel { isolation: isolate; }
+.game-card-content, .experience-content { position: relative; z-index: 5; }
+.game-art::before {
+  content: ""; position: absolute; z-index: 2; inset: 0; pointer-events: none;
+  background: linear-gradient(145deg, rgba(139,92,246,.12), transparent 42%, rgba(0,240,255,.06));
+  opacity: .7; transition: opacity .35s ease;
+}
+.game-card:hover .game-art::before { opacity: 1; }
+.section-heading h2 { text-shadow: 0 0 28px rgba(139,92,246,.1); }
+.eyebrow-dot { box-shadow: 0 0 9px var(--kwm-cyan), 0 0 22px rgba(139,92,246,.45); }
+@media (max-width: 700px) {
+  .hero-art::after { width: min(80%, 330px); }
+  .hero-art::before { width: min(94%, 390px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-art::before, .hero-art::after, .hero-logo-image { animation: none !important; }
+  .navbar:hover::after { animation: none !important; }
+  .button-primary::after { display: none; }
+}

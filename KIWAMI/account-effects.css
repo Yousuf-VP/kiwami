@@ -1,0 +1,16 @@
+/* Cinematic, restrained 3D account scene — no cartoon styling */
+.account-scene{position:fixed;inset:0;overflow:hidden;pointer-events:none;perspective:1100px;z-index:0;background:radial-gradient(ellipse at 50% 48%,rgba(40,39,96,.16),transparent 54%)}
+.scene-orbit{position:absolute;left:50%;top:52%;border:1px solid rgba(151,135,255,.12);border-radius:50%;transform-style:preserve-3d;filter:drop-shadow(0 0 18px rgba(119,103,255,.1))}
+.scene-orbit-a{width:min(78vw,920px);height:min(78vw,920px);transform:translate(-50%,-50%) rotateX(68deg) rotateZ(-24deg);animation:accountOrbit 42s linear infinite}
+.scene-orbit-b{width:min(58vw,680px);height:min(58vw,680px);transform:translate(-50%,-50%) rotateX(68deg) rotateZ(34deg);border-color:rgba(77,188,255,.11);animation:accountOrbitReverse 55s linear infinite}
+.scene-light{position:absolute;width:460px;height:460px;border-radius:50%;filter:blur(115px);opacity:.18;animation:sceneDrift 15s ease-in-out infinite alternate}
+.scene-light-a{left:8%;top:15%;background:#6956e9}.scene-light-b{right:5%;bottom:4%;background:#3979d9;animation-delay:-7s}
+.account-header,.account-layout,.account-footer{z-index:1}
+.account-panel{transform:perspective(1300px) rotateX(var(--panel-tilt-x,0deg)) rotateY(var(--panel-tilt-y,0deg)) translateZ(0);transform-style:preserve-3d;will-change:transform;animation:panelArrival .9s cubic-bezier(.2,.75,.25,1) both;transition:box-shadow .35s,border-color .35s}
+.account-panel:after{content:"";position:absolute;inset:5px;border:1px solid rgba(255,255,255,.045);border-radius:20px;pointer-events:none;transform:translateZ(2px)}
+.account-panel:hover{border-color:rgba(193,174,255,.36);box-shadow:0 38px 115px rgba(0,0,0,.6),0 0 82px rgba(113,82,219,.22),inset 0 1px 0 rgba(255,255,255,.14)}
+.account-panel>*{position:relative;z-index:1}.account-panel:before{z-index:2}
+.orbit-art{transform-style:preserve-3d;animation:orbitFloat 7s ease-in-out infinite}.orbit-ring{transform-style:preserve-3d;box-shadow:0 0 35px rgba(130,94,255,.1),inset 0 0 24px rgba(130,94,255,.035)}.orbit-core{transform:translateZ(24px) rotateX(-8deg);box-shadow:0 18px 45px rgba(0,0,0,.28),0 0 65px rgba(140,102,255,.32),inset 0 2px 0 rgba(255,255,255,.2),inset 0 0 32px rgba(192,164,255,.16)}
+@keyframes accountOrbit{to{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(336deg)}}@keyframes accountOrbitReverse{to{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(-326deg)}}@keyframes sceneDrift{to{transform:translate3d(38px,-26px,0) scale(1.12);opacity:.25}}@keyframes orbitFloat{0%,100%{translate:0 0}50%{translate:0 -9px}}@keyframes panelArrival{from{opacity:0;transform:perspective(1300px) rotateX(5deg) translateY(22px) translateZ(-24px)}to{opacity:1;transform:perspective(1300px) rotateX(0) translateY(0) translateZ(0)}}
+@media(max-width:800px){.scene-orbit-a{width:110vw;height:110vw}.scene-orbit-b{width:85vw;height:85vw}.account-panel{animation:panelArrival .7s ease both}}
+@media(prefers-reduced-motion:reduce){.scene-orbit,.scene-light,.orbit-art,.account-panel{animation:none!important;transition:none!important}.account-panel{transform:none!important}}

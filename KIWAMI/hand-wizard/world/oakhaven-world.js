@@ -472,10 +472,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     for(const side of [-1,1]){const post=box(g,timber,-w*.2+side*.92,1.8,d/2+1.32,.14,3.3,.14);const bracket=box(g,timber,-w*.2+side*.53,3.05,d/2+1.08,.12,.85,.12);bracket.rotation.z=side*.62;}
     const chimney=box(g,paleStone,w*.28,6.15,-d*.2,.82,2.1,.9);box(g,darkStone,w*.28,7.23,-d*.2,.96,.18,1.02);
     // Detailed glass lanterns at the entry and a warm interior hanging lamp.
-    for(const side of [-1,1]){
-      const lx=-w*.2+side*1.05,lz=d/2+.48;
-      makeLantern(g,lx,2.45,lz,.76);
-    }
+    makeLantern(g,-w*.2,2.45,d/2+.48,.76);
     makeLantern(g,0,3.05,0,.62);
     // Rotated rectangular footprint covers the complete house, including its doorway.
     addCollider(x,z,w*.5+.62,d*.5+.62,angle);
@@ -728,7 +725,7 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
   const farm=new T.Group();farm.position.set(-39,groundY(-39,39),39);group.add(farm);
   addCollider(-39,39,5.25,4.25);
   box(farm,timber,0,2.2,0,10,4.4,8);gableRoof(farm,10,8,4.45,7.25,roofWarm,timber);
-  for(let row=0;row<5;row++){const z=-12+row*2.5;const bed=box(farm,earthTexture?mat(0x806341,1):earthTexture, -13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(new T.ConeGeometry(.09,.55,5),grassMats[1],farm,-16+j*.5,.48,z,false,true);sprout.rotation.z=rand(-.12,.12);}}
+  for(let row=0;row<5;row++){const z=-12+row*2.5;box(farm,mat(0x806341,1),-13,.12,z,7,.2,1.5);for(let j=0;j<13;j++){const sprout=mesh(leafGeo,leafMat,farm,-16+j*.5,.44,z,false,true);sprout.rotation.set(rand(-.2,.2),rand(0,6.28),rand(-.3,.3));sprout.scale.set(.38,.8,.5);}}
   for(let i=0;i<12;i++){const x=8+(i%4)*1.4,z=-5+Math.floor(i/4)*1.4;box(farm,timber,x,.75,z,.13,1.5,.13);}
   // Watermill by the river with wheel and millrace.
   const mill=new T.Group();mill.position.set(49,groundY(49,8),8);group.add(mill);
@@ -758,10 +755,14 @@ export function buildOakhavenWorld({ THREE: T = THREE, scene, terrainHeightAt, o
     dummy.position.set(x,groundY(x,z,.015),z);dummy.rotation.set(rand(-.1,.1),rand(0,6.28),rand(-.12,.12));const s=rand(.65,1.35);dummy.scale.set(s,s,s);dummy.updateMatrix();bladeMeshes[k].setMatrixAt(n,dummy.matrix);
   }
   bladeMeshes.forEach((m,i)=>{m.count=Math.min(used[i],bladeCounts[i]);m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;group.add(m);});
-  const shrubMat=mat(0x4b6839,1,{side:T.DoubleSide}),shrubGeo=new T.ConeGeometry(.48,.85,7,2);shrubGeo.translate(0,.42,0);
   const shrubSpots=[[-31,-24],[-47,-8],[-28,29],[26,31],[57,-17],[59,30],[-55,23],[8,51],[28,-49],[-53,-35],[53,48],[-18,51]];
-  const shrubs=new T.InstancedMesh(shrubGeo,shrubMat,shrubSpots.length*4),sd=new T.Object3D();let si=0;
-  for(const [x,z] of shrubSpots)for(let j=0;j<4;j++){const a=j*Math.PI/2+rand(-.3,.3);sd.position.set(x+Math.cos(a)*.4,groundY(x,z,.12),z+Math.sin(a)*.4);sd.rotation.set(rand(-.2,.2),a,rand(-.2,.2));const s=rand(.7,1.25);sd.scale.set(s,s,s);sd.updateMatrix();shrubs.setMatrixAt(si++,sd.matrix);}
+  const shrubs=new T.InstancedMesh(leafGeo,leafMat,shrubSpots.length*10),sd=new T.Object3D();let si=0;
+  for(const [x,z] of shrubSpots)for(let j=0;j<10;j++){
+    const a=j*2.399+rand(-.35,.35),rad=rand(.15,.78);
+    sd.position.set(x+Math.cos(a)*rad,groundY(x,z,.12)+rand(.18,.9),z+Math.sin(a)*rad);
+    sd.rotation.set(rand(-.55,.55),a,rand(-.8,.8));
+    const size=rand(.42,.82);sd.scale.set(size*.8,size*1.35,1);sd.updateMatrix();shrubs.setMatrixAt(si++,sd.matrix);
+  }
   shrubs.castShadow=true;group.add(shrubs);
   // River stones are placed only on the banks. No reeds, stakes or stick-like
   // props are allowed inside the flowing water surface.

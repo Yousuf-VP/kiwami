@@ -73,6 +73,12 @@
         <span class="brand-name">KIWAMI<span class="brand-period">.</span></span>
       </a>
 
+      <div class="account-nav-group" id="accountNavGroup" aria-label="Player account">
+          <a class="account-nav-link account-nav-profile" id="navProfileLink" href="./account.html"><span class="account-nav-icon" aria-hidden="true">◎</span><span id="navProfileLabel">PROFILE</span></a>
+          <a class="account-nav-link account-nav-login" id="navLoginLink" href="./account.html?mode=login">LOG IN</a>
+          <a class="account-nav-link account-nav-signup" id="navSignupLink" href="./account.html?mode=signup">SIGN UP <span aria-hidden="true">↗</span></a>
+        </div>
+
       <div class="nav-links" id="navLinks">
         <a href="#home" class="nav-link active">Home</a>
         <a href="./games.html" class="nav-link">Games</a>
@@ -82,17 +88,10 @@
       </div>
 
       <div class="nav-actions">
-        <div class="account-nav-group" id="accountNavGroup" aria-label="Player account">
-          <a class="account-nav-link account-nav-profile" id="navProfileLink" href="./account.html"><span class="account-nav-icon" aria-hidden="true">◎</span><span id="navProfileLabel">PROFILE</span></a>
-          <a class="account-nav-link account-nav-login" id="navLoginLink" href="./account.html?mode=login">LOG IN</a>
-          <a class="account-nav-link account-nav-signup" id="navSignupLink" href="./account.html?mode=signup">SIGN UP <span aria-hidden="true">↗</span></a>
-        </div>
+  
         <button class="cursor-toggle" id="handCursorToggle" type="button" aria-pressed="false" aria-label="Enable hand cursor controls">
           <span class="cursor-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 11V5.8a1.6 1.6 0 0 1 3.2 0V10 4.8a1.6 1.6 0 0 1 3.2 0V10 6.2a1.6 1.6 0 0 1 3.2 0v6.1l.6-1.2a1.7 1.7 0 0 1 3.1 1.4l-2.2 5.1A5.5 5.5 0 0 1 14 21h-2.2a5.5 5.5 0 0 1-4.4-2.2l-3-4a1.8 1.8 0 0 1 2.8-2.2L8 14V11Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cursor-toggle-copy"><span class="cursor-toggle-label">HAND CONTROL</span><span class="cursor-toggle-sub">CAMERA POINTER</span></span><span class="cursor-toggle-state" aria-hidden="true"></span>
         </button>
-        <a class="nav-cta" href="./games.html">
-          Explore games <span aria-hidden="true">↗</span>
-        </a>
       </div>
 
       <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">

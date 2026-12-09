@@ -15,9 +15,9 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mobile = window.matchMedia("(max-width: 700px)").matches;
   const stars = [];
-  let width = 0, height = 0, dpr = 1, frame = 0, last = 0;
+  let width = 0, height = 0, dpr = 1, frame = 0, last = 0, lastRender = 0;
   let pointerX = 0, pointerY = 0, driftX = 0, driftY = 0;
-  const count = mobile ? 430 : 1050;
+  const count = mobile ? 96 : 240;
   const maxDepth = 170;
   const random = (min, max) => min + Math.random() * (max - min);
   const seed = star => {
@@ -31,7 +31,7 @@
   const resize = () => {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.7);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -47,6 +47,8 @@
 
   const draw = time => {
     if (document.hidden) { frame = 0; return; }
+    if (time - lastRender < 1000 / 30) { frame = requestAnimationFrame(draw); return; }
+    lastRender = time;
     const dt = Math.min((time - (last || time)) / 16.67, 2.2);
     last = time;
     driftX += (pointerX * 22 - driftX) * .025;

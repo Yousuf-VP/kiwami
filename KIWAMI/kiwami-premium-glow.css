@@ -167,3 +167,39 @@
     transition: none !important;
   }
 }
+
+
+/* Clear, always-visible luminous typography across the interface. */
+body {
+  --kw-text-glow: 0 0 10px rgba(153,128,255,.22), 0 0 22px rgba(112,105,238,.13);
+}
+h1, h2, h3, h4,
+.hero-title,
+.section-heading,
+.section-heading h2,
+.studio-content h2,
+.cta-panel h2,
+.all-games-hero h1,
+.game-card-content h3,
+.experience-content h3,
+.developer-info h3 {
+  text-shadow:
+    0 1px 0 rgba(255,255,255,.16),
+    0 0 9px rgba(167,145,255,.38),
+    0 0 20px rgba(119,103,239,.24),
+    0 4px 16px rgba(20,16,54,.48) !important;
+}
+p, .nav-link, .game-card-content p, .experience-content p,
+.developer-info p, .eyebrow, .section-kicker {
+  text-shadow: 0 0 10px rgba(148,129,255,.16);
+}
+.gradient-text {
+  filter:
+    drop-shadow(0 0 5px rgba(181,157,255,.58))
+    drop-shadow(0 0 14px rgba(125,104,255,.36))
+    drop-shadow(0 2px 2px rgba(14,12,39,.55)) !important;
+}
+.button, .button-primary, .button-quiet, .button-outline,
+.primary-button, .account-nav-login, .home-player-action, .game-link {
+  text-shadow: 0 0 9px rgba(235,230,255,.28), 0 1px 2px rgba(12,10,34,.55);
+}

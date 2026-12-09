@@ -994,3 +994,28 @@ h1, h2, h3, .brand-name, .nav-link, .game-category, .toolbar-label,
   .hero-title,.all-games-hero h1,.account-intro h1,
   .section-heading h2,.studio-content h2,.cta-panel h2 { animation:none !important; }
 }
+
+
+/* TYPE HIERARCHY REFINEMENT — distinctive display lettering, readable body copy. */
+:root { --kw-display-font:"Oxanium","Orbitron",sans-serif; --kw-reading-font:"Space Grotesk","DM Sans",sans-serif; }
+h1,h2,h3,.hero-title,.all-games-hero h1,.account-intro h1,
+.section-heading h2,.studio-content h2,.cta-panel h2,
+.game-card-content h3,.experience-content h3,.developer-info h3,
+.records-heading h3,.form-heading h2,.brand-name,.brand-mark,.footer-brand .brand-name {
+  font-family:var(--kw-display-font) !important; font-weight:700; letter-spacing:-.035em;
+  font-kerning:normal; font-feature-settings:"kern" 1,"liga" 1;
+}
+.hero-title,.all-games-hero h1,.account-intro h1 { font-weight:800; letter-spacing:-.045em; line-height:1.06; }
+.section-heading h2,.studio-content h2,.cta-panel h2 { font-weight:700; letter-spacing:-.03em; line-height:1.14; }
+.game-card-content h3,.experience-content h3,.developer-info h3 { font-weight:700; letter-spacing:-.015em; line-height:1.2; }
+.hero-description,.section-intro,.game-card-content p,.studio-content p,.developer-bio,
+.experience-content p,.account-panel,.site-footer,.footer-column { font-family:var(--kw-reading-font) !important; }
+.site-header .nav-link,.account-nav-link,.game-category,.toolbar-label,.hero-meta,.eyebrow,.game-status {
+  font-family:var(--kw-display-font) !important; font-weight:600; letter-spacing:.055em;
+}
+.hero-title,.all-games-hero h1,.account-intro h1,.section-heading h2,.studio-content h2,.cta-panel h2 {
+  text-shadow:0 1px 0 rgba(255,255,255,.72),0 2px 0 rgba(204,190,235,.48),0 4px 0 rgba(111,88,158,.32),0 8px 18px rgba(0,0,0,.44),0 0 12px rgba(255,255,255,.22),0 0 28px rgba(168,139,250,.28) !important;
+}
+.game-card-content h3,.experience-content h3,.developer-info h3 {
+  text-shadow:0 1px 0 rgba(255,255,255,.42),0 2px 0 rgba(144,121,190,.34),0 5px 12px rgba(0,0,0,.42),0 0 12px rgba(214,198,255,.2) !important;
+}

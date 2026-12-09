@@ -803,3 +803,95 @@ h1, h2, h3, .brand-name, .nav-link, .game-category, .toolbar-label,
     transition: none !important;
   }
 }
+
+
+/* STABILITY PATCH — prioritize consistent frame pacing over expensive continuous paint effects. */
+.gradient-text,
+.hero-title, .all-games-hero h1, .account-intro h1,
+.section-heading h2, .studio-content h2, .cta-panel h2,
+.game-card .game-card-content h3 {
+  animation: none !important;
+  background-position: 50% 50% !important;
+}
+.gradient-text {
+  filter: drop-shadow(0 2px 0 rgba(115,82,180,.36)) drop-shadow(0 4px 9px rgba(135,91,255,.2)) !important;
+}
+.hero-title, .all-games-hero h1, .account-intro h1,
+.section-heading h2, .studio-content h2, .cta-panel h2 {
+  filter: drop-shadow(0 2px 0 rgba(115,82,180,.34)) drop-shadow(0 5px 12px rgba(135,91,255,.2)) !important;
+}
+
+/* One predictable hover transform; no pointer-following tilt or large animated filters. */
+.game-card,
+.game-card:hover,
+.game-card.is-3d-hover,
+.game-card.hand-cursor-hover,
+.game-card.is-tilting {
+  will-change: auto !important;
+  transition:
+    transform .16s ease-out,
+    border-color .16s ease,
+    box-shadow .16s ease,
+    background-color .16s ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .game-card:hover,
+  .game-card.is-3d-hover,
+  .game-card.hand-cursor-hover,
+  .game-card.is-tilting {
+    transform: translate3d(0,-4px,0) scale(1.006) !important;
+    border-color: rgba(190,158,255,.62) !important;
+    box-shadow:
+      0 14px 30px rgba(0,0,0,.32),
+      0 0 18px rgba(139,92,246,.18),
+      inset 0 1px 0 rgba(255,255,255,.14) !important;
+    filter: none !important;
+  }
+  .game-card:hover .game-art img,
+  .game-card.is-3d-hover .game-art img,
+  .game-card.hand-cursor-hover .game-art img,
+  .game-card.is-tilting .game-art img {
+    transform: scale(1.025) !important;
+    filter: none !important;
+    transition: transform .18s ease-out !important;
+  }
+}
+.game-card::before, .game-card::after {
+  filter: none !important;
+  transition: opacity .16s ease !important;
+}
+.game-card .game-card-content h3 {
+  background: none !important;
+  -webkit-text-fill-color: initial !important;
+  color: inherit !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.16), 0 3px 10px rgba(0,0,0,.38) !important;
+}
+
+/* Keep the frosted-glass look, but avoid an unnecessarily costly blur radius. */
+.site-header .navbar {
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+  transition: box-shadow .18s ease, border-color .18s ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .site-header .navbar:has(.nav-link:hover),
+  .site-header .navbar:has(.nav-link:focus-visible),
+  .site-header .navbar:has(.account-nav-login:hover),
+  .site-header .navbar:has(.cursor-toggle:hover),
+  .site-header .navbar:has(.menu-toggle:hover) {
+    box-shadow:
+      0 12px 30px rgba(0,0,0,.2),
+      0 0 18px rgba(139,92,246,.13),
+      inset 0 1px 0 rgba(255,255,255,.2) !important;
+  }
+  .site-header .account-nav-login-only .account-nav-login:hover,
+  .site-header .account-nav-login-only .account-nav-login:focus-visible {
+    animation: none !important;
+    background-position: 50% 50% !important;
+    filter: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gradient-text, .hero-title, .all-games-hero h1, .account-intro h1,
+  .section-heading h2, .studio-content h2, .cta-panel h2 { animation: none !important; }
+}

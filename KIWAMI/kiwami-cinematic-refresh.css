@@ -1496,3 +1496,67 @@ h1,h2,h3,.hero-title,.all-games-hero h1,.account-intro h1 {
   .account-intro h1 { font-size:clamp(40px,10vw,58px) !important; }
   .orbit-art { margin:26px auto 0 !important; }
 }
+
+
+/* Restore KIWAMI's signature cinematic glow: luminous, layered, interaction-led. */
+.button, .button-primary, .button-quiet, .button-outline, .primary-button,
+.account-nav-login, .home-player-action, .circle-control, button,
+input[type="submit"], input[type="button"] {
+  box-shadow:
+    0 0 0 1px rgba(147,123,255,.10),
+    0 7px 22px rgba(91,64,205,.22),
+    0 0 18px rgba(119,91,255,.13),
+    inset 0 1px rgba(255,255,255,.20) !important;
+}
+.button-primary, .primary-button, .account-nav-login,
+button[type="submit"], input[type="submit"] {
+  box-shadow:
+    0 0 0 1px rgba(174,155,255,.20),
+    0 8px 24px rgba(91,64,205,.32),
+    0 0 24px rgba(126,95,255,.25),
+    0 0 42px rgba(100,113,255,.12),
+    inset 0 1px rgba(255,255,255,.28),
+    inset 0 -1px rgba(13,12,40,.20) !important;
+}
+.button-primary:hover, .primary-button:hover, .account-nav-login:hover,
+button[type="submit"]:hover, input[type="submit"]:hover {
+  box-shadow:
+    0 0 0 1px rgba(194,180,255,.34),
+    0 11px 28px rgba(99,72,224,.40),
+    0 0 30px rgba(139,108,255,.40),
+    0 0 58px rgba(105,145,255,.20),
+    inset 0 1px rgba(255,255,255,.34) !important;
+}
+.button-quiet, .button-outline {
+  box-shadow:
+    0 0 0 1px rgba(149,132,255,.09),
+    0 5px 17px rgba(89,71,177,.17),
+    0 0 16px rgba(118,96,235,.12),
+    inset 0 1px rgba(255,255,255,.12) !important;
+}
+.button-quiet:hover, .button-outline:hover {
+  box-shadow:
+    0 0 0 1px rgba(172,157,255,.25),
+    0 8px 22px rgba(90,73,188,.25),
+    0 0 25px rgba(137,111,255,.27),
+    0 0 42px rgba(91,169,220,.12),
+    inset 0 1px rgba(255,255,255,.18) !important;
+}
+.navbar {
+  box-shadow:
+    0 18px 52px rgba(0,0,0,.34),
+    0 0 24px rgba(104,82,221,.13),
+    inset 0 1px rgba(255,255,255,.10) !important;
+}
+.navbar a:hover, .navbar button:hover, .nav-link:hover {
+  box-shadow:
+    0 0 18px rgba(137,113,255,.24),
+    0 0 32px rgba(90,166,225,.10),
+    inset 0 1px rgba(255,255,255,.14) !important;
+}
+.game-card:hover, .experience-card:hover, .developer-card:hover, .studio-panel:hover {
+  box-shadow:
+    0 22px 52px rgba(0,0,0,.31),
+    0 0 24px rgba(118,94,255,.18),
+    0 0 44px rgba(72,155,221,.08) !important;
+}

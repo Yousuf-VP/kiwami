@@ -851,6 +851,7 @@ import { createHandIntelligence } from './hand-intelligence.js';
 import { buildOakhavenWorld } from './world/oakhaven-world.js';
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 console.info('[KIWAMI BOOT] Three.js and MediaPipe modules imported');
+console.info('[KIWAMI UPDATE] HAND-LABS 3D tracking mechanics integrated; Spell-Realm hand rig preserved.');
 const $=s=>document.querySelector(s);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8ed);scene.fog=new THREE.Fog(0x91c8ed,95,360);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);

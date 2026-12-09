@@ -1,0 +1,71 @@
+/* KIWAMI card stability layer
+   Consolidates competing 3D transforms from the legacy card-depth and motion layers.
+   Keeps hover feedback, glow, artwork, links, and carousel behavior intact. */
+.game-card,
+.game-card:hover,
+.game-card.is-3d-hover,
+.game-card.hand-cursor-hover,
+.game-card.is-tilting,
+.game-card.is-pressed {
+  transform: translate3d(0, 0, 0) !important;
+  transform-style: flat !important;
+  perspective: none !important;
+  backface-visibility: hidden;
+  will-change: auto !important;
+  transition:
+    transform .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    background-color .22s ease !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .game-card:hover,
+  .game-card.is-3d-hover,
+  .game-card.hand-cursor-hover,
+  .game-card.is-tilting {
+    transform: translate3d(0, -4px, 0) !important;
+  }
+}
+
+.game-card.is-pressed {
+  transform: translate3d(0, 0, 0) scale(.995) !important;
+}
+
+.game-card .game-art,
+.game-card .game-card-content {
+  transform: none !important;
+  transform-style: flat !important;
+  perspective: none !important;
+}
+
+.game-card .game-art img {
+  transform: scale(1) !important;
+  transform-origin: center;
+  backface-visibility: hidden;
+  will-change: auto !important;
+  transition: transform .24s ease, filter .24s ease !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .game-card:hover .game-art img,
+  .game-card.is-3d-hover .game-art img,
+  .game-card.hand-cursor-hover .game-art img,
+  .game-card.is-tilting .game-art img {
+    transform: scale(1.035) !important;
+  }
+}
+
+.game-card.is-pressed .game-art img {
+  transform: scale(1.015) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card,
+  .game-card *,
+  .game-card::before,
+  .game-card::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

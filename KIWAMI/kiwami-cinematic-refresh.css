@@ -453,3 +453,66 @@ body::after { opacity: .28 !important; }
     background: rgba(10,11,16,.985) !important;
   }
 }
+
+
+/* TRUE FROSTED GLASS NAV — translucent, dimensional, not a solid dark bar */
+.site-header .navbar {
+  position: relative !important;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(225,218,255,.22) !important;
+  background:
+    linear-gradient(115deg,rgba(120,103,157,.24) 0%,rgba(66,67,94,.27) 42%,rgba(34,43,65,.32) 100%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(175%) !important;
+  backdrop-filter: blur(28px) saturate(175%) !important;
+  box-shadow:
+    0 14px 42px rgba(0,0,0,.24),
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(255,255,255,.055) !important;
+}
+.site-header .navbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(110deg,rgba(255,255,255,.105),transparent 34%,rgba(177,164,255,.055) 72%,rgba(255,255,255,.035));
+  border-radius: inherit;
+}
+.site-header .nav-link {
+  color: rgba(247,245,255,.86) !important;
+  text-shadow: 0 1px 8px rgba(0,0,0,.2) !important;
+}
+.site-header .nav-link:hover,
+.site-header .nav-link.active {
+  color: #fff !important;
+}
+.site-header .nav-link::after {
+  background: #c4b5fd !important;
+  box-shadow: 0 0 10px rgba(196,181,253,.65) !important;
+}
+.site-header .account-nav-login-only {
+  border: 1px solid rgba(238,231,255,.24) !important;
+  background: linear-gradient(135deg,rgba(255,255,255,.12),rgba(153,130,207,.12)) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.2) !important;
+}
+.site-header .account-nav-login-only .account-nav-login {
+  color: #fff !important;
+  border: 1px solid rgba(236,228,255,.34) !important;
+  background: linear-gradient(120deg,rgba(142,111,206,.58),rgba(91,102,166,.48)) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(155%) !important;
+  backdrop-filter: blur(14px) saturate(155%) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.24),0 4px 16px rgba(0,0,0,.16) !important;
+}
+.site-header .account-nav-login-only .account-nav-login:hover {
+  background: linear-gradient(120deg,rgba(166,137,230,.72),rgba(107,122,194,.62)) !important;
+  border-color: rgba(255,255,255,.58) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.3),0 7px 22px rgba(0,0,0,.2),0 0 18px rgba(173,151,255,.16) !important;
+}
+@media (max-width: 800px) {
+  .site-header .navbar {
+    background: linear-gradient(115deg,rgba(82,73,111,.76),rgba(39,48,70,.78)) !important;
+  }
+}

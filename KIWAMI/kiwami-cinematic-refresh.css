@@ -516,3 +516,51 @@ body::after { opacity: .28 !important; }
     background: linear-gradient(115deg,rgba(82,73,111,.76),rgba(39,48,70,.78)) !important;
   }
 }
+
+
+/* KIWAMI TYPE SYSTEM — sharper display hierarchy and readable supporting text */
+body {
+  font-family: "DM Sans", "Space Grotesk", system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, .brand-name, .nav-link, .game-category, .toolbar-label,
+.hero-meta, .eyebrow, .account-nav-link, .game-status {
+  font-family: "Orbitron", "Space Grotesk", sans-serif;
+}
+.hero-title, .all-games-hero h1, .account-intro h1 {
+  font-weight: 900;
+  letter-spacing: -.075em;
+  line-height: 1.02;
+  text-shadow: 0 8px 34px rgba(0,0,0,.28), 0 0 34px rgba(151,111,255,.16);
+  text-wrap: balance;
+}
+.section-heading h2, .studio-content h2, .cta-panel h2 {
+  font-weight: 800;
+  letter-spacing: -.065em;
+  line-height: 1.12;
+  text-wrap: balance;
+  text-shadow: 0 5px 26px rgba(131,91,255,.12);
+}
+.game-card-content h3, .experience-content h3, .developer-info h3 {
+  font-weight: 800;
+  letter-spacing: .025em;
+  text-shadow: 0 3px 18px rgba(153,112,255,.18);
+}
+.gradient-text {
+  -webkit-text-stroke: .25px rgba(255,255,255,.18);
+  filter: drop-shadow(0 4px 18px rgba(142,99,255,.22));
+}
+.hero-description, .section-intro, .game-card-content p, .studio-content p,
+.developer-bio, .experience-content p {
+  font-family: "Space Grotesk", "DM Sans", sans-serif;
+  letter-spacing: -.012em;
+}
+.eyebrow, .game-category, .toolbar-label, .hero-meta {
+  letter-spacing: .16em;
+}
+@media (max-width: 760px) {
+  .hero-title, .all-games-hero h1, .account-intro h1 { letter-spacing: -.065em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gradient-text { animation: none !important; }
+}

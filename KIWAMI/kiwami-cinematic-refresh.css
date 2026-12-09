@@ -1560,3 +1560,53 @@ button[type="submit"]:hover, input[type="submit"]:hover {
     0 0 24px rgba(118,94,255,.18),
     0 0 44px rgba(72,155,221,.08) !important;
 }
+
+
+/* Restore the signature KIWAMI glow — rich light, without continuous animation. */
+.navbar {
+  box-shadow: 0 18px 55px rgba(0,0,0,.42),
+    0 0 34px rgba(126,85,255,.18),
+    0 0 72px rgba(83,112,255,.10),
+    inset 0 1px rgba(255,255,255,.14) !important;
+}
+.nav-link:hover, .navbar a:hover, .navbar button:hover {
+  box-shadow: 0 0 12px rgba(155,114,255,.24),
+    0 0 28px rgba(127,91,255,.24),
+    inset 0 0 16px rgba(143,117,255,.10) !important;
+}
+.nav-cta:hover, .account-nav-link:hover, .account-nav-login:hover {
+  box-shadow: 0 0 14px rgba(161,123,255,.42),
+    0 0 32px rgba(137,91,255,.38),
+    0 0 58px rgba(91,135,255,.16),
+    inset 0 1px rgba(255,255,255,.28) !important;
+}
+.button-primary, .primary-button, .account-nav-login,
+button[type="submit"], input[type="submit"] {
+  box-shadow: 0 7px 20px rgba(76,63,174,.28),
+    0 0 17px rgba(128,94,255,.20),
+    0 0 34px rgba(105,91,220,.12),
+    inset 0 1px rgba(255,255,255,.28),
+    inset 0 -1px rgba(13,12,40,.22) !important;
+}
+.button-primary:hover, .primary-button:hover, .account-nav-login:hover,
+button[type="submit"]:hover, input[type="submit"]:hover {
+  box-shadow: 0 10px 24px rgba(84,70,193,.32),
+    0 0 16px rgba(170,142,255,.54),
+    0 0 36px rgba(134,102,255,.42),
+    0 0 66px rgba(83,150,255,.18),
+    inset 0 1px rgba(255,255,255,.34) !important;
+}
+.button-quiet, .button-outline {
+  box-shadow: 0 0 12px rgba(122,103,218,.10),
+    inset 0 1px rgba(255,255,255,.12) !important;
+}
+.button-quiet:hover, .button-outline:hover {
+  box-shadow: 0 0 14px rgba(151,124,255,.28),
+    0 0 30px rgba(119,101,231,.22),
+    inset 0 0 18px rgba(143,117,255,.13) !important;
+}
+.game-card:hover, .experience-card:hover, .developer-card:hover, .studio-panel:hover {
+  box-shadow: 0 22px 52px rgba(0,0,0,.31),
+    0 0 22px rgba(99,96,184,.12),
+    0 0 38px rgba(130,91,255,.12) !important;
+}

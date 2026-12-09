@@ -47,7 +47,7 @@
 
   const draw = time => {
     if (document.hidden) { frame = 0; return; }
-    if (time - lastRender < 1000 / 24) { frame = requestAnimationFrame(draw); return; }
+    if (time - lastRender < 1000 / 30) { frame = requestAnimationFrame(draw); return; }
     lastRender = time;
     const dt = Math.min((time - (last || time)) / 16.67, 2.2);
     last = time;

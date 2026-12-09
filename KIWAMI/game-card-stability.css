@@ -69,3 +69,42 @@
     animation: none !important;
   }
 }
+
+
+/* Gradient underglow: a soft violet-to-cyan light pool that appears only while a card floats. */
+.game-card {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+}
+.game-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 12%;
+  right: 12%;
+  bottom: -17px;
+  height: 30px;
+  border-radius: 999px;
+  background: linear-gradient(90deg,
+    rgba(139, 92, 246, .95) 0%,
+    rgba(217, 70, 239, .82) 48%,
+    rgba(56, 189, 248, .92) 100%);
+  filter: blur(19px);
+  opacity: 0;
+  transform: translate3d(0, 5px, 0) scaleX(.88);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .game-card:hover::after,
+  .game-card.is-3d-hover::after,
+  .game-card.hand-cursor-hover::after,
+  .game-card.is-tilting::after {
+    opacity: .78;
+    transform: translate3d(0, 0, 0) scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-card::after { transition: none !important; }
+}

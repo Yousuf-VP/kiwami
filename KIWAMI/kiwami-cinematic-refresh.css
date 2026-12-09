@@ -1019,3 +1019,91 @@ h1,h2,h3,.hero-title,.all-games-hero h1,.account-intro h1,
 .game-card-content h3,.experience-content h3,.developer-info h3 {
   text-shadow:0 1px 0 rgba(255,255,255,.42),0 2px 0 rgba(144,121,190,.34),0 5px 12px rgba(0,0,0,.42),0 0 12px rgba(214,198,255,.2) !important;
 }
+
+
+/* PALETTE CORRECTION — restore KIWAMI's deep, high-contrast violet/blue identity.
+   Keep pink out of the global atmosphere; retain local game artwork accents. */
+:root {
+  --kwm-violet: #8257ff;
+  --kwm-violet-bright: #b39aff;
+  --kwm-violet-deep: #4520a8;
+  --kwm-cyan: #54dfff;
+  --kwm-ink: #050711;
+}
+html, body { background-color: #050711 !important; color: #f1f3ff !important; }
+body::before {
+  opacity: .82 !important;
+  background:
+    radial-gradient(ellipse at 14% 18%, rgba(78,52,190,.22), transparent 39%),
+    radial-gradient(ellipse at 84% 16%, rgba(35,88,178,.17), transparent 38%),
+    radial-gradient(ellipse at 52% 88%, rgba(48,40,124,.12), transparent 42%) !important;
+}
+body::after { opacity: .16 !important; }
+.ambient-one { background: #6544e8 !important; opacity: .16 !important; }
+.ambient-two { background: #3d63c9 !important; opacity: .10 !important; }
+.ambient-three { background: #267ebc !important; opacity: .13 !important; }
+
+.gradient-text {
+  background-image: linear-gradient(100deg,#f4f6ff 0%,#c8d5ff 25%,#987bff 57%,#55d9ff 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}
+.hero-title,.all-games-hero h1,.account-intro h1,
+.section-heading h2,.studio-content h2,.cta-panel h2 {
+  text-shadow: 0 1px 0 rgba(255,255,255,.42),0 3px 0 rgba(110,91,166,.32),
+    0 8px 18px rgba(0,0,0,.62),0 0 15px rgba(118,91,255,.18) !important;
+  -webkit-text-stroke: .2px rgba(210,220,255,.12);
+}
+.game-card-content h3,.experience-content h3,.developer-info h3 {
+  text-shadow: 0 2px 0 rgba(89,77,135,.28),0 6px 14px rgba(0,0,0,.58),
+    0 0 10px rgba(113,105,255,.14) !important;
+}
+.brand-name,.brand-mark,.footer-brand .brand-name,
+.site-header .nav-link,.account-nav-link,.game-category,.toolbar-label {
+  text-shadow: 0 2px 8px rgba(98,112,255,.14) !important;
+}
+.navbar {
+  border-color: rgba(143,133,255,.20) !important;
+  background: linear-gradient(115deg,rgba(16,17,42,.94),rgba(5,8,22,.94) 62%,rgba(10,19,39,.94)) !important;
+}
+.game-card {
+  border-color: rgba(120,125,207,.18) !important;
+  background: linear-gradient(155deg,rgba(18,20,47,.96),rgba(5,8,20,.98)) !important;
+}
+.game-card:hover { border-color: rgba(137,127,255,.52) !important; }
+.game-card-pink:hover { border-color: rgba(110,166,255,.54) !important; }
+.experience-card,.developer-card,.studio-panel,.cta-panel {
+  border-color: rgba(120,132,205,.18) !important;
+  background-color: rgba(8,12,29,.90) !important;
+}
+.studio-panel {
+  background:
+    radial-gradient(ellipse at 80% 20%,rgba(65,75,190,.16),transparent 40%),
+    linear-gradient(125deg,rgba(15,17,43,.97),rgba(5,8,20,.98)) !important;
+}
+.cta-panel {
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(72,67,184,.17),transparent 50%),
+    linear-gradient(135deg,rgba(13,15,39,.98),rgba(4,7,18,.99)) !important;
+}
+.account-panel {
+  border-color: rgba(125,131,214,.24) !important;
+  background: linear-gradient(145deg,rgba(17,19,47,.97),rgba(5,8,22,.99)) !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.58),0 0 42px rgba(73,75,194,.10),inset 0 1px rgba(255,255,255,.08) !important;
+}
+.account-intro h1 span { color: #a99aff !important; text-shadow: 0 0 30px rgba(116,91,255,.20) !important; }
+.account-brand span span,.brand-period { color: #a99aff !important; }
+.button-primary,.primary-button {
+  border-color: rgba(157,145,255,.48) !important;
+  background: linear-gradient(115deg,#6040c5,#354b9e) !important;
+  box-shadow: 0 9px 28px rgba(69,66,190,.22),inset 0 1px rgba(255,255,255,.18) !important;
+}
+.button-primary:hover,.primary-button:hover {
+  background: linear-gradient(115deg,#7655e5,#4263bd) !important;
+  box-shadow: 0 12px 34px rgba(79,86,218,.28) !important;
+}
+.button,.game-link,.circle-control,.home-player-action {
+  --kw-glass-violet: rgba(117,94,255,.22);
+  --kw-glass-cyan: rgba(62,190,255,.15);
+}
+.footer-column a:hover,.back-top,.game-link { color: #b7b2ff !important; }

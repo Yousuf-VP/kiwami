@@ -895,3 +895,47 @@ h1, h2, h3, .brand-name, .nav-link, .game-category, .toolbar-label,
   .gradient-text, .hero-title, .all-games-hero h1, .account-intro h1,
   .section-heading h2, .studio-content h2, .cta-panel h2 { animation: none !important; }
 }
+
+
+/* GLASSFORGE PASS — dimensional typography and tactile glass controls.
+   Hover-only lighting avoids continuous repaint loops. */
+:root { --kw-glass-edge:rgba(235,226,255,.48); --kw-glass-violet:rgba(151,112,255,.34); --kw-glass-cyan:rgba(111,220,255,.20); }
+.hero-title, .all-games-hero h1, .account-intro h1, .section-heading h2, .studio-content h2, .cta-panel h2 {
+  text-shadow: 0 1px 0 rgba(255,255,255,.42),0 2px 0 rgba(164,139,219,.34),0 4px 0 rgba(91,69,145,.28),0 7px 0 rgba(38,27,72,.2),0 12px 24px rgba(0,0,0,.48),0 0 24px rgba(166,132,255,.26) !important;
+}
+.gradient-text { -webkit-text-stroke:.35px rgba(255,255,255,.25); filter:drop-shadow(0 2px 0 rgba(91,67,150,.52)) drop-shadow(0 6px 13px rgba(151,112,255,.28)) !important; }
+.game-card .game-card-content h3, .experience-content h3, .developer-info h3 { transition:color .2s ease,text-shadow .2s ease,transform .2s ease !important; }
+@media (hover:hover) and (pointer:fine) {
+ .game-card:hover .game-card-content h3, .experience-card:hover .experience-content h3, .developer-card:hover .developer-info h3 {
+  color:#f5efff !important; text-shadow:0 1px 0 rgba(255,255,255,.36),0 3px 0 rgba(135,105,196,.34),0 8px 18px rgba(0,0,0,.48),0 0 20px rgba(184,151,255,.48) !important; transform:translate3d(0,-2px,0);
+ }
+}
+/* Raised glass controls with a restrained specular sweep. */
+.button, .game-link, .circle-control, .home-player-action, .account-header .back-home,
+.site-header .account-nav-login-only .account-nav-login, .site-header .nav-actions .cursor-toggle, .site-header .menu-toggle {
+ position:relative; isolation:isolate; border:1px solid var(--kw-glass-edge) !important;
+ background-image:linear-gradient(112deg,transparent 18%,rgba(255,255,255,.19) 43%,rgba(255,255,255,.035) 57%,transparent 78%),linear-gradient(135deg,rgba(151,112,255,.30),rgba(91,119,184,.22) 58%,rgba(45,54,83,.38)) !important;
+ background-size:240% 100%,100% 100%; background-position:100% 0,0 0;
+ box-shadow:0 5px 0 rgba(22,17,39,.72),0 9px 20px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(10,8,22,.28) !important;
+ text-shadow:0 1px 8px rgba(255,255,255,.20); transform:perspective(700px) translateY(0) translateZ(0);
+ transition:transform .2s cubic-bezier(.2,.8,.2,1),background-position .42s ease,border-color .2s ease,box-shadow .22s ease,color .2s ease !important;
+}
+@media (hover:hover) and (pointer:fine) {
+ .button:hover,.game-link:hover,.circle-control:hover,.home-player-action:hover,.account-header .back-home:hover,
+ .site-header .account-nav-login-only .account-nav-login:hover,.site-header .nav-actions .cursor-toggle:hover,.site-header .menu-toggle:hover,
+ .button:focus-visible,.game-link:focus-visible,.circle-control:focus-visible,.home-player-action:focus-visible {
+  transform:perspective(700px) translateY(-3px) rotateX(5deg) !important; background-position:0 0,0 0; border-color:rgba(255,255,255,.82) !important; color:#fff !important;
+  box-shadow:0 8px 0 rgba(22,17,39,.62),0 14px 28px rgba(0,0,0,.30),0 0 18px var(--kw-glass-violet),0 0 30px var(--kw-glass-cyan),inset 0 1px 0 rgba(255,255,255,.58),inset 0 -1px 0 rgba(255,255,255,.08) !important;
+ }
+}
+.button:active,.game-link:active,.circle-control:active,.home-player-action:active,.site-header .account-nav-login-only .account-nav-login:active {
+ transform:perspective(700px) translateY(1px) scale(.985) !important;
+ box-shadow:0 2px 0 rgba(22,17,39,.72),0 4px 10px rgba(0,0,0,.22),inset 0 2px 5px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.site-header .nav-link { transition:color .18s ease,text-shadow .18s ease,transform .18s ease !important; }
+@media (hover:hover) and (pointer:fine) {
+ .site-header .nav-link:hover,.site-header .nav-link:focus-visible { text-shadow:0 0 7px rgba(255,255,255,.75),0 0 18px rgba(169,139,255,.65) !important; transform:translateY(-2px); }
+}
+@media (prefers-reduced-motion:reduce) {
+ .button,.game-link,.circle-control,.home-player-action,.account-header .back-home,.site-header .account-nav-login-only .account-nav-login,.site-header .nav-actions .cursor-toggle,.site-header .menu-toggle,.site-header .nav-link,.game-card .game-card-content h3,.experience-content h3,.developer-info h3 { transition:none !important; transform:none !important; }
+}

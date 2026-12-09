@@ -267,3 +267,92 @@ body::after { opacity: .28 !important; }
 @media (prefers-reduced-motion: reduce) {
   .hero-logo-image,.gradient-text { animation: none !important; }
 }
+
+
+/* LEFT-ALIGNED ACCOUNT ACCESS — refined top navigation */
+.navbar {
+  justify-content: flex-start;
+  gap: clamp(12px, 2vw, 28px);
+}
+.account-nav-group {
+  order: 0;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 5px;
+  gap: 5px;
+  border-color: rgba(190,166,255,.27);
+  border-radius: 14px;
+  background: linear-gradient(135deg,rgba(48,31,86,.78),rgba(12,10,27,.86));
+  box-shadow: 0 8px 28px rgba(0,0,0,.28),0 0 24px rgba(132,86,255,.13),inset 0 1px rgba(255,255,255,.13);
+}
+.account-nav-group::before {
+  background: linear-gradient(115deg,rgba(216,196,255,.55),transparent 35%,rgba(126,104,255,.3));
+}
+.account-nav-link {
+  min-height: 38px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  font-size: 9px;
+  letter-spacing: .11em;
+}
+.account-nav-login {
+  color: #f3edff;
+  border-color: rgba(196,167,255,.38);
+  background: linear-gradient(115deg,rgba(135,91,235,.34),rgba(78,70,166,.25));
+  box-shadow: inset 0 1px rgba(255,255,255,.12),0 0 17px rgba(139,93,255,.12);
+}
+.account-nav-login:hover {
+  border-color: rgba(220,202,255,.85);
+  background: linear-gradient(115deg,rgba(147,103,255,.5),rgba(93,83,194,.38));
+  box-shadow: 0 0 23px rgba(145,99,255,.22);
+}
+.account-nav-signup {
+  border-color: rgba(173,145,255,.32);
+  background: rgba(255,255,255,.045);
+  color: #cfc3ed;
+  box-shadow: none;
+}
+.account-nav-signup:hover {
+  border-color: rgba(210,188,255,.7);
+  background: rgba(139,99,232,.18);
+}
+.nav-links {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: clamp(14px,2vw,28px);
+  min-width: 0;
+}
+.nav-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.nav-actions .cursor-toggle {
+  min-height: 40px;
+  border-color: rgba(181,155,255,.25);
+  border-radius: 11px;
+  background: rgba(113,79,190,.1);
+}
+.nav-cta { display: none !important; }
+@media (max-width: 980px) {
+  .navbar { gap: 12px; }
+  .account-nav-group { gap: 3px; }
+  .account-nav-link { padding-inline: 10px; }
+  .nav-links { gap: 13px; }
+  .nav-actions { margin-left: 0; }
+  .nav-actions .cursor-toggle { padding-inline: 9px; }
+}
+@media (max-width: 800px) {
+  .navbar { justify-content: flex-start; gap: 10px; }
+  .account-nav-group { order: 0; margin: 0; margin-left: 8px; }
+  .account-nav-link { min-height: 34px; padding-inline: 10px; font-size: 8px; }
+  .nav-links { flex: none; }
+  .nav-actions { display: none; }
+  .menu-toggle { margin-left: auto; }
+}
+@media (max-width: 520px) {
+  .account-nav-group { gap: 3px; padding: 3px; }
+  .account-nav-link { min-height: 32px; padding-inline: 8px; font-size: 7px; }
+  .account-nav-signup { display: none; }
+  .account-nav-profile { max-width: 100px; }
+  .account-nav-profile span:last-child { max-width: 66px; }
+}

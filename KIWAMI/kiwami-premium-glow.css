@@ -1,0 +1,169 @@
+/* KIWAMI premium glow pass — additive visual layer, no layout or app-logic changes. */
+:root {
+  --kw-premium-violet: #9b7bff;
+  --kw-premium-blue: #668dff;
+  --kw-premium-cyan: #73dff2;
+  --kw-premium-edge: rgba(165, 145, 255, .28);
+}
+
+/* Restore dimensional type without washing the interface pink. */
+.hero-title,
+.section-heading h2,
+.studio-content h2,
+.cta-panel h2,
+.all-games-hero h1 {
+  text-shadow:
+    0 1px 0 rgba(255,255,255,.12),
+    0 3px 0 rgba(43,35,91,.42),
+    0 8px 24px rgba(91,75,190,.18);
+}
+.gradient-text {
+  background-image: linear-gradient(105deg, #f7f7ff 0%, #d8d0ff 26%, #a88cff 58%, #83d9f0 86%, #e8e5ff 100%) !important;
+  background-size: 100% 100% !important;
+  filter: drop-shadow(0 3px 10px rgba(133,105,255,.20)) !important;
+  -webkit-text-fill-color: transparent;
+}
+.game-card-content h3,
+.experience-content h3,
+.developer-info h3 {
+  color: #f3f1ff;
+  text-shadow: 0 2px 0 rgba(40,34,82,.55), 0 5px 18px rgba(126,102,255,.16);
+}
+
+/* Premium glass navigation: restrained violet/cyan rim and crisp hover state. */
+.navbar {
+  border-color: rgba(155,139,239,.25) !important;
+  box-shadow:
+    0 16px 42px rgba(0,0,0,.36),
+    0 0 24px rgba(111,91,221,.10),
+    inset 0 1px rgba(255,255,255,.10) !important;
+}
+.site-header .nav-link {
+  transition: color .2s ease, text-shadow .2s ease, background-color .2s ease !important;
+}
+.site-header .nav-link:hover,
+.site-header .nav-link.active {
+  color: #fff !important;
+  text-shadow: 0 0 13px rgba(163,143,255,.42), 0 1px 0 rgba(255,255,255,.14);
+}
+
+/* Tactile buttons: visible depth, shifting gradients, and glow kept inside the silhouette. */
+.button,
+.button-primary,
+.button-quiet,
+.button-outline,
+.primary-button,
+.account-nav-login,
+.home-player-action,
+.game-link,
+.circle-control,
+.cursor-toggle {
+  border: 1px solid rgba(163,148,255,.28) !important;
+  box-shadow:
+    0 5px 0 rgba(22,19,55,.62),
+    0 9px 22px rgba(0,0,0,.22),
+    inset 0 1px rgba(255,255,255,.17) !important;
+  transition:
+    color .2s ease,
+    background .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease,
+    transform .2s cubic-bezier(.2,.75,.25,1) !important;
+}
+.button-primary,
+.primary-button,
+.account-nav-login {
+  background: linear-gradient(112deg, #765de0 0%, #5b61c7 52%, #3f789f 100%) !important;
+  box-shadow:
+    0 5px 0 rgba(30,26,77,.78),
+    0 10px 24px rgba(91,75,203,.25),
+    0 0 18px rgba(132,106,255,.12),
+    inset 0 1px rgba(255,255,255,.25) !important;
+}
+.button-primary:hover,
+.primary-button:hover,
+.account-nav-login:hover {
+  background: linear-gradient(112deg, #9278f4 0%, #6c75df 52%, #4b91b6 100%) !important;
+  border-color: rgba(207,197,255,.72) !important;
+  box-shadow:
+    0 3px 0 rgba(30,26,77,.78),
+    0 12px 28px rgba(91,75,203,.34),
+    0 0 25px rgba(132,106,255,.25),
+    0 0 14px rgba(91,207,232,.10),
+    inset 0 1px rgba(255,255,255,.30) !important;
+  transform: translateY(-2px) !important;
+}
+.button-quiet:hover,
+.button-outline:hover,
+.circle-control:hover,
+.cursor-toggle:hover,
+.game-link:hover {
+  color: #fff !important;
+  border-color: rgba(164,151,255,.58) !important;
+  background: linear-gradient(115deg, rgba(124,99,218,.20), rgba(66,132,165,.13)) !important;
+  box-shadow:
+    0 4px 0 rgba(20,19,48,.62),
+    0 10px 24px rgba(96,79,190,.20),
+    0 0 20px rgba(132,106,255,.16),
+    inset 0 1px rgba(255,255,255,.20) !important;
+}
+.button:active,
+.button-primary:active,
+.button-quiet:active,
+.button-outline:active,
+.primary-button:active,
+.account-nav-login:active,
+.circle-control:active {
+  transform: translateY(2px) scale(.985) !important;
+  box-shadow: 0 1px 0 rgba(20,19,48,.7), inset 0 1px rgba(255,255,255,.14) !important;
+}
+
+/* Cards keep the existing 3D pointer response; only the light and depth are enhanced. */
+.game-card,
+.experience-card,
+.developer-card,
+.studio-panel,
+.home-player-card {
+  border-color: rgba(153,145,218,.22) !important;
+  box-shadow:
+    0 17px 42px rgba(0,0,0,.28),
+    0 0 18px rgba(105,91,206,.07),
+    inset 0 1px rgba(255,255,255,.07) !important;
+  backface-visibility: hidden;
+}
+.game-card:hover,
+.experience-card:hover,
+.developer-card:hover,
+.studio-panel:hover,
+.home-player-card:hover {
+  border-color: rgba(165,149,255,.48) !important;
+  box-shadow:
+    0 22px 48px rgba(0,0,0,.34),
+    0 14px 32px rgba(104,78,218,.20),
+    0 0 25px rgba(119,101,238,.16),
+    0 0 12px rgba(92,193,222,.07),
+    inset 0 1px rgba(255,255,255,.12) !important;
+}
+.game-card:hover .game-card-content h3,
+.experience-card:hover .experience-content h3,
+.developer-card:hover .developer-info h3 {
+  text-shadow: 0 2px 0 rgba(40,34,82,.55), 0 0 18px rgba(145,122,255,.30);
+}
+.game-link {
+  text-shadow: 0 0 12px rgba(145,125,255,.18);
+}
+
+/* Keep the glow crisp and avoid expensive perpetual animation. */
+@media (hover: none) {
+  .game-card:hover,
+  .experience-card:hover,
+  .developer-card:hover,
+  .studio-panel:hover { box-shadow: 0 17px 42px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.07) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button, .button-primary, .button-quiet, .button-outline, .primary-button,
+  .account-nav-login, .home-player-action, .game-link, .circle-control,
+  .cursor-toggle, .site-header .nav-link {
+    transition: none !important;
+  }
+}

@@ -841,13 +841,14 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <script type="module">
 import * as THREE from 'three';
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/FBXLoader.js';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
 import { createAtmosphere } from './world/atmosphere.js';
-import { createPalmDepthMapper } from './tracking-pipeline.js';
+import { createPalmDepthMapper, createHandPoseEstimator } from './tracking-pipeline.js';
 import { createLandmarkDepthFusion } from './depth-perception.js';
-import { createHandIntelligence } from './hand-intelligence.js';
+// Use the lighter adaptive pose estimator here; detailed diagnostics stay in HAND-LABS.
 import { buildOakhavenWorld } from './world/oakhaven-world.js';
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 console.info('[KIWAMI BOOT] Three.js and MediaPipe modules imported');
@@ -1033,6 +1034,40 @@ function setupFirstPersonRig(root) {
   characterRoot.updateMatrixWorld(true);
 }
 const _aimDelta = new THREE.Quaternion(), _parentQ = new THREE.Quaternion(), _inverseQ = new THREE.Quaternion(), _targetBoneQ = new THREE.Quaternion();
+const vrHandModelRoot=new THREE.Group();camera.add(vrHandModelRoot);
+const vrHandBoneMap=Object.create(null);
+function loadSpellRealmHandModel(){
+ const loader=new FBXLoader();
+ const modelUrl=new URL('../assets/Free+Pack+-+VR+Hands+(+Rigged+).fbx',import.meta.url).href;
+ loader.load(modelUrl,object=>{
+  object.traverse(node=>{
+   if(node.isMesh){node.frustumCulled=false;node.castShadow=false;node.receiveShadow=false;}
+   if(node.isBone){rigBones[node.name]=node;vrHandBoneMap[node.name.toLowerCase().replace(/[^a-z0-9]/g,'')]=node;}
+  });
+  const bounds=new THREE.Box3().setFromObject(object),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const fitScale=.62/Math.max(.001,size.x);
+  object.scale.setScalar(fitScale);
+  object.position.set(-center.x*fitScale,-center.y*fitScale,-center.z*fitScale-.62);
+  vrHandModelRoot.add(object);
+  Object.values(rigBones).forEach(bone=>{
+   const child=bone.children.find(node=>node.isBone);
+   rigRest[bone.name]={quaternion:bone.quaternion.clone(),direction:child?child.position.clone().applyQuaternion(bone.quaternion).normalize():new THREE.Vector3(0,1,0)};
+  });
+  const aliases={Thumb:'thumb',Index:'index',Middle:'middle',Ring:'ring',Pinky:'pinky'};
+  for(const side of ['Left','Right'])for(const [finger,token] of Object.entries(aliases))for(let joint=1;joint<=3;joint++){
+   const key=('j'+side+'hand'+token+joint).toLowerCase();
+   const found=Object.entries(vrHandBoneMap).find(([name])=>name.includes(key));
+   if(found)rigFingerBones[side+finger+joint]=found[1];
+  }
+  characterReady=true;
+  handViews.forEach(view=>{view.group.visible=false;});
+  console.info('[KIWAMI HAND MODEL] Spell-Realm rigged VR hands loaded',{bones:Object.keys(vrHandBoneMap).length,scale:fitScale,size:size.toArray()});
+ },undefined,error=>{
+  console.error('[KIWAMI HAND MODEL] VR hand model failed to load',error);
+  $('#message').textContent='Hand model could not load. Check the KIWAMI assets path.';
+ });
+}
+loadSpellRealmHandModel();
 function aimRigBone(boneOrName,startWorld,endWorld,smooth=0.58){
   const bone=typeof boneOrName==='string'?rigBones[boneOrName]:boneOrName;
   const rest=bone&&rigRest[bone.name];
@@ -1126,10 +1161,26 @@ function poseRogueArm(side,landmarks){
   }
   characterRoot.updateMatrixWorld(true);
 }
+function poseSpellRealmVrHand(side,landmarks){
+ if(!landmarks||landmarks.length!==21)return;
+ const root=vrHandBoneMap[('j'+side).toLowerCase()];
+ const hand=findRigBone(side,'Hand');
+ if(!root||!hand)return;
+ const wrist=landmarkWorld(landmarks[0]);
+ root.parent.updateMatrixWorld(true);
+ root.position.copy(root.parent.worldToLocal(wrist.clone()));
+ characterRoot.updateMatrixWorld(true);
+ orientHandFromLandmarks(side,hand,landmarks);
+ const fingerDefs=[['Thumb',[1,2,3,4]],['Index',[5,6,7,8]],['Middle',[9,10,11,12]],['Ring',[13,14,15,16]],['Pinky',[17,18,19,20]]];
+ for(const [finger,ids] of fingerDefs)for(let joint=1;joint<=3;joint++){
+  const bone=rigFingerBones[side+finger+joint];if(!bone)continue;
+  const start=landmarkWorld(landmarks[ids[joint-1]]),end=landmarkWorld(landmarks[ids[joint]]);
+  aimRigBone(bone,start,end,.42);
+ }
+ characterRoot.updateMatrixWorld(true);
+}
 function updateRogueArms(){
-  if(!characterReady||!Object.keys(rigBones).length)return;
-  poseRogueArm('Left',trackedRigHands.Left);
-  poseRogueArm('Right',trackedRigHands.Right);
+ if(characterReady){poseSpellRealmVrHand('Left',trackedRigHands.Left);poseSpellRealmVrHand('Right',trackedRigHands.Right);return;}
 }
 
 let idleAction = null, moveAction = null, sprintAction = null, activeCharacterAction = null;
@@ -1394,10 +1445,11 @@ const handViews=[0,1].map((handIndex)=>{
   return{glow,core};
  });
  return{group,dots,skeleton,lineGeometry,linePositions,linkMeshes,points:null,stableLandmarks:null,lastSeenAt:0,lastWrist:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1,
-  poseEstimator:createHandIntelligence({predictionMs:22,maxLostMs:190}),depthMapper:createPalmDepthMapper(),
+  poseEstimator:createHandPoseEstimator({predictionMs:14,maxLostFrames:8}),depthMapper:createPalmDepthMapper(),
   depthFusion:createLandmarkDepthFusion({smoothing:.36,maxOffset:.16}),depth:1.1};
 });
-const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,starting=false,score=0,castCooldown=0;
+const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,lastInferenceAt=0,starting=false,score=0,castCooldown=0;
+const HAND_INFERENCE_INTERVAL=1000/12;
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
 function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>dist(l[tip-2],l[0])*1.13)n++;return n>=3}
 function pinch(l){const palmWidth=dist(l[5],l[17]);return dist(l[4],l[8])<THREE.MathUtils.clamp(palmWidth*.28,.022,.065)}
@@ -1500,8 +1552,8 @@ function updateTwoHandGesture(assigned,now){
 }
 
 function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=2.25;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;castCooldown=.3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · pinch again to release.';}}
-async function start(){if(starting)return;console.info('[KIWAMI CAMERA] Start requested');starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:60,max:60}}});console.info('[KIWAMI CAMERA] Permission granted',stream.getVideoTracks().map(t=>({label:t.label,settings:t.getSettings()})));video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);console.info('[KIWAMI CAMERA] Video playing',{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState});$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');console.info('[KIWAMI MEDIAPIPE] WASM runtime loaded');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35});console.info('[KIWAMI MEDIAPIPE] HandLandmarker ready');$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking active · low-latency tracking is running.';}catch(e){console.error('[KIWAMI START FAILED]',e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
-function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>{v.group.visible=false;v.poseEstimator.reset();v.depthMapper.recalibrate();v.depthFusion.reset();v.depth=1.1;v.stableLandmarks=null;v.lastSeenAt=0;v.wasPinch=false;v.points=null;});trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
+async function start(){if(starting)return;console.info('[KIWAMI CAMERA] Start requested');starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:30,max:30}}});console.info('[KIWAMI CAMERA] Permission granted',stream.getVideoTracks().map(t=>({label:t.label,settings:t.getSettings()})));video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);console.info('[KIWAMI CAMERA] Video playing',{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState});$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');console.info('[KIWAMI MEDIAPIPE] WASM runtime loaded');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35});console.info('[KIWAMI MEDIAPIPE] HandLandmarker ready');$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking active · performance mode (12 FPS).';lastTime=-1;lastInferenceAt=0;}catch(e){console.error('[KIWAMI START FAILED]',e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}lastTime=-1;lastInferenceAt=0;video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>{v.group.visible=false;v.poseEstimator.reset();v.depthMapper.recalibrate();v.depthFusion.reset();v.depth=1.1;v.stableLandmarks=null;v.lastSeenAt=0;v.wasPinch=false;v.points=null;});trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
 window.__KIWAMI_START_TRACKING=()=>stream?stop():start();
 window.__KIWAMI_RESET=()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();};
 window.__KIWAMI_SET_SENSITIVITY=value=>{lookSensitivity=Number(value)/100;};
@@ -1549,9 +1601,11 @@ function animate(){
  oakhavenWorld.update(t,daylight,sunDir);updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
  castCooldown=Math.max(0,castCooldown-delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
- if(detector&&video.readyState>=2&&video.currentTime!==lastTime){
-  lastTime=video.currentTime;
-  const result=detector.detectForVideo(video,now),list=result.landmarks||[],worldList=result.worldLandmarks||[];
+ if(detector&&video.readyState>=2&&video.currentTime!==lastTime&&now-lastInferenceAt>=HAND_INFERENCE_INTERVAL){
+  lastTime=video.currentTime;lastInferenceAt=now;
+  let result;
+  try{result=detector.detectForVideo(video,now);}catch(error){console.warn('[KIWAMI TRACKING] Frame skipped after inference error',error);result=null;}
+  const list=result?.landmarks||[],worldList=result?.worldLandmarks||[];
   trackedRigHands.Left=null;trackedRigHands.Right=null;
   // The detector receives the unmirrored camera frame. MediaPipe's handedness
   // labels assume mirrored selfie input, so swap its label to get the real side.

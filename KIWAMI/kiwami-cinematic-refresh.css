@@ -1,3 +1,111 @@
+
+/* Premium typography + tactile controls — static by default, responsive on interaction. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  --kw-premium-violet: #9a82ff;
+  --kw-premium-cyan: #7bdcf2;
+  --kw-premium-ink: #090b19;
+}
+html, body, input, textarea, select {
+  font-family: "DM Sans", "Space Grotesk", sans-serif !important;
+  font-feature-settings: "ss01" on, "cv11" on;
+}
+h1, h2, h3, h4, .hero-title, .all-games-hero h1,
+.account-intro h1, .navbar-brand, .logo-text,
+.game-card-content h3, .section-heading h2 {
+  font-family: "Space Grotesk", "DM Sans", sans-serif !important;
+  font-weight: 650 !important;
+  letter-spacing: -.045em !important;
+  text-wrap: balance;
+}
+.navbar a, .navbar button, .nav-link, .button, .game-link,
+.primary-button, .home-player-action, .account-nav-login,
+button, input[type="submit"], input[type="button"] {
+  font-family: "Space Grotesk", "DM Sans", sans-serif !important;
+  font-weight: 650 !important;
+  letter-spacing: .015em !important;
+}
+.navbar a, .navbar button, .nav-link {
+  border-radius: 10px !important;
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease,
+              box-shadow .18s ease, transform .18s ease !important;
+}
+.navbar a:hover, .navbar button:hover, .nav-link:hover {
+  color: #fff !important;
+  background: linear-gradient(115deg,rgba(142,119,255,.17),rgba(100,190,224,.09)) !important;
+  border-color: rgba(164,151,255,.32) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.10), 0 5px 16px rgba(75,65,160,.13) !important;
+  transform: translateY(-1px);
+}
+.button, .button-primary, .button-quiet, .button-outline, .primary-button,
+.game-link, .circle-control, .home-player-action, .account-nav-login,
+button, input[type="submit"], input[type="button"] {
+  position: relative;
+  isolation: isolate;
+  min-height: 42px;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: .025em !important;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s ease, color .18s ease, background .18s ease,
+              border-color .18s ease, box-shadow .18s ease !important;
+}
+.button-primary, .primary-button, .account-nav-login,
+button[type="submit"], input[type="submit"] {
+  color: #fff !important;
+  border: 1px solid rgba(190,177,255,.58) !important;
+  background: linear-gradient(112deg,#7760e7 0%,#6559c9 48%,#416f9e 100%) !important;
+  box-shadow: 0 8px 22px rgba(76,63,174,.25),
+              inset 0 1px rgba(255,255,255,.26),
+              inset 0 -1px rgba(13,12,40,.22) !important;
+  text-shadow: 0 1px 1px rgba(15,10,42,.24);
+}
+.button-primary:hover, .primary-button:hover, .account-nav-login:hover,
+button[type="submit"]:hover, input[type="submit"]:hover {
+  color: #fff !important;
+  border-color: rgba(199,219,255,.78) !important;
+  background: linear-gradient(112deg,#8a73f5 0%,#7168dc 48%,#4c83b4 100%) !important;
+  box-shadow: 0 11px 27px rgba(84,70,193,.34),
+              0 0 0 1px rgba(165,157,255,.12),
+              inset 0 1px rgba(255,255,255,.30) !important;
+  transform: translateY(-2px);
+}
+.button-quiet, .button-outline {
+  color: #e0e3f4 !important;
+  border: 1px solid rgba(164,171,218,.23) !important;
+  background: linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.09), 0 5px 16px rgba(0,0,0,.12) !important;
+}
+.button-quiet:hover, .button-outline:hover {
+  color: #fff !important;
+  border-color: rgba(169,158,255,.48) !important;
+  background: linear-gradient(120deg,rgba(133,111,242,.19),rgba(91,174,210,.10)) !important;
+  box-shadow: 0 8px 22px rgba(64,57,142,.19),inset 0 1px rgba(255,255,255,.14) !important;
+  transform: translateY(-2px);
+}
+.game-link {
+  min-height: 36px;
+  color: #c9c4ff !important;
+  text-shadow: 0 0 14px rgba(139,122,255,.12);
+}
+.game-link:hover { color: #fff !important; text-shadow: 0 0 18px rgba(145,132,255,.38); }
+.button:active, .primary-button:active, .button-primary:active,
+.button-quiet:active, .button-outline:active, .account-nav-login:active,
+button:active, input[type="submit"]:active {
+  transform: translateY(0) scale(.985) !important;
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible {
+  outline: 2px solid rgba(151,140,255,.88) !important;
+  outline-offset: 3px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .navbar a, .navbar button, .nav-link, .button, .button-primary,
+  .button-quiet, .button-outline, .primary-button, .game-link,
+  .account-nav-login, button { transition: none !important; }
+}
+
 /* KIWAMI / CINEMATIC PURPLE REFRESH
    Visual-only layer. Existing markup, IDs, links, and application logic stay intact. */
 :root {

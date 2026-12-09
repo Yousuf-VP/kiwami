@@ -1165,7 +1165,7 @@ function poseSpellRealmVrHand(side,landmarks){
  if(!landmarks||landmarks.length!==21)return;
  const root=vrHandBoneMap[('j'+side).toLowerCase()];
  const hand=findRigBone(side,'Hand');
- if(!root||!hand)return;
+ if(!root||!root.parent||!hand)return;
  const wrist=landmarkWorld(landmarks[0]);
  root.parent.updateMatrixWorld(true);
  root.position.copy(root.parent.worldToLocal(wrist.clone()));
@@ -1495,7 +1495,7 @@ function poseHand(view,landmarks,worldLandmarks,now=performance.now()){
   y:THREE.MathUtils.clamp(.5-p.y/planeH,-.25,1.25),
   z:THREE.MathUtils.clamp((p.z-view.depth)/.45,-.8,.8)
  }));
- view.lastSeenAt=now;view.group.visible=true;
+ view.lastSeenAt=now;view.group.visible=!characterReady;
  pts.forEach((p,i)=>{
   const marker=view.dots[i];
   marker.core.position.copy(p);

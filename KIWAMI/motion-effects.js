@@ -1,7 +1,13 @@
-/* KIWAMI motion layer — lightweight scroll progress only.
+/* KIWAMI motion layer — lightweight scroll progress and static reveal timing.
    Decorative star motion is handled by the single warp canvas. */
 (() => {
   const root = document.documentElement;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const progress = document.createElement("div");
+  progress.className = "kiwami-scroll-progress";
+  progress.setAttribute("aria-hidden", "true");
+  document.body.appendChild(progress);
+
   let queued = false;
   const update = () => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -17,4 +23,12 @@
   window.addEventListener("scroll", queue, { passive: true });
   window.addEventListener("resize", queue, { passive: true });
   update();
+
+  if (!reducedMotion) {
+    document.querySelectorAll(".section-heading, .games-toolbar, .games-footer").forEach(group => {
+      group.querySelectorAll(".eyebrow, h2, p, .carousel-controls, span").forEach((child, index) => {
+        child.style.transitionDelay = Math.min(index * 45, 180) + "ms";
+      });
+    });
+  }
 })();

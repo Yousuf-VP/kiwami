@@ -1361,11 +1361,12 @@ for(let i=0;i<3;i++){
  const core=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.10),runeMat.clone());core.position.set(0,.62,.285);core.rotation.z=.12;g.add(core);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.018,6,40),new THREE.MeshBasicMaterial({color:0x9d8bcb}));ring.rotation.x=-Math.PI/2;ring.position.y=.245;g.add(ring);
  runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0});
-}const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+}console.info('[KIWAMI UPDATE] Restored visible glowing landmark hands: corrected camera-facing depth and removed the 180-degree hand-group flip.');
+const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 // Lightweight tracked-hand indicators: 21 glowing landmarks per hand.
 // No hand mesh, arm mesh, FBX download, or skeletal model is used.
 const handViews=[0,1].map((handIndex)=>{
- const group=new THREE.Group();group.renderOrder=90;group.visible=false;group.rotation.y=Math.PI;camera.add(group);
+ const group=new THREE.Group();group.renderOrder=90;group.visible=false;camera.add(group);
  const dotGeometry=new THREE.SphereGeometry(.012,16,12);
  const glowGeometry=new THREE.SphereGeometry(.020,16,12);
  const coreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x83eaff:0xc6a0ff,depthTest:false,toneMapped:false});
@@ -1405,7 +1406,7 @@ function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist
 function toWorld(p,depth,depthOffset=0){
  // Keep the existing first-person coordinate frame and hand presentation.
  // HAND-LABS depth fusion adds finger curvature without replacing this rig.
- const z=THREE.MathUtils.clamp(depth+p.z*.45+depthOffset,.72,1.55);
+ const z=-THREE.MathUtils.clamp(depth+p.z*.45+depthOffset,.72,1.55);
  const referenceDepth=.90;
  const planeH=2*referenceDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
  const planeW=planeH*camera.aspect;

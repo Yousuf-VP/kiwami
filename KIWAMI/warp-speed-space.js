@@ -17,7 +17,7 @@
   const stars = [];
   let width = 0, height = 0, dpr = 1, frame = 0, last = 0, lastRender = 0;
   let pointerX = 0, pointerY = 0, driftX = 0, driftY = 0;
-  const count = mobile ? 96 : 240;
+  const count = mobile ? 48 : 120;
   const maxDepth = 170;
   const random = (min, max) => min + Math.random() * (max - min);
   const seed = star => {
@@ -31,7 +31,7 @@
   const resize = () => {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.1);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -55,7 +55,7 @@
     driftY += (pointerY * 16 - driftY) * .025;
     ctx.clearRect(0, 0, width, height);
     const cx = width * .5 + driftX, cy = height * .5 + driftY;
-    const speed = reduced ? 0 : (mobile ? 1.35 : 2.45) * dt;
+    const speed = reduced ? 0 : (mobile ? 1.1 : 1.9) * dt;
     for (const s of stars) {
       s.pz = s.z;
       s.z -= speed * (1 + (maxDepth - s.z) / maxDepth * .55);

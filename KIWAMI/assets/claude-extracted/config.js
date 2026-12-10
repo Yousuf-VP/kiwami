@@ -19,21 +19,21 @@ export const DEFAULT_CONFIG = {
     modelUrl: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
     delegate: 'GPU',                // falls back to CPU automatically
     numHands: 2,
-    minHandDetectionConfidence: 0.55,
-    minHandPresenceConfidence: 0.5,
-    minTrackingConfidence: 0.5,
+    minHandDetectionConfidence: 0.42,
+    minHandPresenceConfidence: 0.4,
+    minTrackingConfidence: 0.4,
     maxInferenceFps: 60,            // upper bound; real rate = camera rate or inference speed, whichever is lower
     swapHandedness: false,          // flip if left/right turn out reversed on your device
     maxConsecutiveErrors: 5,
   },
 
   tracking: {
-    holdMs: 150,            // keep showing last pose at full strength after the last detection
-    fadeMs: 250,            // then fade out over this long
-    fadeInMs: 80,
+    holdMs: 550,            // tolerate brief missed camera frames without dropping the visible hand
+    fadeMs: 650,            // only fade after a sustained loss of detection
+    fadeInMs: 45,
     reacquireResetMs: 300,  // gap after which filters are re-seeded (no streaking on re-detect)
     continuityDist: 0.2,    // normalised image distance used to stop left/right swapping
-    minHandednessScore: 0.4,
+    minHandednessScore: 0.28,
     latencyCompMs: 25,      // extra look-ahead covering camera+inference latency
     maxPredictMs: 60,       // hard cap for prediction horizon (prevents overshoot)
     predictGain: 0.8,
@@ -41,8 +41,8 @@ export const DEFAULT_CONFIG = {
     lockBoneLengths: true,  // keep finger bone lengths constant (no stretching)
     boneLengthAlpha: 0.03,
     filter: {               // One-Euro filter parameters (lower minCutoff = smoother, higher beta = less lag)
-      posMinCutoff: 1.0, posBeta: 8,
-      depthMinCutoff: 0.6, depthBeta: 4,
+      posMinCutoff: 1.25, posBeta: 10,
+      depthMinCutoff: 0.75, depthBeta: 5,
       shapeMinCutoff: 1.8, shapeBeta: 25,
       dCutoff: 1.0,
     },
@@ -74,7 +74,7 @@ export const DEFAULT_CONFIG = {
     onTop: true,              // draw over scenery (depthTest off). false = normal depth test
     renderOrder: 1000,
     layer: 0,                 // enable an extra layer on hand meshes (e.g. for selective bloom)
-    glow: 1.0,                // overall intensity multiplier
+    glow: 1.2,                // stronger landmark visibility
     haloScale: 2.1, coreScale: 0.42,
     jointSegments: 16, boneSegments: 10,
     palmSurface: true,

@@ -881,6 +881,15 @@ const handsReady = spellRealmHands.init({ THREE, scene, camera })
   .then(() => { console.info('[KIWAMI HANDS] Claude hand engine initialized'); return true; })
   .catch(error => { console.error('[KIWAMI HANDS] Initialization failed; keyboard controls remain available', error); return false; });
 spellRealmHands.on('handdetected', ({ side }) => console.info('[KIWAMI HANDS] Hand detected:', side));
+spellRealmHands.on('status', ({ status, detail }) => {
+  const startButton=$('#start');
+  if(status==='tracking') startButton.textContent='STOP HAND TRACKING';
+  else if(status==='error'||status==='camera-unavailable'||status==='camera-denied'||status==='stopped') startButton.textContent='START HAND TRACKING';
+  if(status==='error'||status==='camera-unavailable'||status==='camera-denied') {
+    $('#message').textContent='Hand tracking paused: '+(detail||status)+'. Press START HAND TRACKING to reconnect; keyboard and mouse still work.';
+    console.warn('[KIWAMI HANDS] Tracking needs restart:',status,detail||'');
+  }
+});
 spellRealmHands.on('handlost', ({ side }) => console.info('[KIWAMI HANDS] Tracking lost:', side));
 spellRealmHands.on('gesture', event => {
   if (event.name === 'pinch' && event.previous !== 'pinch') {
@@ -1221,7 +1230,7 @@ function updateHandControls(states,dt){
   const lx=handAxis(handControlLocal.x-handLookOrigin.x,.045,.25),ly=handAxis(handControlLocal.y-handLookOrigin.y,.045,.23);
   const gain=handTestMode?1.05:1.65;
   const targetYaw=handLookBaseYaw-lx*gain*lookSensitivity;
-  const targetPitch=THREE.MathUtils.clamp(handLookBasePitch+ly*(handTestMode?.78:1.15)*lookSensitivity,-.85,.85);
+  const targetPitch=THREE.MathUtils.clamp(handLookBasePitch+ly*(handTestMode ? 0.78 : 1.15)*lookSensitivity,-.85,.85);
   const blend=1-Math.exp(-Math.max(dt,0)*12);
   const yawDiff=(targetYaw-cameraYaw+Math.PI*3)%(Math.PI*2)-Math.PI;
   cameraYaw+=yawDiff*blend;cameraPitch+=(targetPitch-cameraPitch)*blend;

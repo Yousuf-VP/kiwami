@@ -1467,7 +1467,7 @@ const goldenOrb = new THREE.Mesh(
 );
 goldenOrb.name = 'GoldenBoltFocus';
 goldenOrb.visible = false;
-camera.add(goldenOrb);
+scene.add(goldenOrb); // lmWorld positions are world-space.
 const goldenOrbGlow = new THREE.PointLight(0xffb928, 2.2, 2.8, 2);
 goldenOrb.add(goldenOrbGlow);
 const goldenOrbRing = new THREE.Mesh(

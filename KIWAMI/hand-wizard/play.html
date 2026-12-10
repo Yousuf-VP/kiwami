@@ -19,6 +19,14 @@ header{position:fixed;z-index:3;inset:0 0 auto;height:64px;padding:0 24px;displa
 .hud{position:fixed;z-index:3;left:24px;top:84px;display:grid;gap:7px;pointer-events:none}
 .kicker{font:9px Orbitron;letter-spacing:.18em;color:#9c91b7}.objective{font:600 18px Rajdhani}.sub{font-size:14px;color:#aaa2bc}
 .stats{position:fixed;z-index:3;right:24px;top:84px;text-align:right}.stats b{font:600 22px Orbitron;color:var(--cyan)}.stats small{display:block;font:9px Orbitron;letter-spacing:.14em;color:#a69bbd}.gesture-status{position:fixed;z-index:3;right:24px;top:142px;padding:8px 11px;border:1px solid #a78bfa55;border-radius:9px;background:#100e20b8;color:#bca9ff;font:9px Orbitron;letter-spacing:.1em}
+.hand-aim{position:fixed;z-index:12;left:0;top:0;width:34px;height:34px;border:1.5px solid var(--aim-color);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;display:none;filter:drop-shadow(0 0 7px var(--aim-color));transition:width .12s,height .12s;will-change:left,top}
+.hand-aim:before,.hand-aim:after{content:'';position:absolute;background:var(--aim-color);left:50%;top:50%;transform:translate(-50%,-50%);border-radius:2px}
+.hand-aim:before{width:2px;height:7px;top:-4px;box-shadow:0 35px 0 var(--aim-color)}
+.hand-aim:after{height:2px;width:7px;left:-4px;box-shadow:35px 0 0 var(--aim-color)}
+.hand-aim .aim-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:var(--aim-color);transform:translate(-50%,-50%);box-shadow:0 0 10px var(--aim-color)}
+.hand-aim.is-target{width:46px;height:46px;border-width:2px;background:#8ceaff18}
+.hand-aim.is-target .aim-dot{width:8px;height:8px}
+@media(prefers-reduced-motion:reduce){.hand-aim{transition:none}}
 .panel{position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:min(590px,calc(100% - 28px));padding:14px 16px;border:1px solid #a78bfa55;border-radius:15px;background:#100e20dc;backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 16px 60px #0009}
 #message{font-size:14px;color:#c2b9d4}.actions{display:flex;gap:8px}
 button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(110deg,#b99cff,#83eaff);color:#100d1c;font:700 10px Orbitron;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
@@ -741,6 +749,8 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>
+ <div id="handAimLeft" class="hand-aim" style="--aim-color:#1fe9ff" aria-hidden="true"><span class="aim-dot"></span></div>
+ <div id="handAimRight" class="hand-aim" style="--aim-color:#a855ff" aria-hidden="true"><span class="aim-dot"></span></div>
 <button id="timeDebugToggle" type="button">TIME DEBUG</button>
 <div id="timeDebugPanel">
   <label for="timeDebugSlider">WORLD TIME · 24 HOUR CLOCK</label>
@@ -869,8 +879,8 @@ spellRealmHands.on('handdetected', ({ side }) => console.info('[KIWAMI HANDS] Ha
 spellRealmHands.on('handlost', ({ side }) => console.info('[KIWAMI HANDS] Tracking lost:', side));
 spellRealmHands.on('gesture', event => {
   if (event.name === 'pinch' && event.previous !== 'pinch') {
-    console.info('[KIWAMI GESTURE] Pinch cast', event.side);
-    castNearestRune();
+    console.info('[KIWAMI GESTURE] Pinch activate', event.side);
+    castHandTarget(event.side);
   }
 });
 spellRealmHands.on('twohandgesture', event => {
@@ -1384,16 +1394,44 @@ for(let i=0;i<3;i++){
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,.78,6),altarStone);shaft.position.y=.58;shaft.castShadow=true;shaft.receiveShadow=true;g.add(shaft);
  const core=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.10),runeMat.clone());core.position.set(0,.62,.285);core.rotation.z=.12;g.add(core);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.018,6,40),new THREE.MeshBasicMaterial({color:0x9d8bcb}));ring.rotation.x=-Math.PI/2;ring.position.y=.245;g.add(ring);
- runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0});
+ runeGroup.add(g);runes.push({group:g,core,ring,targets:[base,shaft,core],active:false,charge:0});
 }// Claude's modular SpellRealmHands engine is the sole active hand-tracking/rendering path.
 // It draws the 21 landmark joints and connected luminous bones directly from MediaPipe.
 let starting = false, score = 0;
 const preview = $('#preview');
 const pip = $('#pip');
-function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Pinch to cast · E works without camera';}
+function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Point with an index finger · pinch to cast · E is the fallback';}
 function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function awakenRune(r){if(!r||r.active)return;r.active=true;r.charge=1;r.core.material.color.set(0x7ef4ff);r.core.material.emissive.set(0x24bce8);r.ring.material.color.set(0x7ef4ff);score++;burst(r.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! The sanctum is awake.':'Rune awakened. Find the next altar.';}
-function castNearestRune(){const p=playerRoot.position;let best=null,bd=5.4;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(p);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · press E again near the altar.';}}
+function chargeRune(r){if(!r||r.active)return;r.charge=Math.min(1,r.charge+.55);r.core.material.emissiveIntensity=1.4+r.charge*3;if(r.charge>=1)awakenRune(r);else $('#message').textContent='Rune energy '+Math.round(r.charge*100)+'% · pinch again to awaken it.';}
+function castNearestRune(){const p=playerRoot.position;let best=null,bd=5.4;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(p);if(d<bd){best=r;bd=d;}});chargeRune(best);}
+const handAimRaycaster=new THREE.Raycaster();
+const handAimNdc=new THREE.Vector2();
+const handAimPoint=new THREE.Vector3();
+const handAimElements={left:document.getElementById('handAimLeft'),right:document.getElementById('handAimRight')};
+const handTargets={left:null,right:null};
+function updateHandAiming(states){
+  if(!states)return;
+  for(const side of ['left','right']){
+    const hand=states[side],el=handAimElements[side];
+    if(!hand||!hand.tracking||!hand.present){el.style.display='none';el.classList.remove('is-target');handTargets[side]=null;continue;}
+    // Landmark 8 is the index fingertip: it drives the screen-space magical pointer.
+    const p=handAimPoint.set(hand.lmWorld[24],hand.lmWorld[25],hand.lmWorld[26]).project(camera);
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.z<-1||p.z>1||Math.abs(p.x)>1.15||Math.abs(p.y)>1.15){el.style.display='none';el.classList.remove('is-target');handTargets[side]=null;continue;}
+    el.style.display='block';el.style.left=((p.x*.5+.5)*innerWidth)+'px';el.style.top=((-p.y*.5+.5)*innerHeight)+'px';
+    handAimNdc.set(p.x,p.y);handAimRaycaster.setFromCamera(handAimNdc,camera);
+    const targets=[];for(const rune of runes)if(!rune.active)targets.push(...rune.targets);
+    const hit=handAimRaycaster.intersectObjects(targets,false)[0];
+    const next=hit?runes.find(r=>!r.active&&r.targets.includes(hit.object)):null;
+    const previous=handTargets[side];
+    if(previous!==next){
+      if(previous){previous.ring.scale.setScalar(1);previous.ring.material.color.set(previous.active?0x7ef4ff:0x9d8bcb);}
+      if(next){next.ring.scale.setScalar(1.22);next.ring.material.color.set(0x7feaff);}
+    }
+    handTargets[side]=next;el.classList.toggle('is-target',!!next);
+  }
+}
+function castHandTarget(side){const target=handTargets[side];if(target&&!target.active){chargeRune(target);return;}$('#message').textContent='Point your index finger at a glowing rune, then pinch to cast.';}
 
 async function start(){
  if(starting)return;
@@ -1477,6 +1515,7 @@ function animate(){
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
  spellRealmHands.update(delta);
  const handStates=spellRealmHands.getHands();
+ updateHandAiming(handStates);
  if(handStates){
   const count=Number(!!handStates.left.tracking)+Number(!!handStates.right.tracking);
   const gesture=spellRealmHands.getTwoHandGesture()?.name||'none';

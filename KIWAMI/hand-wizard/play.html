@@ -33,6 +33,7 @@ body.hand-control-active #world,body.hand-control-active canvas{cursor:none!impo
 button{border:0;border-radius:9px;padding:12px 17px;background:linear-gradient(110deg,#b99cff,#83eaff);color:#100d1c;font:700 10px Orbitron;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
 button.secondary{background:#28223d;color:#e7ddff;border:1px solid #77649f}
 #camera{display:none}.pip{position:fixed;z-index:3;right:22px;bottom:112px;width:min(205px,30vw);aspect-ratio:4/3;border:1px solid #a78bfa66;border-radius:12px;overflow:hidden;background:#090814;display:none}
+.hand-tools{position:fixed;z-index:7;left:24px;top:190px;display:flex;gap:7px;flex-wrap:wrap;max-width:min(430px,calc(100vw - 48px))}.hand-tools button{padding:9px 11px;border:1px solid #b99aff88;border-radius:4px;background:#171329ed;color:#e8dcff;font:700 9px Orbitron;letter-spacing:.07em;box-shadow:0 5px 16px #0007}.hand-tools button[aria-pressed="true"]{border-color:#83eaff;background:#15303beF;color:#baf5ff}.hand-tools button.test{border-color:#d2b779;color:#f0dfba}.hand-tools button.test[aria-pressed="true"]{background:#59432a;color:#fff0c8;border-color:#f0d18e}@media(max-width:650px){.hand-tools{left:14px;top:190px;max-width:calc(100vw - 28px)}.hand-tools button{font-size:8px;padding:8px 9px}}
 #preview,#debug{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}#debug{pointer-events:none}
 @media(max-width:650px){header{padding:0 14px}.studio{font-size:8px}.hud{left:14px;top:75px}.stats{right:14px;top:75px}.objective{font-size:15px}.panel{bottom:10px;flex-direction:column;align-items:stretch}.actions button{flex:1}.pip{right:12px;bottom:150px;width:32vw;min-width:110px}}
 
@@ -750,6 +751,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
 <div class="hud"><div class="kicker">THE FIRST TRIAL</div><div class="objective" id="objective">Awaken the three runes</div><div class="sub" id="hint">Show hands to track · pinch or press E to cast.</div></div>
 <div class="stats"><b id="score">0 / 3</b><small>RUNES AWAKENED</small></div>
 <div id="gestureStatus" class="gesture-status">HANDS: 0/2 · GESTURE: NONE</div>
+<div class="hand-tools" aria-label="Hand control test toggles"><button id="handMoveToggle" type="button" aria-pressed="true">MOVE HAND: ON</button><button id="handLookToggle" type="button" aria-pressed="true">LOOK HAND: ON</button><button id="handTestToggle" class="test" type="button" aria-pressed="false">PATTERN TEST: OFF</button></div>
  <div id="handAimLeft" class="hand-aim" style="--aim-color:#1fe9ff" aria-hidden="true"><span class="aim-dot"></span></div>
  <div id="handAimRight" class="hand-aim" style="--aim-color:#a855ff" aria-hidden="true"><span class="aim-dot"></span></div>
 <button id="timeDebugToggle" type="button">TIME DEBUG</button>
@@ -1184,6 +1186,18 @@ const cameraDesired = new THREE.Vector3();
 // Analog hand controls coexist with keyboard/mouse fallbacks.
 let handMoveX=0, handMoveY=0, handMoveOrigin=null, handLookOrigin=null;
 let handLookBaseYaw=0, handLookBasePitch=cameraPitch, wardUntil=0;
+let handMoveEnabled=true, handLookEnabled=true, handTestMode=false;
+const handToolButtons={move:document.getElementById('handMoveToggle'),look:document.getElementById('handLookToggle'),test:document.getElementById('handTestToggle')};
+function syncHandToolButtons(){
+ const set=(button,on,onText,offText)=>{if(!button)return;button.setAttribute('aria-pressed',String(on));button.textContent=on?onText:offText;};
+ set(handToolButtons.move,handMoveEnabled,'MOVE HAND: ON','MOVE HAND: OFF');
+ set(handToolButtons.look,handLookEnabled,'LOOK HAND: ON','LOOK HAND: OFF');
+ set(handToolButtons.test,handTestMode,'PATTERN TEST: ON','PATTERN TEST: OFF');
+}
+handToolButtons.move?.addEventListener('click',()=>{handMoveEnabled=!handMoveEnabled;handMoveOrigin=null;syncHandToolButtons();});
+handToolButtons.look?.addEventListener('click',()=>{handLookEnabled=!handLookEnabled;handLookOrigin=null;syncHandToolButtons();});
+handToolButtons.test?.addEventListener('click',()=>{handTestMode=!handTestMode;handMoveOrigin=null;handLookOrigin=null;syncHandToolButtons();$('#message').textContent=handTestMode?'Pattern test: hold one open palm in view, then move it left/right and up/down.':'Normal controls restored: left hand moves, right hand looks.';});
+syncHandToolButtons();
 const handControlLocal=new THREE.Vector3();
 const spellWard=new THREE.Mesh(new THREE.IcosahedronGeometry(.72,1),new THREE.MeshBasicMaterial({color:0x8deaff,wireframe:true,transparent:true,opacity:.28,depthWrite:false}));
 spellWard.name='SpellRealmAegisWard';spellWard.position.set(0,-.12,-1.35);spellWard.visible=false;camera.add(spellWard);
@@ -1192,18 +1206,22 @@ function updateHandControls(states,dt){
  handMoveX=0;handMoveY=0;if(!states)return;
  camera.updateMatrixWorld(true);
  const left=states.left,right=states.right;
- if(left&&left.tracking&&left.present&&left.gesture.name==='open_palm'){
-  handControlLocal.set(left.lmWorld[0],left.lmWorld[1],left.lmWorld[2]);camera.worldToLocal(handControlLocal);
-  if(!handMoveOrigin)handMoveOrigin={x:handControlLocal.x,y:handControlLocal.y};
+ const openHand=handTestMode?([left,right].find(h=>h&&h.tracking&&h.present&&h.gesture.name==='open_palm')||null):null;
+ const moveHand=handTestMode?openHand:(left&&left.tracking&&left.present&&left.gesture.name==='open_palm'?left:null);
+ const lookHand=handTestMode?openHand:(right&&right.tracking&&right.present&&(right.gesture.name==='open_palm'||right.gesture.name==='point')?right:null);
+ if(handMoveEnabled&&moveHand){
+  handControlLocal.set(moveHand.lmWorld[0],moveHand.lmWorld[1],moveHand.lmWorld[2]);camera.worldToLocal(handControlLocal);
+  if(!handMoveOrigin||handMoveOrigin.side!==moveHand.side)handMoveOrigin={x:handControlLocal.x,y:handControlLocal.y,side:moveHand.side};
   handMoveX=handAxis(handControlLocal.x-handMoveOrigin.x);
   handMoveY=handAxis(handControlLocal.y-handMoveOrigin.y);
  }else handMoveOrigin=null;
- if(right&&right.tracking&&right.present&&(right.gesture.name==='open_palm'||right.gesture.name==='point')){
-  handControlLocal.set(right.lmWorld[0],right.lmWorld[1],right.lmWorld[2]);camera.worldToLocal(handControlLocal);
-  if(!handLookOrigin){handLookOrigin={x:handControlLocal.x,y:handControlLocal.y};handLookBaseYaw=cameraYaw;handLookBasePitch=cameraPitch;}
+ if(handLookEnabled&&lookHand){
+  handControlLocal.set(lookHand.lmWorld[0],lookHand.lmWorld[1],lookHand.lmWorld[2]);camera.worldToLocal(handControlLocal);
+  if(!handLookOrigin||handLookOrigin.side!==lookHand.side){handLookOrigin={x:handControlLocal.x,y:handControlLocal.y,side:lookHand.side};handLookBaseYaw=cameraYaw;handLookBasePitch=cameraPitch;}
   const lx=handAxis(handControlLocal.x-handLookOrigin.x,.045,.25),ly=handAxis(handControlLocal.y-handLookOrigin.y,.045,.23);
-  const targetYaw=handLookBaseYaw-lx*1.65*lookSensitivity;
-  const targetPitch=THREE.MathUtils.clamp(handLookBasePitch+ly*1.15*lookSensitivity,-.85,.85);
+  const gain=handTestMode?1.05:1.65;
+  const targetYaw=handLookBaseYaw-lx*gain*lookSensitivity;
+  const targetPitch=THREE.MathUtils.clamp(handLookBasePitch+ly*(handTestMode?.78:1.15)*lookSensitivity,-.85,.85);
   const blend=1-Math.exp(-Math.max(dt,0)*12);
   const yawDiff=(targetYaw-cameraYaw+Math.PI*3)%(Math.PI*2)-Math.PI;
   cameraYaw+=yawDiff*blend;cameraPitch+=(targetPitch-cameraPitch)*blend;
@@ -1489,7 +1507,7 @@ async function start(){
    pip.style.display='block';
   }
   $('#start').textContent='STOP HAND TRACKING';
-  $('#message').textContent='Hand tracking active · show your hands to the camera.';
+  $('#message').textContent='Hand tracking active · show an open palm to test movement and camera response.';
   console.info('[KIWAMI HANDS] Tracking started',spellRealmHands.getStats());
  }catch(error){
   console.error('[KIWAMI HANDS] Start failed; game remains playable',error);
@@ -1505,6 +1523,7 @@ function stop(){
  if(pip)pip.style.display='none';
  $('#start').textContent='START HAND TRACKING';
  $('#gestureStatus').textContent='HANDS: 0/2 · GESTURE: NONE';
+ handMoveOrigin=null;handLookOrigin=null;handMoveX=0;handMoveY=0;
  trackedRigHands.Left=null;trackedRigHands.Right=null;
 }
 window.__KIWAMI_START_TRACKING=()=>spellRealmHands.getStatus().status==='tracking'?stop():start();
@@ -1561,7 +1580,9 @@ function animate(){
  if(handStates){
   const count=Number(!!handStates.left.tracking)+Number(!!handStates.right.tracking);
   const gesture=spellRealmHands.getTwoHandGesture()?.name||'none';
-  $('#gestureStatus').textContent='HANDS: '+count+'/2 · GESTURE: '+(gesture==='none'?'NONE':gesture.toUpperCase());
+  const leftGesture=handStates.left.tracking?handStates.left.gesture.name.toUpperCase():'NONE';
+  const rightGesture=handStates.right.tracking?handStates.right.gesture.name.toUpperCase():'NONE';
+  $('#gestureStatus').textContent='HANDS '+count+'/2 · L '+leftGesture+' · R '+rightGesture+(handTestMode?' · PATTERN TEST':'');
  }
  updateRogueArms();
  atmosphere.update(t);

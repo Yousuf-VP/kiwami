@@ -708,7 +708,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
       <div class="menu-feature"><b>III</b><span>Awaken all three runes</span></div>
       <div class="menu-panel" id="howPanel">
         <h3>CONTROLS</h3>
-        <p><b>W A S D</b> — Move · <b>SHIFT</b> — Sprint</p><p><b>MOUSE</b> — Look around</p><p><b>RIGHT HAND · POINT</b> — Hold the pointing gesture and move your hand to look around. Release to stop.</p><p><b>PINCH</b> — Aim and cast an Arcane Bolt</p><p><b>FIST</b> — Raise Aegis Ward · <b>E</b> — Keyboard rune cast</p>
+        <p><b>W A S D</b> — Move · <b>SHIFT</b> — Sprint</p><p><b>MOUSE</b> — Look around</p><p><b>RIGHT HAND · POINT</b> — Hold the pointing gesture and move your hand to look around. Release to stop.</p><p><b>GOLDEN BOLT</b> — Left fist + right finger-gun to charge; open your left palm to fire.</p><p><b>PINCH</b> — Aim and cast an Arcane Bolt · <b>RIGHT FIST</b> — Aegis Ward · <b>E</b> — Keyboard rune cast</p>
         <p>Press <b>START HAND TRACKING</b> after entering to enable your camera.</p>
       </div>
       <div class="menu-panel" id="settingsPanel">
@@ -892,14 +892,14 @@ spellRealmHands.on('status', ({ status, detail }) => {
 });
 spellRealmHands.on('handlost', ({ side }) => console.info('[KIWAMI HANDS] Tracking lost:', side));
 spellRealmHands.on('gesture', event => {
-  if (event.name === 'pinch' && event.previous !== 'pinch') {
-    console.info('[KIWAMI SPELL] Arcane Bolt', event.side);
-    castHandTarget(event.side);
-  }
-  if (event.name === 'fist' && event.previous !== 'fist') {
+  if (event.side === 'right' && event.name === 'fist' && event.previous !== 'fist') {
     wardUntil = performance.now() + 900;
     $('#message').textContent = 'Aegis Ward raised.';
     console.info('[KIWAMI SPELL] Aegis Ward activated', event.side);
+  }
+  if (event.name === 'pinch' && event.previous !== 'pinch') {
+    console.info('[KIWAMI SPELL] Arcane Bolt', event.side);
+    castHandTarget(event.side);
   }
 });
 spellRealmHands.on('twohandgesture', event => {
@@ -1455,11 +1455,123 @@ for(let i=0;i<3;i++){
 let starting = false, score = 0;
 const preview = $('#preview');
 const pip = $('#pip');
-function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'WASD: move · right hand point: look · pinch: Arcane Bolt · fist: Aegis Ward';}
+function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'WASD: move · right POINT: look · left fist + right finger-gun: charge Golden Bolt · open left palm: fire';}
 function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function awakenRune(r){if(!r||r.active)return;r.active=true;r.charge=1;r.core.material.color.set(0x7ef4ff);r.core.material.emissive.set(0x24bce8);r.ring.material.color.set(0x7ef4ff);score++;burst(r.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! The sanctum is awake.':'Rune awakened. Find the next altar.';}
 function chargeRune(r){if(!r||r.active)return;r.charge=Math.min(1,r.charge+.55);r.core.material.emissiveIntensity=1.4+r.charge*3;if(r.charge>=1)awakenRune(r);else $('#message').textContent='Rune energy '+Math.round(r.charge*100)+'% · pinch again to awaken it.';}
 function castNearestRune(){const p=playerRoot.position;let best=null,bd=5.4;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(p);if(d<bd){best=r;bd=d;}});chargeRune(best);}
+// GOLDEN BOLT — left fist charges; right finger-gun aims; left open palm releases.
+const goldenOrb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.075, 20, 16),
+  new THREE.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.98 })
+);
+goldenOrb.name = 'GoldenBoltFocus';
+goldenOrb.visible = false;
+camera.add(goldenOrb);
+const goldenOrbGlow = new THREE.PointLight(0xffb928, 2.2, 2.8, 2);
+goldenOrb.add(goldenOrbGlow);
+const goldenOrbRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.115, 0.008, 8, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffe7a0, transparent: true, opacity: 0.9 })
+);
+goldenOrbRing.rotation.x = Math.PI / 2;
+goldenOrb.add(goldenOrbRing);
+let goldenBoltArmed = false;
+let previousLeftSpellGesture = 'none';
+let goldenBoltProjectiles = [];
+const goldenBoltAxis = new THREE.Vector3();
+const goldenBoltOrigin = new THREE.Vector3();
+const goldenBoltTip = new THREE.Vector3();
+const goldenBoltTmp = new THREE.Vector3();
+function isFingerGun(hand) {
+  if (!hand || !hand.tracking || !hand.present || !hand.fingers) return false;
+  const f = hand.fingers;
+  return !!(f.index && f.index.extension > 0.58) &&
+    !!(f.thumb && f.thumb.extension > 0.38) &&
+    ['middle','ring','pinky'].every(name => f[name] && f[name].extension < 0.52);
+}
+function fireGoldenBolt(origin, direction) {
+  const group = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.052, 1, 12, 1, false),
+    new THREE.MeshBasicMaterial({ color: 0xfff1b0 })
+  );
+  core.rotation.x = Math.PI / 2;
+  core.position.z = -0.5;
+  group.add(core);
+  const aura = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.105, 1, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffb52e, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })
+  );
+  aura.rotation.x = Math.PI / 2;
+  aura.position.z = -0.5;
+  group.add(aura);
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.075, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffdf78 })
+  );
+  head.position.z = -1;
+  group.add(head);
+  group.position.copy(origin);
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), direction);
+  scene.add(group);
+  goldenBoltProjectiles.push({ group, velocity: direction.clone().multiplyScalar(31), age: 0, life: 1.05 });
+  $('#message').textContent = 'GOLDEN BOLT RELEASED!';
+  console.info('[KIWAMI SPELL] Golden Bolt fired');
+}
+function updateGoldenBolt(states, dt, now) {
+  const left = states && states.left;
+  const right = states && states.right;
+  const leftGesture = left && left.tracking && left.present ? left.gesture.name : 'none';
+  const gunReady = isFingerGun(right);
+  const canCharge = !!(left && left.tracking && left.present && leftGesture === 'fist' && gunReady);
+  const wasLeftFist = previousLeftSpellGesture === 'fist';
+  const openedFromFist = leftGesture === 'open_palm' && wasLeftFist;
+  if (!left || !left.tracking || !left.present || !right || !right.tracking || !right.present) {
+    goldenBoltArmed = false;
+  } else if (canCharge) {
+    goldenBoltArmed = true;
+  }
+  if (goldenBoltArmed && gunReady) {
+    const lm = right.lmWorld;
+    goldenBoltTip.set(lm[24], lm[25], lm[26]);
+    goldenBoltOrigin.set(lm[15], lm[16], lm[17]);
+    goldenBoltAxis.copy(goldenBoltTip).sub(goldenBoltOrigin);
+    if (goldenBoltAxis.lengthSq() > 1e-5) {
+      goldenBoltAxis.normalize();
+      // Keep the focus orb visibly separated from the fingertip.
+      goldenOrb.position.copy(goldenBoltTip).addScaledVector(goldenBoltAxis, 0.16);
+      goldenOrb.visible = true;
+      const pulse = 1 + Math.sin(now * 0.012) * 0.12;
+      goldenOrb.scale.setScalar(pulse);
+      goldenOrbRing.rotation.z += dt * 2.8;
+    } else goldenOrb.visible = false;
+  } else {
+    goldenOrb.visible = false;
+  }
+  if (goldenBoltArmed && openedFromFist && gunReady && goldenOrb.visible) {
+    goldenBoltTip.set(right.lmWorld[24], right.lmWorld[25], right.lmWorld[26]);
+    goldenBoltOrigin.set(right.lmWorld[15], right.lmWorld[16], right.lmWorld[17]);
+    goldenBoltAxis.copy(goldenBoltTip).sub(goldenBoltOrigin).normalize();
+    goldenBoltTip.addScaledVector(goldenBoltAxis, 0.19);
+    fireGoldenBolt(goldenBoltTip, goldenBoltAxis);
+    goldenBoltArmed = false;
+    goldenOrb.visible = false;
+  }
+  previousLeftSpellGesture = leftGesture;
+  for (let i = goldenBoltProjectiles.length - 1; i >= 0; i--) {
+    const p = goldenBoltProjectiles[i];
+    p.age += dt;
+    p.group.position.addScaledVector(p.velocity, dt);
+    const fade = THREE.MathUtils.clamp(1 - p.age / p.life, 0, 1);
+    p.group.scale.set(0.8 + fade * 0.2, 0.8 + fade * 0.2, 0.7 + fade * 0.3);
+    if (p.age >= p.life) {
+      scene.remove(p.group);
+      p.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      goldenBoltProjectiles.splice(i, 1);
+    }
+  }
+}
 const handAimRaycaster=new THREE.Raycaster();
 const handAimNdc=new THREE.Vector2();
 const handAimPoint=new THREE.Vector3();
@@ -1508,7 +1620,7 @@ async function start(){
    pip.style.display='block';
   }
   $('#start').textContent='STOP HAND TRACKING';
-  $('#message').textContent='Hand tracking active · hold a POINT with your right hand and move it to look. WASD moves.';
+  $('#message').textContent='Hand tracking active · right-hand POINT to look. Left fist + right finger-gun charges Golden Bolt; open left palm to fire.';
   console.info('[KIWAMI HANDS] Tracking started',spellRealmHands.getStats());
  }catch(error){
   console.error('[KIWAMI HANDS] Start failed; game remains playable',error);
@@ -1574,6 +1686,7 @@ function animate(){
   spellRealmHands.update(delta);
   const handStates=spellRealmHands.getHands();
   updateHandControls(handStates,delta);
+  updateGoldenBolt(handStates,delta,now);
   updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
  updateHandAiming(handStates);

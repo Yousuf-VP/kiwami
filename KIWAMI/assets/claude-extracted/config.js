@@ -60,7 +60,7 @@ export const DEFAULT_CONFIG = {
     depth: {
       neutralDistance: 0.5,   // webcam->hand distance (m) that maps to restZ (overridden by calibrate())
       gain: 2.2,              // game metres of reach per real metre of hand travel
-      restZ: 0.43,            // forward distance of the wrist at neutral
+      restZ: 0.55,            // forward distance of the wrist at neutral
       minZ: 0.28, maxZ: 1.5,
       minTracked: 0.15, maxTracked: 1.2,
       maxJumpRatio: 0.35,     // per-measurement outlier clamp on estimated distance

@@ -26,6 +26,7 @@ header{position:fixed;z-index:3;inset:0 0 auto;height:64px;padding:0 24px;displa
 .hand-aim .aim-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:var(--aim-color);transform:translate(-50%,-50%);box-shadow:0 0 10px var(--aim-color)}
 .hand-aim.is-target{width:46px;height:46px;border-width:2px;background:#8ceaff18}
 .hand-aim.is-target .aim-dot{width:8px;height:8px}
+body.hand-control-active #world,body.hand-control-active canvas{cursor:none!important}
 @media(prefers-reduced-motion:reduce){.hand-aim{transition:none}}
 .panel{position:fixed;z-index:4;left:50%;bottom:22px;transform:translateX(-50%);width:min(590px,calc(100% - 28px));padding:14px 16px;border:1px solid #a78bfa55;border-radius:15px;background:#100e20dc;backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 16px 60px #0009}
 #message{font-size:14px;color:#c2b9d4}.actions{display:flex;gap:8px}
@@ -858,6 +859,7 @@ import { createAtmosphere } from './world/atmosphere.js';
 import { buildOakhavenWorld } from './world/oakhaven-world.js';
 import { SpellRealmHands } from '../assets/claude-extracted/SpellRealmHands.js';
 console.info('[KIWAMI BOOT] Three.js and Spell-Realm hand engine modules imported');
+console.info('[KIWAMI UPDATE] Index-finger aiming cursor active; pinch selects the rune under the pointer.');
 console.info('[KIWAMI UPDATE] Landmark-built hands restored as the primary first-person hands; FBX hand model removed.');
 console.info('[KIWAMI UPDATE] HAND-LABS depth and smoothing retained; Spell-Realm 21-point landmark hands are the visible player hands.');
 const $=s=>document.querySelector(s);
@@ -1410,14 +1412,17 @@ const handAimNdc=new THREE.Vector2();
 const handAimPoint=new THREE.Vector3();
 const handAimElements={left:document.getElementById('handAimLeft'),right:document.getElementById('handAimRight')};
 const handTargets={left:null,right:null};
+function clearHandTarget(side){const previous=handTargets[side];if(previous){previous.ring.scale.setScalar(1);previous.ring.material.color.set(previous.active?0x7ef4ff:0x9d8bcb);}handTargets[side]=null;}
 function updateHandAiming(states){
   if(!states)return;
+  const anyTracked=!!(states.left?.tracking||states.right?.tracking);
+  document.body.classList.toggle('hand-control-active',anyTracked);
   for(const side of ['left','right']){
     const hand=states[side],el=handAimElements[side];
-    if(!hand||!hand.tracking||!hand.present){el.style.display='none';el.classList.remove('is-target');handTargets[side]=null;continue;}
+    if(!hand||!hand.tracking||!hand.present){el.style.display='none';el.classList.remove('is-target');clearHandTarget(side);continue;}
     // Landmark 8 is the index fingertip: it drives the screen-space magical pointer.
     const p=handAimPoint.set(hand.lmWorld[24],hand.lmWorld[25],hand.lmWorld[26]).project(camera);
-    if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.z<-1||p.z>1||Math.abs(p.x)>1.15||Math.abs(p.y)>1.15){el.style.display='none';el.classList.remove('is-target');handTargets[side]=null;continue;}
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.z<-1||p.z>1||Math.abs(p.x)>1.15||Math.abs(p.y)>1.15){el.style.display='none';el.classList.remove('is-target');clearHandTarget(side);continue;}
     el.style.display='block';el.style.left=((p.x*.5+.5)*innerWidth)+'px';el.style.top=((-p.y*.5+.5)*innerHeight)+'px';
     handAimNdc.set(p.x,p.y);handAimRaycaster.setFromCamera(handAimNdc,camera);
     const targets=[];for(const rune of runes)if(!rune.active)targets.push(...rune.targets);

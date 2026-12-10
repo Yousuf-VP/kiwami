@@ -21,15 +21,17 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re, subprocess, tempfile
+          import subprocess, tempfile
 
           files = sorted(Path("KIWAMI/assets/claude-extracted").glob("*.js"))
           html = Path("KIWAMI/hand-wizard/play.html").read_text()
-          match = re.search(r'<script type="module">([\\s\\S]*?)</script>', html)
-          if not match:
+          start = html.find('<script type="module">')
+          end = html.find('</script>', start)
+          if start < 0 or end < 0:
               raise SystemExit("Could not find the game's module script.")
+          module_source = html[start + len('<script type="module">'):end]
           sources = [(p.name, p.read_text()) for p in files]
-          sources.append(("play-module.mjs", match.group(1)))
+          sources.append(("play-module.mjs", module_source))
           with tempfile.TemporaryDirectory() as td:
               for name, source in sources:
                   target = Path(td) / (name if name.endswith(".mjs") else name + ".mjs")

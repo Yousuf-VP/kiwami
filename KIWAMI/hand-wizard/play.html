@@ -849,13 +849,40 @@ import { createPalmDepthMapper, createHandPoseEstimator } from './tracking-pipel
 import { createLandmarkDepthFusion } from './depth-perception.js';
 // Use the lighter adaptive pose estimator here; detailed diagnostics stay in HAND-LABS.
 import { buildOakhavenWorld } from './world/oakhaven-world.js';
-import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
-console.info('[KIWAMI BOOT] Three.js and MediaPipe modules imported');
+import { SpellRealmHands } from '../assets/claude-extracted/SpellRealmHands.js';
+console.info('[KIWAMI BOOT] Three.js and Spell-Realm hand engine modules imported');
 console.info('[KIWAMI UPDATE] Landmark-built hands restored as the primary first-person hands; FBX hand model removed.');
 console.info('[KIWAMI UPDATE] HAND-LABS depth and smoothing retained; Spell-Realm 21-point landmark hands are the visible player hands.');
 const $=s=>document.querySelector(s);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8ed);scene.fog=new THREE.Fog(0x91c8ed,95,360);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.05,180);
+const spellRealmHands = new SpellRealmHands({
+  cameraPreview: false,
+  debug: false,
+  debugOverlay: false,
+  camera: { width: 640, height: 480, frameRate: 60, facingMode: 'user', mirroredInput: false },
+  mediapipe: { delegate: 'GPU', maxInferenceFps: 30, numHands: 2 },
+  render: { palmSurface: false, onTop: true, glow: 1.0, haloScale: 2.1, coreScale: 0.46 },
+  tracking: { renderTauMs: 12, latencyCompMs: 22, maxPredictMs: 55 }
+});
+const handsReady = spellRealmHands.init({ THREE, scene, camera })
+  .then(() => { console.info('[KIWAMI HANDS] Claude hand engine initialized'); return true; })
+  .catch(error => { console.error('[KIWAMI HANDS] Initialization failed; keyboard controls remain available', error); return false; });
+spellRealmHands.on('handdetected', ({ side }) => console.info('[KIWAMI HANDS] Hand detected:', side));
+spellRealmHands.on('handlost', ({ side }) => console.info('[KIWAMI HANDS] Tracking lost:', side));
+spellRealmHands.on('gesture', event => {
+  if (event.name === 'pinch' && event.previous !== 'pinch') {
+    console.info('[KIWAMI GESTURE] Pinch cast', event.side);
+    castNearestRune();
+  }
+});
+spellRealmHands.on('twohandgesture', event => {
+  if (event.name === 'namaste' || event.name === 'fingerlock') {
+    console.info('[KIWAMI GESTURE] Two-hand gesture cast', event.name);
+    castNearestRune();
+  }
+});
+
 const groundRaycaster=new THREE.Raycaster();
 const groundRayDirection=new THREE.Vector3(0,-1,0);
 const groundRayOrigin=new THREE.Vector3();
@@ -1361,111 +1388,12 @@ for(let i=0;i<3;i++){
  const core=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.10),runeMat.clone());core.position.set(0,.62,.285);core.rotation.z=.12;g.add(core);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.018,6,40),new THREE.MeshBasicMaterial({color:0x9d8bcb}));ring.rotation.x=-Math.PI/2;ring.position.y=.245;g.add(ring);
  runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0});
-}console.info('[KIWAMI UPDATE] Restored visible glowing landmark hands: corrected camera-facing depth and removed the 180-degree hand-group flip.');
-const links=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-// Lightweight tracked-hand indicators: 21 glowing landmarks per hand.
-// No hand mesh, arm mesh, FBX download, or skeletal model is used.
-const handViews=[0,1].map((handIndex)=>{
- const group=new THREE.Group();group.renderOrder=90;group.visible=false;camera.add(group);
- const dotGeometry=new THREE.SphereGeometry(.012,16,12);
- const glowGeometry=new THREE.SphereGeometry(.020,16,12);
- const coreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x83eaff:0xc6a0ff,depthTest:false,toneMapped:false});
- const glowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.12,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
- const dots=Array.from({length:21},()=>{
-  const glow=new THREE.Mesh(glowGeometry,glowMaterial);glow.renderOrder=90;group.add(glow);
-  const core=new THREE.Mesh(dotGeometry,coreMaterial);core.renderOrder=91;group.add(core);
-  return{glow,core};
- });
- const linePositions=new Float32Array(links.length*2*3);
- const lineGeometry=new THREE.BufferGeometry();
- lineGeometry.setAttribute('position',new THREE.BufferAttribute(linePositions,3).setUsage(THREE.DynamicDrawUsage));
- const lineMaterial=new THREE.LineBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.52,depthTest:false,blending:THREE.AdditiveBlending,toneMapped:false});
- const skeleton=new THREE.LineSegments(lineGeometry,lineMaterial);skeleton.renderOrder=89;skeleton.frustumCulled=false;group.add(skeleton);
- // Cylinder links provide reliable thickness; WebGL LineBasicMaterial linewidth
- // is effectively fixed to one pixel on most browsers and GPUs.
- // Slimmer links give the tracked hands more natural proportions.
- const linkGlowGeometry=new THREE.CapsuleGeometry(.027,1,6,16);
- const linkCoreGeometry=new THREE.CapsuleGeometry(.016,1,6,20);
- const linkGlowMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x35dfff:0x9a65ff,transparent:true,opacity:.20,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
- const linkCoreMaterial=new THREE.MeshBasicMaterial({color:handIndex===0?0x63ddff:0xb18aff,transparent:true,opacity:.92,depthTest:false,depthWrite:false,toneMapped:false});
- const linkMeshes=links.map(()=>{
-  const glow=new THREE.Mesh(linkGlowGeometry,linkGlowMaterial);glow.renderOrder=89;glow.frustumCulled=false;group.add(glow);
-  const core=new THREE.Mesh(linkCoreGeometry,linkCoreMaterial);core.renderOrder=90;core.frustumCulled=false;group.add(core);
-  return{glow,core};
- });
- return{group,dots,skeleton,lineGeometry,linePositions,linkMeshes,points:null,stableLandmarks:null,lastSeenAt:0,lastWrist:null,open:false,wasPinch:false,handIndex,sign:handIndex===0?-1:1,
-  poseEstimator:createHandPoseEstimator({predictionMs:14,maxLostFrames:8}),depthMapper:createPalmDepthMapper(),
-  depthFusion:createLandmarkDepthFusion({smoothing:.36,maxOffset:.16}),depth:1.1};
-});
-const video=$('#camera'),preview=$('#preview'),debug=$('#debug'),ctx=debug.getContext('2d');let stream=null,detector=null,lastTime=-1,lastInferenceAt=0,starting=false,score=0,castCooldown=0;
-const HAND_INFERENCE_INTERVAL=1000/12;
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)}
-function handOpen(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])>dist(l[tip-2],l[0])*1.13)n++;return n>=3}
-function pinch(l){const palmWidth=dist(l[5],l[17]);return dist(l[4],l[8])<THREE.MathUtils.clamp(palmWidth*.28,.022,.065)}
-function fist(l){let n=0;for(const tip of [8,12,16,20])if(dist(l[tip],l[0])<dist(l[tip-2],l[0])*.92)n++;return n>=3}
-function toWorld(p,depth,depthOffset=0){
- // Keep the existing first-person coordinate frame and hand presentation.
- // HAND-LABS depth fusion adds finger curvature without replacing this rig.
- const z=-THREE.MathUtils.clamp(depth+p.z*.45+depthOffset,.72,1.55);
- const referenceDepth=.90;
- const planeH=2*referenceDepth*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
- const planeW=planeH*camera.aspect;
- return new THREE.Vector3((p.x-.5)*planeW,(.5-p.y)*planeH,z);
-}
-function worldFromLandmarks(landmarks,worldLandmarks,view){
- // HAND-LABS palm-size range mapping: a closer physical hand appears farther
- // away in the virtual scene. Each hand calibrates independently on first sight.
- const measuredDepth=view.depthMapper.update(landmarks,$('#camera').videoWidth||640);
- const depth=THREE.MathUtils.clamp(.80+((measuredDepth-7.6)/7.9)*.62,.80,1.42);
- view.depth=depth;
- const fusion=view.depthFusion.update(landmarks,worldLandmarks,depth,camera);
- const span=Math.hypot(landmarks[5].x-landmarks[17].x,landmarks[5].y-landmarks[17].y);
- const handScale=THREE.MathUtils.clamp(.16/Math.max(span,.001),.45,2.2);
- const anchor=landmarks[9];
- return landmarks.map((p,i)=>toWorld({
-  ...p,
-  x:anchor.x+(p.x-anchor.x)*handScale,
-  y:anchor.y+(p.y-anchor.y)*handScale
- },depth,fusion.offsets[i]||0));
-}
-function poseHand(view,landmarks,worldLandmarks,now=performance.now()){
- const mapped=worldFromLandmarks(landmarks,worldLandmarks,view);
- // HAND-LABS temporal intelligence: adaptive filtering, outlier rejection,
- // scale-aware bone lengths, joint-angle guards and short bounded prediction.
- const filtered=view.poseEstimator.update(mapped.map(p=>({x:p.x,y:p.y,z:p.z})),1,now)||mapped.map(p=>({x:p.x,y:p.y,z:p.z}));
- const pts=filtered.map(p=>new THREE.Vector3(p.x,p.y,p.z));
- view.points=pts.map(p=>p.clone());
- // Convert the filtered 3D pose back into the normalized landmark space used
- // by Spell-Realm's existing arm/hand skeleton. The current model stays intact.
- const planeH=2*.90*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
- const planeW=planeH*camera.aspect;
- view.stableLandmarks=filtered.map(p=>({
-  x:THREE.MathUtils.clamp(p.x/planeW+.5,-.25,1.25),
-  y:THREE.MathUtils.clamp(.5-p.y/planeH,-.25,1.25),
-  z:THREE.MathUtils.clamp((p.z-view.depth)/.45,-.8,.8)
- }));
- view.lastSeenAt=now;view.group.visible=true;
- pts.forEach((p,i)=>{
-  const marker=view.dots[i];
-  marker.core.position.copy(p);
-  marker.glow.position.copy(p);
-  marker.glow.scale.setScalar(1);
- });
- const axis=new THREE.Vector3(0,1,0);
- let k=0;
- links.forEach(([a,b],index)=>{
-  const pa=pts[a],pb=pts[b],delta=new THREE.Vector3().subVectors(pb,pa);
-  const length=delta.length(),midpoint=pa.clone().add(pb).multiplyScalar(.5);
-  view.linePositions[k++]=pa.x;view.linePositions[k++]=pa.y;view.linePositions[k++]=pa.z;
-  view.linePositions[k++]=pb.x;view.linePositions[k++]=pb.y;view.linePositions[k++]=pb.z;
-  const link=view.linkMeshes[index];
-  link.glow.position.copy(midpoint);link.glow.quaternion.setFromUnitVectors(axis,delta.clone().normalize());link.glow.scale.set(1,length,1);
-  link.core.position.copy(midpoint);link.core.quaternion.copy(link.glow.quaternion);link.core.scale.set(1,length,1);
- });
- view.lineGeometry.attributes.position.needsUpdate=true;
- view.open=handOpen(view.stableLandmarks);
- return{open:view.open,pinch:pinch(view.stableLandmarks),fist:fist(view.stableLandmarks),palm:pts[0].clone().lerp(pts[9],.52)};
-}
+}// Claude's modular SpellRealmHands engine is the sole active hand-tracking/rendering path.
+// It draws the 21 landmark joints and connected luminous bones directly from MediaPipe.
+let starting = false, score = 0, castCooldown = 0;
+const preview = $('#preview');
+const debug = $('#debug');
+const pip = $('#pip');
 function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Pinch to cast · E works without camera';}
 function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function awakenRune(r){if(!r||r.active)return;r.active=true;r.charge=1;r.core.material.color.set(0x7ef4ff);r.core.material.emissive.set(0x24bce8);r.ring.material.color.set(0x7ef4ff);score++;burst(r.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! The sanctum is awake.':'Rune awakened. Find the next altar.';}
@@ -1501,14 +1429,46 @@ function updateTwoHandGesture(assigned,now){
 }
 
 function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=2.25;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;castCooldown=.3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · pinch again to release.';}}
-async function start(){if(starting)return;console.info('[KIWAMI CAMERA] Start requested');starting=true;$('#start').disabled=true;$('#message').textContent='Requesting camera permission…';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS or localhost.');stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:30,max:30}}});console.info('[KIWAMI CAMERA] Permission granted',stream.getVideoTracks().map(t=>({label:t.label,settings:t.getSettings()})));video.srcObject=stream;preview.srcObject=stream;await Promise.all([video.play(),preview.play()]);console.info('[KIWAMI CAMERA] Video playing',{width:video.videoWidth,height:video.videoHeight,readyState:video.readyState});$('#pip').style.display='block';$('#message').textContent='Loading hand tracking…';const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');console.info('[KIWAMI MEDIAPIPE] WASM runtime loaded');detector=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'CPU'},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35});console.info('[KIWAMI MEDIAPIPE] HandLandmarker ready');$('#start').textContent='STOP HAND TRACKING';$('#message').textContent='Hand tracking active · performance mode (12 FPS).';lastTime=-1;lastInferenceAt=0;}catch(e){console.error('[KIWAMI START FAILED]',e);$('#message').textContent=e.message||'Could not start camera.';stop();}finally{starting=false;$('#start').disabled=false;}}
-function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(detector){detector.close();detector=null;}lastTime=-1;lastInferenceAt=0;video.srcObject=null;preview.srcObject=null;$('#pip').style.display='none';handViews.forEach(v=>{v.group.visible=false;v.poseEstimator.reset();v.depthMapper.recalibrate();v.depthFusion.reset();v.depth=1.1;v.stableLandmarks=null;v.lastSeenAt=0;v.wasPinch=false;v.points=null;});trackedRigHands.Left=null;trackedRigHands.Right=null;$('#start').textContent='START HAND TRACKING';}
-window.__KIWAMI_START_TRACKING=()=>stream?stop():start();
+async function start(){
+ if(starting)return;
+ starting=true;$('#start').disabled=true;
+ console.info('[KIWAMI HANDS] Start requested');
+ $('#message').textContent='Initializing hand tracking…';
+ try{
+  const ready=await handsReady;
+  if(!ready)throw new Error('Hand engine could not initialize. Keyboard and mouse controls are still available.');
+  const result=await spellRealmHands.startTracking();
+  if(!result.ok)throw new Error(result.error||'Camera tracking could not start.');
+  const stream=spellRealmHands.camSource?.stream;
+  if(stream){
+   preview.srcObject=stream;
+   await preview.play().catch(()=>{});
+   pip.style.display='block';
+  }
+  $('#start').textContent='STOP HAND TRACKING';
+  $('#message').textContent='Hand tracking active · show your hands to the camera.';
+  console.info('[KIWAMI HANDS] Tracking started',spellRealmHands.getStats());
+ }catch(error){
+  console.error('[KIWAMI HANDS] Start failed; game remains playable',error);
+  $('#message').textContent=(error&&error.message)||'Could not start hand tracking. Check camera permission and HTTPS.';
+  stop();
+ }finally{
+  starting=false;$('#start').disabled=false;
+ }
+}
+function stop(){
+ try{spellRealmHands.stopTracking();}catch(error){console.warn('[KIWAMI HANDS] Stop warning',error);}
+ if(preview){preview.pause();preview.srcObject=null;}
+ if(pip)pip.style.display='none';
+ $('#start').textContent='START HAND TRACKING';
+ $('#gestureStatus').textContent='HANDS: 0/2 · GESTURE: NONE';
+ trackedRigHands.Left=null;trackedRigHands.Right=null;
+}
+window.__KIWAMI_START_TRACKING=()=>spellRealmHands.getStatus().status==='tracking'?stop():start();
 window.__KIWAMI_RESET=()=>{score=0;runes.forEach(r=>{r.active=false;r.charge=0;r.group.scale.setScalar(1);r.core.material.color.set(0x8c72d8);r.core.material.emissive.set(0x4c25a6);r.core.material.emissiveIntensity=.9;r.ring.material.color.set(0xb9a1ff);});$('#message').textContent='Trial reset. Awaken all three runes.';updateHud();};
 window.__KIWAMI_SET_SENSITIVITY=value=>{lookSensitivity=Number(value)/100;};
 document.body.classList.add('menu-open');
 
-function drawDebug(list){const w=debug.width=preview.videoWidth||640,h=debug.height=preview.videoHeight||480;ctx.clearRect(0,0,w,h);list.forEach(l=>{ctx.strokeStyle='#ad95ff';ctx.lineWidth=2;links.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(l[a].x*w,l[a].y*h);ctx.lineTo(l[b].x*w,l[b].y*h);ctx.stroke();});l.forEach(p=>{ctx.beginPath();ctx.arc(p.x*w,p.y*h,3,0,Math.PI*2);ctx.fillStyle='#9cecff';ctx.fill();});});}
 let previousFrame=performance.now();
  // Function-scope diagnostics counters are initialized before animate() starts.
  var lastDiagnosticAt=0,renderFrames=0;
@@ -1550,75 +1510,18 @@ function animate(){
  oakhavenWorld.update(t,daylight,sunDir);updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
  castCooldown=Math.max(0,castCooldown-delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
- if(detector&&video.readyState>=2&&video.currentTime!==lastTime&&now-lastInferenceAt>=HAND_INFERENCE_INTERVAL){
-  lastTime=video.currentTime;lastInferenceAt=now;
-  let result;
-  try{result=detector.detectForVideo(video,now);}catch(error){console.warn('[KIWAMI TRACKING] Frame skipped after inference error',error);result=null;}
-  const list=result?.landmarks||[],worldList=result?.worldLandmarks||[];
-  trackedRigHands.Left=null;trackedRigHands.Right=null;
-  // The detector receives the unmirrored camera frame. MediaPipe's handedness
-  // labels assume mirrored selfie input, so swap its label to get the real side.
-  const handedness=result.handednesses||[];
-  const detections=list.map((landmarks,index)=>({
-   landmarks,
-   worldLandmarks:worldList[index]||null,
-   points:new THREE.Vector3(landmarks[0].x,landmarks[0].y,landmarks[0].z),
-   detectedSide:handedness[index]?.[0]?.categoryName||null
-  }));
-  const assigned=[null,null]; // fixed physical sides: 0 left, 1 right
-  // For two visible hands, use distinct MediaPipe handedness labels as the
-  // primary identity source. Do not let crossed wrist trajectories swap them.
-  const labelSlot=d=>d.detectedSide==='Left'?1:d.detectedSide==='Right'?0:-1;
-  const recent=i=>handViews[i].lastWrist&&now-handViews[i].lastSeenAt<700;
-  const trajectoryCost=(slot,d)=>{
-   if(!recent(slot))return .35;
-   return Math.min(handViews[slot].lastWrist.distanceTo(d.points[0]),1.8);
-  };
-  if(detections.length===1){
-   const d=detections[0],label=labelSlot(d);
-   if(label>=0)assigned[label]=d;
-   else assigned[trajectoryCost(0,d)<=trajectoryCost(1,d)?0:1]=d;
-  }else if(detections.length>=2){
-   const [a,b]=detections;
-   const la=labelSlot(a),lb=labelSlot(b);
-   if(la>=0&&lb>=0&&la!==lb){
-    assigned[la]=a;assigned[lb]=b;
-   }else{
-    const direct=trajectoryCost(0,a)+trajectoryCost(1,b);
-    const swapped=trajectoryCost(0,b)+trajectoryCost(1,a);
-    if(direct<=swapped){assigned[0]=a;assigned[1]=b;}
-    else{assigned[0]=b;assigned[1]=a;}
-   }
-  }
-  handViews.forEach((view,i)=>{
-   const item=assigned[i];
-   if(item){
-    if(view.lastWrist)view.lastWrist.copy(item.points[0]);else view.lastWrist=item.points[0].clone();
-    const g=poseHand(view,item.landmarks,item.worldLandmarks,now);trackedRigHands[i===0?'Left':'Right']=view.stableLandmarks;if(g.pinch&&!view.wasPinch)tryCast(view);view.wasPinch=g.pinch;
-   }else{
-    // Keep the last stable pose briefly when MediaPipe drops a hand during
-    // close two-hand gestures. Hands can occlude one another for a few frames.
-    const missingFor=now-view.lastSeenAt;
-    if(missingFor>850){
-     view.group.visible=false;view.points=null;view.wasPinch=false;
-    }
-    if(missingFor>1400){
-     view.poseEstimator.reset();view.depthMapper.recalibrate();view.depthFusion.reset();view.depth=1.1;view.stableLandmarks=null;view.lastWrist=null;
-    }
-   }
-  });
-  const visibleHands=assigned.filter(Boolean).length;
-  $('#gestureStatus').textContent='HANDS: '+visibleHands+'/2 · GESTURE: '+gestureState.candidate;
-  if(now-lastDiagnosticAt>1000){console.info('[KIWAMI TRACKING]',{handsDetected:list.length,assignedHands:visibleHands,videoWidth:video.videoWidth,videoHeight:video.videoHeight,videoReadyState:video.readyState,renderFrames});lastDiagnosticAt=now;}
-  updateTwoHandGesture(assigned.map((item,i)=>item?handViews[i].stableLandmarks:null),now);
-  if(list.length)$('#message').textContent='Hand tracking active · '+list.length+' hand(s) detected.';
-  else $('#message').textContent='Hands out of view · move them back into the camera frame.';
+ spellRealmHands.update(delta);
+ const handStates=spellRealmHands.getHands();
+ if(handStates){
+  const count=Number(!!handStates.left.tracking)+Number(!!handStates.right.tracking);
+  const gesture=spellRealmHands.getTwoHandGesture()?.name||'none';
+  $('#gestureStatus').textContent='HANDS: '+count+'/2 · GESTURE: '+(gesture==='none'?'NONE':gesture.toUpperCase());
  }
  updateRogueArms();
  atmosphere.update(t);
  composer.render();
 }
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',stop);resize();updateHud();console.info('[KIWAMI SCENE] Scene initialized; starting render loop');animate();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',()=>{stop();spellRealmHands.dispose();});resize();updateHud();console.info('[KIWAMI UPDATE] Claude modular landmark hand engine wired into Spell-Realm; old duplicate MediaPipe loop disabled.');console.info('[KIWAMI SCENE] Scene initialized; starting render loop');animate();
 </script>
 </body>
 </html>

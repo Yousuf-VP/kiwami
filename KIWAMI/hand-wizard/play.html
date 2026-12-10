@@ -1192,19 +1192,25 @@ const moveSpeed = 3.25, sprintSpeed = 6.4, playerRadius = 0.34;
 const moveVelocity = new THREE.Vector3();
 const cameraTarget = new THREE.Vector3();
 const cameraDesired = new THREE.Vector3();
-// Right-hand point gesture controls camera look only. Player movement remains keyboard-only.
+// Right-hand POINT controls camera look; WASD remains the only movement input.
 let handLookOrigin=null, handLookBaseYaw=0, handLookBasePitch=cameraPitch, wardUntil=0;
 const spellWard=new THREE.Mesh(new THREE.IcosahedronGeometry(.72,1),new THREE.MeshBasicMaterial({color:0x8deaff,wireframe:true,transparent:true,opacity:.28,depthWrite:false}));
 spellWard.name='SpellRealmAegisWard';spellWard.position.set(0,-.12,-1.35);spellWard.visible=false;camera.add(spellWard);
-function handAxis(v,dead=.075,range=.30){const a=Math.abs(v);return a<=dead?0:Math.sign(v)*THREE.MathUtils.clamp((a-dead)/(range-dead),0,1);}
+function handAxis(v,dead=.012,range=.16){const a=Math.abs(v);return a<=dead?0:Math.sign(v)*THREE.MathUtils.clamp((a-dead)/(range-dead),0,1);}
 function updateHandControls(states,dt){
   const right=states&&states.right;
-  // A held right-hand POINT is the sole hand-look gesture. Use camera-space
-  // wrist coordinates so camera rotation cannot feed back into hand position.
-  if(!right||!right.tracking||!right.present||right.gesture.name!=='point'){
+  const fingers=right&&right.fingers||{};
+  const pointScore=right&&right.gesture&&right.gesture.scores?right.gesture.scores.point:0;
+  const indexPoint=!!(fingers.index&&fingers.index.extended)&&
+    !(fingers.middle&&fingers.middle.extended)&&!(fingers.ring&&fingers.ring.extended)&&!(fingers.pinky&&fingers.pinky.extended);
+  const isPoint=!!(right&&right.gesture&&String(right.gesture.name).toLowerCase()==='point')||
+    (right&&right.tracking&&(pointScore>=.28||indexPoint));
+  if(!right||!right.tracking||!right.present||!isPoint){
     handLookOrigin=null;
     return;
   }
+  // lm is already mapped into game-camera metres; use a shorter dead-zone
+  // and travel range so ordinary hand movement produces visible camera motion.
   const x=right.lm[0],y=right.lm[1];
   if(!Number.isFinite(x)||!Number.isFinite(y))return;
   if(!handLookOrigin){
@@ -1213,11 +1219,11 @@ function updateHandControls(states,dt){
     handLookBasePitch=cameraPitch;
     console.info('[KIWAMI CONTROLS] Right-hand POINT look engaged');
   }
-  const lx=handAxis(x-handLookOrigin.x,.035,.28);
-  const ly=handAxis(y-handLookOrigin.y,.035,.25);
-  const targetYaw=handLookBaseYaw-lx*1.65*lookSensitivity;
-  const targetPitch=THREE.MathUtils.clamp(handLookBasePitch+ly*1.25*lookSensitivity,-.85,.85);
-  const blend=1-Math.exp(-Math.max(dt,0)*12);
+  const lx=handAxis(x-handLookOrigin.x);
+  const ly=handAxis(y-handLookOrigin.y,.012,.15);
+  const targetYaw=handLookBaseYaw-lx*2.35*lookSensitivity;
+  const targetPitch=THREE.MathUtils.clamp(handLookBasePitch+ly*1.75*lookSensitivity,-.85,.85);
+  const blend=1-Math.exp(-Math.max(dt,0)*16);
   const yawDiff=(targetYaw-cameraYaw+Math.PI*3)%(Math.PI*2)-Math.PI;
   cameraYaw+=yawDiff*blend;
   cameraPitch+=(targetPitch-cameraPitch)*blend;

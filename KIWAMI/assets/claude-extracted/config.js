@@ -50,7 +50,7 @@ export const DEFAULT_CONFIG = {
 
   mapping: {
     worldScale: 1,            // game units per metre
-    handScale: 1.15,          // visual size multiplier of the hand
+    handScale: 1.3,          // visual size multiplier of the hand
     webcamVFovDeg: 50,        // vertical FOV of the physical webcam (50 ≈ typical laptop camera)
     // Pitches the tracked pose about the wrist so a hand held "up to the webcam" reads as reaching into the
     // scene. 0 = physically faithful camera-frame pose. Calibration knob, not a per-pose hack.

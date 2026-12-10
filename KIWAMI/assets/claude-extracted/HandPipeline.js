@@ -179,10 +179,10 @@ export class HandPipeline {
       const label = cat ? cat.categoryName || cat.displayName : null;
       const score = cat && typeof cat.score === 'number' ? cat.score : 0.5;
       if (score < cfg.tracking.minHandednessScore) { this.stats.rejected++; continue; }
-      // MediaPipe labels assume a MIRRORED (selfie) image. We feed the raw, unmirrored frame, so the label
-      // names the opposite physical hand. mirroredInput:true / swapHandedness flip that.
+      // Keep MediaPipe's handedness label as the physical hand for our raw webcam feed.
+      // Only invert when the supplied input video was explicitly mirrored.
       let right = label === 'Right';
-      if (!cfg.camera.mirroredInput) right = !right;
+      if (cfg.camera.mirroredInput) right = !right;
       if (cfg.mediapipe.swapHandedness) right = !right;
       dets.push({ ch, score, right, x: ch[0], y: ch[1] });
     }

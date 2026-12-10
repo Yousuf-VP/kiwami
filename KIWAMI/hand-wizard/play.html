@@ -1474,7 +1474,6 @@ function animate(){
  scene.fog.density=.0084-daylight*.0016;
  atmosphere.setTimeOfDay(daylight,sunDir);
  oakhavenWorld.update(t,daylight,sunDir);updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
- castCooldown=Math.max(0,castCooldown-delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
  spellRealmHands.update(delta);
  const handStates=spellRealmHands.getHands();

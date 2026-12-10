@@ -69,6 +69,8 @@ class HandVisual {
     this.pinchGlow = new T.Mesh(shared.sphere, this.pinchMat); this.pinchGlow.frustumCulled = false; this.pinchGlow.renderOrder = r.renderOrder + 3;
     if (r.layer) { this.orb.layers.enable(r.layer); this.pinchGlow.layers.enable(r.layer); }
     this.group.add(this.orb, this.pinchGlow);
+    // Keep the user's requested landmark-only silhouette: no palm-center orb.
+    this.orb.visible = false;
 
     this._v1 = new T.Vector3(); this._v2 = new T.Vector3(); this._mid = new T.Vector3(); this._dir = new T.Vector3();
     this._q = new T.Quaternion(); this._s = new T.Vector3(); this._m = new T.Matrix4(); this._up = new T.Vector3(0, 1, 0);

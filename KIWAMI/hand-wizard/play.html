@@ -707,7 +707,7 @@ body.menu-open header,body.menu-open .hud,body.menu-open .stats,body.menu-open .
       <div class="menu-feature"><b>III</b><span>Awaken all three runes</span></div>
       <div class="menu-panel" id="howPanel">
         <h3>CONTROLS</h3>
-        <p><b>W A S D</b> — Move</p><p><b>MOUSE</b> — Look around (click the world)</p><p><b>SHIFT</b> — Sprint</p><p><b>E</b> — Cast near a rune</p><p><b>PINCH</b> — Cast using hand tracking</p>
+        <p><b>W A S D</b> — Move · <b>SHIFT</b> — Sprint</p><p><b>MOUSE</b> — Look around</p><p><b>LEFT OPEN PALM</b> — Move by shifting your hand</p><p><b>RIGHT OPEN PALM / POINT</b> — Look around by shifting your hand</p><p><b>PINCH</b> — Aim and cast an Arcane Bolt</p><p><b>FIST</b> — Raise Aegis Ward · <b>E</b> — Keyboard rune cast</p>
         <p>Press <b>START HAND TRACKING</b> after entering to enable your camera.</p>
       </div>
       <div class="menu-panel" id="settingsPanel">
@@ -859,6 +859,7 @@ import { createAtmosphere } from './world/atmosphere.js';
 import { buildOakhavenWorld } from './world/oakhaven-world.js';
 import { SpellRealmHands } from '../assets/claude-extracted/SpellRealmHands.js';
 console.info('[KIWAMI BOOT] Three.js and Spell-Realm hand engine modules imported');
+console.info('[KIWAMI UPDATE] Hand movement, hand camera look, Arcane Bolt and Aegis Ward controls added.');
 console.info('[KIWAMI UPDATE] Index-finger aiming cursor active; pinch selects the rune under the pointer.');
 console.info('[KIWAMI UPDATE] Landmark-built hands restored as the primary first-person hands; FBX hand model removed.');
 console.info('[KIWAMI UPDATE] HAND-LABS depth and smoothing retained; Spell-Realm 21-point landmark hands are the visible player hands.');
@@ -881,8 +882,13 @@ spellRealmHands.on('handdetected', ({ side }) => console.info('[KIWAMI HANDS] Ha
 spellRealmHands.on('handlost', ({ side }) => console.info('[KIWAMI HANDS] Tracking lost:', side));
 spellRealmHands.on('gesture', event => {
   if (event.name === 'pinch' && event.previous !== 'pinch') {
-    console.info('[KIWAMI GESTURE] Pinch activate', event.side);
+    console.info('[KIWAMI SPELL] Arcane Bolt', event.side);
     castHandTarget(event.side);
+  }
+  if (event.name === 'fist' && event.previous !== 'fist') {
+    wardUntil = performance.now() + 900;
+    $('#message').textContent = 'Aegis Ward raised.';
+    console.info('[KIWAMI SPELL] Aegis Ward activated', event.side);
   }
 });
 spellRealmHands.on('twohandgesture', event => {
@@ -1175,6 +1181,33 @@ const moveSpeed = 3.25, sprintSpeed = 6.4, playerRadius = 0.34;
 const moveVelocity = new THREE.Vector3();
 const cameraTarget = new THREE.Vector3();
 const cameraDesired = new THREE.Vector3();
+// Analog hand controls coexist with keyboard/mouse fallbacks.
+let handMoveX=0, handMoveY=0, handMoveOrigin=null, handLookOrigin=null;
+let handLookBaseYaw=0, handLookBasePitch=cameraPitch, wardUntil=0;
+const handControlLocal=new THREE.Vector3();
+const spellWard=new THREE.Mesh(new THREE.IcosahedronGeometry(.72,1),new THREE.MeshBasicMaterial({color:0x8deaff,wireframe:true,transparent:true,opacity:.28,depthWrite:false}));
+spellWard.name='SpellRealmAegisWard';spellWard.position.set(0,-.12,-1.35);spellWard.visible=false;camera.add(spellWard);
+function handAxis(v,dead=.075,range=.30){const a=Math.abs(v);return a<=dead?0:Math.sign(v)*THREE.MathUtils.clamp((a-dead)/(range-dead),0,1);}
+function updateHandControls(states,dt){
+ handMoveX=0;handMoveY=0;if(!states)return;
+ const left=states.left,right=states.right;
+ if(left&&left.tracking&&left.present&&left.gesture.name==='open_palm'){
+  handControlLocal.set(left.lmWorld[0],left.lmWorld[1],left.lmWorld[2]);camera.worldToLocal(handControlLocal);
+  if(!handMoveOrigin)handMoveOrigin={x:handControlLocal.x,y:handControlLocal.y};
+  handMoveX=handAxis(handControlLocal.x-handMoveOrigin.x);
+  handMoveY=handAxis(handControlLocal.y-handMoveOrigin.y);
+ }else handMoveOrigin=null;
+ if(right&&right.tracking&&right.present&&(right.gesture.name==='open_palm'||right.gesture.name==='point')){
+  handControlLocal.set(right.lmWorld[0],right.lmWorld[1],right.lmWorld[2]);camera.worldToLocal(handControlLocal);
+  if(!handLookOrigin){handLookOrigin={x:handControlLocal.x,y:handControlLocal.y};handLookBaseYaw=cameraYaw;handLookBasePitch=cameraPitch;}
+  const lx=handAxis(handControlLocal.x-handLookOrigin.x,.045,.25),ly=handAxis(handControlLocal.y-handLookOrigin.y,.045,.23);
+  const targetYaw=handLookBaseYaw-lx*1.65*lookSensitivity;
+  const targetPitch=THREE.MathUtils.clamp(handLookBasePitch+ly*1.15*lookSensitivity,-.85,.85);
+  const blend=1-Math.exp(-Math.max(dt,0)*12);
+  const yawDiff=(targetYaw-cameraYaw+Math.PI*3)%(Math.PI*2)-Math.PI;
+  cameraYaw+=yawDiff*blend;cameraPitch+=(targetPitch-cameraPitch)*blend;
+ }else handLookOrigin=null;
+}
 function setCharacterMotion(moving, sprinting) {
   const next = moving ? (sprinting && sprintAction ? sprintAction : moveAction) : idleAction;
   if (next === activeCharacterAction) return;
@@ -1196,8 +1229,8 @@ function collidesAt(x,z) {
 }
 function updatePlayer(delta) {
   if (!gameStarted) { setCharacterMotion(false,false); return; }
-  const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
-  const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const forward = THREE.MathUtils.clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + handMoveY,-1,1);
+  const strafe = THREE.MathUtils.clamp((keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + handMoveX,-1,1);
   const inputLength = Math.hypot(forward, strafe);
   const sprinting = (keys.ShiftLeft || keys.ShiftRight) && inputLength > 0;
   let speed = sprinting ? sprintSpeed : moveSpeed;
@@ -1402,7 +1435,7 @@ for(let i=0;i<3;i++){
 let starting = false, score = 0;
 const preview = $('#preview');
 const pip = $('#pip');
-function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Point with an index finger · pinch to cast · E is the fallback';}
+function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Left open palm: move · right hand: look · pinch: Arcane Bolt · fist: Aegis Ward';}
 function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function awakenRune(r){if(!r||r.active)return;r.active=true;r.charge=1;r.core.material.color.set(0x7ef4ff);r.core.material.emissive.set(0x24bce8);r.ring.material.color.set(0x7ef4ff);score++;burst(r.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! The sanctum is awake.':'Rune awakened. Find the next altar.';}
 function chargeRune(r){if(!r||r.active)return;r.charge=Math.min(1,r.charge+.55);r.core.material.emissiveIntensity=1.4+r.charge*3;if(r.charge>=1)awakenRune(r);else $('#message').textContent='Rune energy '+Math.round(r.charge*100)+'% · pinch again to awaken it.';}
@@ -1516,11 +1549,14 @@ function animate(){
  scene.fog.color.copy(nightFogColor).lerp(dayFogColor,daylight);
  scene.fog.density=.0084-daylight*.0016;
  atmosphere.setTimeOfDay(daylight,sunDir);
- oakhavenWorld.update(t,daylight,sunDir);updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
+ oakhavenWorld.update(t,daylight,sunDir);
+  spellRealmHands.update(delta);
+  const handStates=spellRealmHands.getHands();
+  updateHandControls(handStates,delta);
+  updatePlayer(delta);updateFollowCamera();if(characterMixer)characterMixer.update(delta);
  runes.forEach((r,i)=>{r.group.rotation.y=t*.45+i;r.ring.rotation.z=t*.6;r.core.position.y=Math.sin(t*1.4+i)*.07;});
- spellRealmHands.update(delta);
- const handStates=spellRealmHands.getHands();
  updateHandAiming(handStates);
+ spellWard.visible=now<wardUntil;
  if(handStates){
   const count=Number(!!handStates.left.tracking)+Number(!!handStates.right.tracking);
   const gesture=spellRealmHands.getTwoHandGesture()?.name||'none';

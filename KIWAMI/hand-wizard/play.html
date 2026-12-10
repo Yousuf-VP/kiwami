@@ -845,9 +845,6 @@ import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { Water } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Water.js';
 import { createAtmosphere } from './world/atmosphere.js';
-import { createPalmDepthMapper, createHandPoseEstimator } from './tracking-pipeline.js';
-import { createLandmarkDepthFusion } from './depth-perception.js';
-// Use the lighter adaptive pose estimator here; detailed diagnostics stay in HAND-LABS.
 import { buildOakhavenWorld } from './world/oakhaven-world.js';
 import { SpellRealmHands } from '../assets/claude-extracted/SpellRealmHands.js';
 console.info('[KIWAMI BOOT] Three.js and Spell-Realm hand engine modules imported');
@@ -1390,45 +1387,14 @@ for(let i=0;i<3;i++){
  runeGroup.add(g);runes.push({group:g,core,ring,active:false,charge:0});
 }// Claude's modular SpellRealmHands engine is the sole active hand-tracking/rendering path.
 // It draws the 21 landmark joints and connected luminous bones directly from MediaPipe.
-let starting = false, score = 0, castCooldown = 0;
+let starting = false, score = 0;
 const preview = $('#preview');
-const debug = $('#debug');
 const pip = $('#pip');
 function updateHud(){ $('#score').textContent=score+' / 3';$('#objective').textContent=score===3?'Trial complete':'Awaken the three runes';$('#hint').textContent=score===3?'The ancient chamber answers your magic.':'Pinch to cast · E works without camera';}
 function burst(pos){const geo=new THREE.BufferGeometry();const count=60,arr=new Float32Array(count*3);for(let i=0;i<count;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(.12);arr.set([pos.x+v.x,pos.y+v.y,pos.z+v.z],i*3);}geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const mat=new THREE.PointsMaterial({color:0xa7eaff,size:.055,transparent:true,opacity:1});const p=new THREE.Points(geo,mat);scene.add(p);const start=performance.now();function tick(){const k=(performance.now()-start)/650;if(k>=1){scene.remove(p);geo.dispose();mat.dispose();return;}p.scale.setScalar(1+k*5);mat.opacity=1-k;requestAnimationFrame(tick);}tick();}
 function awakenRune(r){if(!r||r.active)return;r.active=true;r.charge=1;r.core.material.color.set(0x7ef4ff);r.core.material.emissive.set(0x24bce8);r.ring.material.color.set(0x7ef4ff);score++;burst(r.group.position);updateHud();$('#message').textContent=score===3?'Trial complete! The sanctum is awake.':'Rune awakened. Find the next altar.';}
 function castNearestRune(){const p=playerRoot.position;let best=null,bd=5.4;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(p);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · press E again near the altar.';}}
 
-const gestureState={candidate:'NONE',since:0,lastTriggered:0};
-const avgPoint=(l,ids)=>{const p={x:0,y:0};ids.forEach(i=>{p.x+=l[i].x/ids.length;p.y+=l[i].y/ids.length;});return p;};
-const pointDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const fingerExtended=(l,tip,pip)=>Math.hypot(l[tip].x-l[0].x,l[tip].y-l[0].y)>Math.hypot(l[pip].x-l[0].x,l[pip].y-l[0].y)*1.12;
-function classifyTwoHandGesture(left,right){
- if(!left||!right)return 'NONE';
- const lp=avgPoint(left,[0,5,9,13,17]),rp=avgPoint(right,[0,5,9,13,17]);
- const wrists=pointDistance(left[0],right[0]),palms=pointDistance(lp,rp);
- const extended=l=>[[8,6],[12,10],[16,14],[20,18]].filter(([tip,pip])=>fingerExtended(l,tip,pip)).length;
- const le=extended(left),re=extended(right);
- const alignedTips=[8,12,16,20].filter(i=>pointDistance(left[i],right[i])<.17).length;
- if(wrists<.34&&palms<.16&&le>=3&&re>=3&&alignedTips>=3)return 'NAMASTE';
- if(wrists<.38&&palms<.23&&le<=2&&re<=2)return 'FINGER LOCK';
- return 'NONE';
-}
-function updateTwoHandGesture(assigned,now){
- const gesture=classifyTwoHandGesture(assigned[0],assigned[1]),badge=$('#gestureStatus');
- if(gesture!==gestureState.candidate){gestureState.candidate=gesture;gestureState.since=now;}
- const held=gesture!=='NONE'&&now-gestureState.since>420;
- badge.textContent='HANDS: 2/2 · GESTURE: '+(held?gesture:gesture==='NONE'?'NONE':'DETECTING…');
- badge.style.color=held?'#82eaff':'#bca9ff';
- if(held&&now-gestureState.lastTriggered>1500){
-  gestureState.lastTriggered=now;
-  console.info('[KIWAMI GESTURE]',{gesture,heldMs:Math.round(now-gestureState.since)});
-  castNearestRune();
-  $('#message').textContent=gesture==='NAMASTE'?'Namaste detected · rune energy invoked.':'Finger lock detected · rune energy invoked.';
- }
-}
-
-function tryCast(view){if(castCooldown>0||!view.points)return;const palm=view.points[0].clone().lerp(view.points[9],.5);let best=null,bd=2.25;runes.forEach(r=>{if(r.active)return;const d=r.group.position.distanceTo(palm);if(d<bd){best=r;bd=d;}});if(best){best.charge=Math.min(1,best.charge+.55);best.core.material.emissiveIntensity=1.4+best.charge*3;castCooldown=.3;if(best.charge>=1)awakenRune(best);else $('#message').textContent='Rune energy '+Math.round(best.charge*100)+'% · pinch again to release.';}}
 async function start(){
  if(starting)return;
  starting=true;$('#start').disabled=true;

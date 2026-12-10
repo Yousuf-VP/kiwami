@@ -1,0 +1,65 @@
+name: Extract Claude hand-engine ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-claude-zip.yml"
+      - "KIWAMI/assets/files (1).zip"
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Safely extract archive
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("KIWAMI/assets/files (1).zip")
+          target = Path("KIWAMI/assets/claude-extracted")
+          if not archive.is_file():
+              raise SystemExit(f"Archive not found: {archive}")
+          if target.exists():
+              shutil.rmtree(target)
+          target.mkdir(parents=True)
+
+          with ZipFile(archive) as zf:
+              for info in zf.infolist():
+                  name = info.filename
+                  path = PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Unsafe ZIP entry: {name}")
+                  # Skip directory entries and Unix symlinks.
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if info.is_dir() or mode == 0o120000:
+                      continue
+                  out = target.joinpath(*path.parts)
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info) as src, out.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+
+          files = sorted(p for p in target.rglob("*") if p.is_file())
+          if not files:
+              raise SystemExit("ZIP contained no regular files.")
+          print(f"Extracted {len(files)} files:")
+          for p in files:
+              print(p.as_posix())
+          PY
+      - name: Commit extracted source files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add KIWAMI/assets/claude-extracted
+          if git diff --cached --quiet; then
+            echo "No extracted-file changes to commit."
+          else
+            git commit -m "Extract Claude hand-engine source archive"
+            git push
+          fi

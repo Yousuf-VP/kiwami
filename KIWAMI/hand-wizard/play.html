@@ -1190,6 +1190,7 @@ spellWard.name='SpellRealmAegisWard';spellWard.position.set(0,-.12,-1.35);spellW
 function handAxis(v,dead=.075,range=.30){const a=Math.abs(v);return a<=dead?0:Math.sign(v)*THREE.MathUtils.clamp((a-dead)/(range-dead),0,1);}
 function updateHandControls(states,dt){
  handMoveX=0;handMoveY=0;if(!states)return;
+ camera.updateMatrixWorld(true);
  const left=states.left,right=states.right;
  if(left&&left.tracking&&left.present&&left.gesture.name==='open_palm'){
   handControlLocal.set(left.lmWorld[0],left.lmWorld[1],left.lmWorld[2]);camera.worldToLocal(handControlLocal);

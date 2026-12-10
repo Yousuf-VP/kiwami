@@ -1,0 +1,39 @@
+name: Validate Spell-Realm hand engine
+on:
+  push:
+    branches: [main]
+    paths:
+      - "KIWAMI/hand-wizard/play.html"
+      - "KIWAMI/assets/claude-extracted/**"
+      - ".github/workflows/validate-spellrealm-hands.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check hand-engine modules and game module syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+
+          files = sorted(Path("KIWAMI/assets/claude-extracted").glob("*.js"))
+          html = Path("KIWAMI/hand-wizard/play.html").read_text()
+          match = re.search(r'<script type="module">([\\s\\S]*?)</script>', html)
+          if not match:
+              raise SystemExit("Could not find the game's module script.")
+          sources = [(p.name, p.read_text()) for p in files]
+          sources.append(("play-module.mjs", match.group(1)))
+          with tempfile.TemporaryDirectory() as td:
+              for name, source in sources:
+                  target = Path(td) / (name if name.endswith(".mjs") else name + ".mjs")
+                  target.write_text(source)
+                  subprocess.run(["node", "--check", str(target)], check=True)
+                  print("Syntax OK:", name)
+          PY

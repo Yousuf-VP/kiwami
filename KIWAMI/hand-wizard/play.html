@@ -859,7 +859,7 @@ const spellRealmHands = new SpellRealmHands({
   debugOverlay: false,
   camera: { width: 640, height: 480, frameRate: 60, facingMode: 'user', mirroredInput: false },
   mediapipe: { delegate: 'GPU', maxInferenceFps: 30, numHands: 2 },
-  render: { palmSurface: false, onTop: true, glow: 1.0, haloScale: 2.1, coreScale: 0.46 },
+  render: { palmSurface: false, onTop: true, glow: 1.0, haloScale: 1.3, coreScale: 0.46 },
   tracking: { renderTauMs: 12, latencyCompMs: 22, maxPredictMs: 55 }
 });
 const handsReady = spellRealmHands.init({ THREE, scene, camera })

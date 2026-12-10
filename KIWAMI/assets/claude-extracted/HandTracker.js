@@ -8,6 +8,24 @@ export class HandTracker {
     this.stats = { fps: 0, inferMs: 0, frames: 0, errors: 0 };
     this._lastTs = 0; this._lastStart = 0; this._consec = 0; this._handle = 0; this._fpsT = 0; this._fpsN = 0; this._token = 0;
     this._mp = null; this._fileset = null;
+    this._onVisibility = () => {
+      if (typeof document === 'undefined') return;
+      if (document.hidden) {
+        const v = this.video;
+        if (v && this._handle) {
+          try { if (v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(this._handle); else cancelAnimationFrame(this._handle); } catch (_) {}
+        }
+        this._handle = 0;
+        return;
+      }
+      if (this.running) {
+        this._lastVideoTime = undefined;
+        this._lastTs = 0;
+        this._schedule(this._token);
+        this.log.info('Camera frames resumed after tab became visible');
+      }
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this._onVisibility);
   }
 
   async init() {
@@ -44,7 +62,7 @@ export class HandTracker {
     if (!this.landmarker) throw new Error('HandTracker.init() has not completed');
     this.stop();
     this.video = video; this.onResult = onResult; this.onFatal = onFatal; this.running = true;
-    this._consec = 0; const token = ++this._token;
+    this._consec = 0; this._lastVideoTime = undefined; const token = ++this._token;
     this._schedule(token);
   }
 
@@ -96,15 +114,15 @@ export class HandTracker {
   async _recover(token) {
     this.running = false;                           // pause the loop while we rebuild
     this.log.warn('Too many inference errors — recreating the landmarker');
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 5; attempt++) {
       try {
         try { this.landmarker.close(); } catch (_) {}
         this.landmarker = null;
-        await new Promise((r) => setTimeout(r, 500 * attempt));
+        await new Promise((r) => setTimeout(r, Math.min(1200, 350 * attempt)));
         if (token !== this._token) return;          // stop()/start() happened meanwhile
         await this._create('CPU');
-        this._consec = 0; this.running = true; this._schedule(token);
-        this.log.info('MediaPipe recovered');
+        this._consec = 0; this._lastVideoTime = undefined; this.running = true; this._schedule(token);
+        this.log.info('MediaPipe recovered on CPU delegate');
         return;
       } catch (e) { this.log.warn('Recovery attempt ' + attempt + ' failed:', e && e.message ? e.message : e); }
     }
@@ -113,6 +131,7 @@ export class HandTracker {
 
   dispose() {
     this.stop();
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this._onVisibility);
     if (this.landmarker) { try { this.landmarker.close(); } catch (_) {} this.landmarker = null; }
   }
 }

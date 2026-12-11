@@ -73,9 +73,10 @@
       const twinkle = .78 + Math.sin(time * .0012 + s.phase) * .18;
       const alpha = Math.min((.22 + depth * .68) * twinkle * s.twinkle, .88);
       const radius = s.size * (.55 + depth * 1.55);
+      // Keep the glow values in this scope so every star head can render safely.
+      const glowAlpha = alpha * Math.min(1, .35 + depth * 1.1);
+      const glowColor = `hsla(${s.hue}, 100%, 66%, ${glowAlpha})`;
       if (depth > .12 && !reduced) {
-        const glowAlpha = alpha * Math.min(1, .35 + depth * 1.1);
-        const glowColor = `hsla(${s.hue}, 100%, 66%, ${glowAlpha})`;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         ctx.lineCap = "round";

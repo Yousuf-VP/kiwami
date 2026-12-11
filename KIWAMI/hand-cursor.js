@@ -1,10 +1,9 @@
-import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
-
 (() => {
   const button = document.getElementById("handCursorToggle");
   if (!button) return;
 
   let detector = null, stream = null, video = null, layer = null, cursor = null;
+  let visionModulePromise = null;
   let animationFrame = 0, lastInference = 0, lastVideoTime = -1;
   let active = false, previousFrame = 0, hoveredElement = null;
   let pointerTracking = false, lastRenderTime = 0, lastPointerPoseAt = 0;
@@ -277,6 +276,9 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     originalScrollBehavior = document.documentElement.style.scrollBehavior;
     button.disabled=true; setButtonState(false,"STARTING"); buildOverlay();
     try {
+      // Load MediaPipe only when the user enables hand control, not during initial page load.
+      visionModulePromise ||= import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+      const { FilesetResolver, HandLandmarker } = await visionModulePromise;
       const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
       const options={runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.38,minHandPresenceConfidence:.38,minTrackingConfidence:.38};
       try {

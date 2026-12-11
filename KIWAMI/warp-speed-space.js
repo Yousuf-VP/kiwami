@@ -17,7 +17,7 @@
   const stars = [];
   let width = 0, height = 0, dpr = 1, frame = 0, last = 0, lastRender = 0;
   let pointerX = 0, pointerY = 0, driftX = 0, driftY = 0;
-  const count = mobile ? 48 : 120;
+  const count = mobile ? 72 : 190;
   const maxDepth = 170;
   const random = (min, max) => min + Math.random() * (max - min);
   const seed = star => {
@@ -51,8 +51,8 @@
     lastRender = time;
     const dt = Math.min((time - (last || time)) / 16.67, 2.2);
     last = time;
-    driftX += (pointerX * 22 - driftX) * .025;
-    driftY += (pointerY * 16 - driftY) * .025;
+    driftX += (pointerX * 58 - driftX) * .045;
+    driftY += (pointerY * 42 - driftY) * .045;
     ctx.clearRect(0, 0, width, height);
     const cx = width * .5 + driftX, cy = height * .5 + driftY;
     const speed = reduced ? 0 : (mobile ? 1.1 : 1.9) * dt;

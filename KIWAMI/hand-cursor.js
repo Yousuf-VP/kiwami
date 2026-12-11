@@ -245,6 +245,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
   async function startTracking() {
     if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access requires a supported browser over HTTPS.");
+    originalScrollBehavior = document.documentElement.style.scrollBehavior;
     button.disabled=true; setButtonState(false,"STARTING"); buildOverlay();
     try {
       const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
@@ -257,7 +258,6 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       }
       stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:540},frameRate:{ideal:60,max:60}}});
       video.srcObject=stream; await video.play();
-      originalScrollBehavior = document.documentElement.style.scrollBehavior;
       document.documentElement.style.scrollBehavior = "auto";
       active=true; document.documentElement.classList.add("hand-cursor-active");
       layer.classList.add("active"); setButtonState(true);

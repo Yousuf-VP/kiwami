@@ -28,8 +28,7 @@
     star.size = random(.45, 1.65);
     star.twinkle = random(0.55, 1);
     star.phase = random(0, Math.PI * 2);
-    const colorRoll = Math.random();
-    star.hue = colorRoll < .28 ? 195 : colorRoll < .52 ? 275 : colorRoll < .7 ? 42 : 215;
+    star.hue = 0;
   };
   const resize = () => {
     width = window.innerWidth;
@@ -75,7 +74,7 @@
       const radius = s.size * (.55 + depth * 1.55);
       // Keep the glow values in this scope so every star head can render safely.
       const glowAlpha = alpha * Math.min(1, .35 + depth * 1.1);
-      const glowColor = `hsla(${s.hue}, 100%, 66%, ${glowAlpha})`;
+      const glowColor = `rgba(255, 255, 255, ${glowAlpha})`;
       if (depth > .12 && !reduced) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -85,7 +84,7 @@
         ctx.beginPath();
         ctx.moveTo(ox, oy);
         ctx.lineTo(x, y);
-        ctx.strokeStyle = `hsla(${s.hue}, 100%, 58%, ${glowAlpha * .34})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${glowAlpha * .34})`;
         ctx.lineWidth = Math.max(3, radius * 6.5);
         ctx.shadowBlur = 30;
         ctx.shadowColor = glowColor;
@@ -95,7 +94,7 @@
         ctx.beginPath();
         ctx.moveTo(ox, oy);
         ctx.lineTo(x, y);
-        ctx.strokeStyle = `hsla(${s.hue}, 100%, 72%, ${glowAlpha * .72})`;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${glowAlpha * .72})`;
         ctx.lineWidth = Math.max(1.8, radius * 2.3);
         ctx.shadowBlur = 18;
         ctx.shadowColor = glowColor;
@@ -118,9 +117,9 @@
       ctx.globalCompositeOperation = "lighter";
       const haloRadius = radius * (depth > .72 ? 7 : 4.5);
       const halo = ctx.createRadialGradient(x, y, 0, x, y, haloRadius);
-      halo.addColorStop(0, `hsla(${s.hue}, 100%, 86%, ${alpha * .82})`);
-      halo.addColorStop(.22, `hsla(${s.hue}, 100%, 68%, ${alpha * .34})`);
-      halo.addColorStop(1, `hsla(${s.hue}, 100%, 55%, 0)`);
+      halo.addColorStop(0, `rgba(255, 255, 255, ${alpha * .82})`);
+      halo.addColorStop(.22, `rgba(255, 255, 255, ${alpha * .34})`);
+      halo.addColorStop(1, `rgba(255, 255, 255, 0)`);
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(x, y, haloRadius, 0, Math.PI * 2);

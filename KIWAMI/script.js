@@ -181,6 +181,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const clone = card.cloneNode(true);
       clone.setAttribute("data-marquee-clone", "true");
       clone.setAttribute("aria-hidden", "true");
+
+      // Marquee copies begin outside the visible viewport. Force their artwork
+      // to load now so later cards never appear blank when the loop reaches them.
+      clone.querySelectorAll("img").forEach(image => {
+        image.loading = "eager";
+        image.decoding = "async";
+        if (image.currentSrc) image.src = image.currentSrc;
+      });
+
       clone.querySelectorAll("a, button, input, select, textarea, [tabindex]").forEach(control => {
         control.setAttribute("tabindex", "-1");
       });

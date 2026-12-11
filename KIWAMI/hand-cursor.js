@@ -7,7 +7,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   let detector = null, stream = null, video = null, layer = null, cursor = null;
   let animationFrame = 0, lastInference = 0, lastVideoTime = -1;
   let active = false, previousFrame = 0, hoveredElement = null;
-  let pointerTracking = false, lastRenderTime = 0;
+  let pointerTracking = false, lastRenderTime = 0, lastPointerPoseAt = 0;
   let openPalmWasOpen = false, lastClickAt = 0;
   let cursorX = innerWidth / 2, cursorY = innerHeight / 2;
   let targetCursorX = cursorX, targetCursorY = cursorY;
@@ -40,8 +40,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       }
     };
   };
-  const pointerFilterX = createAdaptiveFilter(3.0, 0.18, 1.2);
-  const pointerFilterY = createAdaptiveFilter(3.0, 0.18, 1.2);
+  const pointerFilterX = createAdaptiveFilter(2.4, 0.12, 1.0);
+  const pointerFilterY = createAdaptiveFilter(2.4, 0.12, 1.0);
 
   function buildOverlay() {
     layer = document.createElement("div");
@@ -159,7 +159,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     if (!pointerTracking || !cursor) return;
     const dt = lastRenderTime ? Math.min((now - lastRenderTime) / 1000, 0.05) : 1 / 60;
     lastRenderTime = now;
-    const alpha = 1 - Math.exp(-48 * dt);
+    const alpha = 1 - Math.exp(-34 * dt);
     cursorX += (targetCursorX - cursorX) * alpha;
     cursorY += (targetCursorY - cursorY) * alpha;
     cursor.style.setProperty("--hand-screen-x", cursorX + "px");
@@ -178,7 +178,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     animationFrame=requestAnimationFrame(processFrame);
     if(document.hidden||video.readyState<2)return;
     renderVirtualPointer(now);
-    if(video.currentTime===lastVideoTime || now-lastInference<1000/60)return;
+    if(video.currentTime===lastVideoTime || now-lastInference<1000/30)return;
     previousFrame=now; lastInference=now; lastVideoTime=video.currentTime;
 
     let result;
@@ -186,10 +186,16 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     catch(error){console.warn("KIWAMI hand cursor frame skipped.",error);return;}
 
     if(!result.landmarks||!result.landmarks.length){
-      pointerTracking = false;
-      scrollVelocity = 0;
-      cursor.classList.remove("visible","hovering","pressing");
-      updateHover(null); document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}})); openPalmWasOpen=false; previousFrame=0;
+      // Ignore short detection gaps so one missed camera frame cannot blink the cursor.
+      if(now-lastPointerPoseAt>220){
+        pointerTracking = false;
+        scrollVelocity = 0;
+        cursor.classList.remove("visible","hovering","pressing");
+        updateHover(null);
+        document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}}));
+      }
+      if(now-lastPointerPoseAt>500)openPalmWasOpen=false;
+      previousFrame=0;
       return;
     }
 
@@ -212,8 +218,9 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       const normalizedY = clamp(0.5 + (tip.y - 0.5) * POINTER_SENSITIVITY, 0, 1);
       targetCursorX = pointerFilterX.filter(normalizedX, now) * innerWidth;
       targetCursorY = pointerFilterY.filter(normalizedY, now) * innerHeight;
+      lastPointerPoseAt = now;
       pointerTracking = true;
-    }else{
+    }else if(now-lastPointerPoseAt>180){
       pointerTracking = false;
       scrollVelocity = 0;
       cursor.classList.remove("visible","hovering");
@@ -256,12 +263,13 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
         console.warn("KIWAMI hand cursor GPU unavailable; using CPU.",gpuError);
         detector=await HandLandmarker.createFromOptions(vision,{...options,baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"CPU"}});
       }
-      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:540},frameRate:{ideal:60,max:60}}});
+      // Lower inference load so the browser can keep cursor rendering smooth.
+      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:360},frameRate:{ideal:30,max:30}}});
       video.srcObject=stream; await video.play();
       document.documentElement.style.scrollBehavior = "auto";
       active=true; document.documentElement.classList.add("hand-cursor-active");
       layer.classList.add("active"); setButtonState(true);
-      lastVideoTime=-1;lastInference=0;previousFrame=0;lastRenderTime=0;pointerTracking=false;
+      lastVideoTime=-1;lastInference=0;previousFrame=0;lastRenderTime=0;lastPointerPoseAt=0;pointerTracking=false;
       pointerFilterX.reset(); pointerFilterY.reset();
       targetCursorX=cursorX=innerWidth/2; targetCursorY=cursorY=innerHeight/2;
       cursor.style.setProperty("--hand-screen-x",cursorX+"px"); cursor.style.setProperty("--hand-screen-y",cursorY+"px");

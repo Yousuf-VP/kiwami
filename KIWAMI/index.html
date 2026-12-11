@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="game-card-stability.css?v=20261209-cardfix">
   <script src="script.js" defer></script>
   <script type="module" src="account-home.js"></script>
+  <script src="welcome-intro.js?v=20261211-1" defer></script>
   <script type="module" src="hand-cursor.js"></script>
   <script src="motion-effects.js?v=20261209-perf1" defer></script>
   <script src="cinematic-home.js" defer></script>
@@ -53,12 +54,22 @@
 <style>body>main,body>footer{position:relative;z-index:1}</style>
   <link rel="stylesheet" href="kiwami-cinematic-refresh.css?v=20261209-premium3">
   <link rel="stylesheet" href="kiwami-premium-glow.css?v=20261209-glow1">
+  <link rel="stylesheet" href="welcome-intro.css?v=20261211-1">
 
 <link rel="stylesheet" href="kiwami-custom-cursor.css?v=20261209-cursor1">
 <script src="kiwami-custom-cursor.js?v=20261209-cursor1" defer></script>
 </head>
 
 <body>
+  <section class="welcome-intro" id="welcomeIntro" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" hidden>
+    <div class="welcome-intro-backdrop"></div>
+    <div class="welcome-intro-panel">
+      <div class="welcome-intro-top"><a class="welcome-brand" href="#home">KIWAMI<span>.</span></a><button class="welcome-skip" id="welcomeSkip" type="button">SKIP INTRO</button></div>
+      <div class="welcome-intro-art" aria-hidden="true"><div class="welcome-orbit welcome-orbit-one"></div><div class="welcome-orbit welcome-orbit-two"></div><div class="welcome-core">極</div><span class="welcome-spark spark-one"></span><span class="welcome-spark spark-two"></span></div>
+      <div class="welcome-intro-copy"><span class="welcome-step" id="welcomeStep">01 / 03 · THE BEGINNING</span><h1 id="welcomeTitle">WELCOME TO<br><span>KIWAMI.</span></h1><p id="welcomeDescription">A space for bold ideas, interactive worlds, and games built with imagination and code.</p></div>
+      <div class="welcome-intro-bottom"><div class="welcome-dots" aria-label="Introduction progress"><i class="active"></i><i></i><i></i></div><button class="welcome-next" id="welcomeNext" type="button">NEXT <span>↗</span></button></div>
+    </div>
+  </section>
   <div class="cinematic-bg" aria-hidden="true">
     <div class="cinematic-layer cinematic-nebula-back" data-depth="1.8"></div>
     <div class="cinematic-layer cinematic-nebula-mid" data-depth="3.2"></div>
@@ -91,8 +102,12 @@
         </button>
       </div>
 
-      <div class="account-nav-group account-nav-login-only" aria-label="Account access">
-        <a class="account-nav-link account-nav-login" href="./account.html?mode=login">LOG IN <span aria-hidden="true">↗</span></a>
+      <div class="account-nav-group" id="accountNav" aria-label="Account access">
+        <a class="account-nav-link account-nav-login" id="accountNavLogin" href="./account.html?mode=login">LOG IN <span aria-hidden="true">↗</span></a>
+        <a class="account-nav-profile" id="accountNavProfile" href="./account.html" aria-label="Open your KIWAMI profile" hidden>
+          <img id="accountNavAvatar" alt="" referrerpolicy="no-referrer" hidden>
+          <span id="accountNavInitial" aria-hidden="true">K</span>
+        </a>
       </div>
 
       <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">

@@ -5,6 +5,25 @@
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
+  /* Whole game cards launch their linked game; inner links keep normal behavior. */
+  document.addEventListener("click", event => {
+    const card = event.target.closest?.("[data-game-card-launch]");
+    if (!card || card.closest("[data-marquee-clone]")) return;
+    if (event.target.closest("a, button, input, select, textarea, label")) return;
+    const launch = card.querySelector(".game-play-button[href]");
+    if (launch) window.location.assign(launch.href);
+  });
+
+  document.addEventListener("keydown", event => {
+    const card = event.target.closest?.("[data-game-card-launch]");
+    if (!card || event.target !== card || card.closest("[data-marquee-clone]")) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    const launch = card.querySelector(".game-play-button[href]");
+    if (launch) window.location.assign(launch.href);
+  });
+
+
   const siteHeader = document.getElementById("siteHeader");
   const menuToggle = document.getElementById("menuToggle");
   const navLinks = document.getElementById("navLinks");
@@ -156,6 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let cycleWidth = 0;
     let offset = 0;
     let previousFrame = 0;
+    let lastMotionFrame = 0;
     let frameRequest = 0;
     let focused = false;
     let pointerInsideCarousel = false;
@@ -212,6 +232,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const delta = previousFrame ? Math.min((now - previousFrame) / 1000, 0.05) : 0;
       previousFrame = now;
+      // Pace decorative carousel updates at 30 FPS to reduce unnecessary work.
+      if (now - lastMotionFrame < 1000 / 30) {
+        frameRequest = requestAnimationFrame(animate);
+        return;
+      }
+      lastMotionFrame = now;
 
       if (!reduceGameMotion && !focused && !pointerInsideCarousel && now >= pauseUntil && cycleWidth > 0) {
         offset = (offset + pixelsPerSecond * delta) % cycleWidth;

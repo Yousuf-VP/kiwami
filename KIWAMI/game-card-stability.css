@@ -108,3 +108,8 @@
 @media (prefers-reduced-motion: reduce) {
   .game-card::after { transition: none !important; }
 }
+
+
+/* Make the complete game tile an obvious, reliable click target. */
+.game-card[data-game-card-launch] { cursor: pointer !important; pointer-events: auto !important; touch-action: manipulation; }
+.game-card[data-game-card-launch] > * { pointer-events: auto; }

@@ -1,10 +1,41 @@
-import {supabase,getPlayerLevel} from "./shared/supabase.js";
-const card=document.getElementById("homePlayerCard");
-if(card){const nameEl=document.getElementById("homePlayerName"),statusEl=document.getElementById("homePlayerStatus"),avatarEl=document.getElementById("homePlayerAvatar"),actionEl=document.getElementById("homePlayerAction"),statsEl=document.getElementById("homePlayerStats"),setNum=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=Number(value||0).toLocaleString();};
-async function render(session){if(!session?.user){nameEl.textContent="YOUR PLAYER PROFILE";statusEl.textContent="One account. Every world.";avatarEl.textContent="K";actionEl.href="./account.html";actionEl.innerHTML='CREATE ACCOUNT <span>↗</span>';statsEl.hidden=true;return;}const user=session.user,{data:profile}=await supabase.from("player_profiles").select("username,total_xp").eq("id",user.id).maybeSingle(),xp=Number(profile?.total_xp||0),[scores,dodge]=await Promise.all([supabase.from("game_scores").select("id").eq("player_id",user.id),supabase.from("dodge_core_best_scores").select("best_score").eq("player_id",user.id).maybeSingle()]),records=(scores.data?.length||0)+(dodge.data?1:0),username=profile?.username||user.user_metadata?.username||"PLAYER";nameEl.textContent=username.toUpperCase();statusEl.textContent="KIWAMI ID CONNECTED · PLAYER PROFILE";avatarEl.textContent=username.slice(0,1).toUpperCase();actionEl.href="./account.html";actionEl.innerHTML='VIEW PROFILE <span>↗</span>';statsEl.hidden=false;setNum("homePlayerLevel",getPlayerLevel(xp));setNum("homePlayerGames",records);setNum("homePlayerXP",xp);}
-supabase.auth.getSession().then(({data,error})=>{if(!error)render(data.session).catch(()=>{});});supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>render(session).catch(()=>{})));}
+import {supabase} from "./shared/supabase.js";
 
+const loginLink = document.getElementById("accountNavLogin");
+const profileLink = document.getElementById("accountNavProfile");
+const avatar = document.getElementById("accountNavAvatar");
+const initial = document.getElementById("accountNavInitial");
 
-// Keep the global glass navigation in sync with the central KIWAMI session.
-const navProfile=document.getElementById("navProfileLink"),navProfileLabel=document.getElementById("navProfileLabel"),navLogin=document.getElementById("navLoginLink"),navSignup=document.getElementById("navSignupLink");
-if(navProfile&&navLogin&&navSignup){const paintAccountNav=async session=>{navProfile.hidden=!session?.user;if(!session?.user){navProfileLabel.textContent="PROFILE";navProfile.classList.remove("is-connected");navLogin.hidden=false;navSignup.hidden=false;return;}let username=session.user.user_metadata?.username||"PLAYER";try{const {data}=await supabase.from("player_profiles").select("username").eq("id",session.user.id).maybeSingle();username=data?.username||username;}catch{}navProfileLabel.textContent=username.toUpperCase();navProfile.classList.add("is-connected");navLogin.hidden=true;navSignup.hidden=true;};supabase.auth.getSession().then(({data,error})=>{if(!error)paintAccountNav(data.session);});supabase.auth.onAuthStateChange((_event,session)=>queueMicrotask(()=>paintAccountNav(session)));}
+function paintAccountNav(session) {
+  const user = session?.user;
+  if (!loginLink || !profileLink) return;
+  loginLink.hidden = Boolean(user);
+  profileLink.hidden = !user;
+  if (!user) {
+    avatar.hidden = true;
+    avatar.removeAttribute("src");
+    initial.hidden = false;
+    initial.textContent = "K";
+    return;
+  }
+  const picture = user.user_metadata?.avatar_url || user.user_metadata?.picture || "";
+  if (picture) {
+    avatar.src = picture;
+    avatar.hidden = false;
+    initial.hidden = true;
+    avatar.onerror = () => {
+      avatar.hidden = true;
+      initial.hidden = false;
+    };
+  } else {
+    avatar.hidden = true;
+    initial.hidden = false;
+    initial.textContent = String(user.user_metadata?.full_name || user.user_metadata?.name || user.email || "K").trim().charAt(0).toUpperCase();
+  }
+}
+
+supabase.auth.getSession().then(({data,error}) => {
+  if (!error) paintAccountNav(data.session);
+});
+supabase.auth.onAuthStateChange((_event, session) => {
+  queueMicrotask(() => paintAccountNav(session));
+});

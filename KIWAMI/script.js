@@ -5,6 +5,27 @@
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
+
+  function wireGameCards(scope = document) {
+    scope.querySelectorAll(".game-card[data-game-card-launch]").forEach(card => {
+      if (card.dataset.launchWired === "true") return;
+      card.dataset.launchWired = "true";
+      card.addEventListener("click", event => {
+        if (event.target.closest("a, button, input, select, textarea, label")) return;
+        const playLink = card.querySelector(".game-play-button[href]");
+        if (playLink) window.location.href = playLink.href;
+      });
+      card.addEventListener("keydown", event => {
+        if (event.target !== card || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        const playLink = card.querySelector(".game-play-button[href]");
+        if (playLink) window.location.href = playLink.href;
+      });
+      card.style.cursor = "pointer";
+    });
+  }
+  wireGameCards();
+
   /* Whole game cards launch their linked game; inner links keep normal behavior. */
   document.addEventListener("click", event => {
     const card = event.target.closest?.("[data-game-card-launch]");
@@ -166,6 +187,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return clone;
     });
     clones.forEach(clone => gamesTrack.appendChild(clone));
+    wireGameCards(gamesTrack);
 
     gamesViewport.setAttribute("role", "region");
     gamesViewport.setAttribute("aria-roledescription", "carousel");

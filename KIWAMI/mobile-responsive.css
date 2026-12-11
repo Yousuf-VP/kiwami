@@ -114,7 +114,7 @@ button, .button, .game-link, .nav-link { touch-action: manipulation; }
   /* Featured games: native touch carousel, not an auto-moving track */
   .games-toolbar { margin-bottom: 14px !important; }
   .toolbar-label { font-size: 8px !important; }
-  .carousel-controls { gap: 7px !important; }
+  .carousel-controls { display: none !important; }
   .circle-control { width: 36px !important; height: 36px !important; }
   .games-viewport {
     width: calc(100% + 18px) !important;

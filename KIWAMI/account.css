@@ -91,3 +91,46 @@ input:focus{
 @media(prefers-reduced-motion:reduce){
   input,.primary-button{transition:none}
 }
+
+
+/* Compact account controls + native pointer glow */
+body,button,input,a{cursor:auto}
+button{cursor:pointer}
+.account-panel{padding:24px}
+form{gap:13px}
+input{height:43px;padding:0 12px;font-size:12px}
+.primary-button,.primary-button:hover{
+  min-height:43px;
+  margin-top:5px;
+  padding:0 15px;
+  border-radius:10px;
+  font-size:9px;
+  box-shadow:0 6px 18px rgba(100,69,204,.22),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.primary-button:hover{transform:translateY(-1px)}
+.text-button{font-size:10px}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:17px 0 12px;color:#777b9e;font:700 7px var(--display);letter-spacing:.13em}
+.auth-divider::before,.auth-divider::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(177,160,236,.24))}
+.auth-divider::after{background:linear-gradient(90deg,rgba(177,160,236,.24),transparent)}
+.google-button{
+  display:flex;align-items:center;justify-content:center;gap:11px;
+  width:100%;min-height:42px;padding:0 13px;
+  border:1px solid rgba(191,184,225,.2);border-radius:10px;
+  background:rgba(255,255,255,.045);color:#f2efff;
+  font:600 11px var(--body);
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.google-button svg{width:16px;height:16px;flex:none}
+.google-button:hover{background:rgba(255,255,255,.085);border-color:rgba(199,180,255,.48);transform:translateY(-1px)}
+.google-button:focus-visible{outline:2px solid #b59af5;outline-offset:3px}
+.google-button:disabled{opacity:.6;cursor:wait}
+.google-arrow{margin-left:auto;color:#b9a5f6;font-size:14px}
+.native-cursor-glow{
+  position:fixed;z-index:0;left:0;top:0;width:220px;height:220px;
+  border-radius:50%;pointer-events:none;opacity:.22;
+  background:radial-gradient(circle,rgba(160,126,255,.24) 0%,rgba(129,99,225,.10) 30%,transparent 70%);
+  transform:translate3d(calc(var(--cursor-x, -300px) - 50%),calc(var(--cursor-y, -300px) - 50%),0);
+  mix-blend-mode:screen;
+}
+@media(max-width:800px){.account-panel{padding:21px}}
+@media(prefers-reduced-motion:reduce){.google-button{transition:none}}

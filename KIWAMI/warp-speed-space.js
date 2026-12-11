@@ -31,7 +31,7 @@
     star.twinkle = random(0.55, 1);
     star.phase = random(0, Math.PI * 2);
     const colorRoll = Math.random();
-    star.hue = colorRoll < .12 ? 195 : colorRoll < .28 ? 275 : 215;
+    star.hue = colorRoll < .28 ? 195 : colorRoll < .52 ? 275 : colorRoll < .7 ? 42 : 215;
   };
   const resize = () => {
     width = window.innerWidth;
@@ -60,7 +60,31 @@
     driftY += (pointerY * 42 - driftY) * .045;
     ctx.clearRect(0, 0, width, height);
     const cx = width * .5 + driftX, cy = height * .5 + driftY;
-    const speed = reduced ? 0 : (mobile ? 1.05 : 1.55) * dt;
+    const speed = reduced ? 0 : (mobile ? 2.65 : 3.8) * dt;
+
+    // Dimensional warp tunnel: restrained concentric energy ripples around the vanishing point.
+    if (!reduced) {
+      const pulse = (time * .085) % 1;
+      for (let ring = 0; ring < 3; ring++) {
+        const phase = (pulse + ring / 3) % 1;
+        const radius = 28 + phase * Math.max(width, height) * .72;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, radius * 1.12, radius * .68, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(111, 164, 255, ${(1 - phase) * .075})`;
+        ctx.lineWidth = 1 + (1 - phase) * 2;
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = "rgba(117, 105, 255, .24)";
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(width, height) * .32);
+      core.addColorStop(0, "rgba(205, 224, 255, .20)");
+      core.addColorStop(.16, "rgba(105, 143, 255, .075)");
+      core.addColorStop(1, "rgba(50, 75, 180, 0)");
+      ctx.fillStyle = core;
+      ctx.fillRect(0, 0, width, height);
+    }
+
     for (const s of stars) {
       s.pz = s.z;
       s.z -= speed * (1 + (maxDepth - s.z) / maxDepth * .55);
@@ -78,14 +102,17 @@
       const depth = 1 - s.z / maxDepth;
       const twinkle = .78 + Math.sin(time * .0012 + s.phase) * .18;
       const alpha = Math.min((.22 + depth * .68) * twinkle * s.twinkle, .88);
-      const radius = s.size * (.55 + depth * 1.35);
+      const radius = s.size * (.55 + depth * 1.55);
       if (depth > .12 && !reduced) {
         ctx.beginPath();
         ctx.moveTo(ox, oy);
         ctx.lineTo(x, y);
-        ctx.strokeStyle = `hsla(${s.hue}, 82%, 88%, ${alpha * Math.min(.72, .12 + depth * .8)})`;
-        ctx.lineWidth = Math.max(.45, radius * .72);
+        ctx.strokeStyle = `hsla(${s.hue}, 92%, 88%, ${alpha * Math.min(.92, .2 + depth * 1.05)})`;
+        ctx.lineWidth = Math.max(.55, radius * (depth > .72 ? 1.25 : .72));
+        ctx.shadowBlur = depth > .7 ? 9 : 0;
+        ctx.shadowColor = `hsla(${s.hue}, 100%, 78%, ${alpha * .65})`;
         ctx.stroke();
+        ctx.shadowBlur = 0;
       }
       ctx.beginPath();
       ctx.fillStyle = `hsla(${s.hue}, 72%, ${78 + depth * 18}%, ${alpha})`;

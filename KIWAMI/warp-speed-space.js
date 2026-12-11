@@ -53,29 +53,6 @@
     const cx = width * .5, cy = height * .5;
     const speed = reduced ? 0 : (mobile ? 7.5 : 10.5) * dt;
 
-    // Dimensional warp tunnel: restrained concentric energy ripples around the vanishing point.
-    if (!reduced) {
-      const pulse = (time * .085) % 1;
-      for (let ring = 0; ring < 3; ring++) {
-        const phase = (pulse + ring / 3) % 1;
-        const radius = 28 + phase * Math.max(width, height) * .72;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, radius * 1.12, radius * .68, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(111, 164, 255, ${(1 - phase) * .075})`;
-        ctx.lineWidth = 1 + (1 - phase) * 2;
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = "rgba(117, 105, 255, .24)";
-        ctx.stroke();
-      }
-      ctx.shadowBlur = 0;
-      const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(width, height) * .32);
-      core.addColorStop(0, "rgba(205, 224, 255, .20)");
-      core.addColorStop(.16, "rgba(105, 143, 255, .075)");
-      core.addColorStop(1, "rgba(50, 75, 180, 0)");
-      ctx.fillStyle = core;
-      ctx.fillRect(0, 0, width, height);
-    }
-
     for (const s of stars) {
       s.pz = s.z;
       s.z -= speed * (1 + (maxDepth - s.z) / maxDepth * .55);

@@ -11,6 +11,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   let openPalmWasOpen = false, lastClickAt = 0;
   let cursorX = innerWidth / 2, cursorY = innerHeight / 2;
   let targetCursorX = cursorX, targetCursorY = cursorY;
+  let scrollVelocity = 0;
+  let originalScrollBehavior = "";
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
   const POINTER_SENSITIVITY = 1.22;
   const createAdaptiveFilter = (minCutoff = 2.2, beta = 0.12, derivativeCutoff = 1) => {
@@ -38,8 +40,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       }
     };
   };
-  const pointerFilterX = createAdaptiveFilter();
-  const pointerFilterY = createAdaptiveFilter();
+  const pointerFilterX = createAdaptiveFilter(3.0, 0.18, 1.2);
+  const pointerFilterY = createAdaptiveFilter(3.0, 0.18, 1.2);
 
   function buildOverlay() {
     layer = document.createElement("div");
@@ -134,19 +136,30 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   }
 
   function scrollFromEdge(deltaSeconds) {
-    const height = innerHeight, edge = Math.max(72,height*.15);
-    let direction=0,strength=0;
-    if(cursorY>height-edge){direction=1;strength=clamp((cursorY-(height-edge))/edge,0,1);}
-    else if(cursorY<edge){direction=-1;strength=clamp((edge-cursorY)/edge,0,1);}
-    if(!direction)return;
-    window.scrollBy(0,direction*560*strength*strength*deltaSeconds);
+    const height = innerHeight, edge = Math.max(84, height * 0.16);
+    let direction = 0, strength = 0;
+    if (cursorY > height - edge) {
+      direction = 1;
+      strength = clamp((cursorY - (height - edge)) / edge, 0, 1);
+    } else if (cursorY < edge) {
+      direction = -1;
+      strength = clamp((edge - cursorY) / edge, 0, 1);
+    }
+
+    // Accelerate quickly near the screen edge, then ease the velocity so
+    // scrolling feels continuous instead of issuing choppy inference-timed steps.
+    const desiredVelocity = direction * 1900 * Math.pow(strength, 1.35);
+    const response = 1 - Math.exp(-14 * deltaSeconds);
+    scrollVelocity += (desiredVelocity - scrollVelocity) * response;
+    if (Math.abs(scrollVelocity) > 2) window.scrollBy(0, scrollVelocity * deltaSeconds);
+    else scrollVelocity = 0;
   }
 
   function renderVirtualPointer(now) {
     if (!pointerTracking || !cursor) return;
     const dt = lastRenderTime ? Math.min((now - lastRenderTime) / 1000, 0.05) : 1 / 60;
     lastRenderTime = now;
-    const alpha = 1 - Math.exp(-40 * dt);
+    const alpha = 1 - Math.exp(-48 * dt);
     cursorX += (targetCursorX - cursorX) * alpha;
     cursorY += (targetCursorY - cursorY) * alpha;
     cursor.style.setProperty("--hand-screen-x", cursorX + "px");
@@ -157,6 +170,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", {
       detail: { x: cursorX, y: cursorY, target: target?.closest(".kiwami-3d-panel") || target }
     }));
+    scrollFromEdge(dt);
   }
 
   function processFrame(now) {
@@ -164,8 +178,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     animationFrame=requestAnimationFrame(processFrame);
     if(document.hidden||video.readyState<2)return;
     renderVirtualPointer(now);
-    if(video.currentTime===lastVideoTime || now-lastInference<1000/45)return;
-    const delta=previousFrame?Math.min((now-previousFrame)/1000,.05):0;
+    if(video.currentTime===lastVideoTime || now-lastInference<1000/60)return;
     previousFrame=now; lastInference=now; lastVideoTime=video.currentTime;
 
     let result;
@@ -173,6 +186,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     catch(error){console.warn("KIWAMI hand cursor frame skipped.",error);return;}
 
     if(!result.landmarks||!result.landmarks.length){
+      pointerTracking = false;
+      scrollVelocity = 0;
       cursor.classList.remove("visible","hovering","pressing");
       updateHover(null); document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}})); openPalmWasOpen=false; previousFrame=0;
       return;
@@ -200,6 +215,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       pointerTracking = true;
     }else{
       pointerTracking = false;
+      scrollVelocity = 0;
       cursor.classList.remove("visible","hovering");
       updateHover(null);
       document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer",{detail:{x:cursorX,y:cursorY,target:null}}));
@@ -208,14 +224,14 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     // One click on the transition into an open palm; holding the palm does not repeat.
     if(openPalm&&!openPalmWasOpen&&indexExtended)clickTarget(getTarget(cursorX,cursorY));
     openPalmWasOpen=openPalm;
-    scrollFromEdge(delta);
   }
 
   function stopTracking() {
     active=false;
     document.documentElement.classList.remove("hand-cursor-active");
     if(animationFrame)cancelAnimationFrame(animationFrame);
-    animationFrame=0; previousFrame=0; pointerTracking=false; lastRenderTime=0;
+    animationFrame=0; previousFrame=0; pointerTracking=false; lastRenderTime=0; scrollVelocity=0;
+    document.documentElement.style.scrollBehavior = originalScrollBehavior;
     if(stream)stream.getTracks().forEach(track=>track.stop());
     stream=null;
     if(video){video.pause();video.srcObject=null;video.remove();video=null;}
@@ -241,6 +257,8 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       }
       stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:540},frameRate:{ideal:60,max:60}}});
       video.srcObject=stream; await video.play();
+      originalScrollBehavior = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = "auto";
       active=true; document.documentElement.classList.add("hand-cursor-active");
       layer.classList.add("active"); setButtonState(true);
       lastVideoTime=-1;lastInference=0;previousFrame=0;lastRenderTime=0;pointerTracking=false;

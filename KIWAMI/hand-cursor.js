@@ -12,6 +12,34 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
   let cursorX = innerWidth / 2, cursorY = innerHeight / 2;
   let targetCursorX = cursorX, targetCursorY = cursorY;
   const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+  const POINTER_SENSITIVITY = 1.22;
+  const createAdaptiveFilter = (minCutoff = 2.2, beta = 0.12, derivativeCutoff = 1) => {
+    let lastTime = 0, lastRaw = 0, filtered = 0, filteredDerivative = 0, initialized = false;
+    const smoothingAlpha = (cutoff, dt) => {
+      const tau = 1 / (2 * Math.PI * cutoff);
+      return 1 / (1 + tau / Math.max(dt, 0.001));
+    };
+    return {
+      reset() { lastTime = 0; lastRaw = 0; filtered = 0; filteredDerivative = 0; initialized = false; },
+      filter(value, timestamp) {
+        if (!initialized) {
+          initialized = true; lastTime = timestamp; lastRaw = value; filtered = value;
+          return value;
+        }
+        const dt = clamp((timestamp - lastTime) / 1000, 1 / 120, 0.1);
+        const rawDerivative = (value - lastRaw) / dt;
+        const derivativeAlpha = smoothingAlpha(derivativeCutoff, dt);
+        filteredDerivative += derivativeAlpha * (rawDerivative - filteredDerivative);
+        const cutoff = minCutoff + beta * Math.abs(filteredDerivative);
+        const valueAlpha = smoothingAlpha(cutoff, dt);
+        filtered += valueAlpha * (value - filtered);
+        lastRaw = value; lastTime = timestamp;
+        return filtered;
+      }
+    };
+  };
+  const pointerFilterX = createAdaptiveFilter();
+  const pointerFilterY = createAdaptiveFilter();
 
   function buildOverlay() {
     layer = document.createElement("div");
@@ -118,7 +146,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     if (!pointerTracking || !cursor) return;
     const dt = lastRenderTime ? Math.min((now - lastRenderTime) / 1000, 0.05) : 1 / 60;
     lastRenderTime = now;
-    const alpha = 1 - Math.exp(-32 * dt);
+    const alpha = 1 - Math.exp(-40 * dt);
     cursorX += (targetCursorX - cursorX) * alpha;
     cursorY += (targetCursorY - cursorY) * alpha;
     cursor.style.setProperty("--hand-screen-x", cursorX + "px");
@@ -136,7 +164,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     animationFrame=requestAnimationFrame(processFrame);
     if(document.hidden||video.readyState<2)return;
     renderVirtualPointer(now);
-    if(video.currentTime===lastVideoTime || now-lastInference<1000/30)return;
+    if(video.currentTime===lastVideoTime || now-lastInference<1000/45)return;
     const delta=previousFrame?Math.min((now-previousFrame)/1000,.05):0;
     previousFrame=now; lastInference=now; lastVideoTime=video.currentTime;
 
@@ -163,8 +191,12 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
     // Index fingertip controls pointer position; a folded index finger pauses it.
     if(indexExtended){
-      targetCursorX=clamp((1-tip.x)*innerWidth,0,innerWidth);
-      targetCursorY=clamp(tip.y*innerHeight,0,innerHeight);
+      // Expand the usable hand-motion range slightly, then apply adaptive
+      // low-jitter filtering that becomes more responsive during fast movement.
+      const normalizedX = clamp(0.5 + ((1 - tip.x) - 0.5) * POINTER_SENSITIVITY, 0, 1);
+      const normalizedY = clamp(0.5 + (tip.y - 0.5) * POINTER_SENSITIVITY, 0, 1);
+      targetCursorX = pointerFilterX.filter(normalizedX, now) * innerWidth;
+      targetCursorY = pointerFilterY.filter(normalizedY, now) * innerHeight;
       pointerTracking = true;
     }else{
       pointerTracking = false;
@@ -207,11 +239,12 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
         console.warn("KIWAMI hand cursor GPU unavailable; using CPU.",gpuError);
         detector=await HandLandmarker.createFromOptions(vision,{...options,baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"CPU"}});
       }
-      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:540},frameRate:{ideal:30,max:30}}});
+      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:540},frameRate:{ideal:60,max:60}}});
       video.srcObject=stream; await video.play();
       active=true; document.documentElement.classList.add("hand-cursor-active");
       layer.classList.add("active"); setButtonState(true);
       lastVideoTime=-1;lastInference=0;previousFrame=0;lastRenderTime=0;pointerTracking=false;
+      pointerFilterX.reset(); pointerFilterY.reset();
       targetCursorX=cursorX=innerWidth/2; targetCursorY=cursorY=innerHeight/2;
       cursor.style.setProperty("--hand-screen-x",cursorX+"px"); cursor.style.setProperty("--hand-screen-y",cursorY+"px");
       animationFrame=requestAnimationFrame(processFrame);

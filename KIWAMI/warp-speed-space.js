@@ -15,6 +15,8 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const mobile = window.matchMedia("(max-width: 700px)").matches;
   const stars = [];
+  const shootingStars = [];
+  let nextShooterAt = 0;
   let width = 0, height = 0, dpr = 1, frame = 0, last = 0, lastRender = 0;
   let pointerX = 0, pointerY = 0, driftX = 0, driftY = 0;
   const count = mobile ? 150 : 360;
@@ -58,7 +60,7 @@
     driftY += (pointerY * 42 - driftY) * .045;
     ctx.clearRect(0, 0, width, height);
     const cx = width * .5 + driftX, cy = height * .5 + driftY;
-    const speed = reduced ? 0 : (mobile ? .045 : .065) * dt;
+    const speed = reduced ? 0 : (mobile ? 1.05 : 1.55) * dt;
     for (const s of stars) {
       s.pz = s.z;
       s.z -= speed * (1 + (maxDepth - s.z) / maxDepth * .55);
@@ -77,6 +79,14 @@
       const twinkle = .78 + Math.sin(time * .0012 + s.phase) * .18;
       const alpha = Math.min((.22 + depth * .68) * twinkle * s.twinkle, .88);
       const radius = s.size * (.55 + depth * 1.35);
+      if (depth > .12 && !reduced) {
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = `hsla(${s.hue}, 82%, 88%, ${alpha * Math.min(.72, .12 + depth * .8)})`;
+        ctx.lineWidth = Math.max(.45, radius * .72);
+        ctx.stroke();
+      }
       ctx.beginPath();
       ctx.fillStyle = `hsla(${s.hue}, 72%, ${78 + depth * 18}%, ${alpha})`;
       ctx.shadowBlur = depth > .68 ? 7 : 2;
@@ -89,6 +99,48 @@
         ctx.lineWidth = .55;
         ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
+      }
+    }
+    // Short-lived streaks cross the view at irregular intervals, like debris and meteors outside a fast ship.
+    if (!reduced) {
+      if (time >= nextShooterAt && shootingStars.length < (mobile ? 5 : 9)) {
+        const angle = random(0, Math.PI * 2);
+        const radius = random(35, Math.min(width, height) * .48);
+        const cx0 = width * .5 + driftX;
+        const cy0 = height * .5 + driftY;
+        shootingStars.push({
+          x: cx0 + Math.cos(angle) * radius,
+          y: cy0 + Math.sin(angle) * radius,
+          vx: Math.cos(angle) * random(7, 15),
+          vy: Math.sin(angle) * random(7, 15),
+          life: 0,
+          maxLife: random(22, 42),
+          length: random(24, 68),
+          hue: Math.random() < .5 ? 195 : 275
+        });
+        nextShooterAt = time + random(180, 520);
+      }
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const meteor = shootingStars[i];
+        meteor.life += dt;
+        meteor.x += meteor.vx * dt;
+        meteor.y += meteor.vy * dt;
+        const fade = Math.min(1, meteor.life / 4, (meteor.maxLife - meteor.life) / 7);
+        const tailX = meteor.x - meteor.vx * meteor.length * .12;
+        const tailY = meteor.y - meteor.vy * meteor.length * .12;
+        const grad = ctx.createLinearGradient(tailX, tailY, meteor.x, meteor.y);
+        grad.addColorStop(0, `hsla(${meteor.hue}, 95%, 75%, 0)`);
+        grad.addColorStop(1, `rgba(245, 250, 255, ${Math.max(0, fade) * .95})`);
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(meteor.x, meteor.y);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.4 + Math.max(0, fade) * 1.5;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = `hsla(${meteor.hue}, 100%, 78%, .9)`;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        if (meteor.life >= meteor.maxLife) shootingStars.splice(i, 1);
       }
     }
     if (!reduced) frame = requestAnimationFrame(draw);

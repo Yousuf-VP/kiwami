@@ -128,3 +128,18 @@ body > main, body > footer, .all-games-main, .site-footer,
   }
   .kwm-space-haze::before { width: 96vw; top: -15%; right: -42%; opacity: .35; }
 }
+
+
+/* Performance override: one static nebula layer, no blurred pseudo-elements or parallax repaint. */
+.kwm-space-haze {
+  background:
+    linear-gradient(180deg, rgba(3, 4, 16, .24), rgba(3, 4, 14, .48)),
+    url("./assets/bg.jpg") center center / cover no-repeat,
+    #03040d !important;
+  background-position: center !important;
+  will-change: auto !important;
+}
+.kwm-space-haze::before,
+.kwm-space-haze::after { display: none !important; }
+#kwmWarpStars { opacity: .78; }
+.cinematic-bg { display: none !important; }

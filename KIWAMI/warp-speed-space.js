@@ -17,7 +17,7 @@
   const stars = [];
   let width = 0, height = 0, dpr = 1, frame = 0, last = 0, lastRender = 0;
   let pointerX = 0, pointerY = 0, driftX = 0, driftY = 0;
-  const count = mobile ? 72 : 190;
+  const count = mobile ? 150 : 360;
   const maxDepth = 170;
   const random = (min, max) => min + Math.random() * (max - min);
   const seed = star => {
@@ -25,8 +25,11 @@
     star.y = random(-height * .8, height * .8);
     star.z = random(5, maxDepth);
     star.pz = star.z;
-    star.size = random(.45, 1.7);
-    star.hue = Math.random() < .18 ? 190 : (Math.random() < .5 ? 260 : 220);
+    star.size = random(.45, 1.65);
+    star.twinkle = random(0.55, 1);
+    star.phase = random(0, Math.PI * 2);
+    const colorRoll = Math.random();
+    star.hue = colorRoll < .12 ? 195 : colorRoll < .28 ? 275 : 215;
   };
   const resize = () => {
     width = window.innerWidth;
@@ -55,7 +58,7 @@
     driftY += (pointerY * 42 - driftY) * .045;
     ctx.clearRect(0, 0, width, height);
     const cx = width * .5 + driftX, cy = height * .5 + driftY;
-    const speed = reduced ? 0 : (mobile ? 1.1 : 1.9) * dt;
+    const speed = reduced ? 0 : (mobile ? .045 : .065) * dt;
     for (const s of stars) {
       s.pz = s.z;
       s.z -= speed * (1 + (maxDepth - s.z) / maxDepth * .55);
@@ -71,21 +74,21 @@
         continue;
       }
       const depth = 1 - s.z / maxDepth;
-      const alpha = Math.min(.18 + depth * .82, .94);
-      const tail = reduced ? 0 : Math.min((speed * 430 / (s.z * s.z)) * 2.8, 90);
-      const dx = x - cx, dy = y - cy;
-      const len = Math.hypot(dx, dy) || 1;
-      const tx = x - dx / len * tail;
-      const ty = y - dy / len * tail;
-      ctx.strokeStyle = `hsla(${s.hue}, 92%, ${72 + depth * 20}%, ${alpha})`;
-      ctx.lineWidth = s.size * (.55 + depth * 1.25);
+      const twinkle = .78 + Math.sin(time * .0012 + s.phase) * .18;
+      const alpha = Math.min((.22 + depth * .68) * twinkle * s.twinkle, .88);
+      const radius = s.size * (.55 + depth * 1.35);
       ctx.beginPath();
-      ctx.moveTo(reduced ? x : Math.min(ox, tx), reduced ? y : Math.min(oy, ty));
-      ctx.lineTo(x, y);
-      ctx.stroke();
-      if (depth > .72) {
-        ctx.fillStyle = `rgba(220, 228, 255, ${alpha * .7})`;
-        ctx.fillRect(x - 1, y - 1, 2, 2);
+      ctx.fillStyle = `hsla(${s.hue}, 72%, ${78 + depth * 18}%, ${alpha})`;
+      ctx.shadowBlur = depth > .68 ? 7 : 2;
+      ctx.shadowColor = `hsla(${s.hue}, 90%, 82%, ${alpha * .65})`;
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      if (depth > .88 && s.size > 1.25) {
+        ctx.strokeStyle = `rgba(225, 235, 255, ${alpha * .3})`;
+        ctx.lineWidth = .55;
+        ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3); ctx.stroke();
       }
     }
     if (!reduced) frame = requestAnimationFrame(draw);

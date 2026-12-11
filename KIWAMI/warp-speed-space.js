@@ -74,23 +74,63 @@
       const alpha = Math.min((.22 + depth * .68) * twinkle * s.twinkle, .88);
       const radius = s.size * (.55 + depth * 1.55);
       if (depth > .12 && !reduced) {
+        const glowAlpha = alpha * Math.min(1, .35 + depth * 1.1);
+        const glowColor = `hsla(${s.hue}, 100%, 66%, ${glowAlpha})`;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+
+        // Wide saturated bloom: this creates a visible light aura, not an outline.
         ctx.beginPath();
         ctx.moveTo(ox, oy);
         ctx.lineTo(x, y);
-        ctx.strokeStyle = `hsla(${s.hue}, 92%, 88%, ${alpha * Math.min(.92, .2 + depth * 1.05)})`;
-        ctx.lineWidth = Math.max(.7, radius * (depth > .72 ? 1.7 : .95));
-        ctx.shadowBlur = depth > .55 ? 13 : 2;
-        ctx.shadowColor = `hsla(${s.hue}, 100%, 78%, ${alpha * .65})`;
+        ctx.strokeStyle = `hsla(${s.hue}, 100%, 58%, ${glowAlpha * .34})`;
+        ctx.lineWidth = Math.max(3, radius * 6.5);
+        ctx.shadowBlur = 30;
+        ctx.shadowColor = glowColor;
         ctx.stroke();
-        ctx.shadowBlur = 0;
+
+        // Tighter colored energy around the bright center of each streak.
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = `hsla(${s.hue}, 100%, 72%, ${glowAlpha * .72})`;
+        ctx.lineWidth = Math.max(1.8, radius * 2.3);
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = glowColor;
+        ctx.stroke();
+
+        // Hot near-white center keeps the streak crisp while the bloom stays soft.
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = `rgba(238, 249, 255, ${glowAlpha * .92})`;
+        ctx.lineWidth = Math.max(.8, radius * .72);
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "rgba(180, 225, 255, .95)";
+        ctx.stroke();
+        ctx.restore();
       }
+
+      // Bright star head with a radial light halo.
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const haloRadius = radius * (depth > .72 ? 7 : 4.5);
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, haloRadius);
+      halo.addColorStop(0, `hsla(${s.hue}, 100%, 86%, ${alpha * .82})`);
+      halo.addColorStop(.22, `hsla(${s.hue}, 100%, 68%, ${alpha * .34})`);
+      halo.addColorStop(1, `hsla(${s.hue}, 100%, 55%, 0)`);
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.fillStyle = `hsla(${s.hue}, 72%, ${78 + depth * 18}%, ${alpha})`;
-      ctx.shadowBlur = depth > .68 ? 7 : 2;
-      ctx.shadowColor = `hsla(${s.hue}, 90%, 82%, ${alpha * .65})`;
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.arc(x, y, haloRadius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
+      ctx.fillStyle = `rgba(245, 250, 255, ${alpha})`;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = glowColor;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(.8, radius * .72), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       if (depth > .88 && s.size > 1.25) {
         ctx.strokeStyle = `rgba(225, 235, 255, ${alpha * .3})`;
         ctx.lineWidth = .55;

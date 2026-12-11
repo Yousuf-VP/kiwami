@@ -85,8 +85,8 @@
         ctx.moveTo(ox, oy);
         ctx.lineTo(x, y);
         ctx.strokeStyle = `rgba(255, 255, 255, ${glowAlpha * .34})`;
-        ctx.lineWidth = Math.max(3, radius * 6.5);
-        ctx.shadowBlur = 30;
+        ctx.lineWidth = Math.max(1.1, radius * 2.1);
+        ctx.shadowBlur = 5;
         ctx.shadowColor = glowColor;
         ctx.stroke();
 
@@ -95,8 +95,8 @@
         ctx.moveTo(ox, oy);
         ctx.lineTo(x, y);
         ctx.strokeStyle = `rgba(255, 255, 255, ${glowAlpha * .72})`;
-        ctx.lineWidth = Math.max(1.8, radius * 2.3);
-        ctx.shadowBlur = 18;
+        ctx.lineWidth = Math.max(.7, radius * 1.15);
+        ctx.shadowBlur = 7;
         ctx.shadowColor = glowColor;
         ctx.stroke();
 
@@ -105,9 +105,9 @@
         ctx.moveTo(ox, oy);
         ctx.lineTo(x, y);
         ctx.strokeStyle = `rgba(238, 249, 255, ${glowAlpha * .92})`;
-        ctx.lineWidth = Math.max(.8, radius * .72);
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "rgba(180, 225, 255, .95)";
+        ctx.lineWidth = Math.max(.4, radius * .38);
+        ctx.shadowBlur = 4;
+        ctx.shadowColor = "rgba(255, 255, 255, .8)";
         ctx.stroke();
         ctx.restore();
       }
@@ -115,7 +115,7 @@
       // Bright star head with a radial light halo.
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      const haloRadius = radius * (depth > .72 ? 7 : 4.5);
+      const haloRadius = radius * (depth > .72 ? 3.8 : 2.8);
       const halo = ctx.createRadialGradient(x, y, 0, x, y, haloRadius);
       halo.addColorStop(0, `rgba(255, 255, 255, ${alpha * .82})`);
       halo.addColorStop(.22, `rgba(255, 255, 255, ${alpha * .34})`);
@@ -128,7 +128,7 @@
       ctx.shadowBlur = 12;
       ctx.shadowColor = glowColor;
       ctx.beginPath();
-      ctx.arc(x, y, Math.max(.8, radius * .72), 0, Math.PI * 2);
+      ctx.arc(x, y, Math.max(.55, radius * .48), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       if (depth > .88 && s.size > 1.25) {

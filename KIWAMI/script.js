@@ -390,10 +390,6 @@ document.addEventListener("DOMContentLoaded", () => {
     card.style.setProperty("--card-scale", (1 + 0.018 * intensity).toFixed(3));
     card.style.setProperty("--pointer-x", (px * 100).toFixed(2) + "%");
     card.style.setProperty("--pointer-y", (py * 100).toFixed(2) + "%");
-    card.style.setProperty("transform",
-      "perspective(1050px) rotateX(" + rx + "deg) rotateY(" + ry +
-      "deg) translate3d(0,-" + (12 * intensity) +
-      "px,0) scale(" + (1 + 0.018 * intensity).toFixed(3) + ")", "important");
     activeGameCard = card;
   }
 

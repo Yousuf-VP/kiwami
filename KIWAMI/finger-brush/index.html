@@ -44,7 +44,8 @@ body.focus-mode{display:block}
 body.focus-mode>header{display:none}
 body.focus-mode main{display:block}
 body.focus-mode aside{display:none}
-body.focus-mode main{height:100dvh}\nbody.focus-mode #stage{height:100%;width:100%}
+body.focus-mode main{height:100dvh}
+body.focus-mode #stage{height:100%;width:100%}
 #studio3d{filter:saturate(1.04)}
 @media(min-width:721px){aside{box-shadow:8px 0 30px rgba(67,91,69,.035)}}
 #hand-camera{position:absolute;right:14px;top:14px;width:clamp(112px,17vw,180px);aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#111;transform:scaleX(-1);display:none;z-index:2;pointer-events:none}
@@ -611,7 +612,8 @@ body.focus-mode main{height:100dvh}\nbody.focus-mode #stage{height:100%;width:10
     else if (e.key === 'e' || e.key === 'E') setTool('eraser');
     else if (e.key === '[') setSize(size - 4);
     else if (e.key === ']') setSize(size + 4);
-    else if (e.key === 'f' || e.key === 'F' || e.key === 'Escape') { const active=document.body.classList.toggle('focus-mode'); $('#focus-mode').setAttribute('aria-pressed',String(active)); setTimeout(()=>studio?.resize3D(),80); }
+    else if (e.key === 'f' || e.key === 'F') { const active=document.body.classList.toggle('focus-mode'); $('#focus-mode').setAttribute('aria-pressed',String(active)); setTimeout(()=>studio?.resize3D(),80); }
+    else if (e.key === 'Escape' && document.body.classList.contains('focus-mode')) { document.body.classList.remove('focus-mode'); $('#focus-mode').setAttribute('aria-pressed','false'); setTimeout(()=>studio?.resize3D(),80); }
   });
   preview();
   handMessage('Hand tracking off');

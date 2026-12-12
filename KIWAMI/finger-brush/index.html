@@ -8,13 +8,13 @@
 :root{--bg:#e9ebee;--panel:#fff;--ink:#1a1c20;--mute:#6b7078;--line:#dde0e4;--accent:#2f5bff;--soft:#f3f4f6}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr;background:var(--bg);color:var(--ink);font:14px/1.4 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-header{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;padding-top:env(safe-area-inset-top,0);background:var(--panel);border-bottom:1px solid var(--line)}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr;background:radial-gradient(ellipse at 50% 0%,#f5f7ed 0%,#e7eee5 55%,#dce8df 100%);color:var(--ink);font:14px/1.4 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;padding-top:env(safe-area-inset-top,0);background:rgba(250,252,247,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
 h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.16em}
 .brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.2em;font-size:12px;color:var(--mute)}
 .brand svg{width:18px;height:18px}
 main{display:grid;grid-template-columns:auto 1fr;min-height:0}
-aside{width:156px;padding:14px;display:flex;flex-direction:column;gap:18px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto}
+aside{width:156px;padding:14px;display:flex;flex-direction:column;gap:18px;background:rgba(250,252,247,.76);backdrop-filter:blur(16px);border-right:1px solid var(--line);overflow-y:auto}
 .label{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;color:var(--mute)}
 .tools{display:grid;gap:6px}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -32,13 +32,13 @@ input[type=range]{width:100%;margin:0;accent-color:var(--ink)}
 .sw:hover{transform:scale(1.08)}
 .sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
 .actions{display:grid;gap:6px;margin-top:auto}
-#stage{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;background:linear-gradient(#c9e5ed 0%,#e6efdf 55%,#a9c79b 100%)}
+#stage{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;background:linear-gradient(#c9e5ed 0%,#e6efdf 55%,#a9c79b 100%);isolation:isolate}
 #sheet{display:none}
 #paint{display:none}
 #studio3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
 canvas{touch-action:none}
 #toast{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-#toast.on{opacity:1}
+#toast.on{opacity:1}\n#focus-mode{font-size:11px;letter-spacing:.04em}\nbody.focus-mode{grid-template-rows:0 1fr}\nbody.focus-mode>header{display:none}\nbody.focus-mode main{display:block}\nbody.focus-mode aside{display:none}\nbody.focus-mode #stage{height:100%;width:100%}\n#studio3d{filter:saturate(1.04)}\n@media(min-width:721px){aside{box-shadow:8px 0 30px rgba(67,91,69,.035)}}
 #hand-camera{position:absolute;right:14px;top:14px;width:clamp(112px,17vw,180px);aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#111;transform:scaleX(-1);display:none;z-index:2;pointer-events:none}
 #hand-status{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:rgba(26,28,32,.88);color:#fff;font-size:12px;white-space:nowrap;display:none;z-index:2;pointer-events:none}
 @media (max-width:720px){
@@ -87,7 +87,7 @@ canvas{touch-action:none}
     </div>
     <div class="actions">
       <button class="act danger" id="clear" title="Clear canvas"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>Clear</span></button>
-      <button class="act" id="save" title="Save artwork as PNG"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Save</span></button>
+      <button class="act" id="focus-mode" title="Toggle immersive studio (F)"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span>Focus</span></button>\n      <button class="act" id="save" title="Save artwork as PNG"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Save</span></button>
     </div>
   </aside>
   <section id="stage" aria-label="3D painting studio">
@@ -194,7 +194,7 @@ canvas{touch-action:none}
     camera.position.set(0, 3.8, 10.8);
     camera.lookAt(0, 1.9, 0);
     const renderer = new THREE.WebGLRenderer({canvas:studioCanvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -204,7 +204,7 @@ canvas{touch-action:none}
     scene.add(new THREE.HemisphereLight(0xeaf7ff,0x73865b,2.0));
     const sun = new THREE.DirectionalLight(0xfff0d6,3.0);
     sun.position.set(-5,9,7); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-9; sun.shadow.camera.right=9;
+    sun.shadow.mapSize.set(768,768); sun.shadow.camera.left=-9; sun.shadow.camera.right=9;
     sun.shadow.camera.top=9; sun.shadow.camera.bottom=-9; scene.add(sun);
 
     const mat = (color,roughness=.8) => new THREE.MeshStandardMaterial({color,roughness});
@@ -304,7 +304,7 @@ canvas{touch-action:none}
     const jar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,.48,20),jarMat);jar.position.set(-3.55,1.2,1.45);scene.add(jar);
     const water=new THREE.Mesh(new THREE.CircleGeometry(.15,24),mat(0x8fcbd3,.2));water.rotation.x=-Math.PI/2;water.position.set(-3.55,1.445,1.45);scene.add(water);
 
-    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();\n    const cameraHome=new THREE.Vector3(0,3.8,10.8), lookHome=new THREE.Vector3(0,1.9,0), cameraTarget=new THREE.Vector3().copy(cameraHome);\n    let pointerActive=false;
     const wellsMeshes=wells.map(w=>w.mesh);
     function resize3D() {
       const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
@@ -369,7 +369,7 @@ canvas{touch-action:none}
     renderer.domElement.addEventListener('pointercancel',stopDraw);
     renderer.domElement.addEventListener('pointerleave',()=>{if(!drawing3D)endCanvasStroke();});
 
-    studio={scene,camera,renderer,board,wells,resize3D,brush,bristlePivot};
+    studio={scene,camera,renderer,board,wells,resize3D,brush,bristlePivot,positionBrushOnCanvas,moveBrush};
     brushTip=brush;brushBristles=bristles;
     wells.forEach(w=>w.mesh.material.color.set(w.color));
     resize3D();
@@ -480,7 +480,7 @@ canvas{touch-action:none}
 
   function paintWithHand(point) {
     drawCanvasPoint(point);
-    if (studio) positionBrushOnCanvas(point);
+    if (studio) studio.moveBrush(point);
     handLastPoint = point;
   }
 
@@ -537,7 +537,7 @@ canvas{touch-action:none}
   };
 
   // Save as PNG on a white background
-  $('#save').onclick = () => {
+  $('#focus-mode').onclick = () => { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); };\n  $('#save').onclick = () => {
     const o = document.createElement('canvas'); o.width = W; o.height = H;
     const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.drawImage(cv, 0, 0);
     const d = new Date(), z = n => String(n).padStart(2, '0');
@@ -557,7 +557,7 @@ canvas{touch-action:none}
     if (e.key === 'b' || e.key === 'B') setTool('brush');
     else if (e.key === 'e' || e.key === 'E') setTool('eraser');
     else if (e.key === '[') setSize(size - 4);
-    else if (e.key === ']') setSize(size + 4);
+    else if (e.key === ']') setSize(size + 4);\n    else if (e.key === 'f' || e.key === 'F') { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); }
   });
   preview();
   handMessage('Hand tracking off');

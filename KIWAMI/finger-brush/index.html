@@ -237,6 +237,18 @@ body.focus-mode #stage{height:100%;width:100%}
       }
     }
     tree(-6,-2,4,1.1); tree(6,-3,3.8,1); tree(-8,3,3.2,.9); tree(8,2,3.4,.9);
+    // A few soft wildflowers and stepping stones make the garden feel lived-in.
+    const flowerStem=mat(0x6f9665), petalMats=[mat(0xf2d6c7),mat(0xf4e7a7),mat(0xd8c9ee)];
+    for(let i=0;i<15;i++){
+      const x=(i%2?1:-1)*(3.7+(i%4)*.42), z=-.8+Math.floor(i/2)*.72, h=.28+(i%3)*.08;
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,h,6),flowerStem);stem.position.set(x,h/2,z);scene.add(stem);
+      const head=new THREE.Group();head.position.set(x,h,z);scene.add(head);
+      for(let p=0;p<5;p++){const a=p*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),petalMats[i%3]);petal.position.set(Math.cos(a)*.075,.012,Math.sin(a)*.075);petal.scale.set(1,.42,.7);head.add(petal);}
+      const center=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),mat(0xe6b95c));head.add(center);
+    }
+    for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.07,9),mat(0xb8b4a2));stone.position.set((i%2?-.25:.22),.015,-8+i*1.35);stone.rotation.y=i*.3;scene.add(stone);}
+    // A warm sun disc rests behind the distant hills.
+    const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(.62,24,16),new THREE.MeshBasicMaterial({color:0xffe7b3}));sunDisc.position.set(7,7,-17);scene.add(sunDisc);
     // A subtle garden path leading toward the easel.
     const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,15),mat(0xc9b99a));
     path.rotation.x=-Math.PI/2;path.position.set(0,.005,-4);scene.add(path);
@@ -517,8 +529,8 @@ body.focus-mode #stage{height:100%;width:100%}
   }
 
   function paintWithHand(point) {
-    drawCanvasPoint(point);
     if (studio) studio.moveBrush(point);
+    drawCanvasPoint(point);
     handLastPoint = point;
   }
 

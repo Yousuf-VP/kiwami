@@ -175,3 +175,21 @@
   .game-card.is-3d-hover,
   .game-card.is-pressed { transform: none !important; will-change: auto !important; }
 }
+
+
+/* Pointer/touch press state uses :active so no extra event handlers are needed. */
+.kiwami-3d-panel:active,
+.game-card:active {
+  transform:
+    perspective(1100px)
+    rotateX(var(--card-rx, 0deg))
+    rotateY(var(--card-ry, 0deg))
+    translate3d(0, 2px, 0)
+    scale(.985) !important;
+  filter: brightness(.96) saturate(1.05);
+  box-shadow: 0 10px 24px rgba(0,0,0,.42), inset 0 2px 7px rgba(0,0,0,.2) !important;
+}
+.game-card:active .game-art,
+.game-card:active .game-card-content {
+  transform: translateZ(5px) scale(.995) !important;
+}

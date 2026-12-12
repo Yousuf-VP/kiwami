@@ -71,6 +71,39 @@ body.focus-mode #stage{height:100%;width:100%}
   #toast{bottom:2px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Cartoon Studio visual pass */
+:root{--bg:#fff2dc;--panel:#fffdf7;--ink:#3d315b;--mute:#786d91;--line:#e8d8f5;--accent:#8b5cf6;--soft:#f2eaff}
+body{background:radial-gradient(ellipse at 12% 8%,#fff7cb 0%,transparent 35%),radial-gradient(ellipse at 90% 16%,#ffd9ec 0%,transparent 34%),linear-gradient(145deg,#fff2dc,#e6f7ff 58%,#f5e7ff);color:var(--ink)}
+header{height:60px;background:rgba(255,253,247,.9);border-bottom:3px solid #e8d8f5;box-shadow:0 5px 0 rgba(103,75,143,.07)}
+h1{font-size:16px;letter-spacing:.13em;color:#6841b8}
+.brand{color:#8b5cf6}
+.brand svg{color:#ff8a5b}
+aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
+.tool,.act{border:2px solid #e5d7f3;border-radius:16px;background:#fffdf7;box-shadow:0 3px 0 #e8d8f5;transition:transform .14s,box-shadow .14s,background .14s}
+.tool:hover,.act:hover{background:#f5efff;transform:translateY(-2px);box-shadow:0 5px 0 #e1d2f2}
+.tool:active,.act:active{transform:translateY(2px);box-shadow:0 1px 0 #e1d2f2}
+.tool[aria-pressed=true]{background:#8b5cf6;border-color:#7547dc;color:white;box-shadow:0 3px 0 #6338bd}
+.act.danger.armed{background:#ff6b79;border-color:#e85068;box-shadow:0 3px 0 #ca3e59}
+.preview{border:2px dashed #dfcef4;border-radius:16px;background:#fff7df}
+#dot{background:#8b5cf6}
+.sw{border:3px solid white;box-shadow:0 2px 0 rgba(61,49,91,.15),0 0 0 1px #dfd2ef;transition:transform .14s,box-shadow .14s}
+.sw:hover{transform:translateY(-3px) scale(1.08)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px #8b5cf6,0 3px 0 rgba(61,49,91,.16)}
+#stage{background:linear-gradient(180deg,#9de4ff 0%,#d8f5ff 45%,#fff0c9 100%)}
+#toast{background:#513b83;border:2px solid rgba(255,255,255,.85);box-shadow:0 5px 18px rgba(52,35,86,.2);padding:7px 15px;font-weight:650}
+#hand-status{background:rgba(81,59,131,.92);border:1px solid rgba(255,255,255,.65);border-radius:14px}
+#hand-camera{border:3px solid white;border-radius:16px;box-shadow:0 5px 20px rgba(52,35,86,.2)}
+@media(max-width:720px){
+ header{height:54px}
+ aside{border-top:3px solid #e8d8f5;gap:8px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0))}
+ .tool,.act{border-radius:14px;box-shadow:0 2px 0 #e8d8f5}
+ .tool:active,.act:active{transform:translateY(1px);box-shadow:0 1px 0 #e8d8f5}
+ #stage{padding:8px}
+ .palette{gap:9px}
+ .sw{width:32px}
+}
+
 </style>
 </head>
 <body>

@@ -40,11 +40,11 @@ canvas{touch-action:none}
 #toast{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 #focus-mode{font-size:11px;letter-spacing:.04em}
-body.focus-mode{grid-template-rows:0 1fr}
+body.focus-mode{display:block}
 body.focus-mode>header{display:none}
 body.focus-mode main{display:block}
 body.focus-mode aside{display:none}
-body.focus-mode #stage{height:100%;width:100%}
+body.focus-mode main{height:100dvh}\nbody.focus-mode #stage{height:100%;width:100%}
 #studio3d{filter:saturate(1.04)}
 @media(min-width:721px){aside{box-shadow:8px 0 30px rgba(67,91,69,.035)}}
 #hand-camera{position:absolute;right:14px;top:14px;width:clamp(112px,17vw,180px);aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#111;transform:scaleX(-1);display:none;z-index:2;pointer-events:none}
@@ -589,7 +589,7 @@ body.focus-mode #stage{height:100%;width:100%}
   };
 
   // Save as PNG on a white background
-  $('#focus-mode').onclick = () => { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); };
+  $('#focus-mode').onclick = () => { const active=document.body.classList.toggle('focus-mode'); $('#focus-mode').setAttribute('aria-pressed',String(active)); setTimeout(()=>studio?.resize3D(),80); };
   $('#save').onclick = () => {
     const o = document.createElement('canvas'); o.width = W; o.height = H;
     const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.drawImage(cv, 0, 0);
@@ -611,7 +611,7 @@ body.focus-mode #stage{height:100%;width:100%}
     else if (e.key === 'e' || e.key === 'E') setTool('eraser');
     else if (e.key === '[') setSize(size - 4);
     else if (e.key === ']') setSize(size + 4);
-    else if (e.key === 'f' || e.key === 'F') { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); }
+    else if (e.key === 'f' || e.key === 'F' || e.key === 'Escape') { const active=document.body.classList.toggle('focus-mode'); $('#focus-mode').setAttribute('aria-pressed',String(active)); setTimeout(()=>studio?.resize3D(),80); }
   });
   preview();
   handMessage('Hand tracking off');

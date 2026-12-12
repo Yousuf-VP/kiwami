@@ -872,8 +872,8 @@ const spellRealmHands = new SpellRealmHands({
   cameraPreview: false,
   debug: false,
   debugOverlay: false,
-  camera: { width: 640, height: 480, frameRate: 60, facingMode: 'user', mirroredInput: false },
-  mediapipe: { delegate: 'GPU', maxInferenceFps: 30, numHands: 2 },
+  camera: { width: 512, height: 384, frameRate: 30, facingMode: 'user', mirroredInput: false },
+  mediapipe: { delegate: 'GPU', maxInferenceFps: 24, numHands: 2 },
   render: { palmSurface: false, onTop: true, glow: 1.0, haloScale: 1.3, coreScale: 0.46 },
   tracking: { renderTauMs: 12, latencyCompMs: 22, maxPredictMs: 55 }
 });
@@ -929,8 +929,8 @@ for(const side of [-1,1]){
   const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.145,14,10),shoulderMat);
   shoulder.position.set(side*0.235,-0.48,-0.32); shoulder.scale.set(1.05,0.92,0.88); humanoidBase.add(shoulder);
 }
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.24;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#world').appendChild(renderer.domElement);
@@ -939,6 +939,10 @@ const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
 const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.68,.82);
 composer.addPass(bloomPass);
+// Render the post-processing chain below native resolution; adaptive scaling
+// below raises or lowers this factor according to sustained frame rate.
+let renderScale=.82;
+composer.setPixelRatio(renderScale);
 
 // KIWAMI player character — the rigged hooded rogue stored with this game.
 // The player root owns world movement and yaw. The camera is an eye-height
@@ -1369,7 +1373,7 @@ scene.fog=new THREE.FogExp2(0x29384a,.0068);
 const hemi=new THREE.HemisphereLight(0xffe7ca,0x554b43,1.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffd1a0,3.0);
 sun.position.set(-52,25,-38);sun.castShadow=true;
-sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-78;sun.shadow.camera.right=78;
+sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-78;sun.shadow.camera.right=78;
 sun.shadow.camera.top=78;sun.shadow.camera.bottom=-78;sun.shadow.bias=-.00018;
 sun.shadow.normalBias=.018;sun.shadow.radius=4;scene.add(sun);
 const moonLight=new THREE.DirectionalLight(0x9bbce8,.72);moonLight.position.set(40,55,35);moonLight.castShadow=false;scene.add(moonLight);
@@ -1645,13 +1649,25 @@ window.__KIWAMI_SET_SENSITIVITY=value=>{lookSensitivity=Number(value)/100;};
 document.body.classList.add('menu-open');
 
 let previousFrame=performance.now();
- // Function-scope diagnostics counters are initialized before animate() starts.
- var lastDiagnosticAt=0,renderFrames=0;
+let qualitySampleStart=previousFrame,qualitySampleFrames=0;
 function animate(){
-  renderFrames++;
  requestAnimationFrame(animate);
  if(window.__KIWAMI_START_REQUESTED) gameStarted=true;
  const now=performance.now(),delta=Math.min((now-previousFrame)/1000,.05);previousFrame=now;
+ qualitySampleFrames++;
+ // Adapt post-processing resolution in small steps instead of letting a slow
+ // GPU drag the entire game below a playable frame rate.
+ if(now-qualitySampleStart>=1200){
+  const sampledFps=qualitySampleFrames*1000/(now-qualitySampleStart);
+  let nextScale=renderScale;
+  if(sampledFps<27)nextScale=Math.max(.62,renderScale-.08);
+  else if(sampledFps>50)nextScale=Math.min(.9,renderScale+.04);
+  if(Math.abs(nextScale-renderScale)>.001){
+   renderScale=nextScale;composer.setPixelRatio(renderScale);composer.setSize(innerWidth,innerHeight);
+   console.info('[SPELLREALM PERF] Adaptive render scale',renderScale.toFixed(2),'at',Math.round(sampledFps),'FPS');
+  }
+  qualitySampleStart=now;qualitySampleFrames=0;
+ }
  const t=now*.001;
  // 900-second loop: late afternoon -> sunset -> moonlit night -> sunrise.
  // The debug slider freezes the world at any hour without changing gameplay.
@@ -1702,7 +1718,7 @@ function animate(){
  atmosphere.update(t);
  composer.render();
 }
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',()=>{stop();spellRealmHands.dispose();});resize();updateHud();console.info('[KIWAMI UPDATE] Claude modular landmark hand engine wired into Spell-Realm; old duplicate MediaPipe loop disabled.');console.info('[KIWAMI SCENE] Scene initialized; starting render loop');animate();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderScale);composer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);addEventListener('beforeunload',()=>{stop();spellRealmHands.dispose();});resize();updateHud();console.info('[KIWAMI UPDATE] Claude modular landmark hand engine wired into Spell-Realm; old duplicate MediaPipe loop disabled.');console.info('[KIWAMI SCENE] Scene initialized; starting render loop');animate();
 </script>
 </body>
 </html>

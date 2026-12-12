@@ -104,6 +104,66 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
  .sw{width:32px}
 }
 
+
+/* Focused painting desk: neutral studio, large canvas, tools left, pigments right. */
+html,body{height:100%;min-height:100%;overflow:hidden}
+body{background:#e9edf2;color:#273344}
+main{display:grid;grid-template-columns:164px minmax(0,1fr) 176px;grid-template-areas:"left stage right";min-height:0;min-width:0}
+.left-panel{grid-area:left;width:auto;min-width:0;padding:16px 12px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;background:#f8fafc;border-right:1px solid #d9e0e9;box-shadow:4px 0 18px rgba(29,43,62,.045);z-index:1}
+.right-panel{grid-area:right;width:auto;min-width:0;padding:16px 12px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:#f8fafc;border-left:1px solid #d9e0e9;box-shadow:-4px 0 18px rgba(29,43,62,.045);z-index:1}
+.panel-heading{font-size:10px;font-weight:850;letter-spacing:.16em;color:#778397}
+.left-panel .tools{grid-template-columns:1fr}
+.left-panel .tool,.left-panel .act{justify-content:flex-start;border:1px solid #d9e0e9;border-radius:11px;background:#fff;box-shadow:0 2px 0 #e3e8ef;padding:10px}
+.left-panel .tool[aria-pressed=true]{background:#6e56cf;border-color:#6047c0;color:#fff;box-shadow:0 2px 0 #4d39a5}
+.left-panel .tool:active,.left-panel .act:active{transform:translateY(1px);box-shadow:0 1px 0 #dce2eb}
+.left-panel .setting-group{padding:11px;border:1px solid #e0e6ed;border-radius:13px;background:#fff}
+.left-panel .preview{height:48px;background:#f1f4f8;border:1px dashed #d5dce6;border-radius:9px}
+.left-panel #dot{background:#6e56cf}
+.left-panel input[type=range]{accent-color:#6e56cf}
+.left-panel .actions{display:grid;gap:8px;margin-top:auto}
+.left-panel .act.danger.armed{background:#e85c69;color:#fff}
+#stage{grid-area:stage;min-width:0;min-height:0;padding:14px;overflow:hidden;background:#e9edf2;isolation:isolate}
+#studio3d{filter:none}
+.right-panel .palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.right-panel .sw{width:100%;aspect-ratio:1;border:3px solid #fff;box-shadow:0 2px 4px rgba(26,39,58,.16),0 0 0 1px #d7dee8}
+.right-panel .sw[aria-pressed=true]{box-shadow:0 0 0 3px #6e56cf,0 3px 7px rgba(26,39,58,.15)}
+.selected-paint{display:flex;align-items:center;gap:9px;padding:10px;border-radius:11px;background:#fff;border:1px solid #e0e6ed;font-size:12px;color:#586579}
+.selected-swatch{width:22px;height:22px;border-radius:50%;background:#1a1c20;border:2px solid white;box-shadow:0 0 0 1px #ccd4df}
+#hand-camera{top:12px;right:12px}
+#hand-status{top:12px}
+#toast{bottom:12px}
+body.focus-mode main{display:block}
+body.focus-mode .left-panel,body.focus-mode .right-panel{display:none}
+body.focus-mode #stage{height:100%;width:100%;padding:0}
+@media(max-width:760px){
+ body{grid-template-rows:auto minmax(0,1fr)}
+ main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"stage stage" "left right";overflow:hidden}
+ #stage{padding:7px;min-height:0}
+ .left-panel,.right-panel{padding:9px;gap:8px;overflow:hidden;border-top:1px solid #d9e0e9;box-shadow:0 -3px 14px rgba(29,43,62,.04)}
+ .left-panel{border-right:1px solid #d9e0e9}
+ .right-panel{border-left:1px solid #d9e0e9}
+ .panel-heading{font-size:9px}
+ .left-panel .tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .left-panel .tool,.left-panel .act{justify-content:center;padding:8px 5px;min-width:0}
+ .left-panel .tool span,.left-panel .act span{display:none}
+ .left-panel .setting-group{padding:7px}
+ .left-panel .preview{height:24px;margin:0 0 5px}
+ .left-panel .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+ .right-panel .palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+ .right-panel .sw{width:100%;min-width:0}
+ .right-panel .label{font-size:10px;margin:0}
+ .selected-paint{padding:5px;font-size:10px}
+ .selected-swatch{width:17px;height:17px}
+ #hand-camera{width:88px;top:7px;right:7px}
+ #hand-status{top:7px;left:7px;max-width:calc(100% - 110px);font-size:10px}
+ #toast{bottom:5px;font-size:10px}
+}
+@media(max-width:390px){
+ .left-panel,.right-panel{padding:7px 6px}
+ .right-panel .palette{gap:5px}
+ .left-panel .tool,.left-panel .act{padding:7px 3px}
+}
+
 </style>
 </head>
 <body>
@@ -112,21 +172,18 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
   <div class="brand" aria-label="KIWAMI"><svg viewBox="0 0 24 24" class="i" style="stroke-width:2.2"><path d="M4 18c4-1 5-7 8-9s5 1 8-3"/></svg>KIWAMI</div>
 </header>
 <main>
-  <aside aria-label="Tools">
+  <aside class="left-panel" aria-label="Painting settings">
+    <div class="panel-heading">TOOLS</div>
     <div class="tools" role="group" aria-label="Tool">
       <button class="tool" id="t-brush" aria-pressed="true" title="Brush (B)"><svg class="i" viewBox="0 0 24 24"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 114.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 00-3-3.02z"/></svg><span>Brush</span></button>
       <button class="tool" id="t-eraser" aria-pressed="false" title="Eraser (E)"><svg class="i" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7M5 11l9 9"/></svg><span>Eraser</span></button>
       <button class="tool" id="hand-toggle" aria-pressed="false" title="Start hand tracking"><svg class="i" viewBox="0 0 24 24"><path d="M8 11V5a1.7 1.7 0 013.4 0v5-7a1.7 1.7 0 013.4 0v7-5a1.7 1.7 0 013.4 0v7-3a1.7 1.7 0 013.4 0v7c0 4-2.7 7-6.5 7h-2.2c-2.3 0-3.7-.9-5-2.5L4 16a1.8 1.8 0 012.7-2.4L8 15z"/></svg><span>Hand Tracking</span></button>
     </div>
-    <div class="size">
-      <div class="label"><span>Size</span><span id="sizeVal">14</span></div>
+    <section class="setting-group size">
+      <div class="label"><span>Brush size</span><span id="sizeVal">14</span></div>
       <div class="preview"><div id="dot"></div></div>
       <input id="size" type="range" min="2" max="120" value="14" aria-label="Brush size">
-    </div>
-    <div class="colors">
-      <div class="label"><span>Color</span></div>
-      <div class="palette" id="palette" role="group" aria-label="Color palette"></div>
-    </div>
+    </section>
     <div class="actions">
       <button class="act danger" id="clear" title="Clear canvas"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>Clear</span></button>
       <button class="act" id="focus-mode" title="Toggle immersive studio (F)"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span>Focus</span></button>
@@ -140,6 +197,12 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
     <div id="hand-status" role="status" aria-live="polite">Hand tracking off</div>
     <div id="toast" role="status" aria-live="polite"></div>
   </section>
+  <aside class="right-panel" aria-label="Paint colours">
+    <div class="panel-heading">PAINT PALETTE</div>
+    <div class="label"><span>Choose a colour</span></div>
+    <div class="palette" id="palette" role="group" aria-label="Color palette"></div>
+    <div class="selected-paint"><span class="selected-swatch" id="selected-swatch"></span><span id="selected-name">Ink</span></div>
+  </aside>
 </main>
 <script>
 (() => {
@@ -158,7 +221,7 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
     const b = document.createElement('button');
     b.className = 'sw'; b.style.background = c; b.title = n; b.setAttribute('aria-label', n);
     b.setAttribute('aria-pressed', c === color);
-    b.onclick = () => { chooseColor(c); if (tool === 'eraser') setTool('brush'); pal.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); preview(); };
+    b.onclick = () => { chooseColor(c); $('#selected-swatch').style.background=c; $('#selected-name').textContent=n; if (tool === 'eraser') setTool('brush'); pal.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); preview(); };
     pal.appendChild(b);
   });
 
@@ -206,7 +269,8 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
 
   function chooseColor(c) {
     color = c;
-    if (brushBristles) brushBristles.material.color.set(c);
+    const selected=$('#selected-swatch'); if(selected) selected.style.background=c;
+    if (brushBristles) brushBristles.color.set(c);
     /* Keep each physical paint well's own pigment; only the brush changes colour. */
     if (tool === 'eraser') setTool('brush');
     preview();
@@ -234,8 +298,8 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
     scene.background = new THREE.Color(0xc7e1e8);
     scene.fog = new THREE.Fog(0xc7e1e8, 13, 32);
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    camera.position.set(0, 3.8, 10.8);
-    camera.lookAt(0, 1.9, 0);
+    camera.position.set(0, 3.35, 11.8);
+    camera.lookAt(0, 2.45, 0);
     const renderer = new THREE.WebGLRenderer({canvas:studioCanvas,antialias:true,alpha:false,powerPreference:'high-performance'});
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
     renderer.shadowMap.enabled = true;
@@ -254,38 +318,11 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x78966b));
     ground.rotation.x=-Math.PI/2; ground.position.y=-.06; ground.receiveShadow=true; scene.add(ground);
 
-    // Layered distant hills and a soft, open garden backdrop.
-    const hillMat = [mat(0x8eae8a),mat(0x9bb895),mat(0xabc5a1)];
-    [[-9,1.2,-12,7,2.4,2.4],[-2,1.1,-15,9,2.2,2.2],[7,1.5,-13,8,2.8,2.5],[13,1,-10,7,2,2]]
-      .forEach((v,i)=>{const h=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),hillMat[i%3]);h.position.set(v[0],v[1],v[2]);h.scale.set(v[3],v[4],v[5]);scene.add(h);});
-
-    // Natural trees use layered, irregular foliage rather than geometric cones.
-    function tree(x,z,h=3,spread=1) {
-      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.16,h*.55,10),mat(0x76543b));
-      trunk.position.set(x,h*.275,z);trunk.castShadow=true;scene.add(trunk);
-      for(let i=0;i<7;i++){
-        const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),mat(i%2?0x648b59:0x7da36a));
-        const a=i*2.399, r=spread*(.25+(i%3)*.12);
-        leaf.position.set(x+Math.cos(a)*r,h*.47+(i%3)*.3,z+Math.sin(a)*r);
-        leaf.scale.set(.9+(i%2)*.2,.8+(i%3)*.12,.85);leaf.castShadow=true;scene.add(leaf);
-      }
-    }
-    tree(-6,-2,4,1.1); tree(6,-3,3.8,1); tree(-8,3,3.2,.9); tree(8,2,3.4,.9);
-    // A few soft wildflowers and stepping stones make the garden feel lived-in.
-    const flowerStem=mat(0x6f9665), petalMats=[mat(0xf2d6c7),mat(0xf4e7a7),mat(0xd8c9ee)];
-    for(let i=0;i<15;i++){
-      const x=(i%2?1:-1)*(3.7+(i%4)*.42), z=-.8+Math.floor(i/2)*.72, h=.28+(i%3)*.08;
-      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,h,6),flowerStem);stem.position.set(x,h/2,z);scene.add(stem);
-      const head=new THREE.Group();head.position.set(x,h,z);scene.add(head);
-      for(let p=0;p<5;p++){const a=p*Math.PI*2/5,petal=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),petalMats[i%3]);petal.position.set(Math.cos(a)*.075,.012,Math.sin(a)*.075);petal.scale.set(1,.42,.7);head.add(petal);}
-      const center=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),mat(0xe6b95c));head.add(center);
-    }
-    for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.07,9),mat(0xb8b4a2));stone.position.set((i%2?-.25:.22),.015,-8+i*1.35);stone.rotation.y=i*.3;scene.add(stone);}
-    // A warm sun disc rests behind the distant hills.
-    const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(.62,24,16),new THREE.MeshBasicMaterial({color:0xffe7b3}));sunDisc.position.set(7,7,-17);scene.add(sunDisc);
-    // A subtle garden path leading toward the easel.
-    const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,15),mat(0xc9b99a));
-    path.rotation.x=-Math.PI/2;path.position.set(0,.005,-4);scene.add(path);
+    // Minimal neutral studio backdrop: no garden, hills, trees or decorative scenery.
+    const studioWall=new THREE.Mesh(new THREE.PlaneGeometry(40,24),mat(0xe7ebf0,.96));
+    studioWall.position.set(0,7,-7);scene.add(studioWall);
+    const studioFloor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),mat(0xd6dce4,.9));
+    studioFloor.rotation.x=-Math.PI/2;studioFloor.position.y=-.08;studioFloor.receiveShadow=true;scene.add(studioFloor);
 
     // Easel legs and crossbars.
     function beam(a,b,r,material) {
@@ -302,7 +339,7 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
 
     // Canvas frame and the live artwork texture.
     const frameMat=mat(0x9a7049), frameParts=[];
-    const boardW=4.0, boardH=2.68, boardY=2.48, boardZ=.03, frameT=.13;
+    const boardW=5.35, boardH=3.72, boardY=2.55, boardZ=.03, frameT=.13;
     const frameGroup=new THREE.Group();scene.add(frameGroup);
     const addFrame=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),frameMat);m.position.set(x,y,z);m.castShadow=true;frameGroup.add(m);};
     addFrame(boardW+frameT*2,frameT,.18,0,boardY+boardH/2+frameT/2,boardZ);
@@ -322,47 +359,33 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
     const brush=new THREE.Group();scene.add(brush);
     const bristlePivot=new THREE.Group();brush.add(bristlePivot);bristlePivot.position.y=.12;
     const bristleMat=new THREE.MeshStandardMaterial({color:color,roughness:.72});
-    const bristles=new THREE.Mesh(new THREE.ConeGeometry(.105,.34,16,3),bristleMat);
-    bristles.position.y=.17;bristles.castShadow=true;bristlePivot.add(bristles);
-    const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.22,20),mat(0xc5c9ca,.28));
+    const bristleBundle=new THREE.Group();bristlePivot.add(bristleBundle);
+    for(let i=0;i<13;i++){
+      const a=i*2.399,rad=.047*Math.sqrt(i/12);
+      const strand=new THREE.Mesh(new THREE.CylinderGeometry(.006,.018,.34,5,2),bristleMat);
+      strand.position.set(Math.cos(a)*rad,.17,Math.sin(a)*rad);
+      strand.rotation.z=Math.cos(a)*.12;strand.rotation.x=Math.sin(a)*.12;
+      strand.castShadow=true;bristleBundle.add(strand);
+    }
+    const bristles=bristleBundle;
+    const ferruleMat=new THREE.MeshStandardMaterial({color:0xc8cdd3,roughness:.22,metalness:.82});
+    const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.22,24),ferruleMat);
     ferrule.position.y=.47;brush.add(ferrule);
-    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.065,.09,1.12,16),mat(0xb77943,.48));
+    const handleMat=new THREE.MeshStandardMaterial({color:0x9b6038,roughness:.3,metalness:.05});
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.052,.09,1.12,24,4),handleMat);
     handle.position.y=1.12;handle.castShadow=true;brush.add(handle);
-    const endCap=new THREE.Mesh(new THREE.SphereGeometry(.066,12,8),mat(0x704b32));
+    const endCap=new THREE.Mesh(new THREE.SphereGeometry(.055,16,10),mat(0x704b32,.34));
     endCap.position.y=1.69;brush.add(endCap);
     brush.rotation.set(-.18,0,-.28);
-    const brushTargetPosition=new THREE.Vector3(2.7,1.55,1.15);
+    const brushTargetPosition=new THREE.Vector3(3.15,1.6,1.1);
     brush.position.copy(brushTargetPosition);
 
-    // A wooden painter's palette with raised, glossy colour wells.
-    const paletteGroup=new THREE.Group();paletteGroup.position.set(-2.55,1.02,1.15);paletteGroup.rotation.x=-.12;scene.add(paletteGroup);
-    const paletteBase=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.18,.13,48),mat(0xc49a6c));
-    paletteBase.scale.set(1.35,.5,.8);paletteBase.rotation.z=-.12;paletteBase.castShadow=true;paletteGroup.add(paletteBase);
-    const wells=[];
-    const wellColors=[['#1a1c20',-.82,-.1],['#e5484d',-.35,.28],['#f76b15',.12,.34],['#f5c518',.65,.18],
-      ['#30a46c',.8,-.25],['#12a594',.35,-.43],['#2f5bff',-.18,-.42],['#7c4dff',-.68,-.38],
-      ['#ff8fb1',-.98,.34],['#8b5e3c',.98,.43]];
-    wellColors.forEach(([c,x,z])=>{
-      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.2,.055,24),mat(0xe8ddcc,.38));
-      rim.position.set(x,.105,z);paletteGroup.add(rim);
-      const paintWell=new THREE.Mesh(new THREE.CylinderGeometry(.15,.17,.045,24),new THREE.MeshStandardMaterial({color:c,roughness:.28}));
-      paintWell.position.set(x,.145,z);paintWell.userData.paintColor=c;paintWell.castShadow=true;paletteGroup.add(paintWell);
-      wells.push({mesh:paintWell,color:c});
-    });
-
-    // Palette table, small jars and quiet garden details.
-    const tableTop=new THREE.Mesh(new THREE.BoxGeometry(3.2,.16,1.9),wood);tableTop.position.set(-2.45,.86,1.25);tableTop.castShadow=true;scene.add(tableTop);
-    for(const x of [-3.75,-1.15]) for(const z of [.55,1.95]) {
-      const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.82,.12),darkWood);leg.position.set(x,.42,z);scene.add(leg);
-    }
-    const jarMat=new THREE.MeshStandardMaterial({color:0xdce7e7,transparent:true,opacity:.55,roughness:.2,metalness:.05});
-    const jar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,.48,20),jarMat);jar.position.set(-3.55,1.2,1.45);scene.add(jar);
-    const water=new THREE.Mesh(new THREE.CircleGeometry(.15,24),mat(0x8fcbd3,.2));water.rotation.x=-Math.PI/2;water.position.set(-3.55,1.445,1.45);scene.add(water);
+    // Colour selection lives in the right-hand UI palette for a cleaner painting workspace.
 
     const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
-    const cameraHome=new THREE.Vector3(0,3.8,10.8), lookHome=new THREE.Vector3(0,1.9,0), cameraTarget=new THREE.Vector3().copy(cameraHome);
+    const cameraHome=new THREE.Vector3(0,3.35,11.8), lookHome=new THREE.Vector3(0,2.45,0), cameraTarget=new THREE.Vector3().copy(cameraHome);
     let pointerActive=false;
-    const wellsMeshes=wells.map(w=>w.mesh);
+
     function resize3D() {
       const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
       renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -393,20 +416,15 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
     function onPointerMove(e) {
       const r=renderer.domElement.getBoundingClientRect();
       pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
-      cameraTarget.set(cameraHome.x+pointer.x*.18,cameraHome.y+pointer.y*.1,cameraHome.z);
+      cameraTarget.set(cameraHome.x+pointer.x*.10,cameraHome.y+pointer.y*.06,cameraHome.z);
       raycaster.setFromCamera(pointer,camera);
-      const hits=raycaster.intersectObjects([board,...wellsMeshes],false);
+      const hits=raycaster.intersectObject(board,false);
       if(hits.length) {
-        const hit=hits[0];
-        if(hit.object===board) {
-          const p=canvasPointFromHit(hit);positionBrushOnCanvas(p);
-          if(drawing3D) drawCanvasPoint(p);
-          brushTargetBend.x=Math.max(-.38,Math.min(.38,(e.movementX||0)*.006));
-          brushTargetBend.y=Math.max(-.38,Math.min(.38,(e.movementY||0)*.006));
-        } else {
-          brushTargetPosition.set(hit.object.position.x-2.55,1.42,hit.object.position.z+1.15);
-          brushTargetBend.x=.12;brushTargetBend.y=-.08;
-        }
+        const p=canvasPointFromHit(hits[0]);
+        positionBrushOnCanvas(p);
+        if(drawing3D) drawCanvasPoint(p);
+        brushTargetBend.x=Math.max(-.38,Math.min(.38,(e.movementX||0)*.006));
+        brushTargetBend.y=Math.max(-.38,Math.min(.38,(e.movementY||0)*.006));
       }
     }
     let drawing3D=false;
@@ -415,29 +433,18 @@ aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
       const r=renderer.domElement.getBoundingClientRect();
       pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
       raycaster.setFromCamera(pointer,camera);
-      const hits=raycaster.intersectObjects([board,...wellsMeshes],false);
+      const hits=raycaster.intersectObject(board,false);
       if(!hits.length)return;
-      const hit=hits[0];
-      if(hit.object===board) {
-        drawing3D=true;renderer.domElement.setPointerCapture(e.pointerId);
-        const p=canvasPointFromHit(hit);brushLastPoint=null;drawCanvasPoint(p);positionBrushOnCanvas(p);
-      } else {
-        const picked=hit.object.userData.paintColor;
-        chooseColor(picked);selectedWell=hit.object;
-        brushTargetPosition.set(hit.object.position.x-2.55,1.45,hit.object.position.z+1.15);
-        brushBristles.material.color.set(picked);
-        brushTargetBend.x=.28;
-        toast('Brush dipped · '+picked.toUpperCase());
-      }
+      drawing3D=true;renderer.domElement.setPointerCapture(e.pointerId);
+      const p=canvasPointFromHit(hits[0]);brushLastPoint=null;drawCanvasPoint(p);positionBrushOnCanvas(p);
     });
     const stopDraw=()=>{drawing3D=false;endCanvasStroke();};
     renderer.domElement.addEventListener('pointerup',stopDraw);
     renderer.domElement.addEventListener('pointercancel',stopDraw);
     renderer.domElement.addEventListener('pointerleave',()=>{if(!drawing3D)endCanvasStroke();});
 
-    studio={scene,camera,renderer,board,wells,resize3D,brush,bristlePivot,positionBrushOnCanvas,moveBrush};
-    brushTip=brush;brushBristles=bristles;
-    wells.forEach(w=>w.mesh.material.color.set(w.color));
+    studio={scene,camera,renderer,board,resize3D,brush,bristlePivot,positionBrushOnCanvas,moveBrush};
+    brushTip=brush;brushBristles=bristleMat;
     resize3D();
     const clock=new THREE.Clock();
     const moteCount=30, motePositions=new Float32Array(moteCount*3);

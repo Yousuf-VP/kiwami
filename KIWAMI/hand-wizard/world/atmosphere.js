@@ -55,7 +55,7 @@ export function createAtmosphere(scene, camera, sun) {
         float fbm(vec2 p) {
           float v = 0.0, a = 0.5;
           mat2 m = mat2(1.6,1.2,-1.2,1.6);
-          for(int i=0;i<5;i++){ v += noise2(p)*a; p=m*p; a*=0.5; }
+          for(int i=0;i<4;i++){ v += noise2(p)*a; p=m*p; a*=0.5; }
           return v;
         }
         void main() {
@@ -125,11 +125,11 @@ export function createAtmosphere(scene, camera, sun) {
         void main(){
           vec2 delta=(vUv-sunScreen);
           float dist=length(delta);
-          vec2 stepUV=delta/36.0;
+          vec2 stepUV=delta/20.0;
           vec2 p=vUv;
           float shafts=0.0;
           float illumination=1.0;
-          for(int i=0;i<48;i++){
+          for(int i=0;i<20;i++){
             p-=stepUV;
             float n=hash(floor(p*vec2(95.0,65.0)+time*0.12));
             float streak=smoothstep(0.34,0.96,n);
@@ -138,7 +138,7 @@ export function createAtmosphere(scene, camera, sun) {
           }
           float centerFade=1.0-smoothstep(0.02,0.72,dist);
           float edgeFade=smoothstep(0.0,0.18,dist);
-          float alpha=shafts/48.0*centerFade*edgeFade*intensity*0.34;
+          float alpha=shafts/20.0*centerFade*edgeFade*intensity*0.34;
           gl_FragColor=vec4(1.0,0.64,0.36,alpha);
         }
       `

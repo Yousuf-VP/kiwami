@@ -113,3 +113,65 @@
 /* Make the complete game tile an obvious, reliable click target. */
 .game-card[data-game-card-launch] { cursor: pointer !important; pointer-events: auto !important; touch-action: manipulation; }
 .game-card[data-game-card-launch] > * { pointer-events: auto; }
+
+
+/* RESTORE SHARED 3D CARD DEPTH — keep the stability layer's layout safeguards,
+   but allow the original tilt, parallax and tactile press response again. */
+.kiwami-3d-panel,
+.game-card {
+  transform-style: preserve-3d !important;
+  perspective: 1100px;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.kiwami-3d-panel.is-3d-hover,
+.kiwami-3d-panel.hand-cursor-hover,
+.game-card.is-3d-hover,
+.game-card.hand-cursor-hover {
+  transform:
+    perspective(1100px)
+    rotateX(var(--card-rx, 0deg))
+    rotateY(var(--card-ry, 0deg))
+    translate3d(0, calc(var(--card-lift, 0px) * -1), 0)
+    scale(var(--card-scale, 1)) !important;
+  transform-style: preserve-3d !important;
+  z-index: 20;
+}
+.game-card .game-art { transform: translateZ(15px) !important; transform-style: preserve-3d !important; }
+.game-card .game-card-content { transform: translateZ(9px) !important; transform-style: preserve-3d !important; }
+
+/* Physical press: the card compresses briefly without losing its pointer tilt. */
+.kiwami-3d-panel.is-pressed,
+.game-card.is-pressed {
+  transform:
+    perspective(1100px)
+    rotateX(var(--card-rx, 0deg))
+    rotateY(var(--card-ry, 0deg))
+    translate3d(0, 2px, 0)
+    scale(.985) !important;
+  filter: brightness(.96) saturate(1.05);
+  box-shadow: 0 10px 24px rgba(0,0,0,.42), inset 0 2px 7px rgba(0,0,0,.2) !important;
+}
+.game-card.is-pressed .game-art,
+.game-card.is-pressed .game-card-content { transform: translateZ(5px) scale(.995) !important; }
+@media (max-width: 950px) {
+  .kiwami-3d-panel.is-3d-hover,
+  .kiwami-3d-panel.hand-cursor-hover,
+  .game-card.is-3d-hover,
+  .game-card.hand-cursor-hover {
+    transform:
+      perspective(1100px)
+      rotateX(var(--card-rx, 0deg))
+      rotateY(var(--card-ry, 0deg))
+      translate3d(0, calc(var(--card-lift, 0px) * -1), 0)
+      scale(var(--card-scale, 1)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kiwami-3d-panel,
+  .kiwami-3d-panel.is-3d-hover,
+  .kiwami-3d-panel.is-pressed,
+  .game-card,
+  .game-card.is-3d-hover,
+  .game-card.is-pressed { transform: none !important; will-change: auto !important; }
+}

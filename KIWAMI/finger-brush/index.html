@@ -1,665 +1,81 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FINGER BRUSH — KIWAMI</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FINGER BRUSH — KIWAMI</title>
 <style>
-:root{--bg:#e8eee8;--panel:rgba(250,252,247,.9);--ink:#27352e;--mute:#718078;--line:rgba(105,130,111,.2);--accent:#628b70;--soft:#edf3eb}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr;background:radial-gradient(ellipse at 50% 0%,#f5f7ed 0%,#e7eee5 55%,#dce8df 100%);color:var(--ink);font:14px/1.4 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-header{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;padding-top:env(safe-area-inset-top,0);background:rgba(250,252,247,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
-h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.16em}
-.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.2em;font-size:12px;color:var(--mute)}
-.brand svg{width:18px;height:18px}
-main{display:grid;grid-template-columns:auto 1fr;min-height:0}
-aside{width:156px;padding:14px;display:flex;flex-direction:column;gap:18px;background:rgba(250,252,247,.76);backdrop-filter:blur(16px);border-right:1px solid var(--line);overflow-y:auto}
-.label{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;color:var(--mute)}
-.tools{display:grid;gap:6px}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.tool,.act{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);transition:background .12s,border-color .12s,color .12s}
-.tool:hover,.act:hover{background:var(--soft)}
-.tool[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.act.danger.armed{background:#e5484d;border-color:#e5484d;color:#fff}
-svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.preview{height:50px;display:grid;place-items:center;margin-bottom:8px;border-radius:10px;background:var(--soft)}
-#dot{border-radius:50%;background:var(--ink);min-width:2px;min-height:2px}
-input[type=range]{width:100%;margin:0;accent-color:var(--ink)}
-.palette{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sw{aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;transition:transform .12s}
-.sw:hover{transform:scale(1.08)}
-.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
-.actions{display:grid;gap:6px;margin-top:auto}
-#stage{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;background:linear-gradient(#c9e5ed 0%,#e6efdf 55%,#a9c79b 100%);isolation:isolate}
-#sheet{display:none}
-#paint{display:none}
-#studio3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
-canvas{touch-action:none}
-#toast{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-#toast.on{opacity:1}
-#focus-mode{font-size:11px;letter-spacing:.04em}
-body.focus-mode{display:block}
-body.focus-mode>header{display:none}
-body.focus-mode main{display:block}
-body.focus-mode aside{display:none}
-body.focus-mode main{height:100dvh}
-body.focus-mode #stage{height:100%;width:100%}
-#studio3d{filter:saturate(1.04)}
-@media(min-width:721px){aside{box-shadow:8px 0 30px rgba(67,91,69,.035)}}
-#hand-camera{position:absolute;right:14px;top:14px;width:clamp(112px,17vw,180px);aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#111;transform:scaleX(-1);display:none;z-index:2;pointer-events:none}
-#hand-status{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:rgba(26,28,32,.88);color:#fff;font-size:12px;white-space:nowrap;display:none;z-index:2;pointer-events:none}
-@media (max-width:720px){
-  header{padding-left:14px;padding-right:14px}
-  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  #stage{padding:12px;grid-row:1}
-  aside{grid-row:2;width:auto;border-right:0;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0));gap:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;overflow:visible;min-width:0}
-  .tools{grid-auto-flow:column}
-  .tool span,.act span{display:none}
-  #hand-camera{top:8px;right:8px;width:104px}
-  #hand-status{top:8px;left:8px;transform:none;max-width:calc(100% - 128px);overflow:hidden;text-overflow:ellipsis}
-  .tool,.act{width:auto;padding:10px}
-  .size{display:flex;align-items:center;gap:10px;min-width:0}
-  .size .label{display:none}
-  .preview{width:44px;height:44px;margin:0;flex:none}
-  .colors{grid-column:1/-1;grid-row:2;min-width:0}
-  .colors .label{display:none}
-  .palette{display:flex;overflow-x:auto;gap:10px;padding:4px 2px}
-  .sw{width:30px;flex:none}
-  .actions{grid-auto-flow:column;grid-row:1;grid-column:3;margin:0}
-  #toast{bottom:2px}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-
-/* Cartoon Studio visual pass */
-:root{--bg:#fff2dc;--panel:#fffdf7;--ink:#3d315b;--mute:#786d91;--line:#e8d8f5;--accent:#8b5cf6;--soft:#f2eaff}
-body{background:radial-gradient(ellipse at 12% 8%,#fff7cb 0%,transparent 35%),radial-gradient(ellipse at 90% 16%,#ffd9ec 0%,transparent 34%),linear-gradient(145deg,#fff2dc,#e6f7ff 58%,#f5e7ff);color:var(--ink)}
-header{height:60px;background:rgba(255,253,247,.9);border-bottom:3px solid #e8d8f5;box-shadow:0 5px 0 rgba(103,75,143,.07)}
-h1{font-size:16px;letter-spacing:.13em;color:#6841b8}
-.brand{color:#8b5cf6}
-.brand svg{color:#ff8a5b}
-aside{background:rgba(255,253,247,.88);border-right:3px solid #e8d8f5;gap:16px}
-.tool,.act{border:2px solid #e5d7f3;border-radius:16px;background:#fffdf7;box-shadow:0 3px 0 #e8d8f5;transition:transform .14s,box-shadow .14s,background .14s}
-.tool:hover,.act:hover{background:#f5efff;transform:translateY(-2px);box-shadow:0 5px 0 #e1d2f2}
-.tool:active,.act:active{transform:translateY(2px);box-shadow:0 1px 0 #e1d2f2}
-.tool[aria-pressed=true]{background:#8b5cf6;border-color:#7547dc;color:white;box-shadow:0 3px 0 #6338bd}
-.act.danger.armed{background:#ff6b79;border-color:#e85068;box-shadow:0 3px 0 #ca3e59}
-.preview{border:2px dashed #dfcef4;border-radius:16px;background:#fff7df}
-#dot{background:#8b5cf6}
-.sw{border:3px solid white;box-shadow:0 2px 0 rgba(61,49,91,.15),0 0 0 1px #dfd2ef;transition:transform .14s,box-shadow .14s}
-.sw:hover{transform:translateY(-3px) scale(1.08)}
-.sw[aria-pressed=true]{box-shadow:0 0 0 3px #8b5cf6,0 3px 0 rgba(61,49,91,.16)}
-#stage{background:linear-gradient(180deg,#9de4ff 0%,#d8f5ff 45%,#fff0c9 100%)}
-#toast{background:#513b83;border:2px solid rgba(255,255,255,.85);box-shadow:0 5px 18px rgba(52,35,86,.2);padding:7px 15px;font-weight:650}
-#hand-status{background:rgba(81,59,131,.92);border:1px solid rgba(255,255,255,.65);border-radius:14px}
-#hand-camera{border:3px solid white;border-radius:16px;box-shadow:0 5px 20px rgba(52,35,86,.2)}
-@media(max-width:720px){
- header{height:54px}
- aside{border-top:3px solid #e8d8f5;gap:8px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0))}
- .tool,.act{border-radius:14px;box-shadow:0 2px 0 #e8d8f5}
- .tool:active,.act:active{transform:translateY(1px);box-shadow:0 1px 0 #e8d8f5}
- #stage{padding:8px}
- .palette{gap:9px}
- .sw{width:32px}
-}
-
-
-/* Focused painting desk: neutral studio, large canvas, tools left, pigments right. */
-html,body{height:100%;min-height:100%;overflow:hidden}
-body{background:#e9edf2;color:#273344}
-main{display:grid;grid-template-columns:164px minmax(0,1fr) 176px;grid-template-areas:"left stage right";min-height:0;min-width:0}
-.left-panel{grid-area:left;width:auto;min-width:0;padding:16px 12px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;background:#f8fafc;border-right:1px solid #d9e0e9;box-shadow:4px 0 18px rgba(29,43,62,.045);z-index:1}
-.right-panel{grid-area:right;width:auto;min-width:0;padding:16px 12px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:#f8fafc;border-left:1px solid #d9e0e9;box-shadow:-4px 0 18px rgba(29,43,62,.045);z-index:1}
-.panel-heading{font-size:10px;font-weight:850;letter-spacing:.16em;color:#778397}
-.left-panel .tools{grid-template-columns:1fr}
-.left-panel .tool,.left-panel .act{justify-content:flex-start;border:1px solid #d9e0e9;border-radius:11px;background:#fff;box-shadow:0 2px 0 #e3e8ef;padding:10px}
-.left-panel .tool[aria-pressed=true]{background:#6e56cf;border-color:#6047c0;color:#fff;box-shadow:0 2px 0 #4d39a5}
-.left-panel .tool:active,.left-panel .act:active{transform:translateY(1px);box-shadow:0 1px 0 #dce2eb}
-.left-panel .setting-group{padding:11px;border:1px solid #e0e6ed;border-radius:13px;background:#fff}
-.left-panel .preview{height:48px;background:#f1f4f8;border:1px dashed #d5dce6;border-radius:9px}
-.left-panel #dot{background:#6e56cf}
-.left-panel input[type=range]{accent-color:#6e56cf}
-.left-panel .actions{display:grid;gap:8px;margin-top:auto}
-.left-panel .act.danger.armed{background:#e85c69;color:#fff}
-#stage{grid-area:stage;min-width:0;min-height:0;padding:14px;overflow:hidden;background:#e9edf2;isolation:isolate}
-#studio3d{filter:none}
-.right-panel .palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
-.right-panel .sw{width:100%;aspect-ratio:1;border:3px solid #fff;box-shadow:0 2px 4px rgba(26,39,58,.16),0 0 0 1px #d7dee8}
-.right-panel .sw[aria-pressed=true]{box-shadow:0 0 0 3px #6e56cf,0 3px 7px rgba(26,39,58,.15)}
-.selected-paint{display:flex;align-items:center;gap:9px;padding:10px;border-radius:11px;background:#fff;border:1px solid #e0e6ed;font-size:12px;color:#586579}
-.selected-swatch{width:22px;height:22px;border-radius:50%;background:#1a1c20;border:2px solid white;box-shadow:0 0 0 1px #ccd4df}
-#hand-camera{top:12px;right:12px}
-#hand-status{top:12px}
-#toast{bottom:12px}
-body.focus-mode main{display:block}
-body.focus-mode .left-panel,body.focus-mode .right-panel{display:none}
-body.focus-mode #stage{height:100%;width:100%;padding:0}
-@media(max-width:760px){
- body{grid-template-rows:auto minmax(0,1fr)}
- main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"stage stage" "left right";overflow:hidden}
- #stage{padding:7px;min-height:0}
- .left-panel,.right-panel{padding:9px;gap:8px;overflow:hidden;border-top:1px solid #d9e0e9;box-shadow:0 -3px 14px rgba(29,43,62,.04)}
- .left-panel{border-right:1px solid #d9e0e9}
- .right-panel{border-left:1px solid #d9e0e9}
- .panel-heading{font-size:9px}
- .left-panel .tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
- .left-panel .tool,.left-panel .act{justify-content:center;padding:8px 5px;min-width:0}
- .left-panel .tool span,.left-panel .act span{display:none}
- .left-panel .setting-group{padding:7px}
- .left-panel .preview{height:24px;margin:0 0 5px}
- .left-panel .actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
- .right-panel .palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
- .right-panel .sw{width:100%;min-width:0}
- .right-panel .label{font-size:10px;margin:0}
- .selected-paint{padding:5px;font-size:10px}
- .selected-swatch{width:17px;height:17px}
- #hand-camera{width:88px;top:7px;right:7px}
- #hand-status{top:7px;left:7px;max-width:calc(100% - 110px);font-size:10px}
- #toast{bottom:5px;font-size:10px}
-}
-@media(max-width:390px){
- .left-panel,.right-panel{padding:7px 6px}
- .right-panel .palette{gap:5px}
- .left-panel .tool,.left-panel .act{padding:7px 3px}
-}
-
-</style>
-</head>
-<body>
-<header>
-  <h1>FINGER BRUSH</h1>
-  <div class="brand" aria-label="KIWAMI"><svg viewBox="0 0 24 24" class="i" style="stroke-width:2.2"><path d="M4 18c4-1 5-7 8-9s5 1 8-3"/></svg>KIWAMI</div>
-</header>
+:root{--ink:#263247;--muted:#78869a;--line:#e0e6ef;--panel:#fff;--accent:#7357d5;--bg:#f3f5f9}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:grid;grid-template-rows:58px 1fr;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#fff;border-bottom:1px solid var(--line)}h1{font-size:15px;letter-spacing:.16em;margin:0;color:#5d49b4}.brand{font-size:11px;letter-spacing:.2em;font-weight:800;color:#8290a3}
+main{min-height:0;display:grid;grid-template-columns:174px minmax(0,1fr) 190px;gap:0}
+aside{background:#fff;min-width:0;padding:16px 12px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
+.heading{font-size:10px;letter-spacing:.16em;font-weight:850;color:var(--muted)}
+.group{border:1px solid var(--line);border-radius:12px;padding:10px}.label{display:flex;justify-content:space-between;color:#647287;font-size:12px;margin-bottom:8px}
+button{font:inherit;color:inherit;cursor:pointer}.tools{display:grid;gap:7px}.tool,.action{display:flex;align-items:center;gap:9px;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left}.tool[aria-pressed=true]{background:#f0edff;border-color:#bdb0f3;color:#5c45bf}.tool:hover,.action:hover{background:#f7f8fc}
+input[type=range]{width:100%;accent-color:var(--accent)}.size-preview{height:38px;display:grid;place-items:center;background:#f4f6fa;border-radius:8px;margin-bottom:8px}.dot{border-radius:50%;background:#20232a}
+.actions{display:grid;gap:7px;margin-top:auto}.action.danger{color:#c34d5a}.action:disabled{opacity:.4;cursor:not-allowed}
+.palette{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.swatch{aspect-ratio:1;border:3px solid white;border-radius:50%;box-shadow:0 0 0 1px #d8deea;padding:0}.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
+.selected{display:flex;align-items:center;gap:8px;font-size:12px;color:#657287}.selected i{width:22px;height:22px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #cbd3df}
+#stage{position:relative;min-width:0;min-height:0;display:grid;place-items:center;padding:24px;overflow:hidden;background:#edf0f5}
+#paper{display:block;width:min(100%,1100px);height:min(100%,820px);background:#fff;border:1px solid #e1e5eb;border-radius:5px;box-shadow:0 12px 38px rgba(32,45,68,.12);touch-action:none;cursor:none}
+#brush3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#camera{position:absolute;right:14px;top:14px;width:130px;aspect-ratio:4/3;object-fit:cover;transform:scaleX(-1);border-radius:10px;border:2px solid white;display:none;z-index:3}
+#status{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:6px 12px;background:#263247;color:white;border-radius:99px;font-size:12px;display:none;z-index:3;white-space:nowrap}
+#toast{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:7px 13px;background:#263247;color:white;border-radius:20px;opacity:0;pointer-events:none;z-index:4}#toast.show{opacity:1}
+@media(max-width:760px){body{grid-template-rows:50px 1fr}header{padding:0 14px}main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"stage stage" "left right"}#stage{grid-area:stage;padding:9px}.left{grid-area:left;border-right:1px solid var(--line)}.right{grid-area:right;border-left:0}.left,.right{padding:9px;gap:8px;max-height:220px}.heading{font-size:9px}.tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tool,.action{justify-content:center;padding:8px 4px;font-size:11px}.tool span,.action span{display:none}.group{padding:7px}.size-preview{height:24px;margin-bottom:5px}.palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.swatch{min-width:0}.actions{grid-template-columns:repeat(3,1fr);gap:5px;margin:0}.selected{font-size:10px}#camera{width:90px;top:7px;right:7px}#status{top:7px;left:7px;transform:none;font-size:10px;max-width:calc(100% - 110px);overflow:hidden}#toast{bottom:5px;font-size:11px}}
+@media(max-width:390px){.left,.right{padding:7px 6px}.tool,.action{padding:7px 2px}.palette{gap:4px}}
+</style></head><body>
+<header><h1>FINGER BRUSH</h1><div class="brand">KIWAMI · CREATIVE STUDIO</div></header>
 <main>
-  <aside class="left-panel" aria-label="Painting settings">
-    <div class="panel-heading">TOOLS</div>
-    <div class="tools" role="group" aria-label="Tool">
-      <button class="tool" id="t-brush" aria-pressed="true" title="Brush (B)"><svg class="i" viewBox="0 0 24 24"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 114.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 00-3-3.02z"/></svg><span>Brush</span></button>
-      <button class="tool" id="t-eraser" aria-pressed="false" title="Eraser (E)"><svg class="i" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7M5 11l9 9"/></svg><span>Eraser</span></button>
-      <button class="tool" id="hand-toggle" aria-pressed="false" title="Start hand tracking"><svg class="i" viewBox="0 0 24 24"><path d="M8 11V5a1.7 1.7 0 013.4 0v5-7a1.7 1.7 0 013.4 0v7-5a1.7 1.7 0 013.4 0v7-3a1.7 1.7 0 013.4 0v7c0 4-2.7 7-6.5 7h-2.2c-2.3 0-3.7-.9-5-2.5L4 16a1.8 1.8 0 012.7-2.4L8 15z"/></svg><span>Hand Tracking</span></button>
-    </div>
-    <section class="setting-group size">
-      <div class="label"><span>Brush size</span><span id="sizeVal">14</span></div>
-      <div class="preview"><div id="dot"></div></div>
-      <input id="size" type="range" min="2" max="120" value="14" aria-label="Brush size">
-    </section>
-    <div class="actions">
-      <button class="act danger" id="clear" title="Clear canvas"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>Clear</span></button>
-      <button class="act" id="focus-mode" title="Toggle immersive studio (F)"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span>Focus</span></button>
-      <button class="act" id="save" title="Save artwork as PNG"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Save</span></button>
-    </div>
-  </aside>
-  <section id="stage" aria-label="3D painting studio">
-    <canvas id="studio3d" aria-label="Interactive 3D painting studio"></canvas>
-    <div id="sheet"><canvas id="paint" aria-label="Painting canvas"></canvas></div>
-    <video id="hand-camera" playsinline muted aria-label="Hand tracking camera preview"></video>
-    <div id="hand-status" role="status" aria-live="polite">Hand tracking off</div>
-    <div id="toast" role="status" aria-live="polite"></div>
-  </section>
-  <aside class="right-panel" aria-label="Paint colours">
-    <div class="panel-heading">PAINT PALETTE</div>
-    <div class="label"><span>Choose a colour</span></div>
-    <div class="palette" id="palette" role="group" aria-label="Color palette"></div>
-    <div class="selected-paint"><span class="selected-swatch" id="selected-swatch"></span><span id="selected-name">Ink</span></div>
-  </aside>
+<aside class="left" aria-label="Painting tools"><div class="heading">TOOLS & SETTINGS</div>
+<div class="tools"><button class="tool" id="brush" aria-pressed="true">🖌️ <span>Brush</span></button><button class="tool" id="eraser" aria-pressed="false">◩ <span>Eraser</span></button><button class="tool" id="hand" aria-pressed="false">✋ <span>Hand tracking</span></button></div>
+<section class="group"><div class="label"><span>Brush size</span><b id="sizeText">14</b></div><div class="size-preview"><i class="dot" id="dot"></i></div><input id="size" type="range" min="2" max="90" value="14"></section>
+<section class="group"><div class="label">Stroke feel</div><input id="smooth" type="range" min="0" max="90" value="42" aria-label="Stroke smoothing"><div class="label"><span>Soft</span><span>Precise</span></div></section>
+<div class="actions"><button class="action" id="undo">↶ <span>Undo</span></button><button class="action" id="redo">↷ <span>Redo</span></button><button class="action danger" id="clear">⌫ <span>Clear</span></button><button class="action" id="save">↓ <span>Save PNG</span></button></div>
+</aside>
+<section id="stage" aria-label="2D painting workspace"><canvas id="paper" width="2400" height="1600" aria-label="White 2D drawing canvas"></canvas><canvas id="brush3d"></canvas><video id="camera" playsinline muted></video><div id="status">Hand tracking off</div><div id="toast"></div></section>
+<aside class="right" aria-label="Colour palette"><div class="heading">PAINT PALETTE</div><div class="label">Choose a colour</div><div class="palette" id="palette"></div><div class="selected"><i id="selectedColor"></i><span id="selectedName">Ink</span></div></aside>
 </main>
 <script>
-(() => {
-  const $ = s => document.querySelector(s);
-  const stage = $('#stage'), sheet = $('#sheet'), cv = $('#paint'), ctx = cv.getContext('2d');
-  // Artwork keeps a fixed resolution; only its on-screen size changes, so resizing never loses paint.
-  const portrait = stage.clientHeight > stage.clientWidth * 1.05;
-  const W = cv.width = portrait ? 1600 : 2400;
-  const H = cv.height = portrait ? 2000 : 1600;
-  const COLORS = [['Ink','#1a1c20'],['Graphite','#6b7078'],['Red','#e5484d'],['Orange','#f76b15'],['Yellow','#f5c518'],['Green','#30a46c'],
-                  ['Teal','#12a594'],['Sky','#7cc4ff'],['Blue','#2f5bff'],['Violet','#7c4dff'],['Pink','#ff8fb1'],['Brown','#8b5e3c']];
-  let tool = 'brush', color = COLORS[0][1], size = 14, scale = 1;
-
-  const pal = $('#palette');
-  COLORS.forEach(([n, c]) => {
-    const b = document.createElement('button');
-    b.className = 'sw'; b.style.background = c; b.title = n; b.setAttribute('aria-label', n);
-    b.setAttribute('aria-pressed', c === color);
-    b.onclick = () => { chooseColor(c); $('#selected-swatch').style.background=c; $('#selected-name').textContent=n; if (tool === 'eraser') setTool('brush'); pal.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); preview(); };
-    pal.appendChild(b);
-  });
-
-  function setTool(t) {
-    tool = t;
-    $('#t-brush').setAttribute('aria-pressed', t === 'brush');
-    $('#t-eraser').setAttribute('aria-pressed', t === 'eraser');
-    preview();
-  }
-  $('#t-brush').onclick = () => setTool('brush');
-  $('#t-eraser').onclick = () => setTool('eraser');
-
-  function setSize(v) { size = Math.max(2, Math.min(120, v)); $('#size').value = size; $('#sizeVal').textContent = size; preview(); }
-  $('#size').oninput = e => setSize(+e.target.value);
-
-  function preview() {
-    const d = $('#dot'), px = Math.min(44, size * scale);
-    d.style.width = d.style.height = px + 'px';
-    d.style.background = tool === 'eraser' ? '#fff' : color;
-    d.style.boxShadow = tool === 'eraser' ? '0 0 0 1.5px #9aa0a8' : 'none';
-  }
-
-  let studio = null, brushTip = null, brushBristles = null, canvasTexture = null;
-  let brushLastPoint = null, brushVelocity = {x:0,y:0}, brushTargetBend = {x:0,y:0};
-  let selectedWell = null;
-
-  function fit() {
-    const cs = getComputedStyle(stage);
-    const aw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const ah = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    scale = Math.max(0.05, Math.min(aw / W, ah / H));
-    sheet.style.width = Math.floor(W * scale) + 'px';
-    sheet.style.height = Math.floor(H * scale) + 'px';
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    if (studio) studio.resize3D();
-    preview();
-  }
-  new ResizeObserver(fit).observe(stage);
-  fit();
-
-  // 3D studio: easel, textured canvas, flexible brush, paint wells and a calm garden.
-
-  const studioCanvas = $('#studio3d');
-  const smoothPoint = (a,b,t) => ({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
-
-  function chooseColor(c) {
-    color = c;
-    const selected=$('#selected-swatch'); if(selected) selected.style.background=c;
-    if (brushBristles) brushBristles.color.set(c);
-    /* Keep each physical paint well's own pigment; only the brush changes colour. */
-    if (tool === 'eraser') setTool('brush');
-    preview();
-  }
-
-  function drawCanvasPoint(p) {
-    style();
-    if (!brushLastPoint) {
-      ctx.beginPath(); ctx.arc(p.x,p.y,size/2,0,Math.PI*2); ctx.fill();
-    } else {
-      const m = {x:(brushLastPoint.x+p.x)/2,y:(brushLastPoint.y+p.y)/2};
-      ctx.beginPath(); ctx.moveTo(brushLastPoint.x,brushLastPoint.y);
-      ctx.quadraticCurveTo(brushLastPoint.x,brushLastPoint.y,m.x,m.y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(p.x,p.y); ctx.stroke();
-    }
-    brushLastPoint = p;
-    if (canvasTexture) canvasTexture.needsUpdate = true;
-  }
-
-  function endCanvasStroke() { brushLastPoint = null; }
-
-  async function init3DStudio() {
-    const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xc7e1e8);
-    scene.fog = new THREE.Fog(0xc7e1e8, 13, 32);
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    camera.position.set(0, 3.35, 11.8);
-    camera.lookAt(0, 2.45, 0);
-    const renderer = new THREE.WebGLRenderer({canvas:studioCanvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-
-    scene.add(new THREE.HemisphereLight(0xeaf7ff,0x73865b,2.0));
-    const sun = new THREE.DirectionalLight(0xfff0d6,3.0);
-    sun.position.set(-5,9,7); sun.castShadow = true;
-    sun.shadow.mapSize.set(768,768); sun.shadow.camera.left=-9; sun.shadow.camera.right=9;
-    sun.shadow.camera.top=9; sun.shadow.camera.bottom=-9; scene.add(sun);
-
-    const mat = (color,roughness=.8) => new THREE.MeshStandardMaterial({color,roughness});
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x78966b));
-    ground.rotation.x=-Math.PI/2; ground.position.y=-.06; ground.receiveShadow=true; scene.add(ground);
-
-    // Minimal neutral studio backdrop: no garden, hills, trees or decorative scenery.
-    const studioWall=new THREE.Mesh(new THREE.PlaneGeometry(40,24),mat(0xe7ebf0,.96));
-    studioWall.position.set(0,7,-7);scene.add(studioWall);
-    const studioFloor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),mat(0xd6dce4,.9));
-    studioFloor.rotation.x=-Math.PI/2;studioFloor.position.y=-.08;studioFloor.receiveShadow=true;scene.add(studioFloor);
-
-    // Easel legs and crossbars.
-    function beam(a,b,r,material) {
-      const d=new THREE.Vector3().subVectors(b,a), m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),material);
-      m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
-      m.castShadow=true;scene.add(m);return m;
-    }
-    const wood=mat(0x9b704a), darkWood=mat(0x765438);
-    beam(new THREE.Vector3(-1.75,.05,.6),new THREE.Vector3(-1.05,4.25,-.15),.085,wood);
-    beam(new THREE.Vector3(1.75,.05,.6),new THREE.Vector3(1.05,4.25,-.15),.085,wood);
-    beam(new THREE.Vector3(0,.05,-.5),new THREE.Vector3(0,4.2,-.55),.075,darkWood);
-    beam(new THREE.Vector3(-1.5,1.15,.2),new THREE.Vector3(1.5,1.15,.2),.07,darkWood);
-    beam(new THREE.Vector3(-1.25,3.72,-.05),new THREE.Vector3(1.25,3.72,-.05),.055,wood);
-
-    // Canvas frame and the live artwork texture.
-    const frameMat=mat(0x9a7049), frameParts=[];
-    const boardW=5.35, boardH=3.72, boardY=2.55, boardZ=.03, frameT=.13;
-    const frameGroup=new THREE.Group();scene.add(frameGroup);
-    const addFrame=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),frameMat);m.position.set(x,y,z);m.castShadow=true;frameGroup.add(m);};
-    addFrame(boardW+frameT*2,frameT,.18,0,boardY+boardH/2+frameT/2,boardZ);
-    addFrame(boardW+frameT*2,frameT,.18,0,boardY-boardH/2-frameT/2,boardZ);
-    addFrame(frameT,boardH,.18,-boardW/2-frameT/2,boardY,boardZ);
-    addFrame(frameT,boardH,.18,boardW/2+frameT/2,boardY,boardZ);
-    const backing=new THREE.Mesh(new THREE.PlaneGeometry(boardW,boardH),mat(0xffffff,.98));
-    backing.position.set(0,boardY,boardZ+.09);scene.add(backing);
-    const canvasMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,transparent:true,depthWrite:false});
-    canvasTexture=new THREE.CanvasTexture(cv);canvasTexture.colorSpace=THREE.SRGBColorSpace;
-    canvasTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    canvasMat.map=canvasTexture;
-    const board=new THREE.Mesh(new THREE.PlaneGeometry(boardW,boardH),canvasMat);
-    board.position.set(0,boardY,boardZ+.105);board.receiveShadow=true;scene.add(board);
-
-    // A sculpted brush with a springy bristle bundle and a tapered wooden handle.
-    const brush=new THREE.Group();scene.add(brush);
-    const bristlePivot=new THREE.Group();brush.add(bristlePivot);bristlePivot.position.y=.12;
-    const bristleMat=new THREE.MeshStandardMaterial({color:color,roughness:.72});
-    const bristleBundle=new THREE.Group();bristlePivot.add(bristleBundle);
-    for(let i=0;i<13;i++){
-      const a=i*2.399,rad=.047*Math.sqrt(i/12);
-      const strand=new THREE.Mesh(new THREE.CylinderGeometry(.006,.018,.34,5,2),bristleMat);
-      strand.position.set(Math.cos(a)*rad,.17,Math.sin(a)*rad);
-      strand.rotation.z=Math.cos(a)*.12;strand.rotation.x=Math.sin(a)*.12;
-      strand.castShadow=true;bristleBundle.add(strand);
-    }
-    const bristles=bristleBundle;
-    const ferruleMat=new THREE.MeshStandardMaterial({color:0xc8cdd3,roughness:.22,metalness:.82});
-    const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.22,24),ferruleMat);
-    ferrule.position.y=.47;brush.add(ferrule);
-    const handleMat=new THREE.MeshStandardMaterial({color:0x9b6038,roughness:.3,metalness:.05});
-    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.052,.09,1.12,24,4),handleMat);
-    handle.position.y=1.12;handle.castShadow=true;brush.add(handle);
-    const endCap=new THREE.Mesh(new THREE.SphereGeometry(.055,16,10),mat(0x704b32,.34));
-    endCap.position.y=1.69;brush.add(endCap);
-    brush.rotation.set(-.18,0,-.28);
-    const brushTargetPosition=new THREE.Vector3(3.15,1.6,1.1);
-    brush.position.copy(brushTargetPosition);
-
-    // Colour selection lives in the right-hand UI palette for a cleaner painting workspace.
-
-    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
-    const cameraHome=new THREE.Vector3(0,3.35,11.8), lookHome=new THREE.Vector3(0,2.45,0), cameraTarget=new THREE.Vector3().copy(cameraHome);
-    let pointerActive=false;
-
-    function resize3D() {
-      const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
-      renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-    }
-    function canvasPointFromHit(hit) {
-      const u=hit.uv.x,v=hit.uv.y;
-      return {x:u*W,y:(1-v)*H};
-    }
-    function positionBrushOnCanvas(p) {
-      const x=(p.x/W-.5)*boardW, y=boardY+(.5-p.y/H)*boardH;
-      brushTargetPosition.set(x,y,boardZ+.16);
-    }
-    function moveBrush(p) {
-      cameraTarget.set(cameraHome.x+(p.x/W-.5)*.12,cameraHome.y+(.5-p.y/H)*.08,cameraHome.z);
-      if(brushLastPoint) {
-        brushTargetBend.x=Math.max(-.42,Math.min(.42,(p.x-brushLastPoint.x)/W*3.8));
-        brushTargetBend.y=Math.max(-.42,Math.min(.42,(p.y-brushLastPoint.y)/H*3.8));
-      }
-      positionBrushOnCanvas(p);
-    }
-    function updateBristles(p) {
-      if(brushLastPoint) {
-        brushTargetBend.x=Math.max(-.42,Math.min(.42,(p.x-brushLastPoint.x)/W*3.8));
-        brushTargetBend.y=Math.max(-.42,Math.min(.42,(p.y-brushLastPoint.y)/H*3.8));
-      }
-      positionBrushOnCanvas(p);
-    }
-    function onPointerMove(e) {
-      const r=renderer.domElement.getBoundingClientRect();
-      pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
-      cameraTarget.set(cameraHome.x+pointer.x*.10,cameraHome.y+pointer.y*.06,cameraHome.z);
-      raycaster.setFromCamera(pointer,camera);
-      const hits=raycaster.intersectObject(board,false);
-      if(hits.length) {
-        const p=canvasPointFromHit(hits[0]);
-        positionBrushOnCanvas(p);
-        if(drawing3D) drawCanvasPoint(p);
-        brushTargetBend.x=Math.max(-.38,Math.min(.38,(e.movementX||0)*.006));
-        brushTargetBend.y=Math.max(-.38,Math.min(.38,(e.movementY||0)*.006));
-      }
-    }
-    let drawing3D=false;
-    renderer.domElement.addEventListener('pointermove',onPointerMove);
-    renderer.domElement.addEventListener('pointerdown',e=>{
-      const r=renderer.domElement.getBoundingClientRect();
-      pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
-      raycaster.setFromCamera(pointer,camera);
-      const hits=raycaster.intersectObject(board,false);
-      if(!hits.length)return;
-      drawing3D=true;renderer.domElement.setPointerCapture(e.pointerId);
-      const p=canvasPointFromHit(hits[0]);brushLastPoint=null;drawCanvasPoint(p);positionBrushOnCanvas(p);
-    });
-    const stopDraw=()=>{drawing3D=false;endCanvasStroke();};
-    renderer.domElement.addEventListener('pointerup',stopDraw);
-    renderer.domElement.addEventListener('pointercancel',stopDraw);
-    renderer.domElement.addEventListener('pointerleave',()=>{if(!drawing3D)endCanvasStroke();});
-
-    studio={scene,camera,renderer,board,resize3D,brush,bristlePivot,positionBrushOnCanvas,moveBrush};
-    brushTip=brush;brushBristles=bristleMat;
-    resize3D();
-    const clock=new THREE.Clock();
-    const moteCount=30, motePositions=new Float32Array(moteCount*3);
-    for(let i=0;i<moteCount;i++){motePositions[i*3]=(Math.random()-.5)*15;motePositions[i*3+1]=1+Math.random()*4.5;motePositions[i*3+2]=-8+Math.random()*7;}
-    const moteGeometry=new THREE.BufferGeometry();moteGeometry.setAttribute('position',new THREE.BufferAttribute(motePositions,3));
-    const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:0xfff0bd,size:.045,transparent:true,opacity:.48,depthWrite:false}));scene.add(motes);
-    function render() {
-      const dt=Math.min(.05,clock.getDelta());
-      brush.position.lerp(brushTargetPosition,Math.min(1,dt*16));
-      bristlePivot.rotation.z+=(brushTargetBend.x-bristlePivot.rotation.z)*Math.min(1,dt*12);
-      bristlePivot.rotation.x+=(brushTargetBend.y-bristlePivot.rotation.x)*Math.min(1,dt*12);
-      brushTargetBend.x*=.94;brushTargetBend.y*=.94;
-      const positions=moteGeometry.attributes.position;
-      for(let i=0;i<moteCount;i++){const y=positions.getY(i)+Math.sin(clock.elapsedTime+i)*.0006;if(y>5.7)positions.setY(i,.8);else positions.setY(i,y);}
-      positions.needsUpdate=true;
-      renderer.render(scene,camera);
-      requestAnimationFrame(render);
-    }
-    render();
-    return true;
-  }
-
-  let fallbackDrawing=false;
-  cv.addEventListener('pointerdown',e=>{if(studio)return;fallbackDrawing=true;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();drawCanvasPoint({x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height});});
-  cv.addEventListener('pointermove',e=>{if(!fallbackDrawing)return;const r=cv.getBoundingClientRect();drawCanvasPoint({x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height});});
-  const stopFallback=()=>{fallbackDrawing=false;endCanvasStroke();};
-  cv.addEventListener('pointerup',stopFallback);cv.addEventListener('pointercancel',stopFallback);
-  init3DStudio().catch(error=>{
-    console.error('FINGER BRUSH 3D scene failed',error);
-    studioCanvas.style.display='none';sheet.style.display='block';sheet.style.position='absolute';sheet.style.left='50%';sheet.style.top='50%';sheet.style.transform='translate(-50%,-50%)';sheet.style.background='#fff';sheet.style.boxShadow='0 16px 48px rgba(40,60,40,.16)';sheet.style.borderRadius='8px';sheet.style.overflow='hidden';
-    cv.style.display='block';cv.style.width='100%';cv.style.height='100%';cv.style.cursor='crosshair';
-    toast('2D painting mode ready · 3D could not load');
-  });
-
-  // Drawing coordinates are now generated by the 3D canvas raycaster.
-  let id = null, last = null, mid = null;
-  const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-  const style = () => {
-    ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = size;
-    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
-    ctx.strokeStyle = ctx.fillStyle = color;
-  };
-
-  // Hand tracking: pinch thumb + index finger to paint on the same 2D canvas.
-  const handButton = $('#hand-toggle'), handVideo = $('#hand-camera'), handStatus = $('#hand-status');
-  let handEnabled = false, handStream = null, handLandmarker = null, handFrameId = 0;
-  let handLastVideoTime = -1, handLastSeen = 0, handPinching = false, handLastPoint = null, handSmoothedPoint = null;
-  const landmarkDistance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-
-  function handMessage(message) {
-    handStatus.textContent = message;
-    handStatus.style.display = 'block';
-  }
-
-  function stopHandTracking(message = 'Hand tracking off') {
-    handEnabled = false;
-    cancelAnimationFrame(handFrameId);
-    handFrameId = 0;
-    if (handLandmarker) { handLandmarker.close(); handLandmarker = null; }
-    if (handStream) { handStream.getTracks().forEach(track => track.stop()); handStream = null; }
-    handVideo.srcObject = null;
-    handVideo.style.display = 'none';
-    handButton.setAttribute('aria-pressed', 'false');
-    handButton.title = 'Start hand tracking';
-    handButton.querySelector('span').textContent = 'Hand Tracking';
-    handPinching = false;
-    handLastPoint = null;
-    handSmoothedPoint = null;
-    handMessage(message);
-    if (message === 'Hand tracking off') setTimeout(() => { if (!handEnabled) handStatus.style.display = 'none'; }, 1600);
-  }
-
-  async function startHandTracking() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      toast('Camera access needs HTTPS or localhost'); return;
-    }
-    handButton.disabled = true;
-    handMessage('Requesting camera permission…');
-    try {
-      handStream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
-      });
-      handVideo.srcObject = handStream;
-      handVideo.style.display = 'block';
-      await handVideo.play();
-
-      handMessage('Loading hand tracking…');
-      const visionUrl = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-      const { HandLandmarker, FilesetResolver } = await import(visionUrl + '/vision_bundle.mjs');
-      const fileset = await FilesetResolver.forVisionTasks(visionUrl + '/wasm');
-      const options = {
-        numHands: 1,
-        runningMode: 'VIDEO',
-        minHandDetectionConfidence: 0.55,
-        minHandPresenceConfidence: 0.55,
-        minTrackingConfidence: 0.55,
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-          delegate: 'GPU'
-        }
-      };
-      try {
-        handLandmarker = await HandLandmarker.createFromOptions(fileset, options);
-      } catch (gpuError) {
-        options.baseOptions.delegate = 'CPU';
-        handLandmarker = await HandLandmarker.createFromOptions(fileset, options);
-      }
-
-      handEnabled = true;
-      handLastVideoTime = -1;
-      handButton.setAttribute('aria-pressed', 'true');
-      handButton.title = 'Stop hand tracking';
-      handButton.querySelector('span').textContent = 'Tracking On';
-      handMessage('Show one hand · pinch thumb + index finger to paint');
-      handFrameId = requestAnimationFrame(processHandFrame);
-    } catch (error) {
-      stopHandTracking('Camera/model unavailable — mouse and touch still work');
-      toast(error.message || 'Could not start hand tracking');
-    } finally {
-      handButton.disabled = false;
-    }
-  }
-
-  function paintWithHand(point) {
-    if (studio) studio.moveBrush(point);
-    drawCanvasPoint(point);
-    handLastPoint = point;
-  }
-
-  function processHandFrame(now) {
-    if (!handEnabled || !handLandmarker || handVideo.readyState < 2) {
-      if (handEnabled) handFrameId = requestAnimationFrame(processHandFrame);
-      return;
-    }
-    if (handVideo.currentTime !== handLastVideoTime) {
-      handLastVideoTime = handVideo.currentTime;
-      const result = handLandmarker.detectForVideo(handVideo, now);
-      const landmarks = result.landmarks?.[0];
-      if (landmarks) {
-        const pinchRatio = landmarkDistance(landmarks[4], landmarks[8]) /
-          Math.max(0.001, landmarkDistance(landmarks[0], landmarks[9]));
-        if (!handPinching && pinchRatio < 0.30) handPinching = true;
-        else if (handPinching && pinchRatio > 0.45) handPinching = false;
-
-        const rect = cv.getBoundingClientRect();
-        const rawPoint = {x:Math.max(0,Math.min(W,(1-landmarks[8].x)*W)),y:Math.max(0,Math.min(H,landmarks[8].y*H))};
-        handSmoothedPoint = handSmoothedPoint ? smoothPoint(handSmoothedPoint,rawPoint,.38) : rawPoint;
-        const {x,y}=handSmoothedPoint;
-        handLastSeen = now;
-        if (handPinching && x >= 0 && x <= W && y >= 0 && y <= H) {
-          paintWithHand({ x, y });
-          handStatus.textContent = 'Pinch detected · painting';
-        } else {
-          handLastPoint = null; endCanvasStroke();
-          if (studio) studio.moveBrush({x,y});
-          handStatus.textContent = 'Hand detected · pinch to paint';
-        }
-      } else if (now - handLastSeen > 350) {
-        handPinching = false;
-        handLastPoint = null; handSmoothedPoint = null; endCanvasStroke();
-        handStatus.textContent = 'Show one hand to the camera';
-      }
-    }
-    handFrameId = requestAnimationFrame(processHandFrame);
-  }
-
-  handButton.onclick = () => {
-    if (handEnabled) stopHandTracking();
-    else startHandTracking();
-  };
-
-  // Clear (two-step, no browser dialogs)
-  const clearBtn = $('#clear'); let armTimer;
-  const disarm = () => { clearBtn.classList.remove('armed'); clearBtn.querySelector('span').textContent = 'Clear'; };
-  clearBtn.onclick = () => {
-    if (!clearBtn.classList.contains('armed')) {
-      clearBtn.classList.add('armed'); clearBtn.querySelector('span').textContent = 'Sure?';
-      toast('Tap Clear again to erase everything'); clearTimeout(armTimer); armTimer = setTimeout(disarm, 3000); return;
-    }
-    clearTimeout(armTimer); disarm();
-    ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H); if (canvasTexture) canvasTexture.needsUpdate = true; toast('Canvas cleared');
-  };
-
-  // Save as PNG on a white background
-  $('#focus-mode').onclick = () => { const active=document.body.classList.toggle('focus-mode'); $('#focus-mode').setAttribute('aria-pressed',String(active)); setTimeout(()=>studio?.resize3D(),80); };
-  $('#save').onclick = () => {
-    const o = document.createElement('canvas'); o.width = W; o.height = H;
-    const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.drawImage(cv, 0, 0);
-    const d = new Date(), z = n => String(n).padStart(2, '0');
-    const name = 'finger-brush-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.png';
-    o.toBlob(b => {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-      toast('Saved ' + name);
-    }, 'image/png');
-  };
-
-  let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
-
-  addEventListener('keydown', e => {
-    if (e.target.matches('input[type=range]') && (e.key.startsWith('Arrow'))) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'b' || e.key === 'B') setTool('brush');
-    else if (e.key === 'e' || e.key === 'E') setTool('eraser');
-    else if (e.key === '[') setSize(size - 4);
-    else if (e.key === ']') setSize(size + 4);
-    else if (e.key === 'f' || e.key === 'F') { const active=document.body.classList.toggle('focus-mode'); $('#focus-mode').setAttribute('aria-pressed',String(active)); setTimeout(()=>studio?.resize3D(),80); }
-    else if (e.key === 'Escape' && document.body.classList.contains('focus-mode')) { document.body.classList.remove('focus-mode'); $('#focus-mode').setAttribute('aria-pressed','false'); setTimeout(()=>studio?.resize3D(),80); }
-  });
-  preview();
-  handMessage('Hand tracking off');
-  handStatus.style.display = 'none';
-  addEventListener('pagehide', () => stopHandTracking());
+(()=> {
+const $=s=>document.querySelector(s),paper=$('#paper'),ctx=paper.getContext('2d'),stage=$('#stage'),overlay=$('#brush3d');
+const W=paper.width,H=paper.height;ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);let color='#20232a',colorName='Ink',tool='brush',size=14,drawing=false,last=null,undoStack=[],redoStack=[],pointer={x:-1000,y:-1000,visible:false},smooth=.42;
+const colors=[['Ink','#20232a'],['Graphite','#6b7280'],['Red','#e5484d'],['Orange','#f76b15'],['Yellow','#f5c518'],['Green','#30a46c'],['Teal','#12a594'],['Sky','#7cc4ff'],['Blue','#315bdb'],['Violet','#8054df'],['Pink','#f28bb5'],['Brown','#8b5e3c'],['White','#ffffff'],['Coral','#ff8066'],['Mint','#9bd8bd'],['Navy','#243b65'],['Lavender','#c6b5f2'],['Gold','#d7a83e']];
+const pal=$('#palette');colors.forEach(([name,hex])=>{const b=document.createElement('button');b.className='swatch';b.style.background=hex;b.title=name;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',hex===color);b.onclick=()=>{color=hex;colorName=name;$('#selectedColor').style.background=hex;$('#selectedName').textContent=name;pal.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(tool==='eraser')setTool('brush')};pal.append(b)});
+$('#selectedColor').style.background=color;
+function setTool(t){tool=t;$('#brush').setAttribute('aria-pressed',t==='brush');$('#eraser').setAttribute('aria-pressed',t==='eraser')}
+$('#brush').onclick=()=>setTool('brush');$('#eraser').onclick=()=>setTool('eraser');
+function setSize(v){size=+v;$('#sizeText').textContent=size;$('#size').value=size;$('#dot').style.width=$('#dot').style.height=Math.min(36,size)+'px'}$('#size').oninput=e=>setSize(e.target.value);setSize(size);
+$('#smooth').oninput=e=>smooth=+e.target.value/100;
+function snapshot(){try{undoStack.push(ctx.getImageData(0,0,W,H));if(undoStack.length>18)undoStack.shift();redoStack=[];updateHistory()}catch(e){}}
+function updateHistory(){$('#undo').disabled=!undoStack.length;$('#redo').disabled=!redoStack.length}
+function coords(e){const r=paper.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function stroke(p){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=size;ctx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';ctx.strokeStyle=ctx.fillStyle=color;if(!last){ctx.beginPath();ctx.arc(p.x,p.y,size/2,0,Math.PI*2);ctx.fill()}else{const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);ctx.lineTo(p.x,p.y);ctx.stroke()}ctx.restore();last=p}
+function start(p){snapshot();drawing=true;last=null;stroke(p)}function move(p){if(drawing)stroke(p)}
+function stop(){drawing=false;last=null}
+paper.addEventListener('pointerdown',e=>{paper.setPointerCapture(e.pointerId);const p=coords(e);pointer={...p,visible:true};start(p)});
+paper.addEventListener('pointermove',e=>{const p=coords(e);pointer={...p,visible:true};if(drawing)move(p)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>paper.addEventListener(n,stop));paper.addEventListener('pointerleave',()=>{if(!drawing)pointer.visible=false});
+$('#undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(ctx.getImageData(0,0,W,H));ctx.putImageData(undoStack.pop(),0,0);updateHistory()};
+$('#redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(ctx.getImageData(0,0,W,H));ctx.putImageData(redoStack.pop(),0,0);updateHistory()};
+$('#clear').onclick=()=>{if(!confirm('Clear the whole painting?'))return;snapshot();ctx.clearRect(0,0,W,H)};
+$('#save').onclick=()=>{const a=document.createElement('a');a.download='finger-brush-artwork.png';a.href=paper.toDataURL('image/png');a.click()};
+let THREE=null,renderer=null,brush=null,bristlePivot=null,brushMaterial=null,frame=0;
+async function initBrush(){try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');renderer=new THREE.WebGLRenderer({canvas:overlay,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,0,9);camera.lookAt(0,0,0);scene.add(new THREE.HemisphereLight(0xffffff,0x77758a,2.2));const key=new THREE.DirectionalLight(0xfff0d9,3);key.position.set(-3,5,7);scene.add(key);const fill=new THREE.DirectionalLight(0xb9c9ff,1.2);fill.position.set(4,-2,5);scene.add(fill);
+brush=new THREE.Group();scene.add(brush);bristlePivot=new THREE.Group();brush.add(bristlePivot);const bristleMat=new THREE.MeshStandardMaterial({color:color,roughness:.78});brushMaterial=bristleMat;
+for(let i=0;i<19;i++){const a=i*2.399,rad=.055*Math.sqrt(i/18),strand=new THREE.Mesh(new THREE.CylinderGeometry(.006,.018,.36,6,2),bristleMat);strand.position.set(Math.cos(a)*rad,-.2,Math.sin(a)*rad);strand.rotation.z=Math.cos(a)*.11;strand.rotation.x=Math.sin(a)*.11;bristlePivot.add(strand)}
+const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.085,.22,28),new THREE.MeshStandardMaterial({color:0xc7ccd4,metalness:.86,roughness:.2}));ferrule.position.y=.12;brush.add(ferrule);
+const handle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.085,1.35,28,5),new THREE.MeshStandardMaterial({color:0x9b6038,roughness:.27,metalness:.06}));handle.position.y=.88;brush.add(handle);
+const cap=new THREE.Mesh(new THREE.SphereGeometry(.047,18,12),new THREE.MeshStandardMaterial({color:0x63432e,roughness:.3}));cap.position.y=1.56;brush.add(cap);brush.rotation.z=-.42;
+function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
+function render(){frame=requestAnimationFrame(render);const r=stage.getBoundingClientRect();if(pointer.visible){const x=pointer.x/W*paper.clientWidth+paper.offsetLeft,y=pointer.y/H*paper.clientHeight+paper.offsetTop;const viewHeight=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*9;const nx=(x/r.width-.5)*camera.aspect*viewHeight,ny=(.5-y/r.height)*viewHeight;brush.visible=true;brush.position.set(nx,ny,0);brush.scale.setScalar(Math.max(.7,Math.min(1.25,size/14)));bristlePivot.rotation.z+=(Math.max(-.35,Math.min(.35,(pointer.vx||0)*.0008))-bristlePivot.rotation.z)*.18}else brush.visible=false;renderer.render(scene,camera)}render();return true}catch(e){console.warn('3D brush cursor unavailable; 2D painting remains active',e);overlay.style.display='none';return false}}
+function setColor3D(){if(brushMaterial)brushMaterial.color.set(color)}pal.addEventListener('click',setColor3D);
+initBrush();
+const video=$('#camera'),status=$('#status'),handButton=$('#hand');let stream=null,landmarker=null,handOn=false,raf=0,lastVideo=-1,smoothed=null,pinching=false,lastSeen=0;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function say(s){status.textContent=s;status.style.display='block'}
+async function stopHand(){handOn=false;cancelAnimationFrame(raf);if(landmarker){landmarker.close();landmarker=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;video.style.display='none';handButton.setAttribute('aria-pressed','false');handButton.innerHTML='✋ <span>Hand tracking</span>';pinching=false;smoothed=null;stop();say('Hand tracking off')}
+async function startHand(){if(!navigator.mediaDevices?.getUserMedia){say('Camera needs HTTPS or localhost');return}handButton.disabled=true;say('Requesting camera…');try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:640,height:480}});video.srcObject=stream;video.style.display='block';await video.play();say('Loading hand tracking…');const url='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const {HandLandmarker,FilesetResolver}=await import(url+'/vision_bundle.mjs');const files=await FilesetResolver.forVisionTasks(url+'/wasm');const opts={numHands:1,runningMode:'VIDEO',baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'}};try{landmarker=await HandLandmarker.createFromOptions(files,opts)}catch(e){opts.baseOptions.delegate='CPU';landmarker=await HandLandmarker.createFromOptions(files,opts)}handOn=true;lastVideo=-1;handButton.setAttribute('aria-pressed','true');handButton.innerHTML='✋ <span>Tracking on</span>';say('Pinch thumb + index finger to paint');raf=requestAnimationFrame(processHand)}catch(e){await stopHand();say('Camera unavailable — mouse/touch still work');console.error(e)}finally{handButton.disabled=false}}
+function processHand(now){if(!handOn||!landmarker)return;if(video.readyState>=2&&video.currentTime!==lastVideo){lastVideo=video.currentTime;const lm=landmarker.detectForVideo(video,now).landmarks?.[0];if(lm){const ratio=dist(lm[4],lm[8])/Math.max(.001,dist(lm[0],lm[9]));if(!pinching&&ratio<.3)pinching=true;else if(pinching&&ratio>.46)pinching=false;const raw={x:(1-lm[8].x)*W,y:lm[8].y*H};smoothed=smoothed?{x:smoothed.x*.62+raw.x*.38,y:smoothed.y*.62+raw.y*.38}:raw;const p={x:Math.max(0,Math.min(W,smoothed.x)),y:Math.max(0,Math.min(H,smoothed.y))};pointer={...p,visible:true};lastSeen=now;if(pinching){if(!drawing)start(p);else move(p);say('Pinch detected · painting')}else{stop();say('Hand detected · pinch to paint')}}else if(now-lastSeen>400){pinching=false;smoothed=null;stop();pointer.visible=false;say('Show one hand to the camera')}}raf=requestAnimationFrame(processHand)}
+handButton.onclick=()=>handOn?stopHand():startHand();addEventListener('pagehide',stopHand);
+updateHistory();
 })();
-</script>
-</body>
-</html>
+</script></body></html>

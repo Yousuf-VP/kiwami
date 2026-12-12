@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FINGER BRUSH — KIWAMI</title>
 <style>
-:root{--bg:#e9ebee;--panel:#fff;--ink:#1a1c20;--mute:#6b7078;--line:#dde0e4;--accent:#2f5bff;--soft:#f3f4f6}
+:root{--bg:#e8eee8;--panel:rgba(250,252,247,.9);--ink:#27352e;--mute:#718078;--line:rgba(105,130,111,.2);--accent:#628b70;--soft:#edf3eb}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr;background:radial-gradient(ellipse at 50% 0%,#f5f7ed 0%,#e7eee5 55%,#dce8df 100%);color:var(--ink);font:14px/1.4 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -38,7 +38,15 @@ input[type=range]{width:100%;margin:0;accent-color:var(--ink)}
 #studio3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
 canvas{touch-action:none}
 #toast{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-#toast.on{opacity:1}\n#focus-mode{font-size:11px;letter-spacing:.04em}\nbody.focus-mode{grid-template-rows:0 1fr}\nbody.focus-mode>header{display:none}\nbody.focus-mode main{display:block}\nbody.focus-mode aside{display:none}\nbody.focus-mode #stage{height:100%;width:100%}\n#studio3d{filter:saturate(1.04)}\n@media(min-width:721px){aside{box-shadow:8px 0 30px rgba(67,91,69,.035)}}
+#toast.on{opacity:1}
+#focus-mode{font-size:11px;letter-spacing:.04em}
+body.focus-mode{grid-template-rows:0 1fr}
+body.focus-mode>header{display:none}
+body.focus-mode main{display:block}
+body.focus-mode aside{display:none}
+body.focus-mode #stage{height:100%;width:100%}
+#studio3d{filter:saturate(1.04)}
+@media(min-width:721px){aside{box-shadow:8px 0 30px rgba(67,91,69,.035)}}
 #hand-camera{position:absolute;right:14px;top:14px;width:clamp(112px,17vw,180px);aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#111;transform:scaleX(-1);display:none;z-index:2;pointer-events:none}
 #hand-status{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:5px 12px;border-radius:99px;background:rgba(26,28,32,.88);color:#fff;font-size:12px;white-space:nowrap;display:none;z-index:2;pointer-events:none}
 @media (max-width:720px){
@@ -87,7 +95,8 @@ canvas{touch-action:none}
     </div>
     <div class="actions">
       <button class="act danger" id="clear" title="Clear canvas"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>Clear</span></button>
-      <button class="act" id="focus-mode" title="Toggle immersive studio (F)"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span>Focus</span></button>\n      <button class="act" id="save" title="Save artwork as PNG"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Save</span></button>
+      <button class="act" id="focus-mode" title="Toggle immersive studio (F)"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg><span>Focus</span></button>
+      <button class="act" id="save" title="Save artwork as PNG"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Save</span></button>
     </div>
   </aside>
   <section id="stage" aria-label="3D painting studio">
@@ -164,7 +173,7 @@ canvas{touch-action:none}
   function chooseColor(c) {
     color = c;
     if (brushBristles) brushBristles.material.color.set(c);
-    if (studio?.wells) studio.wells.forEach(w => w.mesh.material.color.set(w.color));
+    /* Keep each physical paint well's own pigment; only the brush changes colour. */
     if (tool === 'eraser') setTool('brush');
     preview();
   }
@@ -304,7 +313,9 @@ canvas{touch-action:none}
     const jar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,.48,20),jarMat);jar.position.set(-3.55,1.2,1.45);scene.add(jar);
     const water=new THREE.Mesh(new THREE.CircleGeometry(.15,24),mat(0x8fcbd3,.2));water.rotation.x=-Math.PI/2;water.position.set(-3.55,1.445,1.45);scene.add(water);
 
-    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();\n    const cameraHome=new THREE.Vector3(0,3.8,10.8), lookHome=new THREE.Vector3(0,1.9,0), cameraTarget=new THREE.Vector3().copy(cameraHome);\n    let pointerActive=false;
+    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+    const cameraHome=new THREE.Vector3(0,3.8,10.8), lookHome=new THREE.Vector3(0,1.9,0), cameraTarget=new THREE.Vector3().copy(cameraHome);
+    let pointerActive=false;
     const wellsMeshes=wells.map(w=>w.mesh);
     function resize3D() {
       const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
@@ -318,6 +329,13 @@ canvas{touch-action:none}
       const x=(p.x/W-.5)*boardW, y=boardY+(.5-p.y/H)*boardH;
       brushTargetPosition.set(x,y,boardZ+.16);
     }
+    function moveBrush(p) {
+      if(brushLastPoint) {
+        brushTargetBend.x=Math.max(-.42,Math.min(.42,(p.x-brushLastPoint.x)/W*3.8));
+        brushTargetBend.y=Math.max(-.42,Math.min(.42,(p.y-brushLastPoint.y)/H*3.8));
+      }
+      positionBrushOnCanvas(p);
+    }
     function updateBristles(p) {
       if(brushLastPoint) {
         brushTargetBend.x=Math.max(-.42,Math.min(.42,(p.x-brushLastPoint.x)/W*3.8));
@@ -328,6 +346,7 @@ canvas{touch-action:none}
     function onPointerMove(e) {
       const r=renderer.domElement.getBoundingClientRect();
       pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
+      cameraTarget.set(cameraHome.x+pointer.x*.18,cameraHome.y+pointer.y*.1,cameraHome.z);
       raycaster.setFromCamera(pointer,camera);
       const hits=raycaster.intersectObjects([board,...wellsMeshes],false);
       if(hits.length) {
@@ -374,12 +393,19 @@ canvas{touch-action:none}
     wells.forEach(w=>w.mesh.material.color.set(w.color));
     resize3D();
     const clock=new THREE.Clock();
+    const moteCount=30, motePositions=new Float32Array(moteCount*3);
+    for(let i=0;i<moteCount;i++){motePositions[i*3]=(Math.random()-.5)*15;motePositions[i*3+1]=1+Math.random()*4.5;motePositions[i*3+2]=-8+Math.random()*7;}
+    const moteGeometry=new THREE.BufferGeometry();moteGeometry.setAttribute('position',new THREE.BufferAttribute(motePositions,3));
+    const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:0xfff0bd,size:.045,transparent:true,opacity:.48,depthWrite:false}));scene.add(motes);
     function render() {
       const dt=Math.min(.05,clock.getDelta());
       brush.position.lerp(brushTargetPosition,Math.min(1,dt*16));
       bristlePivot.rotation.z+=(brushTargetBend.x-bristlePivot.rotation.z)*Math.min(1,dt*12);
       bristlePivot.rotation.x+=(brushTargetBend.y-bristlePivot.rotation.x)*Math.min(1,dt*12);
       brushTargetBend.x*=.94;brushTargetBend.y*=.94;
+      const positions=moteGeometry.attributes.position;
+      for(let i=0;i<moteCount;i++){const y=positions.getY(i)+Math.sin(clock.elapsedTime+i)*.0006;if(y>5.7)positions.setY(i,.8);else positions.setY(i,y);}
+      positions.needsUpdate=true;
       renderer.render(scene,camera);
       requestAnimationFrame(render);
     }
@@ -508,6 +534,7 @@ canvas{touch-action:none}
           handStatus.textContent = 'Pinch detected · painting';
         } else {
           handLastPoint = null; endCanvasStroke();
+          if (studio) studio.moveBrush({x,y});
           handStatus.textContent = 'Hand detected · pinch to paint';
         }
       } else if (now - handLastSeen > 350) {
@@ -537,7 +564,8 @@ canvas{touch-action:none}
   };
 
   // Save as PNG on a white background
-  $('#focus-mode').onclick = () => { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); };\n  $('#save').onclick = () => {
+  $('#focus-mode').onclick = () => { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); };
+  $('#save').onclick = () => {
     const o = document.createElement('canvas'); o.width = W; o.height = H;
     const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.drawImage(cv, 0, 0);
     const d = new Date(), z = n => String(n).padStart(2, '0');
@@ -557,7 +585,8 @@ canvas{touch-action:none}
     if (e.key === 'b' || e.key === 'B') setTool('brush');
     else if (e.key === 'e' || e.key === 'E') setTool('eraser');
     else if (e.key === '[') setSize(size - 4);
-    else if (e.key === ']') setSize(size + 4);\n    else if (e.key === 'f' || e.key === 'F') { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); }
+    else if (e.key === ']') setSize(size + 4);
+    else if (e.key === 'f' || e.key === 'F') { document.body.classList.toggle('focus-mode'); setTimeout(()=>studio?.resize3D(),80); }
   });
   preview();
   handMessage('Hand tracking off');

@@ -252,7 +252,9 @@ canvas{touch-action:none}
     addFrame(boardW+frameT*2,frameT,.18,0,boardY-boardH/2-frameT/2,boardZ);
     addFrame(frameT,boardH,.18,-boardW/2-frameT/2,boardY,boardZ);
     addFrame(frameT,boardH,.18,boardW/2+frameT/2,boardY,boardZ);
-    const canvasMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94});
+    const backing=new THREE.Mesh(new THREE.PlaneGeometry(boardW,boardH),mat(0xffffff,.98));
+    backing.position.set(0,boardY,boardZ+.09);scene.add(backing);
+    const canvasMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,transparent:true,depthWrite:false});
     canvasTexture=new THREE.CanvasTexture(cv);canvasTexture.colorSpace=THREE.SRGBColorSpace;
     canvasTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
     canvasMat.map=canvasTexture;
@@ -272,7 +274,8 @@ canvas{touch-action:none}
     const endCap=new THREE.Mesh(new THREE.SphereGeometry(.066,12,8),mat(0x704b32));
     endCap.position.y=1.69;brush.add(endCap);
     brush.rotation.set(-.18,0,-.28);
-    brush.position.set(2.7,1.55,1.15);
+    const brushTargetPosition=new THREE.Vector3(2.7,1.55,1.15);
+    brush.position.copy(brushTargetPosition);
 
     // A wooden painter's palette with raised, glossy colour wells.
     const paletteGroup=new THREE.Group();paletteGroup.position.set(-2.55,1.02,1.15);paletteGroup.rotation.x=-.12;scene.add(paletteGroup);
@@ -311,7 +314,7 @@ canvas{touch-action:none}
     }
     function positionBrushOnCanvas(p) {
       const x=(p.x/W-.5)*boardW, y=boardY+(.5-p.y/H)*boardH;
-      brush.position.set(x,y,boardZ+.34);
+      brushTargetPosition.set(x,y,boardZ+.16);
     }
     function updateBristles(p) {
       if(brushLastPoint) {
@@ -333,7 +336,7 @@ canvas{touch-action:none}
           brushTargetBend.x=Math.max(-.38,Math.min(.38,(e.movementX||0)*.006));
           brushTargetBend.y=Math.max(-.38,Math.min(.38,(e.movementY||0)*.006));
         } else {
-          brush.position.set(hit.object.position.x-2.55,1.42,hit.object.position.z+1.15);
+          brushTargetPosition.set(hit.object.position.x-2.55,1.42,hit.object.position.z+1.15);
           brushTargetBend.x=.12;brushTargetBend.y=-.08;
         }
       }
@@ -353,7 +356,7 @@ canvas{touch-action:none}
       } else {
         const picked=hit.object.userData.paintColor;
         chooseColor(picked);selectedWell=hit.object;
-        brush.position.set(hit.object.position.x-2.55,1.45,hit.object.position.z+1.15);
+        brushTargetPosition.set(hit.object.position.x-2.55,1.45,hit.object.position.z+1.15);
         brushBristles.material.color.set(picked);
         brushTargetBend.x=.28;
         toast('Brush dipped · '+picked.toUpperCase());
@@ -371,6 +374,7 @@ canvas{touch-action:none}
     const clock=new THREE.Clock();
     function render() {
       const dt=Math.min(.05,clock.getDelta());
+      brush.position.lerp(brushTargetPosition,Math.min(1,dt*16));
       bristlePivot.rotation.z+=(brushTargetBend.x-bristlePivot.rotation.z)*Math.min(1,dt*12);
       bristlePivot.rotation.x+=(brushTargetBend.y-bristlePivot.rotation.x)*Math.min(1,dt*12);
       brushTargetBend.x*=.94;brushTargetBend.y*=.94;

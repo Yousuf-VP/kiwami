@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FINGER BRUSH — KIWAMI</title>
+<style>
+:root{--bg:#e9ebee;--panel:#fff;--ink:#1a1c20;--mute:#6b7078;--line:#dde0e4;--accent:#2f5bff;--soft:#f3f4f6}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr;background:var(--bg);color:var(--ink);font:14px/1.4 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 18px;padding-top:env(safe-area-inset-top,0);background:var(--panel);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.16em}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.2em;font-size:12px;color:var(--mute)}
+.brand svg{width:18px;height:18px}
+main{display:grid;grid-template-columns:auto 1fr;min-height:0}
+aside{width:156px;padding:14px;display:flex;flex-direction:column;gap:18px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto}
+.label{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;color:var(--mute)}
+.tools{display:grid;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tool,.act{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);transition:background .12s,border-color .12s,color .12s}
+.tool:hover,.act:hover{background:var(--soft)}
+.tool[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.act.danger.armed{background:#e5484d;border-color:#e5484d;color:#fff}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.preview{height:50px;display:grid;place-items:center;margin-bottom:8px;border-radius:10px;background:var(--soft)}
+#dot{border-radius:50%;background:var(--ink);min-width:2px;min-height:2px}
+input[type=range]{width:100%;margin:0;accent-color:var(--ink)}
+.palette{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw{aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;transition:transform .12s}
+.sw:hover{transform:scale(1.08)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.actions{display:grid;gap:6px;margin-top:auto}
+#stage{position:relative;min-width:0;min-height:0;padding:24px;overflow:hidden}
+#sheet{position:absolute;inset:0;margin:auto;background:#fff;box-shadow:0 1px 2px rgba(20,24,30,.08),0 14px 44px rgba(20,24,30,.12)}
+canvas{display:block;touch-action:none;cursor:crosshair}
+#toast{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+@media (max-width:720px){
+  header{padding-left:14px;padding-right:14px}
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #stage{padding:12px;grid-row:1}
+  aside{grid-row:2;width:auto;border-right:0;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0));gap:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;overflow:visible;min-width:0}
+  .tools{grid-auto-flow:column}
+  .tool span,.act span{display:none}
+  .tool,.act{width:auto;padding:10px}
+  .size{display:flex;align-items:center;gap:10px;min-width:0}
+  .size .label{display:none}
+  .preview{width:44px;height:44px;margin:0;flex:none}
+  .colors{grid-column:1/-1;grid-row:2;min-width:0}
+  .colors .label{display:none}
+  .palette{display:flex;overflow-x:auto;gap:10px;padding:4px 2px}
+  .sw{width:30px;flex:none}
+  .actions{grid-auto-flow:column;grid-row:1;grid-column:3;margin:0}
+  #toast{bottom:2px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>FINGER BRUSH</h1>
+  <div class="brand" aria-label="KIWAMI"><svg viewBox="0 0 24 24" class="i" style="stroke-width:2.2"><path d="M4 18c4-1 5-7 8-9s5 1 8-3"/></svg>KIWAMI</div>
+</header>
+<main>
+  <aside aria-label="Tools">
+    <div class="tools" role="group" aria-label="Tool">
+      <button class="tool" id="t-brush" aria-pressed="true" title="Brush (B)"><svg class="i" viewBox="0 0 24 24"><path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 114.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 00-3-3.02z"/></svg><span>Brush</span></button>
+      <button class="tool" id="t-eraser" aria-pressed="false" title="Eraser (E)"><svg class="i" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7M5 11l9 9"/></svg><span>Eraser</span></button>
+    </div>
+    <div class="size">
+      <div class="label"><span>Size</span><span id="sizeVal">14</span></div>
+      <div class="preview"><div id="dot"></div></div>
+      <input id="size" type="range" min="2" max="120" value="14" aria-label="Brush size">
+    </div>
+    <div class="colors">
+      <div class="label"><span>Color</span></div>
+      <div class="palette" id="palette" role="group" aria-label="Color palette"></div>
+    </div>
+    <div class="actions">
+      <button class="act danger" id="clear" title="Clear canvas"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg><span>Clear</span></button>
+      <button class="act" id="save" title="Save artwork as PNG"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Save</span></button>
+    </div>
+  </aside>
+  <section id="stage">
+    <div id="sheet"><canvas id="paint" aria-label="Painting canvas"></canvas></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const stage = $('#stage'), sheet = $('#sheet'), cv = $('#paint'), ctx = cv.getContext('2d');
+  // Artwork keeps a fixed resolution; only its on-screen size changes, so resizing never loses paint.
+  const portrait = stage.clientHeight > stage.clientWidth * 1.05;
+  const W = cv.width = portrait ? 1600 : 2400;
+  const H = cv.height = portrait ? 2000 : 1600;
+  const COLORS = [['Ink','#1a1c20'],['Graphite','#6b7078'],['Red','#e5484d'],['Orange','#f76b15'],['Yellow','#f5c518'],['Green','#30a46c'],
+                  ['Teal','#12a594'],['Sky','#7cc4ff'],['Blue','#2f5bff'],['Violet','#7c4dff'],['Pink','#ff8fb1'],['Brown','#8b5e3c']];
+  let tool = 'brush', color = COLORS[0][1], size = 14, scale = 1;
+
+  const pal = $('#palette');
+  COLORS.forEach(([n, c]) => {
+    const b = document.createElement('button');
+    b.className = 'sw'; b.style.background = c; b.title = n; b.setAttribute('aria-label', n);
+    b.setAttribute('aria-pressed', c === color);
+    b.onclick = () => { color = c; if (tool === 'eraser') setTool('brush'); pal.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); preview(); };
+    pal.appendChild(b);
+  });
+
+  function setTool(t) {
+    tool = t;
+    $('#t-brush').setAttribute('aria-pressed', t === 'brush');
+    $('#t-eraser').setAttribute('aria-pressed', t === 'eraser');
+    preview();
+  }
+  $('#t-brush').onclick = () => setTool('brush');
+  $('#t-eraser').onclick = () => setTool('eraser');
+
+  function setSize(v) { size = Math.max(2, Math.min(120, v)); $('#size').value = size; $('#sizeVal').textContent = size; preview(); }
+  $('#size').oninput = e => setSize(+e.target.value);
+
+  function preview() {
+    const d = $('#dot'), px = Math.min(44, size * scale);
+    d.style.width = d.style.height = px + 'px';
+    d.style.background = tool === 'eraser' ? '#fff' : color;
+    d.style.boxShadow = tool === 'eraser' ? '0 0 0 1.5px #9aa0a8' : 'none';
+  }
+
+  function fit() {
+    const cs = getComputedStyle(stage);
+    const aw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const ah = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    scale = Math.max(0.05, Math.min(aw / W, ah / H));
+    sheet.style.width = Math.floor(W * scale) + 'px';
+    sheet.style.height = Math.floor(H * scale) + 'px';
+    cv.style.width = '100%'; cv.style.height = '100%';
+    preview();
+  }
+  new ResizeObserver(fit).observe(stage);
+  fit();
+
+  // Drawing
+  let id = null, last = null, mid = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+  const style = () => {
+    ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = size;
+    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = ctx.fillStyle = color;
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (id !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    id = e.pointerId; cv.setPointerCapture(id); style();
+    const p = pt(e); last = mid = p;
+    ctx.beginPath(); ctx.arc(p.x, p.y, size / 2, 0, Math.PI * 2); ctx.fill();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const evs = e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e];
+    for (const ev of evs) {
+      const p = pt(ev), m = { x: (last.x + p.x) / 2, y: (last.y + p.y) / 2 };
+      ctx.beginPath(); ctx.moveTo(mid.x, mid.y); ctx.quadraticCurveTo(last.x, last.y, m.x, m.y); ctx.stroke();
+      last = p; mid = m;
+    }
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    ctx.beginPath(); ctx.moveTo(mid.x, mid.y); ctx.lineTo(last.x, last.y); ctx.stroke();
+    id = null;
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+
+  // Clear (two-step, no browser dialogs)
+  const clearBtn = $('#clear'); let armTimer;
+  const disarm = () => { clearBtn.classList.remove('armed'); clearBtn.querySelector('span').textContent = 'Clear'; };
+  clearBtn.onclick = () => {
+    if (!clearBtn.classList.contains('armed')) {
+      clearBtn.classList.add('armed'); clearBtn.querySelector('span').textContent = 'Sure?';
+      toast('Tap Clear again to erase everything'); clearTimeout(armTimer); armTimer = setTimeout(disarm, 3000); return;
+    }
+    clearTimeout(armTimer); disarm();
+    ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H); toast('Canvas cleared');
+  };
+
+  // Save as PNG on a white background
+  $('#save').onclick = () => {
+    const o = document.createElement('canvas'); o.width = W; o.height = H;
+    const c = o.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.drawImage(cv, 0, 0);
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const name = 'finger-brush-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.png';
+    o.toBlob(b => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      toast('Saved ' + name);
+    }, 'image/png');
+  };
+
+  let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+
+  addEventListener('keydown', e => {
+    if (e.target.matches('input[type=range]') && (e.key.startsWith('Arrow'))) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'b' || e.key === 'B') setTool('brush');
+    else if (e.key === 'e' || e.key === 'E') setTool('eraser');
+    else if (e.key === '[') setSize(size - 4);
+    else if (e.key === ']') setSize(size + 4);
+  });
+  preview();
+})();
+</script>
+</body>
+</html>

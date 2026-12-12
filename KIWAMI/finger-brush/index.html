@@ -270,7 +270,7 @@ body.focus-mode #stage{height:100%;width:100%;padding:0}
   function chooseColor(c) {
     color = c;
     const selected=$('#selected-swatch'); if(selected) selected.style.background=c;
-    if (brushBristles) brushBristles.material.color.set(c);
+    if (brushBristles) brushBristles.color.set(c);
     /* Keep each physical paint well's own pigment; only the brush changes colour. */
     if (tool === 'eraser') setTool('brush');
     preview();
@@ -444,7 +444,7 @@ body.focus-mode #stage{height:100%;width:100%;padding:0}
     renderer.domElement.addEventListener('pointerleave',()=>{if(!drawing3D)endCanvasStroke();});
 
     studio={scene,camera,renderer,board,resize3D,brush,bristlePivot,positionBrushOnCanvas,moveBrush};
-    brushTip=brush;brushBristles=bristles;
+    brushTip=brush;brushBristles=bristleMat;
     resize3D();
     const clock=new THREE.Clock();
     const moteCount=30, motePositions=new Float32Array(moteCount*3);

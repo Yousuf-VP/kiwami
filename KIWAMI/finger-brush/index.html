@@ -32,9 +32,11 @@ input[type=range]{width:100%;margin:0;accent-color:var(--ink)}
 .sw:hover{transform:scale(1.08)}
 .sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
 .actions{display:grid;gap:6px;margin-top:auto}
-#stage{position:relative;min-width:0;min-height:0;padding:24px;overflow:hidden}
-#sheet{position:absolute;inset:0;margin:auto;background:#fff;box-shadow:0 1px 2px rgba(20,24,30,.08),0 14px 44px rgba(20,24,30,.12)}
-canvas{display:block;touch-action:none;cursor:crosshair}
+#stage{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;background:linear-gradient(#c9e5ed 0%,#e6efdf 55%,#a9c79b 100%)}
+#sheet{display:none}
+#paint{display:none}
+#studio3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
+canvas{touch-action:none}
 #toast{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:var(--ink);color:#fff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 #hand-camera{position:absolute;right:14px;top:14px;width:clamp(112px,17vw,180px);aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line);border-radius:10px;background:#111;transform:scaleX(-1);display:none;z-index:2;pointer-events:none}
@@ -88,7 +90,8 @@ canvas{display:block;touch-action:none;cursor:crosshair}
       <button class="act" id="save" title="Save artwork as PNG"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span>Save</span></button>
     </div>
   </aside>
-  <section id="stage">
+  <section id="stage" aria-label="3D painting studio">
+    <canvas id="studio3d" aria-label="Interactive 3D painting studio"></canvas>
     <div id="sheet"><canvas id="paint" aria-label="Painting canvas"></canvas></div>
     <video id="hand-camera" playsinline muted aria-label="Hand tracking camera preview"></video>
     <div id="hand-status" role="status" aria-live="polite">Hand tracking off</div>
@@ -112,7 +115,7 @@ canvas{display:block;touch-action:none;cursor:crosshair}
     const b = document.createElement('button');
     b.className = 'sw'; b.style.background = c; b.title = n; b.setAttribute('aria-label', n);
     b.setAttribute('aria-pressed', c === color);
-    b.onclick = () => { color = c; if (tool === 'eraser') setTool('brush'); pal.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); preview(); };
+    b.onclick = () => { chooseColor(c); if (tool === 'eraser') setTool('brush'); pal.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); preview(); };
     pal.appendChild(b);
   });
 
@@ -142,13 +145,245 @@ canvas{display:block;touch-action:none;cursor:crosshair}
     scale = Math.max(0.05, Math.min(aw / W, ah / H));
     sheet.style.width = Math.floor(W * scale) + 'px';
     sheet.style.height = Math.floor(H * scale) + 'px';
-    cv.style.width = '100%'; cv.style.height = '100%';
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    if (studio) studio.resize3D();
     preview();
   }
   new ResizeObserver(fit).observe(stage);
   fit();
 
-  // Drawing
+  // 3D studio: easel, textured canvas, flexible brush, paint wells and a calm garden.
+  let studio = null, brushTip = null, brushBristles = null, canvasTexture = null;
+  let brushLastPoint = null, brushVelocity = {x:0,y:0}, brushTargetBend = {x:0,y:0};
+  let selectedWell = null;
+  const studioCanvas = $('#studio3d');
+  const smoothPoint = (a,b,t) => ({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+
+  function chooseColor(c) {
+    color = c;
+    if (brushBristles) brushBristles.material.color.set(c);
+    if (studio?.wells) studio.wells.forEach(w => w.mesh.material.color.set(w.color));
+    if (tool === 'eraser') setTool('brush');
+    preview();
+  }
+
+  function drawCanvasPoint(p) {
+    style();
+    if (!brushLastPoint) {
+      ctx.beginPath(); ctx.arc(p.x,p.y,size/2,0,Math.PI*2); ctx.fill();
+    } else {
+      const m = {x:(brushLastPoint.x+p.x)/2,y:(brushLastPoint.y+p.y)/2};
+      ctx.beginPath(); ctx.moveTo(brushLastPoint.x,brushLastPoint.y);
+      ctx.quadraticCurveTo(brushLastPoint.x,brushLastPoint.y,m.x,m.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(m.x,m.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+    }
+    brushLastPoint = p;
+    if (canvasTexture) canvasTexture.needsUpdate = true;
+  }
+
+  function endCanvasStroke() { brushLastPoint = null; }
+
+  async function init3DStudio() {
+    const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xc7e1e8);
+    scene.fog = new THREE.Fog(0xc7e1e8, 13, 32);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(0, 3.8, 10.8);
+    camera.lookAt(0, 1.9, 0);
+    const renderer = new THREE.WebGLRenderer({canvas:studioCanvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    scene.add(new THREE.HemisphereLight(0xeaf7ff,0x73865b,2.0));
+    const sun = new THREE.DirectionalLight(0xfff0d6,3.0);
+    sun.position.set(-5,9,7); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-9; sun.shadow.camera.right=9;
+    sun.shadow.camera.top=9; sun.shadow.camera.bottom=-9; scene.add(sun);
+
+    const mat = (color,roughness=.8) => new THREE.MeshStandardMaterial({color,roughness});
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x78966b));
+    ground.rotation.x=-Math.PI/2; ground.position.y=-.06; ground.receiveShadow=true; scene.add(ground);
+
+    // Layered distant hills and a soft, open garden backdrop.
+    const hillMat = [mat(0x8eae8a),mat(0x9bb895),mat(0xabc5a1)];
+    [[-9,1.2,-12,7,2.4,2.4],[-2,1.1,-15,9,2.2,2.2],[7,1.5,-13,8,2.8,2.5],[13,1,-10,7,2,2]]
+      .forEach((v,i)=>{const h=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),hillMat[i%3]);h.position.set(v[0],v[1],v[2]);h.scale.set(v[3],v[4],v[5]);scene.add(h);});
+
+    // Natural trees use layered, irregular foliage rather than geometric cones.
+    function tree(x,z,h=3,spread=1) {
+      const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.16,h*.55,10),mat(0x76543b));
+      trunk.position.set(x,h*.275,z);trunk.castShadow=true;scene.add(trunk);
+      for(let i=0;i<7;i++){
+        const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),mat(i%2?0x648b59:0x7da36a));
+        const a=i*2.399, r=spread*(.25+(i%3)*.12);
+        leaf.position.set(x+Math.cos(a)*r,h*.47+(i%3)*.3,z+Math.sin(a)*r);
+        leaf.scale.set(.9+(i%2)*.2,.8+(i%3)*.12,.85);leaf.castShadow=true;scene.add(leaf);
+      }
+    }
+    tree(-6,-2,4,1.1); tree(6,-3,3.8,1); tree(-8,3,3.2,.9); tree(8,2,3.4,.9);
+    // A subtle garden path leading toward the easel.
+    const path=new THREE.Mesh(new THREE.PlaneGeometry(3.2,15),mat(0xc9b99a));
+    path.rotation.x=-Math.PI/2;path.position.set(0,.005,-4);scene.add(path);
+
+    // Easel legs and crossbars.
+    function beam(a,b,r,material) {
+      const d=new THREE.Vector3().subVectors(b,a), m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),material);
+      m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+      m.castShadow=true;scene.add(m);return m;
+    }
+    const wood=mat(0x9b704a), darkWood=mat(0x765438);
+    beam(new THREE.Vector3(-1.75,.05,.6),new THREE.Vector3(-1.05,4.25,-.15),.085,wood);
+    beam(new THREE.Vector3(1.75,.05,.6),new THREE.Vector3(1.05,4.25,-.15),.085,wood);
+    beam(new THREE.Vector3(0,.05,-.5),new THREE.Vector3(0,4.2,-.55),.075,darkWood);
+    beam(new THREE.Vector3(-1.5,1.15,.2),new THREE.Vector3(1.5,1.15,.2),.07,darkWood);
+    beam(new THREE.Vector3(-1.25,3.72,-.05),new THREE.Vector3(1.25,3.72,-.05),.055,wood);
+
+    // Canvas frame and the live artwork texture.
+    const frameMat=mat(0x9a7049), frameParts=[];
+    const boardW=4.0, boardH=2.68, boardY=2.48, boardZ=.03, frameT=.13;
+    const frameGroup=new THREE.Group();scene.add(frameGroup);
+    const addFrame=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),frameMat);m.position.set(x,y,z);m.castShadow=true;frameGroup.add(m);};
+    addFrame(boardW+frameT*2,frameT,.18,0,boardY+boardH/2+frameT/2,boardZ);
+    addFrame(boardW+frameT*2,frameT,.18,0,boardY-boardH/2-frameT/2,boardZ);
+    addFrame(frameT,boardH,.18,-boardW/2-frameT/2,boardY,boardZ);
+    addFrame(frameT,boardH,.18,boardW/2+frameT/2,boardY,boardZ);
+    const canvasMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94});
+    canvasTexture=new THREE.CanvasTexture(cv);canvasTexture.colorSpace=THREE.SRGBColorSpace;
+    canvasTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    canvasMat.map=canvasTexture;
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(boardW,boardH),canvasMat);
+    board.position.set(0,boardY,boardZ+.105);board.receiveShadow=true;scene.add(board);
+
+    // A sculpted brush with a springy bristle bundle and a tapered wooden handle.
+    const brush=new THREE.Group();scene.add(brush);
+    const bristlePivot=new THREE.Group();brush.add(bristlePivot);bristlePivot.position.y=.12;
+    const bristleMat=new THREE.MeshStandardMaterial({color:color,roughness:.72});
+    const bristles=new THREE.Mesh(new THREE.ConeGeometry(.105,.34,16,3),bristleMat);
+    bristles.position.y=.17;bristles.castShadow=true;bristlePivot.add(bristles);
+    const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.22,20),mat(0xc5c9ca,.28));
+    ferrule.position.y=.47;brush.add(ferrule);
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.065,.09,1.12,16),mat(0xb77943,.48));
+    handle.position.y=1.12;handle.castShadow=true;brush.add(handle);
+    const endCap=new THREE.Mesh(new THREE.SphereGeometry(.066,12,8),mat(0x704b32));
+    endCap.position.y=1.69;brush.add(endCap);
+    brush.rotation.set(-.18,0,-.28);
+    brush.position.set(2.7,1.55,1.15);
+
+    // A wooden painter's palette with raised, glossy colour wells.
+    const paletteGroup=new THREE.Group();paletteGroup.position.set(-2.55,1.02,1.15);paletteGroup.rotation.x=-.12;scene.add(paletteGroup);
+    const paletteBase=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.18,.13,48),mat(0xc49a6c));
+    paletteBase.scale.set(1.35,.5,.8);paletteBase.rotation.z=-.12;paletteBase.castShadow=true;paletteGroup.add(paletteBase);
+    const wells=[];
+    const wellColors=[['#1a1c20',-.82,-.1],['#e5484d',-.35,.28],['#f76b15',.12,.34],['#f5c518',.65,.18],
+      ['#30a46c',.8,-.25],['#12a594',.35,-.43],['#2f5bff',-.18,-.42],['#7c4dff',-.68,-.38],
+      ['#ff8fb1',-.98,.34],['#8b5e3c',.98,.43]];
+    wellColors.forEach(([c,x,z])=>{
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.2,.055,24),mat(0xe8ddcc,.38));
+      rim.position.set(x,.105,z);paletteGroup.add(rim);
+      const paintWell=new THREE.Mesh(new THREE.CylinderGeometry(.15,.17,.045,24),new THREE.MeshStandardMaterial({color:c,roughness:.28}));
+      paintWell.position.set(x,.145,z);paintWell.userData.paintColor=c;paintWell.castShadow=true;paletteGroup.add(paintWell);
+      wells.push({mesh:paintWell,color:c});
+    });
+
+    // Palette table, small jars and quiet garden details.
+    const tableTop=new THREE.Mesh(new THREE.BoxGeometry(3.2,.16,1.9),wood);tableTop.position.set(-2.45,.86,1.25);tableTop.castShadow=true;scene.add(tableTop);
+    for(const x of [-3.75,-1.15]) for(const z of [.55,1.95]) {
+      const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.82,.12),darkWood);leg.position.set(x,.42,z);scene.add(leg);
+    }
+    const jarMat=new THREE.MeshStandardMaterial({color:0xdce7e7,transparent:true,opacity:.55,roughness:.2,metalness:.05});
+    const jar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,.48,20),jarMat);jar.position.set(-3.55,1.2,1.45);scene.add(jar);
+    const water=new THREE.Mesh(new THREE.CircleGeometry(.15,24),mat(0x8fcbd3,.2));water.rotation.x=-Math.PI/2;water.position.set(-3.55,1.445,1.45);scene.add(water);
+
+    const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+    const wellsMeshes=wells.map(w=>w.mesh);
+    function resize3D() {
+      const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+      renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+    }
+    function canvasPointFromHit(hit) {
+      const u=hit.uv.x,v=hit.uv.y;
+      return {x:u*W,y:(1-v)*H};
+    }
+    function positionBrushOnCanvas(p) {
+      const x=(p.x/W-.5)*boardW, y=boardY+(.5-p.y/H)*boardH;
+      brush.position.set(x,y,boardZ+.34);
+    }
+    function updateBristles(p) {
+      if(brushLastPoint) {
+        brushTargetBend.x=Math.max(-.42,Math.min(.42,(p.x-brushLastPoint.x)/W*3.8));
+        brushTargetBend.y=Math.max(-.42,Math.min(.42,(p.y-brushLastPoint.y)/H*3.8));
+      }
+      positionBrushOnCanvas(p);
+    }
+    function onPointerMove(e) {
+      const r=renderer.domElement.getBoundingClientRect();
+      pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
+      raycaster.setFromCamera(pointer,camera);
+      const hits=raycaster.intersectObjects([board,...wellsMeshes],false);
+      if(hits.length) {
+        const hit=hits[0];
+        if(hit.object===board) {
+          const p=canvasPointFromHit(hit);positionBrushOnCanvas(p);
+          if(drawing3D) drawCanvasPoint(p);
+          brushTargetBend.x=Math.max(-.38,Math.min(.38,(e.movementX||0)*.006));
+          brushTargetBend.y=Math.max(-.38,Math.min(.38,(e.movementY||0)*.006));
+        } else {
+          brush.position.set(hit.object.position.x-2.55,1.42,hit.object.position.z+1.15);
+          brushTargetBend.x=.12;brushTargetBend.y=-.08;
+        }
+      }
+    }
+    let drawing3D=false;
+    renderer.domElement.addEventListener('pointermove',onPointerMove);
+    renderer.domElement.addEventListener('pointerdown',e=>{
+      const r=renderer.domElement.getBoundingClientRect();
+      pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
+      raycaster.setFromCamera(pointer,camera);
+      const hits=raycaster.intersectObjects([board,...wellsMeshes],false);
+      if(!hits.length)return;
+      const hit=hits[0];
+      if(hit.object===board) {
+        drawing3D=true;renderer.domElement.setPointerCapture(e.pointerId);
+        const p=canvasPointFromHit(hit);brushLastPoint=null;drawCanvasPoint(p);positionBrushOnCanvas(p);
+      } else {
+        const picked=hit.object.userData.paintColor;
+        chooseColor(picked);selectedWell=hit.object;
+        brush.position.set(hit.object.position.x-2.55,1.45,hit.object.position.z+1.15);
+        brushBristles.material.color.set(picked);
+        brushTargetBend.x=.28;
+        toast('Brush dipped · '+picked.toUpperCase());
+      }
+    });
+    const stopDraw=()=>{drawing3D=false;endCanvasStroke();};
+    renderer.domElement.addEventListener('pointerup',stopDraw);
+    renderer.domElement.addEventListener('pointercancel',stopDraw);
+    renderer.domElement.addEventListener('pointerleave',()=>{if(!drawing3D)endCanvasStroke();});
+
+    studio={scene,camera,renderer,board,wells,resize3D,brush,bristlePivot};
+    brushTip=brush;brushBristles=bristles;
+    wells.forEach(w=>w.mesh.material.color.set(w.color));
+    resize3D();
+    const clock=new THREE.Clock();
+    function render() {
+      const dt=Math.min(.05,clock.getDelta());
+      bristlePivot.rotation.z+=(brushTargetBend.x-bristlePivot.rotation.z)*Math.min(1,dt*12);
+      bristlePivot.rotation.x+=(brushTargetBend.y-bristlePivot.rotation.x)*Math.min(1,dt*12);
+      brushTargetBend.x*=.94;brushTargetBend.y*=.94;
+      renderer.render(scene,camera);
+      requestAnimationFrame(render);
+    }
+    render();
+    return true;
+  }
+
+  init3DStudio().catch(error=>{console.error('FINGER BRUSH 3D scene failed',error);toast('3D studio could not load — check your connection');});
+
+  // Drawing coordinates are now generated by the 3D canvas raycaster.
   let id = null, last = null, mid = null;
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
   const style = () => {
@@ -156,28 +391,6 @@ canvas{display:block;touch-action:none;cursor:crosshair}
     ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
     ctx.strokeStyle = ctx.fillStyle = color;
   };
-  cv.addEventListener('pointerdown', e => {
-    if (handEnabled || id !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    id = e.pointerId; cv.setPointerCapture(id); style();
-    const p = pt(e); last = mid = p;
-    ctx.beginPath(); ctx.arc(p.x, p.y, size / 2, 0, Math.PI * 2); ctx.fill();
-  });
-  cv.addEventListener('pointermove', e => {
-    if (handEnabled || e.pointerId !== id) return;
-    const evs = e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e];
-    for (const ev of evs) {
-      const p = pt(ev), m = { x: (last.x + p.x) / 2, y: (last.y + p.y) / 2 };
-      ctx.beginPath(); ctx.moveTo(mid.x, mid.y); ctx.quadraticCurveTo(last.x, last.y, m.x, m.y); ctx.stroke();
-      last = p; mid = m;
-    }
-  });
-  const end = e => {
-    if (e.pointerId !== id) return;
-    ctx.beginPath(); ctx.moveTo(mid.x, mid.y); ctx.lineTo(last.x, last.y); ctx.stroke();
-    id = null;
-  };
-  cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', end);
 
   // Hand tracking: pinch thumb + index finger to paint on the same 2D canvas.
   const handButton = $('#hand-toggle'), handVideo = $('#hand-camera'), handStatus = $('#hand-status');
@@ -260,17 +473,8 @@ canvas{display:block;touch-action:none;cursor:crosshair}
   }
 
   function paintWithHand(point) {
-    style();
-    if (!handLastPoint) {
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, size / 2, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(handLastPoint.x, handLastPoint.y);
-      ctx.lineTo(point.x, point.y);
-      ctx.stroke();
-    }
+    drawCanvasPoint(point);
+    if (studio) positionBrushOnCanvas(point);
     handLastPoint = point;
   }
 
@@ -297,12 +501,12 @@ canvas{display:block;touch-action:none;cursor:crosshair}
           paintWithHand({ x, y });
           handStatus.textContent = 'Pinch detected · painting';
         } else {
-          handLastPoint = null;
+          handLastPoint = null; endCanvasStroke();
           handStatus.textContent = 'Hand detected · pinch to paint';
         }
       } else if (now - handLastSeen > 350) {
         handPinching = false;
-        handLastPoint = null;
+        handLastPoint = null; endCanvasStroke();
         handStatus.textContent = 'Show one hand to the camera';
       }
     }
@@ -323,7 +527,7 @@ canvas{display:block;touch-action:none;cursor:crosshair}
       toast('Tap Clear again to erase everything'); clearTimeout(armTimer); armTimer = setTimeout(disarm, 3000); return;
     }
     clearTimeout(armTimer); disarm();
-    ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H); toast('Canvas cleared');
+    ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H); if (canvasTexture) canvasTexture.needsUpdate = true; toast('Canvas cleared');
   };
 
   // Save as PNG on a white background

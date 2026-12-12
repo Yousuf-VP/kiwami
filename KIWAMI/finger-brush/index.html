@@ -138,6 +138,10 @@ canvas{touch-action:none}
     d.style.boxShadow = tool === 'eraser' ? '0 0 0 1.5px #9aa0a8' : 'none';
   }
 
+  let studio = null, brushTip = null, brushBristles = null, canvasTexture = null;
+  let brushLastPoint = null, brushVelocity = {x:0,y:0}, brushTargetBend = {x:0,y:0};
+  let selectedWell = null;
+
   function fit() {
     const cs = getComputedStyle(stage);
     const aw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -153,9 +157,7 @@ canvas{touch-action:none}
   fit();
 
   // 3D studio: easel, textured canvas, flexible brush, paint wells and a calm garden.
-  let studio = null, brushTip = null, brushBristles = null, canvasTexture = null;
-  let brushLastPoint = null, brushVelocity = {x:0,y:0}, brushTargetBend = {x:0,y:0};
-  let selectedWell = null;
+
   const studioCanvas = $('#studio3d');
   const smoothPoint = (a,b,t) => ({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 

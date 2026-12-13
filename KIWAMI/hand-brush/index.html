@@ -155,6 +155,18 @@ body[data-theme="midnight"] #stage{background:radial-gradient(ellipse at 50% 45%
  .hb-onboarding{padding:9px!important}.hb-dialog{max-height:calc(100dvh - 18px)!important;padding:15px!important;border-radius:18px!important}.hb-dialog h2{font-size:20px}.hb-diagram{height:clamp(125px,22vh,180px);margin:9px 0}.hb-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hb-theme-card{padding:8px;font-size:11px}
 }
 @media(max-width:380px){header h1{font-size:9px!important}.hb-mobile-nav button{padding:6px;font-size:9px}.hb-dialog-actions button{padding:8px 9px!important;font-size:10px}}
+</style><style id="hb-mobile-input-brush-hotfix">
+/* Mobile drawing: keep the canvas as the touch target and prevent page gestures stealing strokes. */
+#paper{display:block;position:relative;z-index:1;pointer-events:auto!important;touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#brush3d{pointer-events:none!important}
+#hbBrushFallback{pointer-events:none!important;touch-action:none!important}
+@media(max-width:760px),(pointer:coarse){
+ #paper{touch-action:none!important;cursor:crosshair}
+ /* Use the lightweight, reliable brush cursor on touch devices instead of depending on WebGL. */
+ #brush3d{display:none!important}
+ #hbBrushFallback{display:block!important;z-index:8!important;width:54px;height:54px;will-change:left,top}
+ #stage,#canvasFrame{touch-action:none!important}
+}
 </style></head><body>
 <header><h1>HAND BRUSH</h1><div class="brand">KIWAMI · SPATIAL ART STUDIO <span class="vr-pill">IMMERSIVE MODE</span></div></header>
 <main>
@@ -187,9 +199,19 @@ function coords(e){const r=paper.getBoundingClientRect();return{x:(e.clientX-r.l
 function stroke(p){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=size;ctx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';ctx.strokeStyle=ctx.fillStyle=color;if(!last){ctx.beginPath();ctx.arc(p.x,p.y,size/2,0,Math.PI*2);ctx.fill()}else{const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);ctx.lineTo(p.x,p.y);ctx.stroke()}ctx.restore();last=p}
 function start(p){snapshot();drawing=true;last=null;stroke(p)}function move(p){if(drawing)stroke(p)}
 function stop(){drawing=false;last=null}
-paper.addEventListener('pointerdown',e=>{paper.setPointerCapture(e.pointerId);const p=coords(e);pointer={...p,visible:true};start(p)});
-paper.addEventListener('pointermove',e=>{const p=coords(e);pointer={...p,visible:true};hbPlaceFallback(p);if(drawing)move(p)});
-['pointerup','pointercancel','lostpointercapture'].forEach(n=>paper.addEventListener(n,stop));paper.addEventListener('pointerleave',()=>{if(!drawing)pointer.visible=false});
+const canvasPoint=e=>{const p=coords(e);return{x:Math.max(0,Math.min(W,p.x)),y:Math.max(0,Math.min(H,p.y))}};
+paper.addEventListener('pointerdown',e=>{
+ e.preventDefault();
+ try{paper.setPointerCapture(e.pointerId)}catch(_){}
+ const p=canvasPoint(e);pointer={...p,visible:true};hbPlaceFallback(p);start(p);
+},{passive:false});
+paper.addEventListener('pointermove',e=>{
+ e.preventDefault();
+ const p=canvasPoint(e);pointer={...p,visible:true};hbPlaceFallback(p);
+ if(drawing&&((e.buttons!==0)||e.pointerType==='touch'||e.pointerType==='pen'))move(p);
+},{passive:false});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>paper.addEventListener(n,e=>{if(e.cancelable)e.preventDefault();stop()},{passive:false}));
+paper.addEventListener('pointerleave',()=>{if(!drawing&&matchMedia('(hover: hover)').matches)pointer.visible=false});
 $('#undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(ctx.getImageData(0,0,W,H));ctx.putImageData(undoStack.pop(),0,0);updateHistory()};
 $('#redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(ctx.getImageData(0,0,W,H));ctx.putImageData(redoStack.pop(),0,0);updateHistory()};
 $('#clear').onclick=()=>{if(!confirm('Clear the whole painting?'))return;snapshot();ctx.clearRect(0,0,W,H)};

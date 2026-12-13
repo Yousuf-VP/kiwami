@@ -134,6 +134,27 @@ body[data-theme="midnight"] #stage{background:radial-gradient(ellipse at 50% 45%
 }
 @media(max-width:390px){.hb-header-actions button[data-label="Help"]{display:none}.hb-theme-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style><style id="hb-mobile-tutorial-fix">
+.hb-onboarding{position:fixed!important;inset:0!important;width:100vw;height:100dvh;z-index:1000!important;padding:clamp(10px,3vw,30px)!important;overflow:auto;place-items:center;background:rgba(4,6,18,.95)!important}
+.hb-dialog{width:min(760px,100%)!important;max-height:calc(100dvh - 20px)!important;overflow:auto;border-radius:24px!important;padding:clamp(16px,4vw,32px)!important}
+.hb-diagram{width:100%;height:clamp(140px,27vh,220px);display:grid;place-items:center;margin:12px 0 16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(167,139,250,.13),rgba(70,90,160,.07));overflow:hidden}
+.hb-diagram svg{width:min(100%,420px);height:100%;max-height:220px}
+.hb-dialog-actions{position:sticky;bottom:-1px;padding-top:12px;background:var(--panel)}
+.hb-mobile-nav{display:none;gap:4px;align-items:center}.hb-mobile-nav button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:7px 8px;font-size:10px;font-weight:750}.hb-mobile-nav button[aria-pressed=true]{background:var(--accent);color:white}
+#hbBrushFallback{position:absolute;z-index:5;width:58px;height:58px;pointer-events:none;display:none;transform:translate(-8px,-48px) rotate(-38deg);transform-origin:50% 85%;filter:drop-shadow(0 4px 6px #0008)}#hbBrushFallback svg{width:100%;height:100%}
+#brush3d{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;pointer-events:none!important;z-index:2!important}
+@media(max-width:760px){
+ body{grid-template-rows:52px minmax(0,1fr)!important;height:100dvh;overflow:hidden}header{height:52px!important;padding:0 6px!important;gap:4px!important}header h1{font-size:11px!important;letter-spacing:.1em!important}.brand,.vr-pill{display:none!important}
+ .hb-header-actions{gap:3px!important}.hb-header-actions select{max-width:76px;height:29px!important;padding:0 4px!important;font-size:9px!important}.hb-header-actions button{height:29px!important;padding:0 6px!important;font-size:9px!important}#hbShortcuts{display:none}
+ .hb-mobile-nav{display:flex}main{position:relative;display:block!important;padding:0!important;height:100%;overflow:hidden}
+ #stage{position:absolute!important;inset:0!important;width:100%;height:100%;padding:7px!important;border-radius:0!important}.canvas-frame{width:100%;height:100%;max-height:none}
+ aside.left,aside.right{display:none;position:absolute;z-index:20;left:7px;right:7px;bottom:7px;top:auto;width:auto;max-height:min(66dvh,520px);overflow-y:auto;border:1px solid var(--line)!important;border-radius:18px!important;padding:11px!important;background:rgba(12,16,36,.98)!important;box-shadow:0 18px 55px #0009}
+ body.hb-mobile-tools aside.left{display:flex}body.hb-mobile-colors aside.right{display:flex}body.hb-mobile-tools aside.right,body.hb-mobile-colors aside.left{display:none}
+ .left .tools{grid-template-columns:repeat(3,minmax(0,1fr))}.left .tool,.left .action{justify-content:center;min-height:38px}.left .tool span,.left .action span{display:inline!important}.left .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .right .palette{grid-template-columns:repeat(6,minmax(0,1fr))}#handGuide{left:7px;bottom:7px;max-width:150px;max-height:36%;overflow:auto}#stage:after{display:none}#camera{width:82px}
+ .hb-onboarding{padding:9px!important}.hb-dialog{max-height:calc(100dvh - 18px)!important;padding:15px!important;border-radius:18px!important}.hb-dialog h2{font-size:20px}.hb-diagram{height:clamp(125px,22vh,180px);margin:9px 0}.hb-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.hb-theme-card{padding:8px;font-size:11px}
+}
+@media(max-width:380px){header h1{font-size:9px!important}.hb-mobile-nav button{padding:6px;font-size:9px}.hb-dialog-actions button{padding:8px 9px!important;font-size:10px}}
 </style></head><body>
 <header><h1>HAND BRUSH</h1><div class="brand">KIWAMI · SPATIAL ART STUDIO <span class="vr-pill">IMMERSIVE MODE</span></div></header>
 <main>
@@ -167,13 +188,13 @@ function stroke(p){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.lineW
 function start(p){snapshot();drawing=true;last=null;stroke(p)}function move(p){if(drawing)stroke(p)}
 function stop(){drawing=false;last=null}
 paper.addEventListener('pointerdown',e=>{paper.setPointerCapture(e.pointerId);const p=coords(e);pointer={...p,visible:true};start(p)});
-paper.addEventListener('pointermove',e=>{const p=coords(e);pointer={...p,visible:true};if(drawing)move(p)});
+paper.addEventListener('pointermove',e=>{const p=coords(e);pointer={...p,visible:true};hbPlaceFallback(p);if(drawing)move(p)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>paper.addEventListener(n,stop));paper.addEventListener('pointerleave',()=>{if(!drawing)pointer.visible=false});
 $('#undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(ctx.getImageData(0,0,W,H));ctx.putImageData(undoStack.pop(),0,0);updateHistory()};
 $('#redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(ctx.getImageData(0,0,W,H));ctx.putImageData(redoStack.pop(),0,0);updateHistory()};
 $('#clear').onclick=()=>{if(!confirm('Clear the whole painting?'))return;snapshot();ctx.clearRect(0,0,W,H)};
 $('#save').onclick=()=>{const a=document.createElement('a');a.download='hand-brush-artwork.png';a.href=paper.toDataURL('image/png');a.click()};
-let THREE=null,renderer=null,brush=null,bristlePivot=null,brushMaterial=null,frame=0;
+let THREE=null,renderer=null,brush=null,bristlePivot=null,brushMaterial=null,frame=0;const hbFallback=document.createElement('div');hbFallback.id='hbBrushFallback';hbFallback.innerHTML='<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M39 7Q45 3 49 9L57 50 38 56 29 13Q29 9 39 7Z" fill="#b77a4c" stroke="#f0d0a7" stroke-width="2"/><path d="M29 13L49 9 54 27 33 31Z" fill="#d5dbe8" stroke="#fff" stroke-width="2"/><path d="M38 56L57 50 48 70Q43 78 37 70L32 60Z" fill="#d9c8ad" stroke="#fff" stroke-width="1.5"/></svg>';stage.append(hbFallback);function hbPlaceFallback(p){if(!p)return;const pr=paper.getBoundingClientRect(),sr=stage.getBoundingClientRect();hbFallback.style.left=(pr.left-sr.left+p.x/W*pr.width)+'px';hbFallback.style.top=(pr.top-sr.top+p.y/H*pr.height)+'px';hbFallback.style.display=renderer?'none':'block'}paper.addEventListener('pointermove',e=>hbPlaceFallback(coords(e)));
 async function initBrush(){try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');renderer=new THREE.WebGLRenderer({canvas:overlay,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,0,9);camera.lookAt(0,0,0);scene.add(new THREE.HemisphereLight(0xffffff,0x77758a,2.2));const key=new THREE.DirectionalLight(0xfff0d9,3);key.position.set(-3,5,7);scene.add(key);const fill=new THREE.DirectionalLight(0xb9c9ff,1.2);fill.position.set(4,-2,5);scene.add(fill);
 brush=new THREE.Group();scene.add(brush);bristlePivot=new THREE.Group();brush.add(bristlePivot);const bristleMat=new THREE.MeshStandardMaterial({color:color,roughness:.78});brushMaterial=bristleMat;
 for(let i=0;i<19;i++){const a=i*2.399,rad=.055*Math.sqrt(i/18),strand=new THREE.Mesh(new THREE.CylinderGeometry(.006,.018,.36,6,2),bristleMat);strand.position.set(Math.cos(a)*rad,-.2,Math.sin(a)*rad);strand.rotation.z=Math.cos(a)*.11;strand.rotation.x=Math.sin(a)*.11;bristlePivot.add(strand)}
@@ -181,7 +202,7 @@ const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.085,.22,28),new TH
 const handle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.085,1.35,28,5),new THREE.MeshStandardMaterial({color:0x9b6038,roughness:.27,metalness:.06}));handle.position.y=.88;brush.add(handle);
 const cap=new THREE.Mesh(new THREE.SphereGeometry(.047,18,12),new THREE.MeshStandardMaterial({color:0x63432e,roughness:.3}));cap.position.y=1.56;brush.add(cap);const eraserHead=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.2,24),new THREE.MeshStandardMaterial({color:0xf0a2bd,roughness:.42}));eraserHead.position.y=-.3;eraserHead.visible=false;brush.add(eraserHead);brush.userData.eraserHead=eraserHead;brush.rotation.z=-.42;
 function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
-function render(){frame=requestAnimationFrame(render);const r=stage.getBoundingClientRect();if(pointer.visible){const paperRect=paper.getBoundingClientRect();const x=paperRect.left-r.left+pointer.x/W*paperRect.width,y=paperRect.top-r.top+pointer.y/H*paperRect.height;const viewHeight=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*9;const nx=(x/r.width-.5)*camera.aspect*viewHeight,ny=(.5-y/r.height)*viewHeight;brush.visible=true;const brushScale=Math.max(.7,Math.min(1.25,size/14));brush.scale.setScalar(brushScale);const tipOffset=.38*brushScale;brush.position.set(nx+Math.sin(.42)*tipOffset,ny+Math.cos(.42)*tipOffset,0);brush.userData.eraserHead.visible=tool==='eraser';if(brushMaterial)brushMaterial.color.set(tool==='eraser'?0xf0a2bd:color);bristlePivot.rotation.z+=(Math.max(-.35,Math.min(.35,(pointer.vx||0)*.0008))-bristlePivot.rotation.z)*.18}else brush.visible=false;renderer.render(scene,camera)}render();return true}catch(e){console.warn('3D brush cursor unavailable; 2D painting remains active',e);overlay.style.display='none';return false}}
+function render(){frame=requestAnimationFrame(render);const r=stage.getBoundingClientRect();if(pointer.visible){const paperRect=paper.getBoundingClientRect();const x=paperRect.left-r.left+pointer.x/W*paperRect.width,y=paperRect.top-r.top+pointer.y/H*paperRect.height;const viewHeight=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*9;const nx=(x/r.width-.5)*camera.aspect*viewHeight,ny=(.5-y/r.height)*viewHeight;brush.visible=true;const brushScale=Math.max(.7,Math.min(1.25,size/14));brush.scale.setScalar(brushScale);const tipOffset=.38*brushScale;brush.position.set(nx+Math.sin(.42)*tipOffset,ny+Math.cos(.42)*tipOffset,0);brush.userData.eraserHead.visible=tool==='eraser';if(brushMaterial)brushMaterial.color.set(tool==='eraser'?0xf0a2bd:color);bristlePivot.rotation.z+=(Math.max(-.35,Math.min(.35,(pointer.vx||0)*.0008))-bristlePivot.rotation.z)*.18}else brush.visible=false;renderer.render(scene,camera)}render();return true}catch(e){console.warn('3D brush cursor unavailable; showing 2D brush cursor',e);renderer=null;overlay.style.display='none';hbFallback.style.display='block';return false}}
 function setColor3D(){if(brushMaterial)brushMaterial.color.set(color)}pal.addEventListener('click',setColor3D);
 initBrush();
 const video=$('#camera'),status=$('#status'),handButton=$('#hand');let stream=null,landmarker=null,handOn=false,raf=0,lastVideo=-1,smoothed=null,pinching=false,lastSeen=0;
@@ -191,20 +212,7 @@ async function stopHand(){handOn=false;cancelAnimationFrame(raf);if(landmarker){
 async function startHand(){if(!navigator.mediaDevices?.getUserMedia){say('Camera needs HTTPS or localhost');return}handButton.disabled=true;say('Requesting camera…');try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:640,height:480}});video.srcObject=stream;video.style.display='block';await video.play();say('Loading hand tracking…');const url='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const {HandLandmarker,FilesetResolver}=await import(url+'/vision_bundle.mjs');const files=await FilesetResolver.forVisionTasks(url+'/wasm');const opts={numHands:2,runningMode:'VIDEO',baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'}};try{landmarker=await HandLandmarker.createFromOptions(files,opts)}catch(e){opts.baseOptions.delegate='CPU';landmarker=await HandLandmarker.createFromOptions(files,opts)}handOn=true;lastVideo=-1;handButton.setAttribute('aria-pressed','true');handButton.innerHTML='✋ <span>Tracking on</span>';say('Two hands ready · pinch to paint, gesture with the other hand');raf=requestAnimationFrame(processHand)}catch(e){await stopHand();say('Camera unavailable — mouse/touch still work');console.error(e)}finally{handButton.disabled=false}}
 let controlGesture='',gestureSince=0,lastGestureAction=0,controlHandSeen=0,paintHandSeen=0,brushPresets=['round','pencil','marker','soft','spray'],presetIndex=0,shapeModes=['free','line','rect','circle'],shapeIndex=0;
 function fingerState(lm){return [8,12,16,20].map((tip,i)=>lm[tip].y<lm[[6,10,14,18][i]].y-.018)}
-function controlMode(lm,now){
- const f=fingerState(lm),count=f.filter(Boolean).length,thumbUp=lm[4].y<lm[3].y-.045&&count===0;
- let mode='';if(thumbUp)mode='preset';else if(count===0)mode='eraser';else if(count===1&&f[0])mode='brush';else if(count===2&&f[0]&&f[1])mode='size';else if(count===3&&f[0]&&f[1]&&f[2])mode='opacity';else if(count===4)mode='smoothing';else if(count===1&&f[3])mode='shape';
- if(mode!==controlGesture){controlGesture=mode;gestureSince=now}
- const held=now-gestureSince;
- if(mode==='brush')setTool('brush');
- else if(mode==='eraser')setTool('eraser');
- else if(mode==='size'){const span=dist(lm[4],lm[8])/Math.max(.001,dist(lm[5],lm[17]));setSize(Math.round(2+Math.max(0,Math.min(1.25,span))*70))}
- else if(mode==='opacity'){opacity=Math.max(.08,Math.min(1,1-lm[0].y));opacityEl.value=Math.round(opacity*100);$('#opacityText').textContent=opacityEl.value+'%'}
- else if(mode==='smoothing'){smooth=Math.max(0,Math.min(.9,(1-lm[0].y)*.9));$('#smooth').value=Math.round(smooth*100);$('#smoothText').textContent=$('#smooth').value+'%'}
- else if(mode==='preset'&&held>650&&now-lastGestureAction>900){presetIndex=(presetIndex+1)%brushPresets.length;presetEl.value=brushPresets[presetIndex];brushPreset=brushPresets[presetIndex];lastGestureAction=now}
- else if(mode==='shape'&&held>650&&now-lastGestureAction>900){shapeIndex=(shapeIndex+1)%shapeModes.length;shapeEl.value=shapeModes[shapeIndex];shapeMode=shapeModes[shapeIndex];lastGestureAction=now}
- if(mode){controlHandSeen=now;const labels={brush:'CONTROL · BRUSH',eraser:'CONTROL · ERASER',size:'CONTROL · SIZE',opacity:'CONTROL · OPACITY',smoothing:'CONTROL · SMOOTHING',preset:'CONTROL · CYCLE BRUSH',shape:'CONTROL · CYCLE SHAPE'};say(labels[mode]||'TWO-HAND CONTROL')}
-}
+function controlMode(lm,now){const f=fingerState(lm),count=f.filter(Boolean).length;let mode='neutral';if(count===0)mode='eraser';else if(count===4)mode='brush';else if(count===2&&f[0]&&f[1])mode='size';if(mode!==controlGesture){controlGesture=mode;gestureSince=now}if(mode==='brush')setTool('brush');else if(mode==='eraser')setTool('eraser');else if(mode==='size'){const span=dist(lm[4],lm[8])/Math.max(.001,dist(lm[5],lm[17]));setSize(Math.round(4+Math.max(0,Math.min(1,span))*56))}if(mode!=='neutral'){controlHandSeen=now;const labels={brush:'OPEN HAND · BRUSH',eraser:'FIST · ERASER',size:'V SIGN · SIZE'};say(labels[mode])}}
 function processHand(now){
  if(!handOn||!landmarker)return;
  if(video.readyState>=2&&video.currentTime!==lastVideo){
@@ -213,18 +221,18 @@ function processHand(now){
   if(hands.length){
    let pinchIndex=-1;
    hands.forEach((lm,i)=>{const ratio=dist(lm[4],lm[8])/Math.max(.001,dist(lm[0],lm[9]));const indexExtended=lm[8].y<lm[6].y-.018;const middleFolded=lm[12].y>lm[10].y-.01;if(ratio<.3&&indexExtended&&middleFolded&&pinchIndex<0)pinchIndex=i});
-   const paintIndex=pinchIndex>=0?pinchIndex:-1;
+   const paintIndex=pinchIndex>=0?pinchIndex:-1;if(hands.length>1){const ci=paintIndex===0?1:0;controlMode(hands[ci],now)}
    if(paintIndex>=0){
     const lm=hands[paintIndex],raw={x:(1-lm[8].x)*W,y:lm[8].y*H};
     const smoothingWeight=Math.max(0,Math.min(.85,smooth*.85));smoothed=smoothed?{x:smoothed.x*smoothingWeight+raw.x*(1-smoothingWeight),y:smoothed.y*smoothingWeight+raw.y*(1-smoothingWeight)}:raw;
     const p={x:Math.max(0,Math.min(W,smoothed.x)),y:Math.max(0,Math.min(H,smoothed.y))};
-    pointer={...p,visible:true};paintHandSeen=now;
+    pointer={...p,visible:true};hbPlaceFallback(p);paintHandSeen=now;
     if(!drawing)start(p);else move(p);
-    if(hands.length>1){const controlIndex=paintIndex===0?1:0;controlMode(hands[controlIndex],now);say('PAINT · '+(tool==='eraser'?'ERASER':'BRUSH')+'  |  '+controlGesture.toUpperCase())}
+    if(hands.length>1){say('PINCH TO PAINT · '+(tool==='eraser'?'ERASER':'BRUSH'))}
     else say('PINCH · PAINTING');
    }else{
     stop();pinching=false;smoothed=null;
-    if(hands.length>1){controlMode(hands[1],now);pointer.visible=false}
+    if(hands.length>1){pointer.visible=false}
     else{pointer.visible=false;say('Add your second hand for studio controls')}
    }
    if(hands.length===1&&now-lastSeen>1800)say('One hand: pinch to paint · add second hand for controls');
@@ -276,13 +284,15 @@ const hbRead=(k)=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const hbWrite=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
 function hbApplyTheme(id){if(!hbThemes.some(t=>t.id===id))id='midnight';document.body.dataset.theme=id;hbWrite('hb-theme',id);const sel=document.querySelector('#hbThemeSelect');if(sel)sel.value=id;return id}
 const savedTheme=hbRead('hb-theme');hbApplyTheme(savedTheme||'midnight');
-const headerActions=document.createElement('div');headerActions.className='hb-header-actions';
+const mobileNav=document.createElement('nav');mobileNav.className='hb-mobile-nav';mobileNav.innerHTML='<button id="hbMobileTools" aria-pressed="false">Tools</button><button id="hbMobileCanvas" aria-pressed="true">Canvas</button><button id="hbMobileColors" aria-pressed="false">Colours</button>';document.querySelector('header').append(mobileNav);function hbMobilePanel(panel){document.body.classList.toggle('hb-mobile-tools',panel==='tools');document.body.classList.toggle('hb-mobile-colors',panel==='colors');$('#hbMobileTools').setAttribute('aria-pressed',String(panel==='tools'));$('#hbMobileCanvas').setAttribute('aria-pressed',String(panel==='canvas'));$('#hbMobileColors').setAttribute('aria-pressed',String(panel==='colors'))}
+ $('#hbMobileTools').onclick=()=>hbMobilePanel(document.body.classList.contains('hb-mobile-tools')?'canvas':'tools');$('#hbMobileCanvas').onclick=()=>hbMobilePanel('canvas');$('#hbMobileColors').onclick=()=>hbMobilePanel(document.body.classList.contains('hb-mobile-colors')?'canvas':'colors');
+ const headerActions=document.createElement('div');headerActions.className='hb-header-actions';
 headerActions.innerHTML='<select id="hbThemeSelect" aria-label="Studio theme" title="Change theme">'+hbThemes.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('')+'</select><button id="hbHelp" data-label="Help" title="Open tutorial">? Help</button><button id="hbShortcuts" title="Keyboard shortcuts">⌘ Keys</button><button id="hbFocus" title="Toggle focus mode">Focus</button>';
 document.querySelector('header').append(headerActions);
 $('#hbThemeSelect').value=document.body.dataset.theme;
 $('#hbThemeSelect').addEventListener('change',e=>hbApplyTheme(e.target.value));
 const tutorial=document.createElement('div');tutorial.className='hb-onboarding';tutorial.id='hbOnboarding';
-tutorial.innerHTML='<section class="hb-dialog" role="dialog" aria-modal="true" aria-labelledby="hbTitle"><div class="hb-kicker" id="hbKicker">WELCOME TO YOUR STUDIO</div><h2 id="hbTitle">Make something wonderful.</h2><p id="hbCopy">Choose a workspace theme, then take a quick tour of the tools.</p><div id="hbThemeChoices" class="hb-theme-grid"></div><div class="hb-step-dots" id="hbStepDots"><i class="active"></i><i></i><i></i><i></i></div><div class="hb-dialog-actions"><button class="hb-secondary" id="hbSkip">Skip tutorial</button><div style="display:flex;gap:8px"><button class="hb-secondary" id="hbBack" hidden>Back</button><button class="hb-primary" id="hbNext">Continue →</button></div></div></section>';
+tutorial.innerHTML='<section class="hb-dialog" role="dialog" aria-modal="true" aria-labelledby="hbTitle"><div class="hb-kicker" id="hbKicker">WELCOME TO YOUR STUDIO</div><h2 id="hbTitle">Make something wonderful.</h2><p id="hbCopy">Choose a workspace theme, then take a quick tour of the tools.</p><div id="hbDiagram" class="hb-diagram" aria-label="Step illustration"></div><div id="hbThemeChoices" class="hb-theme-grid"></div><div class="hb-step-dots" id="hbStepDots"><i class="active"></i><i></i><i></i><i></i></div><div class="hb-dialog-actions"><button class="hb-secondary" id="hbSkip">Skip tutorial</button><div style="display:flex;gap:8px"><button class="hb-secondary" id="hbBack" hidden>Back</button><button class="hb-primary" id="hbNext">Continue →</button></div></div></section>';
 document.body.append(tutorial);
 const steps=[
  {k:'STEP 01 · YOUR LOOK',title:'Choose your studio theme',copy:'Pick the colour mood that feels right. You can switch themes any time from the top bar.',themes:true},
@@ -291,15 +301,16 @@ const steps=[
  {k:'STEP 04 · SAVE YOUR WORK',title:'Your artwork stays yours',copy:'Undo, redo, export PNG/JPG/WebP, and use automatic local draft recovery. Your theme and preferences are remembered on this device.'}
 ];
 let hbStep=0;
-function hbRenderTutorial(){const st=steps[hbStep];$('#hbKicker').textContent=st.k;$('#hbTitle').textContent=st.title;$('#hbCopy').textContent=st.copy;$('#hbBack').hidden=hbStep===0;$('#hbNext').textContent=hbStep===steps.length-1?'Start creating ✓':'Continue →';$('#hbStepDots').innerHTML=steps.map((_,i)=>'<i class="'+(i===hbStep?'active':'')+'"></i>').join('');const box=$('#hbThemeChoices');box.style.display=st.themes?'grid':'none';if(st.themes)box.innerHTML=hbThemes.map(t=>'<button class="hb-theme-card" data-theme-choice="'+t.id+'" aria-pressed="'+(document.body.dataset.theme===t.id)+'"><span class="hb-theme-dots">'+t.dots.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span><b>'+t.name+'</b><br><small style="color:var(--muted)">'+t.desc+'</small></span></button>').join('')}
-function hbOpenTutorial(){hbStep=0;hbRenderTutorial();tutorial.classList.add('open')}
-function hbCloseTutorial(){tutorial.classList.remove('open');hbWrite('hb-tutorial-done','1')}
+function hbDiagramForStep(i){const arts=['<svg viewBox="0 0 420 210" role="img" aria-label="Theme swatches"><rect x="25" y="20" width="370" height="170" rx="22" fill="#11162d" stroke="#6f62a9"/><rect x="45" y="40" width="330" height="28" rx="9" fill="#22294a"/><circle cx="90" cy="125" r="30" fill="#a78bfa"/><circle cx="170" cy="125" r="30" fill="#2cc6c9"/><circle cx="250" cy="125" r="30" fill="#ff956e"/><circle cx="330" cy="125" r="30" fill="#9474dc"/></svg>','<svg viewBox="0 0 420 210" role="img" aria-label="Finger painting canvas"><rect x="45" y="18" width="330" height="174" rx="14" fill="#f8f8ff" stroke="#a78bfa" stroke-width="4"/><path d="M90 140Q145 55 205 115T330 72" stroke="#9275ef" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M180 26v35m-13-14 13 14 13-14" stroke="#bba9ff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>','<svg viewBox="0 0 420 210" role="img" aria-label="Simple control hand gestures"><g fill="none" stroke="#bba9ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M70 170V95q0-13 12-13t12 13V48q0-13 12-13t12 13v47-60q0-13 12-13t12 13v60-45q0-13 12-13t12 13v60-25q0-13 12-13t12 13v60q0 48-48 48h-19q-47 0-47-49z"/><path d="M255 170v-65q0-13 12-13t12 13v-45q0-13 12-13t12 13v45-55q0-13 12-13t12 13v55-40q0-13 12-13t12 13v70q0 48-48 48h-19q-47 0-47-49z"/></g><text x="140" y="202" fill="#bba9ff" font-size="12" text-anchor="middle">OPEN = BRUSH</text><text x="325" y="202" fill="#ff9bb5" font-size="12" text-anchor="middle">FIST = ERASER</text></svg>','<svg viewBox="0 0 420 210" role="img" aria-label="Export artwork"><rect x="95" y="22" width="230" height="166" rx="18" fill="#20294a" stroke="#a78bfa" stroke-width="4"/><path d="M145 22v52h130V22M145 188v-57h130v57" stroke="#bba9ff" stroke-width="7" fill="none"/><path d="M210 85v44m-18-18 18 18 18-18" stroke="#bba9ff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="210" y="174" fill="#f0edff" font-size="14" text-anchor="middle">EXPORT ART</text></svg>'];return arts[i]||arts[0]}
+function hbRenderTutorial(){const st=steps[hbStep];$('#hbKicker').textContent=st.k;$('#hbTitle').textContent=st.title;$('#hbCopy').textContent=st.copy;$('#hbDiagram').innerHTML=hbDiagramForStep(hbStep);$('#hbBack').hidden=hbStep===0;$('#hbNext').textContent=hbStep===steps.length-1?'Start creating ✓':'Continue →';$('#hbStepDots').innerHTML=steps.map((_,i)=>'<i class="'+(i===hbStep?'active':'')+'"></i>').join('');const box=$('#hbThemeChoices');box.style.display=st.themes?'grid':'none';if(st.themes)box.innerHTML=hbThemes.map(t=>'<button class="hb-theme-card" data-theme-choice="'+t.id+'" aria-pressed="'+(document.body.dataset.theme===t.id)+'"><span class="hb-theme-dots">'+t.dots.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span><b>'+t.name+'</b><br><small style="color:var(--muted)">'+t.desc+'</small></span></button>').join('')}
+function hbOpenTutorial(){hbStep=0;hbRenderTutorial();tutorial.classList.add('open');document.body.style.overflow='hidden'}
+function hbCloseTutorial(){tutorial.classList.remove('open');document.body.style.overflow='';hbWrite('hb-tutorial-done','1')}
 $('#hbThemeChoices').addEventListener('click',e=>{const b=e.target.closest('[data-theme-choice]');if(!b)return;hbApplyTheme(b.dataset.themeChoice);hbRenderTutorial()});
 $('#hbNext').onclick=()=>{if(hbStep<steps.length-1){hbStep++;hbRenderTutorial()}else hbCloseTutorial()};
 $('#hbBack').onclick=()=>{hbStep=Math.max(0,hbStep-1);hbRenderTutorial()};
 $('#hbSkip').onclick=hbCloseTutorial;
 $('#hbHelp').onclick=hbOpenTutorial;
-if(!hbRead('hb-tutorial-done'))hbOpenTutorial();
+if(!hbRead('hb-tutorial-done'))hbOpenTutorial();if(matchMedia('(max-width:760px)').matches)hbMobilePanel('canvas');
 const shortcuts=document.createElement('section');shortcuts.className='hb-utility-panel';shortcuts.id='hbShortcutPanel';shortcuts.innerHTML='<h3>Keyboard shortcuts</h3><p><kbd>B</kbd> Brush &nbsp; <kbd>E</kbd> Eraser</p><p><kbd>[</kbd> Smaller &nbsp; <kbd>]</kbd> Larger</p><p><kbd>Ctrl</kbd> + <kbd>Z</kbd> Undo</p><p><kbd>Ctrl</kbd> + <kbd>Y</kbd> Redo</p><p><kbd>Ctrl</kbd> + <kbd>S</kbd> Save PNG</p><p><kbd>?</kbd> Help &nbsp; <kbd>Esc</kbd> Close panels</p><button class="hb-secondary" id="hbCloseShortcuts">Close</button>';
 document.body.append(shortcuts);$('#hbShortcuts').onclick=()=>shortcuts.classList.toggle('open');$('#hbCloseShortcuts').onclick=()=>shortcuts.classList.remove('open');
 $('#hbFocus').onclick=()=>{document.body.classList.toggle('hb-focus');$('#hbFocus').textContent=document.body.classList.contains('hb-focus')?'Exit focus':'Focus'};

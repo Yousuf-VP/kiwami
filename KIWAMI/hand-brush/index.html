@@ -315,7 +315,7 @@ $('#hbLeftPanel').onclick=()=>{document.body.classList.toggle('hb-left-hidden');
 $('#hbRightPanel').onclick=()=>{document.body.classList.toggle('hb-right-hidden');$('#hbRightPanel').textContent=document.body.classList.contains('hb-right-hidden')?'Show palette':'Hide palette'};
 $('#hbGuideToggle').onclick=()=>{const g=$('#handGuide');g.hidden=!g.hidden;$('#hbGuideToggle').textContent=g.hidden?'Show hand guide':'Hide hand guide'};
 $('#hbCameraMirror').onclick=()=>{video.style.transform=video.style.transform==='none'?'scaleX(-1)':'none';$('#hbCameraMirror').textContent=video.style.transform==='none'?'Unmirror camera':'Mirror camera'};
-$('#hbPaperTone').onchange=e=>{snapshot();const rgb=e.target.value.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));const pixels=ctx.getImageData(0,0,W,H),d=pixels.data;for(let i=0;i<d.length;i+=4){if(d[i]>250&&d[i+1]>250&&d[i+2]>250){d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2]}}ctx.putImageData(pixels,0,0);say('Canvas paper updated')};
+let hbPaperColor='#ffffff';$('#hbPaperTone').onchange=e=>{snapshot();const rgb=e.target.value.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),old=hbPaperColor.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));const pixels=ctx.getImageData(0,0,W,H),d=pixels.data;for(let i=0;i<d.length;i+=4){if(Math.abs(d[i]-old[0])<4&&Math.abs(d[i+1]-old[1])<4&&Math.abs(d[i+2]-old[2])<4){d[i]=rgb[0];d[i+1]=rgb[1];d[i+2]=rgb[2]}}ctx.putImageData(pixels,0,0);hbPaperColor=e.target.value;hbWrite('hb-paper-tone',hbPaperColor);say('Canvas paper updated')};
 function hbExport(type,quality,name){const a=document.createElement('a');a.download=name;a.href=paper.toDataURL(type,quality);a.click();say(name+' exported')};
 $('#hbJpg').onclick=()=>hbExport('image/jpeg',.92,'hand-brush-artwork.jpg');
 $('#hbWebp').onclick=()=>hbExport('image/webp',.92,'hand-brush-artwork.webp');
@@ -324,7 +324,7 @@ let hbSaveTimer=0,hbLastSaved=0;
 function hbAutosave(){clearTimeout(hbSaveTimer);$('#hbSaveState').textContent='Unsaved changes…';hbSaveTimer=setTimeout(()=>{try{const data=paper.toDataURL('image/jpeg',.72);const ok=hbWrite('hb-artwork-draft',data);hbLastSaved=Date.now();$('#hbSaveState').textContent=ok?'Draft saved on this device · '+new Date(hbLastSaved).toLocaleTimeString():'Local storage is full; use Save PNG';}catch(e){$('#hbSaveState').textContent='Autosave unavailable · use Save PNG'}},850)}
 const hbDraft=hbRead('hb-artwork-draft');
 if(hbDraft&&confirm('A saved HAND BRUSH draft was found on this device. Restore it?')){const img=new Image();img.onload=()=>{ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);say('Previous draft restored')};img.src=hbDraft}
-paper.addEventListener('pointerup',hbAutosave);paper.addEventListener('pointercancel',hbAutosave);
+paper.addEventListener('pointerup',hbAutosave);paper.addEventListener('pointercancel',hbAutosave);const hbStopBeforeAutosave=stop;stop=function(){hbStopBeforeAutosave();hbAutosave()};
 $('#clear').addEventListener('click',()=>setTimeout(hbAutosave,50));
 const hbOriginalSave=$('#save').onclick;$('#save').addEventListener('click',()=>setTimeout(hbAutosave,100));
 const hbKeys=e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='?' ){shortcuts.classList.toggle('open')}if(e.key==='Escape'){shortcuts.classList.remove('open');tutorial.classList.remove('open')}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#save').click()}};

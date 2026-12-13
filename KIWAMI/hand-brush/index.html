@@ -61,6 +61,9 @@ input[type=range]{accent-color:#a78bfa}
 .show-grid:before{opacity:.24!important}@media(max-width:900px){main{grid-template-columns:190px minmax(0,1fr) 190px}}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}aside{background:rgba(14,18,38,.97)}.left,.right{max-height:260px}.group{padding:7px}.studio-select{padding:6px}.palette{grid-template-columns:repeat(6,minmax(0,1fr))}#stage{padding:9px}}
 @media(max-width:390px){.vr-pill{display:none}.left,.right{max-height:280px}.studio-hint{font-size:8px}}
+</style><style id="two-hand-control-hud">
+#stage:after{content:"TWO-HAND STUDIO  ·  PINCH TO PAINT  ·  GESTURE TO CONTROL";position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:2;padding:7px 12px;border-radius:99px;background:rgba(15,19,42,.78);border:1px solid rgba(167,139,250,.3);color:#c9c2ef;font-size:9px;letter-spacing:.12em;white-space:nowrap;pointer-events:none}
+@media(max-width:760px){#stage:after{bottom:5px;font-size:7px;padding:5px 7px;max-width:95%;overflow:hidden}}
 </style></head><body>
 <header><h1>HAND BRUSH</h1><div class="brand">KIWAMI · SPATIAL ART STUDIO <span class="vr-pill">IMMERSIVE MODE</span></div></header>
 <main>
@@ -106,17 +109,60 @@ brush=new THREE.Group();scene.add(brush);bristlePivot=new THREE.Group();brush.ad
 for(let i=0;i<19;i++){const a=i*2.399,rad=.055*Math.sqrt(i/18),strand=new THREE.Mesh(new THREE.CylinderGeometry(.006,.018,.36,6,2),bristleMat);strand.position.set(Math.cos(a)*rad,-.2,Math.sin(a)*rad);strand.rotation.z=Math.cos(a)*.11;strand.rotation.x=Math.sin(a)*.11;bristlePivot.add(strand)}
 const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.085,.22,28),new THREE.MeshStandardMaterial({color:0xc7ccd4,metalness:.86,roughness:.2}));ferrule.position.y=.12;brush.add(ferrule);
 const handle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.085,1.35,28,5),new THREE.MeshStandardMaterial({color:0x9b6038,roughness:.27,metalness:.06}));handle.position.y=.88;brush.add(handle);
-const cap=new THREE.Mesh(new THREE.SphereGeometry(.047,18,12),new THREE.MeshStandardMaterial({color:0x63432e,roughness:.3}));cap.position.y=1.56;brush.add(cap);brush.rotation.z=-.42;
+const cap=new THREE.Mesh(new THREE.SphereGeometry(.047,18,12),new THREE.MeshStandardMaterial({color:0x63432e,roughness:.3}));cap.position.y=1.56;brush.add(cap);const eraserHead=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.2,24),new THREE.MeshStandardMaterial({color:0xf0a2bd,roughness:.42}));eraserHead.position.y=-.3;eraserHead.visible=false;brush.add(eraserHead);brush.userData.eraserHead=eraserHead;brush.rotation.z=-.42;
 function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
-function render(){frame=requestAnimationFrame(render);const r=stage.getBoundingClientRect();if(pointer.visible){const x=pointer.x/W*paper.clientWidth+paper.offsetLeft,y=pointer.y/H*paper.clientHeight+paper.offsetTop;const viewHeight=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*9;const nx=(x/r.width-.5)*camera.aspect*viewHeight,ny=(.5-y/r.height)*viewHeight;brush.visible=true;brush.position.set(nx,ny,0);brush.scale.setScalar(Math.max(.7,Math.min(1.25,size/14)));bristlePivot.rotation.z+=(Math.max(-.35,Math.min(.35,(pointer.vx||0)*.0008))-bristlePivot.rotation.z)*.18}else brush.visible=false;renderer.render(scene,camera)}render();return true}catch(e){console.warn('3D brush cursor unavailable; 2D painting remains active',e);overlay.style.display='none';return false}}
+function render(){frame=requestAnimationFrame(render);const r=stage.getBoundingClientRect();if(pointer.visible){const paperRect=paper.getBoundingClientRect();const x=paperRect.left-r.left+pointer.x/W*paperRect.width,y=paperRect.top-r.top+pointer.y/H*paperRect.height;const viewHeight=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*9;const nx=(x/r.width-.5)*camera.aspect*viewHeight,ny=(.5-y/r.height)*viewHeight;brush.visible=true;const tipOffset=.38;brush.position.set(nx+Math.sin(.42)*tipOffset,ny+Math.cos(.42)*tipOffset,0);brush.userData.eraserHead.visible=tool==='eraser';if(brushMaterial)brushMaterial.color.set(tool==='eraser'?0xf0a2bd:color);brush.scale.setScalar(Math.max(.7,Math.min(1.25,size/14)));bristlePivot.rotation.z+=(Math.max(-.35,Math.min(.35,(pointer.vx||0)*.0008))-bristlePivot.rotation.z)*.18}else brush.visible=false;renderer.render(scene,camera)}render();return true}catch(e){console.warn('3D brush cursor unavailable; 2D painting remains active',e);overlay.style.display='none';return false}}
 function setColor3D(){if(brushMaterial)brushMaterial.color.set(color)}pal.addEventListener('click',setColor3D);
 initBrush();
 const video=$('#camera'),status=$('#status'),handButton=$('#hand');let stream=null,landmarker=null,handOn=false,raf=0,lastVideo=-1,smoothed=null,pinching=false,lastSeen=0;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function say(s){status.textContent=s;status.style.display='block'}
 async function stopHand(){handOn=false;cancelAnimationFrame(raf);if(landmarker){landmarker.close();landmarker=null}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;video.style.display='none';handButton.setAttribute('aria-pressed','false');handButton.innerHTML='✋ <span>Hand tracking</span>';pinching=false;smoothed=null;stop();say('Hand tracking off')}
-async function startHand(){if(!navigator.mediaDevices?.getUserMedia){say('Camera needs HTTPS or localhost');return}handButton.disabled=true;say('Requesting camera…');try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:640,height:480}});video.srcObject=stream;video.style.display='block';await video.play();say('Loading hand tracking…');const url='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const {HandLandmarker,FilesetResolver}=await import(url+'/vision_bundle.mjs');const files=await FilesetResolver.forVisionTasks(url+'/wasm');const opts={numHands:1,runningMode:'VIDEO',baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'}};try{landmarker=await HandLandmarker.createFromOptions(files,opts)}catch(e){opts.baseOptions.delegate='CPU';landmarker=await HandLandmarker.createFromOptions(files,opts)}handOn=true;lastVideo=-1;handButton.setAttribute('aria-pressed','true');handButton.innerHTML='✋ <span>Tracking on</span>';say('Pinch thumb + index finger to paint');raf=requestAnimationFrame(processHand)}catch(e){await stopHand();say('Camera unavailable — mouse/touch still work');console.error(e)}finally{handButton.disabled=false}}
-function processHand(now){if(!handOn||!landmarker)return;if(video.readyState>=2&&video.currentTime!==lastVideo){lastVideo=video.currentTime;const lm=landmarker.detectForVideo(video,now).landmarks?.[0];if(lm){const ratio=dist(lm[4],lm[8])/Math.max(.001,dist(lm[0],lm[9]));if(!pinching&&ratio<.3)pinching=true;else if(pinching&&ratio>.46)pinching=false;const raw={x:(1-lm[8].x)*W,y:lm[8].y*H};smoothed=smoothed?{x:smoothed.x*.62+raw.x*.38,y:smoothed.y*.62+raw.y*.38}:raw;const p={x:Math.max(0,Math.min(W,smoothed.x)),y:Math.max(0,Math.min(H,smoothed.y))};pointer={...p,visible:true};lastSeen=now;if(pinching){if(!drawing)start(p);else move(p);say('Pinch detected · painting')}else{stop();say('Hand detected · pinch to paint')}}else if(now-lastSeen>400){pinching=false;smoothed=null;stop();pointer.visible=false;say('Show one hand to the camera')}}raf=requestAnimationFrame(processHand)}
+async function startHand(){if(!navigator.mediaDevices?.getUserMedia){say('Camera needs HTTPS or localhost');return}handButton.disabled=true;say('Requesting camera…');try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:640,height:480}});video.srcObject=stream;video.style.display='block';await video.play();say('Loading hand tracking…');const url='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const {HandLandmarker,FilesetResolver}=await import(url+'/vision_bundle.mjs');const files=await FilesetResolver.forVisionTasks(url+'/wasm');const opts={numHands:2,runningMode:'VIDEO',baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'}};try{landmarker=await HandLandmarker.createFromOptions(files,opts)}catch(e){opts.baseOptions.delegate='CPU';landmarker=await HandLandmarker.createFromOptions(files,opts)}handOn=true;lastVideo=-1;handButton.setAttribute('aria-pressed','true');handButton.innerHTML='✋ <span>Tracking on</span>';say('Two hands ready · pinch to paint, gesture with the other hand');raf=requestAnimationFrame(processHand)}catch(e){await stopHand();say('Camera unavailable — mouse/touch still work');console.error(e)}finally{handButton.disabled=false}}
+let controlGesture='',gestureSince=0,lastGestureAction=0,controlHandSeen=0,paintHandSeen=0,brushPresets=['round','pencil','marker','soft','spray'],presetIndex=0,shapeModes=['free','line','rect','circle'],shapeIndex=0;
+function fingerState(lm){return [8,12,16,20].map((tip,i)=>lm[tip].y<lm[[6,10,14,18][i]].y-.018)}
+function controlMode(lm,now){
+ const f=fingerState(lm),count=f.filter(Boolean).length,thumbUp=lm[4].y<lm[3].y-.045&&count===0;
+ let mode='';if(thumbUp)mode='preset';else if(count===0)mode='eraser';else if(count===1&&f[0])mode='brush';else if(count===2&&f[0]&&f[1])mode='size';else if(count===3&&f[0]&&f[1]&&f[2])mode='opacity';else if(count===4)mode='smoothing';else if(count===1&&f[3])mode='shape';
+ if(mode!==controlGesture){controlGesture=mode;gestureSince=now}
+ const held=now-gestureSince;
+ if(mode==='brush')setTool('brush');
+ else if(mode==='eraser')setTool('eraser');
+ else if(mode==='size'){const span=dist(lm[4],lm[8])/Math.max(.001,dist(lm[5],lm[17]));setSize(Math.round(2+Math.max(0,Math.min(1.25,span))*70))}
+ else if(mode==='opacity'){opacity=Math.max(.08,Math.min(1,1-lm[0].y));opacityEl.value=Math.round(opacity*100);$('#opacityText').textContent=opacityEl.value+'%'}
+ else if(mode==='smoothing'){smooth=Math.max(0,Math.min(.9,(1-lm[0].y)*.9));$('#smooth').value=Math.round(smooth*100);$('#smoothText').textContent=$('#smooth').value+'%'}
+ else if(mode==='preset'&&held>650&&now-lastGestureAction>900){presetIndex=(presetIndex+1)%brushPresets.length;presetEl.value=brushPresets[presetIndex];brushPreset=brushPresets[presetIndex];lastGestureAction=now}
+ else if(mode==='shape'&&held>650&&now-lastGestureAction>900){shapeIndex=(shapeIndex+1)%shapeModes.length;shapeEl.value=shapeModes[shapeIndex];shapeMode=shapeModes[shapeIndex];lastGestureAction=now}
+ if(mode){controlHandSeen=now;const labels={brush:'CONTROL · BRUSH',eraser:'CONTROL · ERASER',size:'CONTROL · SIZE',opacity:'CONTROL · OPACITY',smoothing:'CONTROL · SMOOTHING',preset:'CONTROL · CYCLE BRUSH',shape:'CONTROL · CYCLE SHAPE'};say(labels[mode]||'TWO-HAND CONTROL')}
+}
+function processHand(now){
+ if(!handOn||!landmarker)return;
+ if(video.readyState>=2&&video.currentTime!==lastVideo){
+  lastVideo=video.currentTime;
+  const result=landmarker.detectForVideo(video,now),hands=result.landmarks||[];
+  if(hands.length){
+   let pinchIndex=-1;
+   hands.forEach((lm,i)=>{const ratio=dist(lm[4],lm[8])/Math.max(.001,dist(lm[0],lm[9]));if(ratio<.3&&pinchIndex<0)pinchIndex=i});
+   const paintIndex=pinchIndex>=0?pinchIndex:-1;
+   if(paintIndex>=0){
+    const lm=hands[paintIndex],raw={x:(1-lm[8].x)*W,y:lm[8].y*H};
+    smoothed=smoothed?{x:smoothed.x*.68+raw.x*.32,y:smoothed.y*.68+raw.y*.32}:raw;
+    const p={x:Math.max(0,Math.min(W,smoothed.x)),y:Math.max(0,Math.min(H,smoothed.y))};
+    pointer={...p,visible:true};paintHandSeen=now;
+    if(!drawing)start(p);else move(p);
+    if(hands.length>1){const controlIndex=paintIndex===0?1:0;controlMode(hands[controlIndex],now);say('PAINT · '+(tool==='eraser'?'ERASER':'BRUSH')+'  |  '+controlGesture.toUpperCase())}
+    else say('PINCH · PAINTING');
+   }else{
+    stop();pinching=false;smoothed=null;
+    if(hands.length>1){controlMode(hands[1],now);pointer.visible=false}
+    else{pointer.visible=false;say('Add your second hand for studio controls')}
+   }
+   if(hands.length===1&&now-lastSeen>1800)say('One hand: pinch to paint · add second hand for controls');
+   lastSeen=now;
+  }else if(now-lastSeen>400){pinching=false;smoothed=null;stop();pointer.visible=false;controlGesture='';say('Show both hands · one paints, one controls')}
+ }
+ raf=requestAnimationFrame(processHand)
+}
 handButton.onclick=()=>handOn?stopHand():startHand();addEventListener('pagehide',stopHand);
 
 /* HAND BRUSH studio upgrade: brush engines, symmetry, shapes, zoom, eyedropper, shortcuts. */

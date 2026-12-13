@@ -64,6 +64,76 @@ input[type=range]{accent-color:#a78bfa}
 </style><style id="two-hand-control-hud">#handGuide{position:absolute;left:14px;bottom:48px;z-index:3;display:grid;gap:5px;max-width:230px;padding:11px 13px;border:1px solid rgba(167,139,250,.28);border-radius:13px;background:rgba(12,16,36,.84);backdrop-filter:blur(12px);color:#b9c3df;font-size:9px;line-height:1.35;pointer-events:none}#handGuide b{color:#d5c8ff;font-size:9px;letter-spacing:.15em;margin-bottom:2px}#handGuide i{color:#f1edff;font-style:normal;font-weight:700}
 #stage:after{content:"TWO-HAND STUDIO  ·  PINCH TO PAINT  ·  GESTURE TO CONTROL";position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:2;padding:7px 12px;border-radius:99px;background:rgba(15,19,42,.78);border:1px solid rgba(167,139,250,.3);color:#c9c2ef;font-size:9px;letter-spacing:.12em;white-space:nowrap;pointer-events:none}
 @media(max-width:760px){#handGuide{left:6px;bottom:30px;max-width:180px;padding:7px 8px;font-size:8px;gap:3px}#handGuide b{font-size:8px}#stage:after{bottom:5px;font-size:7px;padding:5px 7px;max-width:95%;overflow:hidden}}
+</style>
+<style id="hand-brush-polish">
+:root{--ui-radius:18px}
+body{letter-spacing:.005em}
+header{height:62px;padding:0 22px;gap:14px}
+main{gap:12px;padding:12px;min-height:0}
+aside{border:1px solid var(--line)!important;border-radius:20px!important;padding:16px!important;gap:13px!important;box-shadow:0 12px 36px rgba(0,0,0,.12)}
+.left,.right{border:1px solid var(--line)!important}
+.group{border-radius:15px!important;padding:12px!important}
+.tool,.action,.studio-select,.color-picker{border-radius:13px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.tool:active,.action:active{transform:scale(.975)}
+#stage{border-radius:22px;overflow:hidden}
+#paper{border-radius:13px!important}
+#camera{border-radius:15px!important}
+#status,#toast{border-radius:999px!important}
+#handGuide{border-radius:16px!important}
+#stage:after{border-radius:999px!important}
+.hb-header-actions{display:flex;align-items:center;gap:7px}
+.hb-header-actions button,.hb-header-actions select{height:34px;border:1px solid var(--line);border-radius:12px;padding:0 11px;background:var(--panel);color:var(--ink);font:600 11px/1 system-ui;cursor:pointer}
+.hb-header-actions button:hover{filter:brightness(1.12)}
+.hb-onboarding{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:18px;background:rgba(3,5,15,.72);backdrop-filter:blur(14px)}
+.hb-onboarding.open{display:grid}
+.hb-dialog{width:min(560px,100%);max-height:min(88dvh,760px);overflow:auto;border:1px solid var(--line);border-radius:26px;padding:24px;background:var(--panel);color:var(--ink);box-shadow:0 28px 100px #0008}
+.hb-dialog h2{font-size:23px;letter-spacing:-.04em;margin:0 0 8px}
+.hb-dialog p{color:var(--muted);line-height:1.6;margin:0 0 18px}
+.hb-kicker{font-size:10px;font-weight:800;letter-spacing:.18em;color:var(--accent);margin-bottom:10px}
+.hb-theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.hb-theme-card{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:15px;background:transparent;color:var(--ink);cursor:pointer}
+.hb-theme-card[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+.hb-theme-dots{display:flex;gap:4px}.hb-theme-dots i{width:15px;height:15px;border-radius:50%}
+.hb-dialog-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px}
+.hb-primary{border:0!important;background:var(--accent)!important;color:white!important;border-radius:13px!important;padding:11px 17px!important;font-weight:800!important}
+.hb-secondary{border:1px solid var(--line)!important;background:transparent!important;color:var(--ink)!important;border-radius:13px!important;padding:10px 14px!important}
+.hb-step-dots{display:flex;gap:5px}.hb-step-dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.35}.hb-step-dots i.active{opacity:1;background:var(--accent);width:20px;border-radius:9px}
+.hb-utility-panel{position:fixed;right:18px;top:72px;z-index:12;display:none;width:min(310px,calc(100vw - 36px));padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 18px 60px #0006}
+.hb-utility-panel.open{display:block}.hb-utility-panel h3{margin:0 0 10px;font-size:14px}.hb-utility-panel p{margin:6px 0;color:var(--muted);font-size:12px}
+.hb-utility-panel kbd{display:inline-block;min-width:24px;padding:3px 6px;text-align:center;border:1px solid var(--line);border-radius:6px;background:rgba(127,127,127,.12);font:11px ui-monospace,monospace;color:var(--ink)}
+body.hb-focus main{grid-template-columns:minmax(0,1fr)!important}
+body.hb-focus aside{display:none!important}
+body.hb-left-hidden main{grid-template-columns:minmax(0,1fr) 220px!important}
+body.hb-left-hidden .left{display:none!important}
+body.hb-right-hidden main{grid-template-columns:220px minmax(0,1fr)!important}
+body.hb-right-hidden .right{display:none!important}
+body[data-theme="paper"]{--ink:#273044;--muted:#778197;--line:#dce2ec;--panel:#fff;--accent:#6d59c7;--bg:#edf0f6;color:var(--ink)}
+body[data-theme="paper"] header,body[data-theme="paper"] aside{background:#fff!important}
+body[data-theme="paper"] #stage{background:linear-gradient(145deg,#e8edf5,#f6f7fb)!important}
+body[data-theme="ocean"]{--ink:#e6f7f8;--muted:#91b9bf;--line:rgba(116,210,215,.2);--panel:#102a34;--accent:#2cc6c9;--bg:#071b24}
+body[data-theme="ocean"] header,body[data-theme="ocean"] aside{background:#0b222c!important}
+body[data-theme="ocean"] #stage{background:radial-gradient(ellipse at 50% 40%,#164653,#071b24 72%)!important}
+body[data-theme="sunset"]{--ink:#fff0e6;--muted:#d6a99c;--line:rgba(255,190,155,.2);--panel:#321f2b;--accent:#ff956e;--bg:#1c111b}
+body[data-theme="sunset"] header,body[data-theme="sunset"] aside{background:#281923!important}
+body[data-theme="sunset"] #stage{background:radial-gradient(ellipse at 50% 45%,#633746,#1c111b 72%)!important}
+body[data-theme="lavender"]{--ink:#302b45;--muted:#827997;--line:#e4dcef;--panel:#fffaff;--accent:#9474dc;--bg:#f2edf8}
+body[data-theme="lavender"] header,body[data-theme="lavender"] aside{background:#fffaff!important}
+body[data-theme="lavender"] #stage{background:linear-gradient(145deg,#e8def5,#f6eff9)!important}
+body[data-theme="midnight"]{--ink:#edf0ff;--muted:#9da8c6;--line:rgba(165,177,224,.17);--panel:rgba(18,22,43,.92);--accent:#a78bfa;--bg:#080b18}
+body[data-theme="midnight"] header,body[data-theme="midnight"] aside{background:rgba(14,18,38,.94)!important}
+body[data-theme="midnight"] #stage{background:radial-gradient(ellipse at 50% 45%,rgba(91,68,157,.25),transparent 54%),linear-gradient(135deg,#0b1025,#10152b 55%,#090d1d)!important}
+@media(max-width:760px){
+ header{height:52px;padding:0 10px!important;gap:6px}
+ main{padding:6px!important;gap:6px!important}
+ aside{border-radius:15px!important;padding:9px!important}
+ #stage{border-radius:15px;padding:8px!important}
+ .hb-header-actions{gap:4px}.hb-header-actions button,.hb-header-actions select{height:30px;padding:0 7px;font-size:10px}
+ .brand{display:none}.vr-pill{display:none}
+ .hb-dialog{padding:18px;border-radius:20px}
+ .hb-theme-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:390px){.hb-header-actions button[data-label="Help"]{display:none}.hb-theme-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style></head><body>
 <header><h1>HAND BRUSH</h1><div class="brand">KIWAMI · SPATIAL ART STUDIO <span class="vr-pill">IMMERSIVE MODE</span></div></header>
 <main>
@@ -192,6 +262,73 @@ stop=function(){if(shapeMode!=='free'&&drawing&&shapeStart){shapeStart=null;shap
 $('#save').onclick=()=>{const a=document.createElement('a');a.download='hand-brush-artwork.png';a.href=paper.toDataURL('image/png');a.click();say('Artwork exported as PNG')};
 addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#undo').click()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('#redo').click()}else if(e.key.toLowerCase()==='b')setTool('brush');else if(e.key.toLowerCase()==='e')setTool('eraser');else if(e.key==='[')setSize(Math.max(2,size-2));else if(e.key===']')setSize(Math.min(90,size+2));else if(e.key==='Escape'&&handOn)stopHand()});
 stage.classList.add('immersive-studio');
+
+
+/* HAND BRUSH onboarding, themes, workspace utilities and quality-of-life features. */
+const hbThemes=[
+ {id:'midnight',name:'Midnight',desc:'Immersive violet studio',dots:['#080b18','#a78bfa','#30285c']},
+ {id:'paper',name:'Paper',desc:'Bright minimal workspace',dots:['#edf0f6','#6d59c7','#ffffff']},
+ {id:'ocean',name:'Ocean',desc:'Calm deep teal',dots:['#071b24','#2cc6c9','#164653']},
+ {id:'sunset',name:'Sunset',desc:'Warm creative tones',dots:['#1c111b','#ff956e','#633746']},
+ {id:'lavender',name:'Lavender',desc:'Soft light purple',dots:['#f2edf8','#9474dc','#ffffff']}
+];
+const hbRead=(k)=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const hbWrite=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+function hbApplyTheme(id){if(!hbThemes.some(t=>t.id===id))id='midnight';document.body.dataset.theme=id;hbWrite('hb-theme',id);const sel=document.querySelector('#hbThemeSelect');if(sel)sel.value=id;return id}
+const savedTheme=hbRead('hb-theme');hbApplyTheme(savedTheme||'midnight');
+const headerActions=document.createElement('div');headerActions.className='hb-header-actions';
+headerActions.innerHTML='<select id="hbThemeSelect" aria-label="Studio theme" title="Change theme">'+hbThemes.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('')+'</select><button id="hbHelp" data-label="Help" title="Open tutorial">? Help</button><button id="hbShortcuts" title="Keyboard shortcuts">⌘ Keys</button><button id="hbFocus" title="Toggle focus mode">Focus</button>';
+document.querySelector('header').append(headerActions);
+$('#hbThemeSelect').value=document.body.dataset.theme;
+$('#hbThemeSelect').addEventListener('change',e=>hbApplyTheme(e.target.value));
+const tutorial=document.createElement('div');tutorial.className='hb-onboarding';tutorial.id='hbOnboarding';
+tutorial.innerHTML='<section class="hb-dialog" role="dialog" aria-modal="true" aria-labelledby="hbTitle"><div class="hb-kicker" id="hbKicker">WELCOME TO YOUR STUDIO</div><h2 id="hbTitle">Make something wonderful.</h2><p id="hbCopy">Choose a workspace theme, then take a quick tour of the tools.</p><div id="hbThemeChoices" class="hb-theme-grid"></div><div class="hb-step-dots" id="hbStepDots"><i class="active"></i><i></i><i></i><i></i></div><div class="hb-dialog-actions"><button class="hb-secondary" id="hbSkip">Skip tutorial</button><div style="display:flex;gap:8px"><button class="hb-secondary" id="hbBack" hidden>Back</button><button class="hb-primary" id="hbNext">Continue →</button></div></div></section>';
+document.body.append(tutorial);
+const steps=[
+ {k:'STEP 01 · YOUR LOOK',title:'Choose your studio theme',copy:'Pick the colour mood that feels right. You can switch themes any time from the top bar.',themes:true},
+ {k:'STEP 02 · THE CANVAS',title:'Your canvas is the centre',copy:'Draw with touch, mouse, or a pinch gesture. Use the left panel for brush size, smoothing, opacity, presets and shapes.'},
+ {k:'STEP 03 · TWO-HAND MODE',title:'Paint with one hand. Control with the other.',copy:'Enable Hand tracking. Pinch with your painting hand; use the other hand for brush, eraser, size, opacity, smoothing and preset controls.'},
+ {k:'STEP 04 · SAVE YOUR WORK',title:'Your artwork stays yours',copy:'Undo, redo, export PNG/JPG/WebP, and use automatic local draft recovery. Your theme and preferences are remembered on this device.'}
+];
+let hbStep=0;
+function hbRenderTutorial(){const st=steps[hbStep];$('#hbKicker').textContent=st.k;$('#hbTitle').textContent=st.title;$('#hbCopy').textContent=st.copy;$('#hbBack').hidden=hbStep===0;$('#hbNext').textContent=hbStep===steps.length-1?'Start creating ✓':'Continue →';$('#hbStepDots').innerHTML=steps.map((_,i)=>'<i class="'+(i===hbStep?'active':'')+'"></i>').join('');const box=$('#hbThemeChoices');box.style.display=st.themes?'grid':'none';if(st.themes)box.innerHTML=hbThemes.map(t=>'<button class="hb-theme-card" data-theme-choice="'+t.id+'" aria-pressed="'+(document.body.dataset.theme===t.id)+'"><span class="hb-theme-dots">'+t.dots.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span><b>'+t.name+'</b><br><small style="color:var(--muted)">'+t.desc+'</small></span></button>').join('')}
+function hbOpenTutorial(){hbStep=0;hbRenderTutorial();tutorial.classList.add('open')}
+function hbCloseTutorial(){tutorial.classList.remove('open');hbWrite('hb-tutorial-done','1')}
+$('#hbThemeChoices').addEventListener('click',e=>{const b=e.target.closest('[data-theme-choice]');if(!b)return;hbApplyTheme(b.dataset.themeChoice);hbRenderTutorial()});
+$('#hbNext').onclick=()=>{if(hbStep<steps.length-1){hbStep++;hbRenderTutorial()}else hbCloseTutorial()};
+$('#hbBack').onclick=()=>{hbStep=Math.max(0,hbStep-1);hbRenderTutorial()};
+$('#hbSkip').onclick=hbCloseTutorial;
+$('#hbHelp').onclick=hbOpenTutorial;
+if(!hbRead('hb-tutorial-done'))hbOpenTutorial();
+const shortcuts=document.createElement('section');shortcuts.className='hb-utility-panel';shortcuts.id='hbShortcutPanel';shortcuts.innerHTML='<h3>Keyboard shortcuts</h3><p><kbd>B</kbd> Brush &nbsp; <kbd>E</kbd> Eraser</p><p><kbd>[</kbd> Smaller &nbsp; <kbd>]</kbd> Larger</p><p><kbd>Ctrl</kbd> + <kbd>Z</kbd> Undo</p><p><kbd>Ctrl</kbd> + <kbd>Y</kbd> Redo</p><p><kbd>Ctrl</kbd> + <kbd>S</kbd> Save PNG</p><p><kbd>?</kbd> Help &nbsp; <kbd>Esc</kbd> Close panels</p><button class="hb-secondary" id="hbCloseShortcuts">Close</button>';
+document.body.append(shortcuts);$('#hbShortcuts').onclick=()=>shortcuts.classList.toggle('open');$('#hbCloseShortcuts').onclick=()=>shortcuts.classList.remove('open');
+$('#hbFocus').onclick=()=>{document.body.classList.toggle('hb-focus');$('#hbFocus').textContent=document.body.classList.contains('hb-focus')?'Exit focus':'Focus'};
+/* 20+ practical additions: theme presets, guided onboarding, persistent preferences,
+   local draft recovery, export formats, workspace layout, camera/guide toggles and shortcuts. */
+const extra=document.createElement('div');extra.className='group';extra.id='hbExtraTools';
+extra.innerHTML='<div class="label"><span>Workspace</span><b>QUICK TOOLS</b></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="action compact" id="hbFit">Fit canvas</button><button class="action compact" id="hbZoomReset">Reset zoom</button><button class="action compact" id="hbZoomOut">− Zoom</button><button class="action compact" id="hbZoomIn">+ Zoom</button><button class="action compact" id="hbLeftPanel">Hide tools</button><button class="action compact" id="hbRightPanel">Hide palette</button><button class="action compact" id="hbGuideToggle">Hide hand guide</button><button class="action compact" id="hbCameraMirror">Mirror camera</button></div><div class="label" style="margin-top:10px"><span>Canvas paper</span><b>BACKGROUND</b></div><select id="hbPaperTone" class="studio-select"><option value="#ffffff">Pure white</option><option value="#fffaf0">Warm ivory</option><option value="#f1f5f9">Cool grey</option><option value="#fff0f5">Blush</option><option value="#101827">Night paper</option></select><div class="label"><span>Export format</span><b>DOWNLOAD</b></div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px"><button class="action compact" id="hbJpg">Export JPG</button><button class="action compact" id="hbWebp">Export WebP</button></div><div class="studio-hint" id="hbSaveState" style="margin-top:6px">Draft recovery is ready · saved on this device</div>';
+document.querySelector('.left').insertBefore(extra,document.querySelector('.left .actions'));
+function hbSetZoom(v){const z=Math.max(70,Math.min(150,+v));$('#zoom').value=z;$('#zoom').dispatchEvent(new Event('input'))}
+$('#hbFit').onclick=()=>{const r=$('#stage').getBoundingClientRect(),p=paper.getBoundingClientRect();const scale=Math.min(1,(r.width-48)/p.width,(r.height-48)/p.height);hbSetZoom(Math.round(Math.max(.7,Math.min(1.5,scale))*100));say('Canvas fitted to workspace')};
+$('#hbZoomReset').onclick=()=>hbSetZoom(100);$('#hbZoomOut').onclick=()=>hbSetZoom(+$('#zoom').value-10);$('#hbZoomIn').onclick=()=>hbSetZoom(+$('#zoom').value+10);
+$('#hbLeftPanel').onclick=()=>{document.body.classList.toggle('hb-left-hidden');$('#hbLeftPanel').textContent=document.body.classList.contains('hb-left-hidden')?'Show tools':'Hide tools'};
+$('#hbRightPanel').onclick=()=>{document.body.classList.toggle('hb-right-hidden');$('#hbRightPanel').textContent=document.body.classList.contains('hb-right-hidden')?'Show palette':'Hide palette'};
+$('#hbGuideToggle').onclick=()=>{const g=$('#handGuide');g.hidden=!g.hidden;$('#hbGuideToggle').textContent=g.hidden?'Show hand guide':'Hide hand guide'};
+$('#hbCameraMirror').onclick=()=>{video.style.transform=video.style.transform==='none'?'scaleX(-1)':'none';$('#hbCameraMirror').textContent=video.style.transform==='none'?'Unmirror camera':'Mirror camera'};
+$('#hbPaperTone').onchange=e=>{snapshot();ctx.save();ctx.globalCompositeOperation='destination-over';ctx.fillStyle=e.target.value;ctx.fillRect(0,0,W,H);ctx.restore();say('Canvas paper updated')};
+function hbExport(type,quality,name){const a=document.createElement('a');a.download=name;a.href=paper.toDataURL(type,quality);a.click();say(name+' exported')};
+$('#hbJpg').onclick=()=>hbExport('image/jpeg',.92,'hand-brush-artwork.jpg');
+$('#hbWebp').onclick=()=>hbExport('image/webp',.92,'hand-brush-artwork.webp');
+/* Local autosave is intentionally local to this browser/device. */
+let hbSaveTimer=0,hbLastSaved=0;
+function hbAutosave(){clearTimeout(hbSaveTimer);$('#hbSaveState').textContent='Unsaved changes…';hbSaveTimer=setTimeout(()=>{try{const data=paper.toDataURL('image/jpeg',.72);const ok=hbWrite('hb-artwork-draft',data);hbLastSaved=Date.now();$('#hbSaveState').textContent=ok?'Draft saved on this device · '+new Date(hbLastSaved).toLocaleTimeString():'Local storage is full; use Save PNG';}catch(e){$('#hbSaveState').textContent='Autosave unavailable · use Save PNG'}},850)}
+const hbDraft=hbRead('hb-artwork-draft');
+if(hbDraft&&confirm('A saved HAND BRUSH draft was found on this device. Restore it?')){const img=new Image();img.onload=()=>{ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);say('Previous draft restored')};img.src=hbDraft}
+paper.addEventListener('pointerup',hbAutosave);paper.addEventListener('pointercancel',hbAutosave);
+$('#clear').addEventListener('click',()=>setTimeout(hbAutosave,50));
+const hbOriginalSave=$('#save').onclick;$('#save').addEventListener('click',()=>setTimeout(hbAutosave,100));
+const hbKeys=e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='?' ){shortcuts.classList.toggle('open')}if(e.key==='Escape'){shortcuts.classList.remove('open');tutorial.classList.remove('open')}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#save').click()}};
+addEventListener('keydown',hbKeys);
 
 updateHistory();
 })();

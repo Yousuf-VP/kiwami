@@ -142,7 +142,7 @@ function processHand(now){
   const result=landmarker.detectForVideo(video,now),hands=result.landmarks||[];
   if(hands.length){
    let pinchIndex=-1;
-   hands.forEach((lm,i)=>{const ratio=dist(lm[4],lm[8])/Math.max(.001,dist(lm[0],lm[9]));if(ratio<.3&&pinchIndex<0)pinchIndex=i});
+   hands.forEach((lm,i)=>{const ratio=dist(lm[4],lm[8])/Math.max(.001,dist(lm[0],lm[9]));const indexExtended=lm[8].y<lm[6].y-.018;const middleFolded=lm[12].y>lm[10].y-.01;if(ratio<.3&&indexExtended&&middleFolded&&pinchIndex<0)pinchIndex=i});
    const paintIndex=pinchIndex>=0?pinchIndex:-1;
    if(paintIndex>=0){
     const lm=hands[paintIndex],raw={x:(1-lm[8].x)*W,y:lm[8].y*H};

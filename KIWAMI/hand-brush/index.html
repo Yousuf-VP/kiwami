@@ -45,7 +45,7 @@ input[type=range]{accent-color:#a78bfa}
 .swatch[aria-pressed=true]{box-shadow:0 0 0 2px #c4b5fd,0 0 18px #a78bfa99}
 .selected{color:#c2c9e3}
 #stage{background:radial-gradient(ellipse at 50% 45%,rgba(91,68,157,.25),transparent 54%),linear-gradient(135deg,#0b1025,#10152b 55%,#090d1d);padding:28px;isolation:isolate}
-#stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.24;background-image:linear-gradient(rgba(165,177,224,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(165,177,224,.07) 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(ellipse at center,#000 10%,transparent 78%)}
+ #stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background-image:linear-gradient(rgba(165,177,224,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(165,177,224,.07) 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(ellipse at center,#000 10%,transparent 78%)}
 .canvas-frame{position:relative;width:min(100%,1100px);height:min(100%,820px);display:grid;place-items:center;perspective:1200px;z-index:1}
 #paper{width:100%;height:100%;border:1px solid rgba(204,194,255,.5);border-radius:9px;box-shadow:0 28px 80px #0009,0 0 0 8px rgba(147,125,235,.055),0 0 45px #9277ef25;transition:transform .18s ease;transform-origin:center}
 #brush3d{z-index:2}
@@ -58,7 +58,7 @@ input[type=range]{accent-color:#a78bfa}
 .compact{padding:8px 9px;font-size:11px}
 .studio-hint{font-size:9px;letter-spacing:.12em;color:#929bbc;line-height:1.6}
 #fullscreen{justify-content:center}
-@media(max-width:900px){main{grid-template-columns:190px minmax(0,1fr) 190px}}
+.show-grid:before{opacity:.24!important}@media(max-width:900px){main{grid-template-columns:190px minmax(0,1fr) 190px}}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}aside{background:rgba(14,18,38,.97)}.left,.right{max-height:260px}.group{padding:7px}.studio-select{padding:6px}.palette{grid-template-columns:repeat(6,minmax(0,1fr))}#stage{padding:9px}}
 @media(max-width:390px){.vr-pill{display:none}.left,.right{max-height:280px}.studio-hint{font-size:8px}}
 </style></head><body>
@@ -135,10 +135,10 @@ $('#eyedropper')?.addEventListener('click',()=>{try{const p=coords({clientX:stag
 const baseStroke=stroke;
 stroke=function(p){
  if(shapeMode!=='free'&&drawing){if(!shapeStart){shapeStart={...p};shapeSnapshot=ctx.getImageData(0,0,W,H)}else{ctx.putImageData(shapeSnapshot,0,0);ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();if(shapeMode==='line'){ctx.moveTo(shapeStart.x,shapeStart.y);ctx.lineTo(p.x,p.y)}else if(shapeMode==='rect'){ctx.rect(shapeStart.x,shapeStart.y,p.x-shapeStart.x,p.y-shapeStart.y)}else{ctx.ellipse((shapeStart.x+p.x)/2,(shapeStart.y+p.y)/2,Math.abs(p.x-shapeStart.x)/2,Math.abs(p.y-shapeStart.y)/2,0,0,Math.PI*2)}ctx.stroke();ctx.restore()}return}
- const oldAlpha=ctx.globalAlpha,oldComp=ctx.globalCompositeOperation;
+ const previousPoint=last?{...last}:null;const oldAlpha=ctx.globalAlpha,oldComp=ctx.globalCompositeOperation;
  if(tool!=='eraser'){ctx.globalAlpha=opacity;if(brushPreset==='pencil'){ctx.globalAlpha*=.62;ctx.lineWidth=Math.max(1,size*.58);ctx.strokeStyle=color;ctx.fillStyle=color}else if(brushPreset==='marker'){ctx.globalAlpha*=.72;ctx.lineWidth=size*1.3}else if(brushPreset==='soft'){ctx.globalAlpha*=.2;ctx.shadowBlur=size*1.8;ctx.shadowColor=color}else if(brushPreset==='spray'){ctx.globalAlpha*=.28;ctx.shadowBlur=0}}
  baseStroke(p);
- if(mirror&&tool!=='eraser'){const mp={x:W-p.x,y:p.y};const ml=last?{x:W-last.x,y:last.y}:null;ctx.save();ctx.globalAlpha=opacity;ctx.globalCompositeOperation='source-over';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineCap='round';ctx.lineWidth=brushPreset==='pencil'?Math.max(1,size*.58):size;ctx.beginPath();if(ml){ctx.moveTo(ml.x,ml.y);ctx.lineTo(mp.x,mp.y);ctx.stroke()}else{ctx.arc(mp.x,mp.y,size/2,0,Math.PI*2);ctx.fill()}ctx.restore()}
+ if(mirror&&tool!=='eraser'){const mp={x:W-p.x,y:p.y};const ml=previousPoint?{x:W-previousPoint.x,y:previousPoint.y}:null;ctx.save();ctx.globalAlpha=opacity;ctx.globalCompositeOperation='source-over';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineCap='round';ctx.lineWidth=brushPreset==='pencil'?Math.max(1,size*.58):size;ctx.beginPath();if(ml){ctx.moveTo(ml.x,ml.y);ctx.lineTo(mp.x,mp.y);ctx.stroke()}else{ctx.arc(mp.x,mp.y,size/2,0,Math.PI*2);ctx.fill()}ctx.restore()}
  ctx.globalAlpha=oldAlpha;ctx.globalCompositeOperation=oldComp;ctx.shadowBlur=0;
 };
 const originalStop=stop;

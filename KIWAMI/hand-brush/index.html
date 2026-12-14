@@ -137,7 +137,7 @@ document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',(
 $('#palette').innerHTML=palette.map(c=>'<button class="swatch" style="background:'+c+'" data-color="'+c+'" aria-label="Choose '+c+'" aria-pressed="'+(c===color)+'"></button>').join('');
 $('#palette').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;setColor(b.dataset.color);$('#palette').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 $('#customColor').addEventListener('input',e=>{setColor(e.target.value);$('#palette').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))});
-$('#paperColor').addEventListener('change',e=>{saveState();paper=e.target.value;const image=ctx.getImageData(0,0,W,H);ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);ctx.putImageData(image,0,0);toast('Paper colour changed')});
+$('#paperColor').addEventListener('change',e=>{saveState();const next=e.target.value,from=paper.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),to=next.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),image=ctx.getImageData(0,0,W,H),d=image.data;for(let i=0;i<d.length;i+=4){if(d[i]===from[0]&&d[i+1]===from[1]&&d[i+2]===from[2]){d[i]=to[0];d[i+1]=to[1];d[i+2]=to[2]}}ctx.putImageData(image,0,0);paper=next;toast('Paper colour changed')});
 $('#undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(canvas.toDataURL('image/png'));restore(undoStack.pop());updateHistory()};
 $('#redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(canvas.toDataURL('image/png'));restore(redoStack.pop());updateHistory()};
 $('#clearBtn').onclick=()=>{if(!confirm('Clear the entire canvas?'))return;saveState();ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);toast('Canvas cleared')};

@@ -67,7 +67,7 @@ body[data-theme="lavender"]{--accent:#8067ae;--accent-soft:#f1edf7;--accent-stro
   <section class="section"><div class="section-head"><span>Brush size</span><b class="value" id="sizeValue">12 px</b></div><div class="preview"><div class="preview-dot" id="sizePreview" style="width:12px;height:12px"></div></div><input class="range" id="sizeRange" type="range" min="1" max="80" value="12"></section>
   <section class="section"><div class="section-head"><span>Opacity</span><b class="value" id="opacityValue">100%</b></div><input class="range" id="opacityRange" type="range" min="5" max="100" value="100"></section>
   <section class="section"><div class="section-head">Brush feel</div><select id="brushStyle"><option value="smooth">Smooth ink</option><option value="pencil">Soft pencil</option><option value="marker">Marker</option></select><div class="section-head" style="margin-top:12px"><span>Stroke smoothing</span><b class="value" id="smoothValue">55%</b></div><input class="range" id="smoothRange" type="range" min="0" max="90" value="55"></section>
-  <div class="panel-actions"><button class="action" id="undoBtn" title="Undo (Ctrl or Cmd + Z)" aria-label="Undo">↶ Undo</button><button class="action" id="redoBtn" title="Redo (Ctrl or Cmd + Y)" aria-label="Redo">↷ Redo</button><button class="action wide danger" id="clearBtn" title="Clear all artwork" aria-label="Clear canvas">Clear canvas</button></div>
+  <div class="panel-actions"><button class="action" id="undoBtn" title="Undo (Ctrl or Cmd + Z)" aria-label="Undo">↶ Undo</button><button class="action" id="redoBtn" title="Redo (Ctrl or Cmd + Y)" aria-label="Redo">↷ Redo</button></div>
  </aside>
  <section class="stage" id="stage">
   <div class="canvas-wrap" id="canvasWrap"><canvas id="canvas" width="1600" height="1000" aria-label="Drawing canvas"></canvas>
@@ -78,10 +78,10 @@ body[data-theme="lavender"]{--accent:#8067ae;--accent-soft:#f1edf7;--accent-stro
  </section>
  <aside class="panel right">
   <div class="panel-title">COLOURS <span>02 / PALETTE</span></div>
-  <section class="section"><div class="section-head">Colour palette</div><div class="palette" id="palette"></div></section>
+  <section class="section"><div class="section-head">Colour palette</div><div class="palette" id="palette"></div><div class="section-head" style="margin-top:16px">Recent colours</div><div class="palette" id="recentColors"></div><div class="section-head" style="margin-top:16px">Saved swatches</div><div class="palette" id="savedColors"></div><button class="action wide" id="saveSwatchBtn" style="margin-top:10px">＋ Save current colour</button></section>
   <section class="section"><div class="section-head">Custom colour</div><input class="custom-color" type="color" id="customColor" value="#8b5cf6"><div class="selected-color" style="margin-top:10px"><i id="selectedDot"></i><span id="selectedHex">#8B5CF6</span></div></section>
   <section class="section"><div class="section-head">Canvas paper</div><select id="paperColor"><option value="#ffffff">Pure white</option><option value="#fffaf0">Warm ivory</option><option value="#f1f5f9">Cool grey</option><option value="#fff0f5">Blush</option><option value="#101827">Night paper</option></select></section>
-  <div class="panel-actions"><button class="action" id="pngBtn">↓ PNG</button><button class="action" id="jpgBtn">↓ JPG</button></div>
+  <div class="section-head" style="margin-top:4px">DOCUMENT</div><div class="panel-actions"><button class="action" id="pngBtn">↓ PNG</button><button class="action" id="jpgBtn">↓ JPG</button><button class="action wide danger" id="clearBtn" title="Clear all artwork" aria-label="Clear canvas">Clear canvas</button></div>
  </aside>
  <nav class="mobile-tabs" aria-label="Mobile workspace"><button id="mobileTools" aria-pressed="false">Tools</button><button id="mobileCanvas" aria-pressed="true">Canvas</button><button id="mobileColors" aria-pressed="false">Colours</button></nav>
 </main>
@@ -99,6 +99,9 @@ const W=canvas.width,H=canvas.height;
 let tool='brush',color='#8b5cf6',size=12,opacity=1,smoothing=.55,style='smooth',drawing=false,lastPoint=null,startPoint=null,shapeImage=null,activePointer=null;
 let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false;
 const palette=['#111827','#ffffff','#8b5cf6','#a78bfa','#ec4899','#f97316','#facc15','#22c55e','#14b8a6','#38bdf8','#2563eb','#ef4444','#7c3aed','#d946ef','#a3a3a3','#795548'];
+let recentColors=[],savedColors=[];
+try{recentColors=JSON.parse(localStorage.getItem('hb-recent-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);savedColors=JSON.parse(localStorage.getItem('hb-saved-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12)}catch{}
+function renderColorRows(){for(const [id,items] of [['recentColors',recentColors],['savedColors',savedColors]]){const el=$('#'+id);el.innerHTML=items.map(c=>'<button class="swatch" style="background:'+c+'" data-color="'+c+'" aria-label="Choose '+c+'" title="'+c+'"></button>').join('')||'<span style="grid-column:1/-1;color:#9299a3;font-size:10px">No colours yet</span>'}}
 const themes=[{id:'midnight',name:'Midnight',dots:['#090b17','#a78bfa','#302754']},{id:'paper',name:'Paper',dots:['#e9edf5','#6d59c7','#fff']},{id:'ocean',name:'Ocean',dots:['#071a22','#55d6d2','#164653']},{id:'sunset',name:'Sunset',dots:['#180f19','#ffad83','#633746']},{id:'lavender',name:'Lavender',dots:['#f2edf8','#a88be9','#fff']}];
 const steps=[
  {title:'A clean canvas',copy:'The canvas is your workspace. Draw with a mouse, finger, or pressure-sensitive stylus. The brush tip lands exactly where you touch.',diagram:'canvas'},
@@ -111,7 +114,7 @@ function saveState(){undoStack.push(canvas.toDataURL('image/png'));if(undoStack.
 function updateHistory(){$('#undoBtn').disabled=!undoStack.length;$('#redoBtn').disabled=!redoStack.length}
 function restore(data){const img=new Image();img.onload=()=>{ctx.clearRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);updateHistory()};img.src=data}
 function setTool(next){tool=next;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));cursor.classList.toggle('cursor-eraser',tool==='eraser');}
-function setColor(next){color=next;$('#customColor').value=next;$('#selectedDot').style.background=next;$('#selectedHex').textContent=next.toUpperCase()}
+function setColor(next){color=next;$('#customColor').value=next;$('#selectedDot').style.background=next;$('#selectedHex').textContent=next.toUpperCase();recentColors=[next,...recentColors.filter(c=>c.toLowerCase()!==next.toLowerCase())].slice(0,8);try{localStorage.setItem('hb-recent-colors',JSON.stringify(recentColors))}catch{}renderColorRows()}
 function setSize(next){size=Number(next);$('#sizeRange').value=size;$('#sizeValue').textContent=size+' px';$('#sizePreview').style.width=size+'px';$('#sizePreview').style.height=size+'px'}
 function pointFromEvent(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,pressure:e.pointerType==='pen'&&e.pressure>0?e.pressure:1}}
 function showCursor(x,y){const r=canvas.getBoundingClientRect(),s=wrap.getBoundingClientRect();cursor.style.display='block';cursor.style.left=(x/W*r.width+r.left-s.left)+'px';cursor.style.top=(y/H*r.height+r.top-s.top)+'px';cursor.style.width=Math.max(42,Math.min(76,size*1.8))+'px';cursor.style.height=Math.max(52,Math.min(88,size*2.1))+'px';cursor.style.opacity=tool==='eraser'?'.72':'1'}
@@ -136,7 +139,8 @@ $('#smoothRange').addEventListener('input',e=>{smoothing=+e.target.value/100;$('
 $('#brushStyle').addEventListener('change',e=>style=e.target.value);
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 $('#palette').innerHTML=palette.map(c=>'<button class="swatch" style="background:'+c+'" data-color="'+c+'" aria-label="Choose '+c+'" aria-pressed="'+(c===color)+'"></button>').join('');
-$('#palette').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;setColor(b.dataset.color);$('#palette').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+for(const id of ['palette','recentColors','savedColors'])$('#'+id).addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;setColor(b.dataset.color);$('#palette').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.color===color)))}); 
+$('#saveSwatchBtn').addEventListener('click',()=>{if(!savedColors.some(c=>c.toLowerCase()===color.toLowerCase()))savedColors=[color,...savedColors].slice(0,12);try{localStorage.setItem('hb-saved-colors',JSON.stringify(savedColors))}catch{}renderColorRows();toast('Colour saved to swatches')});
 $('#customColor').addEventListener('input',e=>{setColor(e.target.value);$('#palette').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))});
 $('#paperColor').addEventListener('change',e=>{saveState();const next=e.target.value,from=paper.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),to=next.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),image=ctx.getImageData(0,0,W,H),d=image.data;for(let i=0;i<d.length;i+=4){if(d[i]===from[0]&&d[i+1]===from[1]&&d[i+2]===from[2]){d[i]=to[0];d[i+1]=to[1];d[i+2]=to[2]}}ctx.putImageData(image,0,0);paper=next;toast('Paper colour changed')});
 $('#undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(canvas.toDataURL('image/png'));restore(undoStack.pop());updateHistory()};
@@ -162,7 +166,7 @@ async function startHandMode(){if(cameraStream){stopHandMode();return}try{const 
 function trackHand(){if(!cameraStream||!handLandmarker)return;const video=$('#cameraVideo');if(video.readyState>=2){const result=handLandmarker.detectForVideo(video,performance.now());const lm=result.landmarks?.[0];if(lm){const tip=lm[8],thumb=lm[4],pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;const r=canvas.getBoundingClientRect(),x=(1-tip.x)*r.width,y=tip.y*r.height,p={x:x/r.width*W,y:y/r.height*H,pressure:1};showCursor(p.x,p.y);if(pinch){if(!handWasPinching){begin(p,'hand')}else move(p)}else if(handWasPinching){end()}handWasPinching=pinch;$('#cameraLabel').textContent=pinch?'PAINTING':'PINCH TO PAINT'}else{if(handWasPinching)end();handWasPinching=false;cursor.style.display='none';$('#cameraLabel').textContent='SHOW ONE HAND'}}handLoop=requestAnimationFrame(trackHand)}
 function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
-ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);setSize(12);setColor(color);setTool('brush');updateHistory();
+ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();
 </script>
 </body>
 </html>

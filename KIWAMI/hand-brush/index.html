@@ -167,6 +167,11 @@ body[data-theme="midnight"] #stage{background:radial-gradient(ellipse at 50% 45%
  #hbBrushFallback{display:block!important;z-index:8!important;width:54px;height:54px;will-change:left,top}
  #stage,#canvasFrame{touch-action:none!important}
 }
+</style><style id="hb-brush-cursor-v2">
+#brush3d{display:none!important}
+#hbBrushFallback{position:absolute!important;z-index:30!important;width:64px!important;height:80px!important;left:0;top:0;display:none;pointer-events:none!important;transform:translate(-50%,-100%)!important;transform-origin:50% 100%;filter:drop-shadow(0 3px 4px rgba(12,16,30,.38));will-change:left,top;contain:layout style}
+#hbBrushFallback svg{display:block;width:100%;height:100%;overflow:visible}
+@media(pointer:coarse){#hbBrushFallback{width:58px!important;height:73px!important}}
 </style></head><body>
 <header><h1>HAND BRUSH</h1><div class="brand">KIWAMI · SPATIAL ART STUDIO <span class="vr-pill">IMMERSIVE MODE</span></div></header>
 <main>
@@ -216,17 +221,30 @@ $('#undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(ctx.getImageD
 $('#redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(ctx.getImageData(0,0,W,H));ctx.putImageData(redoStack.pop(),0,0);updateHistory()};
 $('#clear').onclick=()=>{if(!confirm('Clear the whole painting?'))return;snapshot();ctx.clearRect(0,0,W,H)};
 $('#save').onclick=()=>{const a=document.createElement('a');a.download='hand-brush-artwork.png';a.href=paper.toDataURL('image/png');a.click()};
-let THREE=null,renderer=null,brush=null,bristlePivot=null,brushMaterial=null,frame=0;const hbFallback=document.createElement('div');hbFallback.id='hbBrushFallback';hbFallback.innerHTML='<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M39 7Q45 3 49 9L57 50 38 56 29 13Q29 9 39 7Z" fill="#b77a4c" stroke="#f0d0a7" stroke-width="2"/><path d="M29 13L49 9 54 27 33 31Z" fill="#d5dbe8" stroke="#fff" stroke-width="2"/><path d="M38 56L57 50 48 70Q43 78 37 70L32 60Z" fill="#d9c8ad" stroke="#fff" stroke-width="1.5"/></svg>';stage.append(hbFallback);function hbPlaceFallback(p){if(!p)return;const pr=paper.getBoundingClientRect(),sr=stage.getBoundingClientRect();hbFallback.style.left=(pr.left-sr.left+p.x/W*pr.width)+'px';hbFallback.style.top=(pr.top-sr.top+p.y/H*pr.height)+'px';hbFallback.style.display=renderer?'none':'block'}paper.addEventListener('pointermove',e=>hbPlaceFallback(coords(e)));
-async function initBrush(){try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');renderer=new THREE.WebGLRenderer({canvas:overlay,alpha:true,antialias:true});overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,0,9);camera.lookAt(0,0,0);scene.add(new THREE.HemisphereLight(0xffffff,0x77758a,2.2));const key=new THREE.DirectionalLight(0xfff0d9,3);key.position.set(-3,5,7);scene.add(key);const fill=new THREE.DirectionalLight(0xb9c9ff,1.2);fill.position.set(4,-2,5);scene.add(fill);
-brush=new THREE.Group();scene.add(brush);bristlePivot=new THREE.Group();brush.add(bristlePivot);const bristleMat=new THREE.MeshStandardMaterial({color:color,roughness:.78});brushMaterial=bristleMat;
-for(let i=0;i<19;i++){const a=i*2.399,rad=.055*Math.sqrt(i/18),strand=new THREE.Mesh(new THREE.CylinderGeometry(.006,.018,.36,6,2),bristleMat);strand.position.set(Math.cos(a)*rad,-.2,Math.sin(a)*rad);strand.rotation.z=Math.cos(a)*.11;strand.rotation.x=Math.sin(a)*.11;bristlePivot.add(strand)}
-const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.105,.085,.22,28),new THREE.MeshStandardMaterial({color:0xc7ccd4,metalness:.86,roughness:.2}));ferrule.position.y=.12;brush.add(ferrule);
-const handle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.085,1.35,28,5),new THREE.MeshStandardMaterial({color:0x9b6038,roughness:.27,metalness:.06}));handle.position.y=.88;brush.add(handle);
-const cap=new THREE.Mesh(new THREE.SphereGeometry(.047,18,12),new THREE.MeshStandardMaterial({color:0x63432e,roughness:.3}));cap.position.y=1.56;brush.add(cap);const eraserHead=new THREE.Mesh(new THREE.CylinderGeometry(.105,.09,.2,24),new THREE.MeshStandardMaterial({color:0xf0a2bd,roughness:.42}));eraserHead.position.y=-.3;eraserHead.visible=false;brush.add(eraserHead);brush.userData.eraserHead=eraserHead;brush.rotation.z=-.42;
-function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
-function render(){frame=requestAnimationFrame(render);const r=stage.getBoundingClientRect();if(pointer.visible){const paperRect=paper.getBoundingClientRect();const x=paperRect.left-r.left+pointer.x/W*paperRect.width,y=paperRect.top-r.top+pointer.y/H*paperRect.height;const viewHeight=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*9;const nx=(x/r.width-.5)*camera.aspect*viewHeight,ny=(.5-y/r.height)*viewHeight;brush.visible=true;const brushScale=Math.max(.7,Math.min(1.25,size/14));brush.scale.setScalar(brushScale);const tipOffset=.38*brushScale;brush.position.set(nx+Math.sin(.42)*tipOffset,ny+Math.cos(.42)*tipOffset,0);brush.userData.eraserHead.visible=tool==='eraser';if(brushMaterial)brushMaterial.color.set(tool==='eraser'?0xf0a2bd:color);bristlePivot.rotation.z+=(Math.max(-.35,Math.min(.35,(pointer.vx||0)*.0008))-bristlePivot.rotation.z)*.18}else brush.visible=false;renderer.render(scene,camera)}render();return true}catch(e){console.warn('3D brush cursor unavailable; showing 2D brush cursor',e);renderer=null;overlay.style.display='none';hbFallback.style.display='block';return false}}
-function setColor3D(){if(brushMaterial)brushMaterial.color.set(color)}pal.addEventListener('click',setColor3D);
-initBrush();
+/* HAND BRUSH cursor v2 — DOM/SVG renderer, independent of WebGL */
+const hbFallback=document.createElement('div');
+hbFallback.id='hbBrushFallback';
+hbFallback.setAttribute('aria-hidden','true');
+hbFallback.innerHTML='<svg viewBox="0 0 80 100" role="presentation"><defs><linearGradient id="hbWood" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e5b77f"/><stop offset=".42" stop-color="#a86b3d"/><stop offset="1" stop-color="#60391f"/></linearGradient><linearGradient id="hbMetal" x1="0" x2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#9da8b8"/><stop offset="1" stop-color="#e8edf5"/></linearGradient><linearGradient id="hbBristle" x1="0" x2="1"><stop stop-color="#fff1d4"/><stop offset="1" stop-color="#b9a17e"/></linearGradient></defs><g id="hbCursorBrush"><path d="M47 5Q49 2 53 5L59 58Q59 64 53 66L39 68Q34 67 35 61Z" fill="url(#hbWood)" stroke="#55351f" stroke-width="1.5"/><path d="M36 59L58 56 60 70 37 74Z" fill="url(#hbMetal)" stroke="#778292" stroke-width="1.2"/><path d="M38 70Q49 73 59 68L55 91Q52 99 46 100Q39 99 37 92Z" fill="url(#hbBristle)" stroke="#9d896d" stroke-width="1"/><path d="M42 75L42 95M47 75L47 98M52 74L52 96M56 73L54 92" stroke="#fff9e9" stroke-width="1.2" opacity=".8"/><path d="M49 9L53 55" stroke="#f8d6aa" stroke-width="2" opacity=".7"/></g><g id="hbCursorEraser" style="display:none"><path d="M37 68L57 68 63 84Q64 91 57 94L43 94Q37 92 36 86Z" fill="#f0a2bd" stroke="#a95e7b" stroke-width="1.5"/><path d="M40 72L56 72" stroke="#ffe7ef" stroke-width="2"/></g></svg>';
+stage.append(hbFallback);
+const hbCursorBrush=hbFallback.querySelector('#hbCursorBrush'),hbCursorEraser=hbFallback.querySelector('#hbCursorEraser');
+function hbPlaceFallback(p){
+ if(!p)return;
+ const pr=paper.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+ const x=pr.left-sr.left+(p.x/W)*pr.width;
+ const y=pr.top-sr.top+(p.y/H)*pr.height;
+ hbFallback.style.left=x+'px';hbFallback.style.top=y+'px';
+ hbFallback.style.display=pointer.visible?'block':'none';
+ hbCursorBrush.style.display=tool==='eraser'?'none':'block';
+ hbCursorEraser.style.display=tool==='eraser'?'block':'none';
+ const tint=color||'#20232a';
+ hbFallback.style.setProperty('--hb-ink',tint);
+}
+function setColor3D(){hbPlaceFallback(pointer)}
+pal.addEventListener('click',setColor3D);
+function updateBrushCursor(){hbPlaceFallback(pointer)}
+window.addEventListener('resize',updateBrushCursor,{passive:true});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',updateBrushCursor,{passive:true});
 const video=$('#camera'),status=$('#status'),handButton=$('#hand');let stream=null,landmarker=null,handOn=false,raf=0,lastVideo=-1,smoothed=null,pinching=false,lastSeen=0;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function say(s){status.textContent=s;status.style.display='block'}

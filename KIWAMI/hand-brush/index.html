@@ -279,7 +279,7 @@ function trackHand(){
    const dot=$('#handSizeDot');
    // Hold the second hand open to arm size control. Pinch with the drawing
    // hand, then move it horizontally: right = larger, left = smaller.
-   if(otherOpen&&pinch){
+   if(!peace&&otherOpen&&pinch){
     if(!sizeGesture)sizeGesture={startX:screenX,startSize:size,lastX:screenX};
     const delta=screenX-sizeGesture.startX;
     const next=Math.max(1,Math.min(100,Math.round(sizeGesture.startSize+delta*.22)));
@@ -291,7 +291,8 @@ function trackHand(){
     sizeGesture=null;
     if(!pinch)dot.style.display='none';
    }
-   if(inside){
+   if(peace){ /* peace-sign colour selection takes priority over painting and clicking */ }
+   else if(inside){
     const p={x:(screenX-r.left)/r.width*W,y:(screenY-r.top)/r.height*H,pressure:1};
     $('#gestureCursor').style.display='none';
     if(otherOpen&&pinch){

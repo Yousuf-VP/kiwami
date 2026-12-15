@@ -99,7 +99,7 @@ const $=s=>document.querySelector(s);
 const canvas=$('#canvas'),ctx=canvas.getContext('2d',{alpha:false}),wrap=$('#canvasWrap'),cursor=$('#brushCursor'),workspace=$('#workspace');
 const W=canvas.width,H=canvas.height;
 let tool='brush',color='#8b5cf6',size=12,opacity=1,smoothing=.55,style='smooth',drawing=false,lastPoint=null,startPoint=null,shapeImage=null,activePointer=null;
-let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,lastGestureClick=0,handPointer=null,sizeGesture=null;
+let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null;
 const palette=['#111827','#ffffff','#8b5cf6','#a78bfa','#ec4899','#f97316','#facc15','#22c55e','#14b8a6','#38bdf8','#2563eb','#ef4444','#7c3aed','#d946ef','#a3a3a3','#795548'];
 let recentColors=[],savedColors=[];
 try{recentColors=JSON.parse(localStorage.getItem('hb-recent-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);savedColors=JSON.parse(localStorage.getItem('hb-saved-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12)}catch{}
@@ -164,7 +164,7 @@ try{if(localStorage.getItem('hb-tutorial-v2')==='done')$('#tutorialModal').class
 function closeMobilePanels(){workspace.classList.remove('show-tools','show-colors');$('#mobileTools').setAttribute('aria-pressed','false');$('#mobileCanvas').setAttribute('aria-pressed','true');$('#mobileColors').setAttribute('aria-pressed','false')}
 function mobilePanel(which){workspace.classList.toggle('show-tools',which==='tools');workspace.classList.toggle('show-colors',which==='colors');$('#mobileTools').setAttribute('aria-pressed',String(which==='tools'));$('#mobileCanvas').setAttribute('aria-pressed',String(which==='canvas'));$('#mobileColors').setAttribute('aria-pressed',String(which==='colors'))}
 $('#mobileTools').onclick=()=>mobilePanel(workspace.classList.contains('show-tools')?'canvas':'tools');$('#mobileCanvas').onclick=()=>mobilePanel('canvas');$('#mobileColors').onclick=()=>mobilePanel(workspace.classList.contains('show-colors')?'canvas':'colors');
-async function startHandMode(){if(cameraStream){stopHandMode();return}try{const {FilesetResolver,HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');handLandmarker=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});const video=$('#cameraVideo');video.srcObject=cameraStream;await video.play();$('#cameraBox').style.display='block';$('#handBtn').textContent='Stop hand mode';$('#cameraLabel').textContent='PINCH TO PAINT';handWasPinching=false;handWasOpen=false;lastGestureClick=0;handPointer=null;handLoop=requestAnimationFrame(trackHand);toast('Hand mode ready · pinch to paint · open palm to click')}catch(err){stopHandMode();toast(err?.name==='NotAllowedError'?'Camera permission was denied':'Hand mode could not start on this device');console.error(err)}}
+async function startHandMode(){if(cameraStream){stopHandMode();return}try{const {FilesetResolver,HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');handLandmarker=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});const video=$('#cameraVideo');video.srcObject=cameraStream;await video.play();$('#cameraBox').style.display='block';$('#handBtn').textContent='Stop hand mode';$('#cameraLabel').textContent='PINCH TO PAINT';handWasPinching=false;handWasOpen=false;handWasUIClickPinching=false;lastGestureClick=0;handPointer=null;handLoop=requestAnimationFrame(trackHand);toast('Hand mode ready · pinch to paint · open palm to click')}catch(err){stopHandMode();toast(err?.name==='NotAllowedError'?'Camera permission was denied':'Hand mode could not start on this device');console.error(err)}}
 function isOpenPalm(lm){const fingers=[[8,6],[12,10],[16,14],[20,18]];return fingers.filter(([tip,pip])=>lm[tip].y<lm[pip].y-.015).length>=3}
 function updateGestureCursor(x,y,open){const el=$('#gestureCursor');el.style.display='flex';el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('click-ready',open)}
 function clickUIAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;const control=el.closest('button,[role="button"],input,select,label,[data-color]');if(!control||control.disabled||control.closest('#tutorialModal:not(.open)'))return false;if(control.matches('input[type="range"]')){const r=control.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(x-r.left)/r.width));control.value=String(Number(control.min||0)+ratio*(Number(control.max||100)-Number(control.min||100)));control.dispatchEvent(new Event('input',{bubbles:true}));control.dispatchEvent(new Event('change',{bubbles:true}));return true}if(control.matches('input[type="color"]')){control.focus();control.click();return true}control.click();return true}
@@ -222,11 +222,16 @@ function trackHand(){
     if(!(otherOpen&&pinch))$('#cameraLabel').textContent=pinch?'PAINTING':'CANVAS · PINCH TO PAINT';
    }else{
     if(handWasPinching)end();handWasPinching=false;cursor.style.display='none';
-    updateGestureCursor(screenX,screenY,open);
-    if(open&&!handWasOpen&&performance.now()-lastGestureClick>650){
+    updateGestureCursor(screenX,screenY,open||pinch);
+    // UI click: pinch once while the pointer is over a control. Open-palm
+    // rising-edge click remains supported as an alternative gesture.
+    const uiPinchClick=pinch&&!handWasUIClickPinching;
+    const uiOpenClick=open&&!handWasOpen;
+    if((uiPinchClick||uiOpenClick)&&performance.now()-lastGestureClick>500){
      if(clickUIAt(screenX,screenY)){lastGestureClick=performance.now();toast('Control selected')}
     }
-    if(!otherOpen||!pinch)$('#cameraLabel').textContent=open?'OPEN PALM · CLICK':'MOVE TO UI · OPEN PALM TO CLICK';
+    handWasUIClickPinching=pinch;
+    if(!otherOpen||!pinch)$('#cameraLabel').textContent=pinch?'PINCH · CLICK CONTROL':'OPEN PALM · CLICK';
    }
    handWasPinching=inside&&pinch&&!(otherOpen&&pinch);handWasOpen=open;
   }else{
@@ -237,7 +242,7 @@ function trackHand(){
  }
  handLoop=requestAnimationFrame(trackHand);
 }
-function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handPointer=null;sizeGesture=null;$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
+function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handWasUIClickPinching=false;handPointer=null;sizeGesture=null;$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
 ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();
 </script>

@@ -129,7 +129,7 @@ function drawSegment(a,b){ctx.save();ctx.globalAlpha=opacity*(b.pressure||1);ctx
  ctx.restore()
 }
 function begin(point,id=null){if(drawing)return;saveState();drawing=true;activePointer=id;startPoint=point;lastPoint=point;shapeImage=tool==='line'?ctx.getImageData(0,0,W,H):null;showCursor(point.x,point.y);if(tool!=='line'){ctx.save();ctx.fillStyle=tool==='eraser'?paper:color;ctx.globalAlpha=opacity;ctx.beginPath();ctx.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2);ctx.fill();ctx.restore()}}
-function move(point,fromHand=false){if(!drawing)return;showCursor(point.x,point.y);if(tool==='line'){ctx.putImageData(shapeImage,0,0);ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startPoint.x,startPoint.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore()}else{const t=smoothing*(fromHand?.2:.72),smoothed={x:lastPoint.x+(point.x-lastPoint.x)*(1-t),y:lastPoint.y+(point.y-lastPoint.y)*(1-t),pressure:point.pressure};drawSegment(lastPoint,smoothed);lastPoint=smoothed}}
+function move(point,fromHand=false){if(!drawing)return;showCursor(point.x,point.y);if(tool==='line'){ctx.putImageData(shapeImage,0,0);ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startPoint.x,startPoint.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore()}else{const t=smoothing*(fromHand?.68:.72),smoothed={x:lastPoint.x+(point.x-lastPoint.x)*(1-t),y:lastPoint.y+(point.y-lastPoint.y)*(1-t),pressure:point.pressure};drawSegment(lastPoint,smoothed);lastPoint=smoothed}}
 function end(){if(!drawing)return;drawing=false;activePointer=null;lastPoint=null;startPoint=null;shapeImage=null;updateHistory();if(!handWasPinching)hideCursor()}
 canvas.addEventListener('pointerdown',e=>{if(cameraStream)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);begin(pointFromEvent(e),e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(cameraStream)return;const p=pointFromEvent(e);if(drawing&&activePointer===e.pointerId)move(p);else showCursor(p.x,p.y)});
@@ -181,8 +181,9 @@ function trackHand(){
    const rawX=(1-palmX)*window.innerWidth,rawY=palmY*window.innerHeight;
    if(!handPointer)handPointer={x:rawX,y:rawY};
    const distance=Math.hypot(rawX-handPointer.x,rawY-handPointer.y);
-   const alpha=Math.max(.16,Math.min(.48,.16+distance/180));
-   handPointer.x+=(rawX-handPointer.x)*alpha;handPointer.y+=(rawY-handPointer.y)*alpha;
+   // Adaptive low-pass filter: damp tiny tracking noise, but follow deliberate faster movements.
+   const alpha=Math.max(.10,Math.min(.34,.10+distance/240));
+   if(distance>0.65){handPointer.x+=(rawX-handPointer.x)*alpha;handPointer.y+=(rawY-handPointer.y)*alpha;}
    const screenX=handPointer.x,screenY=handPointer.y;
    const tip=lm[8],thumb=lm[4],pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;
    const open=isOpenPalm(lm),otherOpen=!!other&&isOpenPalm(other);

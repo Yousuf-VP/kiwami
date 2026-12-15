@@ -46,12 +46,62 @@ body[data-theme="lavender"]{--accent:#8067ae;--accent-soft:#f1edf7;--accent-stro
 @media(max-width:1000px){.workspace{grid-template-columns:165px minmax(0,1fr) 185px;padding:0 10px}.panel{padding:18px 11px}.stage{padding:18px}}
 @media(max-width:700px){body{grid-template-rows:52px 1fr}.topbar{padding:0 11px}.brand h1{font-size:11px}.brand-mark{width:26px;height:26px}.brand small{display:none}.top-actions{gap:4px}.top-btn,.theme-select{font-size:10px;padding:7px 8px}.workspace{display:block;padding:0;position:relative;overflow:hidden}.stage{position:absolute;inset:0;border:0;padding:8px 8px 52px}.canvas-wrap{width:min(100%,calc((100dvh - 116px)*1.6));max-height:100%}.panel{display:none;position:absolute;z-index:8;left:8px;right:8px;bottom:64px;max-height:55dvh;border:1px solid #dfe2e6;border-radius:14px;padding:15px;background:#fff;box-shadow:0 10px 35px #17202b20}.workspace.show-tools .left{display:flex}.workspace.show-colors .right{display:flex}.mobile-tabs{display:flex;position:absolute;bottom:9px;left:50%;transform:translateX(-50%);z-index:7;background:#fff;border:1px solid #e0e3e7;border-radius:11px;padding:4px;gap:3px;box-shadow:0 3px 12px #17202b14}.mobile-tabs button{border:0;background:transparent;color:#6e7681;padding:9px 14px;border-radius:8px;font-size:11px;font-weight:650;min-height:38px}.mobile-tabs button[aria-pressed=true]{background:#252832;color:white}.stage-hint{display:none}.camera-box{width:92px;top:8px;right:8px}.theme-grid{grid-template-columns:repeat(2,1fr)}.dialog{padding:18px}.dialog h2{font-size:21px}}
 @media(max-width:380px){.top-actions .top-btn[data-hide-small="true"]{display:none}.palette{gap:8px}.panel{max-height:58dvh}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}</style>
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* Optional reference-inspired showcase interface. The artwork remains a real 2D canvas. */
+body[data-ui="showcase"]{--bg:#080d20;--surface:rgba(12,20,45,.88);--surface-soft:rgba(26,39,75,.9);--line:rgba(69,205,255,.42);--text:#f4f7ff;--muted:#aab8d6;--accent:#16d9ff;--accent-soft:rgba(19,205,255,.15);--accent-strong:#00d9ff; background:radial-gradient(ellipse at 50% 0%,#182b59 0%,#090f25 48%,#050916 100%);color:var(--text)}
+body[data-ui="showcase"] .topbar{background:linear-gradient(110deg,rgba(8,13,32,.97),rgba(18,25,58,.94));border-bottom:1px solid rgba(61,207,255,.4);box-shadow:0 5px 28px #02061180}
+body[data-ui="showcase"] .brand-mark{background:linear-gradient(135deg,#04dfff,#6847ff 65%,#ff36b8);box-shadow:0 0 18px #16cfff66}
+body[data-ui="showcase"] .brand h1{color:#fff;text-shadow:0 0 16px #3abfff66}
+body[data-ui="showcase"] .brand small{color:#8ea9d5}
+body[data-ui="showcase"] .top-btn,body[data-ui="showcase"] .theme-select{background:rgba(13,25,57,.88);border-color:rgba(69,205,255,.45);color:#eaf8ff;box-shadow:inset 0 1px #ffffff12,0 0 12px #06c9ff12}
+body[data-ui="showcase"] .top-btn.primary{background:linear-gradient(110deg,#087dcb,#633ee7);border-color:#35d8ff;color:#fff}
+body[data-ui="showcase"] .workspace{background:radial-gradient(ellipse at 52% 45%,#172b55 0%,#0a1128 62%,#060a18 100%);gap:12px;padding:12px}
+body[data-ui="showcase"] .panel{background:linear-gradient(160deg,rgba(13,27,61,.92),rgba(8,15,37,.92));border:1px solid rgba(65,203,255,.44);border-radius:15px;padding:17px 13px;box-shadow:inset 0 1px #ffffff14,0 10px 30px #02061266,0 0 22px #00cfff18;gap:16px}
+body[data-ui="showcase"] .panel.left,body[data-ui="showcase"] .panel.right{border:1px solid rgba(65,203,255,.44)}
+body[data-ui="showcase"] .panel-title{color:#8cecff}
+body[data-ui="showcase"] .panel-title span,body[data-ui="showcase"] .section-head{color:#b3c5e5}
+body[data-ui="showcase"] .section{border:1px solid rgba(112,143,207,.2);border-radius:10px;padding:10px;background:rgba(255,255,255,.025)}
+body[data-ui="showcase"] .tools{grid-template-columns:1fr;gap:7px}
+body[data-ui="showcase"] .tool{border:1px solid rgba(87,173,232,.24);border-radius:9px;background:rgba(16,33,72,.72);color:#e9f4ff;padding:10px 9px;font-size:12px}
+body[data-ui="showcase"] .tool[aria-pressed="true"]{border-color:#1edbff;background:linear-gradient(100deg,rgba(0,209,255,.25),rgba(113,65,255,.18));color:#fff;box-shadow:0 0 14px #00d9ff33,inset 0 0 12px #00cfff18}
+body[data-ui="showcase"] .tool .glyph{color:#54e6ff}
+body[data-ui="showcase"] .range{accent-color:#14d9ff}
+body[data-ui="showcase"] .value{color:#fff}
+body[data-ui="showcase"] .preview{background:rgba(255,255,255,.08);border-color:#3c648f}
+body[data-ui="showcase"] select,body[data-ui="showcase"] .custom-color{background:#101d40;border-color:#3b6795;color:#f2f7ff}
+body[data-ui="showcase"] .palette{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+body[data-ui="showcase"] .swatch{border-color:#15264c;box-shadow:0 0 0 1px #6c9ac5,0 0 10px #35bfff22}
+body[data-ui="showcase"] .swatch[aria-pressed="true"]{outline:2px solid #28e1ff;box-shadow:0 0 0 1px #fff,0 0 16px #11d9ff88}
+body[data-ui="showcase"] .selected-color{color:#c5d8f2}
+body[data-ui="showcase"] .selected-color i{border-color:#fff;box-shadow:0 0 0 1px #4a7da9}
+body[data-ui="showcase"] .panel-actions{border-top-color:rgba(69,205,255,.3)}
+body[data-ui="showcase"] .action{background:rgba(13,30,66,.88);border-color:rgba(69,205,255,.42);color:#eaf7ff}
+body[data-ui="showcase"] .action:hover{background:rgba(21,55,102,.95);border-color:#25dcff;box-shadow:0 0 12px #00cfff22}
+body[data-ui="showcase"] .action.danger{color:#ff9cbf}
+body[data-ui="showcase"] .stage{background:radial-gradient(ellipse at center,#1a2d5b 0%,#0a122b 70%,#060a18 100%);border:1px solid rgba(65,203,255,.3);border-radius:15px;box-shadow:inset 0 0 55px #071126}
+body[data-ui="showcase"] #canvas{border-radius:5px;box-shadow:0 0 0 1px #72dfff,0 12px 45px #0009,0 0 28px #00cfff22}
+body[data-ui="showcase"] .stage-hint{background:rgba(8,20,48,.88);border-color:#276b9a;color:#bdefff}
+body[data-ui="showcase"] .camera-box{border-color:#28dfff;box-shadow:0 0 18px #00cfff55}
+body[data-ui="showcase"] .mobile-tabs{background:#0d1b3c;border-color:#2e85b7;box-shadow:0 0 18px #00cfff33}
+body[data-ui="showcase"] .mobile-tabs button{color:#d9edff}
+body[data-ui="showcase"] .mobile-tabs button[aria-pressed="true"]{background:linear-gradient(110deg,#087dcb,#633ee7);color:#fff}
+body[data-ui="showcase"] .panel{scrollbar-color:#28658e transparent}
+body[data-ui="showcase"] .dialog{background:#0d1938;border-color:#28618e;color:#f4f7ff}
+body[data-ui="showcase"] .dialog h2,body[data-ui="showcase"] .dialog p{color:#f4f7ff}
+body[data-ui="showcase"] .dialog p{color:#b8c8e2}
+body[data-ui="showcase"] .theme-card,body[data-ui="showcase"] .secondary{background:#142448;border-color:#31577f;color:#edf6ff}
+body[data-ui="showcase"] .diagram{background:#101f40;border-color:#31577f}
+body[data-ui="showcase"] .diagram svg text{fill:#e8f4ff}
+@media(max-width:1000px){body[data-ui="showcase"] .workspace{gap:8px;padding:8px}}
+@media(max-width:700px){body[data-ui="showcase"] .workspace{padding:0;gap:0}body[data-ui="showcase"] .panel{background:rgba(8,17,42,.97);border:1px solid #268ec0;border-radius:14px}body[data-ui="showcase"] .stage{border:0;border-radius:0}body[data-ui="showcase"] .mobile-tabs{bottom:9px}}
+
+</style>
 </head>
 <body data-theme="paper">
 <header class="topbar">
  <div class="brand"><div class="brand-mark">H</div><div><h1>HAND BRUSH</h1><small>KIWAMI CREATIVE STUDIO</small></div></div>
  <div class="top-actions">
+<button class="top-btn" id="visualModeBtn" type="button" aria-pressed="false" title="Switch between Classic and Showcase interface">Showcase UI</button>
   <select class="theme-select" id="themeSelect" aria-label="Studio theme"><option value="paper" selected>Paper</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="lavender">Lavender</option></select>
   <button class="top-btn" id="helpBtn" title="Open the quick guide" aria-label="Open help">Help</button><button class="top-btn" id="handBtn" title="Enable camera hand tracking" aria-label="Toggle hand tracking" data-hide-small="true">Hand mode</button><button class="top-btn primary" id="exportBtn">Export</button>
  </div>
@@ -151,6 +201,9 @@ $('#clearBtn').onclick=()=>{if(!confirm('Clear the entire canvas?'))return;saveS
 function exportImage(type='image/png'){const a=document.createElement('a');a.download='kiwami-hand-brush.'+(type==='image/jpeg'?'jpg':'png');a.href=canvas.toDataURL(type,.94);a.click();toast('Artwork exported')}
 $('#exportBtn').onclick=()=>exportImage();$('#pngBtn').onclick=()=>exportImage();$('#jpgBtn').onclick=()=>exportImage('image/jpeg');
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#undoBtn').click()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('#redoBtn').click()}else if(e.key.toLowerCase()==='b')setTool('brush');else if(e.key.toLowerCase()==='e')setTool('eraser');else if(e.key==='[')setSize(Math.max(1,size-2));else if(e.key===']')setSize(Math.min(80,size+2));else if(e.key==='Escape')closeMobilePanels()});
+function setVisualMode(mode){const active=mode==='showcase';document.body.dataset.ui=active?'showcase':'classic';const b=$('#visualModeBtn');b.setAttribute('aria-pressed',String(active));b.textContent=active?'Classic UI':'Showcase UI';try{localStorage.setItem('hb-visual-mode-v1',active?'showcase':'classic')}catch{}}
+$('#visualModeBtn').addEventListener('click',()=>setVisualMode(document.body.dataset.ui==='showcase'?'classic':'showcase'));
+try{setVisualMode(localStorage.getItem('hb-visual-mode-v1')||'classic')}catch{setVisualMode('classic')}
 function setTheme(id){if(!themes.some(t=>t.id===id))return;document.body.dataset.theme=id;$('#themeSelect').value=id;try{localStorage.setItem('hb-theme-v2',id)}catch{}}
 $('#themeSelect').addEventListener('change',e=>setTheme(e.target.value));try{setTheme(localStorage.getItem('hb-theme-v2')||'paper')}catch{setTheme('midnight')}
 $('#themeChoices').innerHTML=themes.map(t=>'<button class="theme-card" data-theme="'+t.id+'" aria-pressed="'+(document.body.dataset.theme===t.id)+'"><span class="theme-dots">'+t.dots.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><b>'+t.name+'</b></button>').join('');

@@ -32,7 +32,7 @@ select{width:100%;background:var(--surface);border:1px solid var(--line);border-
 #canvas{display:block;width:100%;height:100%;background:#fff;border-radius:3px;box-shadow:0 2px 5px #17202b12,0 18px 44px #17202b18,0 0 0 1px #dfe2e6;touch-action:none;cursor:none}
 .brush-cursor{position:absolute;width:64px;height:64px;left:0;top:0;z-index:4;pointer-events:none;display:none;transform:translate(-8px,-55px) rotate(-38deg);transform-origin:50% 86%;filter:drop-shadow(0 3px 3px #0003)}
 .brush-cursor svg{width:100%;height:100%;overflow:visible}.cursor-eraser{transform:translate(-7px,-48px) rotate(-38deg)}
-#gestureCursor{position:fixed;left:0;top:0;z-index:30;width:32px;height:42px;pointer-events:none;display:none;transform:translate(-3px,-2px);align-items:flex-start;justify-content:flex-start;color:#6557c8;filter:drop-shadow(0 2px 2px #17202b35)}#gestureCursor svg{width:32px;height:42px;overflow:visible}#gestureCursor.click-ready{transform:translate(-3px,-2px) scale(.92);filter:drop-shadow(0 1px 1px #17202b35)}#gestureCursor.click-ready .pointer-fill{fill:#6557c8}#gestureCursor.click-ready .pointer-outline{stroke:#fff}
+#gestureCursor{position:fixed;left:0;top:0;z-index:30;width:32px;height:42px;pointer-events:none;display:none;transform:translate(-3px,-2px);align-items:flex-start;justify-content:flex-start;color:#6557c8;filter:drop-shadow(0 2px 2px #17202b35)}#gestureCursor svg{width:32px;height:42px;overflow:visible}#gestureCursor.click-ready{transform:translate(-3px,-2px) scale(.92);filter:drop-shadow(0 1px 1px #17202b35)}#gestureCursor.click-ready .pointer-fill{fill:#6557c8}#gestureCursor.click-ready .pointer-outline{stroke:#fff}#handSizeDot{position:fixed;z-index:31;display:none;pointer-events:none;border:2px solid #5748b8;border-radius:50%;background:#6557c833;box-shadow:0 1px 5px #17202b35;transform:translate(-50%,-50%)}#handSizeDot:after{content:attr(data-size);position:absolute;left:calc(100% + 7px);top:50%;transform:translateY(-50%);padding:2px 5px;border-radius:5px;background:#20232a;color:white;font:10px/1.4 sans-serif;white-space:nowrap}
 .stage-hint{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);color:#747b85;background:#ffffffd9;border:1px solid #e0e3e7;border-radius:7px;padding:6px 10px;font-size:9px;letter-spacing:.04em;white-space:nowrap;z-index:2;pointer-events:none}
 .toast{position:absolute;top:13px;left:50%;transform:translateX(-50%);background:#292d35;border:1px solid #414650;color:#fff;border-radius:8px;padding:8px 12px;font-size:11px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}.toast.show{opacity:1}
 .camera-box{position:absolute;top:12px;right:12px;width:130px;aspect-ratio:4/3;display:none;border:1px solid #d3d7dd;border-radius:10px;overflow:hidden;z-index:3;background:#151820;box-shadow:var(--shadow)}.camera-box video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.camera-label{position:absolute;bottom:0;left:0;right:0;background:#171a20d9;color:white;padding:5px;text-align:center;font-size:9px}
@@ -74,7 +74,7 @@ body[data-theme="lavender"]{--accent:#8067ae;--accent-soft:#f1edf7;--accent-stro
   <div class="canvas-wrap" id="canvasWrap"><canvas id="canvas" width="1600" height="1000" aria-label="Drawing canvas"></canvas>
    <div class="brush-cursor" id="brushCursor" aria-hidden="true"><svg viewBox="0 0 80 100"><defs><linearGradient id="wood" x1="0" x2="1"><stop stop-color="#57331e"/><stop offset=".45" stop-color="#d59a55"/><stop offset="1" stop-color="#70401f"/></linearGradient><linearGradient id="metal" x1="0" x2="1"><stop stop-color="#626c82"/><stop offset=".45" stop-color="#e2e8f0"/><stop offset="1" stop-color="#667085"/></linearGradient></defs><path d="M31 7 Q40 1 49 7 L47 59 Q40 65 33 59Z" fill="url(#wood)" stroke="#392414" stroke-width="1.5"/><path d="M31 55L49 55L51 70L29 70Z" fill="url(#metal)" stroke="#657084"/><path d="M31 69Q40 73 49 69L46 91Q40 98 34 91Z" fill="#c9a36f" stroke="#704a2b"/><path d="M34 76L34 91M38 76L38 94M42 76L42 94M46 76L46 91" stroke="#f2d9b5" stroke-width="1.5" stroke-linecap="round"/></svg></div>
   </div>
-  <div id="gestureCursor" aria-hidden="true"><svg viewBox="0 0 32 42"><path class="pointer-fill" d="M3 2L3 31L10.5 24L16.5 38L22 35.5L16 22.5L27 22Z" fill="#fff" stroke="#3d347e" stroke-width="2" stroke-linejoin="round"/><path class="pointer-outline" d="M3 2L3 31L10.5 24L16.5 38L22 35.5L16 22.5L27 22Z" fill="none" stroke="#3d347e" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
+  <div id="handSizeDot" aria-hidden="true"></div><div id="gestureCursor" aria-hidden="true"><svg viewBox="0 0 32 42"><path class="pointer-fill" d="M3 2L3 31L10.5 24L16.5 38L22 35.5L16 22.5L27 22Z" fill="#fff" stroke="#3d347e" stroke-width="2" stroke-linejoin="round"/><path class="pointer-outline" d="M3 2L3 31L10.5 24L16.5 38L22 35.5L16 22.5L27 22Z" fill="none" stroke="#3d347e" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
   <div class="camera-box" id="cameraBox"><video id="cameraVideo" autoplay muted playsinline></video><div class="camera-label" id="cameraLabel">PINCH TO PAINT</div></div>
   <div class="toast" id="toast"></div><div class="stage-hint">DRAW ON THE CANVAS · TOUCH · MOUSE · STYLUS</div>
  </section>
@@ -99,7 +99,7 @@ const $=s=>document.querySelector(s);
 const canvas=$('#canvas'),ctx=canvas.getContext('2d',{alpha:false}),wrap=$('#canvasWrap'),cursor=$('#brushCursor'),workspace=$('#workspace');
 const W=canvas.width,H=canvas.height;
 let tool='brush',color='#8b5cf6',size=12,opacity=1,smoothing=.55,style='smooth',drawing=false,lastPoint=null,startPoint=null,shapeImage=null,activePointer=null;
-let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,lastGestureClick=0,handPointer=null;
+let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,lastGestureClick=0,handPointer=null,sizeGesture=null;
 const palette=['#111827','#ffffff','#8b5cf6','#a78bfa','#ec4899','#f97316','#facc15','#22c55e','#14b8a6','#38bdf8','#2563eb','#ef4444','#7c3aed','#d946ef','#a3a3a3','#795548'];
 let recentColors=[],savedColors=[];
 try{recentColors=JSON.parse(localStorage.getItem('hb-recent-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);savedColors=JSON.parse(localStorage.getItem('hb-saved-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12)}catch{}
@@ -173,54 +173,64 @@ function trackHand(){
  const video=$('#cameraVideo');
  if(video.readyState>=2){
   const result=handLandmarker.detectForVideo(video,performance.now());
-  const lm=result.landmarks?.[0];
+  const hands=result.landmarks||[];
+  const lm=hands[0],other=hands[1];
   if(lm){
-   // Use the centre of the palm, not the index fingertip. Finger extension
-   // therefore cannot pull the pointer upward when the user opens their palm.
    const palmX=(lm[0].x+lm[5].x+lm[9].x+lm[13].x+lm[17].x)/5;
    const palmY=(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5;
    const rawX=(1-palmX)*window.innerWidth,rawY=palmY*window.innerHeight;
    if(!handPointer)handPointer={x:rawX,y:rawY};
    const distance=Math.hypot(rawX-handPointer.x,rawY-handPointer.y);
-   // Adaptive exponential filter: calm at rest, more responsive for larger moves.
    const alpha=Math.max(.16,Math.min(.48,.16+distance/180));
-   handPointer.x+=(rawX-handPointer.x)*alpha;
-   handPointer.y+=(rawY-handPointer.y)*alpha;
+   handPointer.x+=(rawX-handPointer.x)*alpha;handPointer.y+=(rawY-handPointer.y)*alpha;
    const screenX=handPointer.x,screenY=handPointer.y;
-   const tip=lm[8],thumb=lm[4];
-   const pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;
-   const open=isOpenPalm(lm);
+   const tip=lm[8],thumb=lm[4],pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;
+   const open=isOpenPalm(lm),otherOpen=!!other&&isOpenPalm(other);
    const r=canvas.getBoundingClientRect();
    const inside=screenX>=r.left&&screenX<=r.right&&screenY>=r.top&&screenY<=r.bottom;
+   const dot=$('#handSizeDot');
+   // Hold the second hand open to arm size control. Pinch with the drawing
+   // hand, then move it horizontally: right = larger, left = smaller.
+   if(otherOpen&&pinch){
+    if(!sizeGesture)sizeGesture={startX:screenX,startSize:size,lastX:screenX};
+    const delta=screenX-sizeGesture.startX;
+    const next=Math.max(1,Math.min(100,Math.round(sizeGesture.startSize+delta*.22)));
+    if(next!==size)setSize(next);
+    dot.style.display='block';dot.style.left=(screenX+34)+'px';dot.style.top=(screenY+5)+'px';
+    dot.style.width=Math.max(4,size)+'px';dot.style.height=Math.max(4,size)+'px';dot.dataset.size=size+' px';
+    $('#cameraLabel').textContent='BRUSH SIZE · MOVE RIGHT + / LEFT −';
+   }else{
+    sizeGesture=null;
+    if(!pinch)dot.style.display='none';
+   }
    if(inside){
     const p={x:(screenX-r.left)/r.width*W,y:(screenY-r.top)/r.height*H,pressure:1};
     $('#gestureCursor').style.display='none';
-    if(pinch){if(!handWasPinching)begin(p,'hand');else move(p,true)}
+    if(otherOpen&&pinch){
+     if(handWasPinching)end();handWasPinching=false;
+     showCursor(p.x,p.y);
+    }else if(pinch){if(!handWasPinching)begin(p,'hand');else move(p,true)}
     else if(handWasPinching)end();
     if(!pinch)showCursor(p.x,p.y);
-    $('#cameraLabel').textContent=pinch?'PAINTING':'CANVAS · PINCH TO PAINT';
+    if(!(otherOpen&&pinch))$('#cameraLabel').textContent=pinch?'PAINTING':'CANVAS · PINCH TO PAINT';
    }else{
-    if(handWasPinching)end();
-    handWasPinching=false;
-    cursor.style.display='none';
+    if(handWasPinching)end();handWasPinching=false;cursor.style.display='none';
     updateGestureCursor(screenX,screenY,open);
     if(open&&!handWasOpen&&performance.now()-lastGestureClick>650){
      if(clickUIAt(screenX,screenY)){lastGestureClick=performance.now();toast('Control selected')}
     }
-    $('#cameraLabel').textContent=open?'OPEN PALM · CLICK':'MOVE TO UI · OPEN PALM TO CLICK';
+    if(!otherOpen||!pinch)$('#cameraLabel').textContent=open?'OPEN PALM · CLICK':'MOVE TO UI · OPEN PALM TO CLICK';
    }
-   handWasPinching=inside&&pinch;
-   handWasOpen=open;
+   handWasPinching=inside&&pinch&&!(otherOpen&&pinch);handWasOpen=open;
   }else{
-   if(handWasPinching)end();
-   handWasPinching=false;handWasOpen=false;handPointer=null;
-   cursor.style.display='none';$('#gestureCursor').style.display='none';
+   if(handWasPinching)end();handWasPinching=false;handWasOpen=false;handPointer=null;sizeGesture=null;
+   cursor.style.display='none';$('#gestureCursor').style.display='none';$('#handSizeDot').style.display='none';
    $('#cameraLabel').textContent='SHOW ONE HAND';
   }
  }
  handLoop=requestAnimationFrame(trackHand);
 }
-function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handPointer=null;if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
+function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handPointer=null;sizeGesture=null;$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
 ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();
 </script>

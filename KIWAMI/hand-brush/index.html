@@ -178,7 +178,13 @@ function trackHand(){
   if(lm){
    const palmX=(lm[0].x+lm[5].x+lm[9].x+lm[13].x+lm[17].x)/5;
    const palmY=(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5;
-   const rawX=(1-palmX)*window.innerWidth,rawY=palmY*window.innerHeight;
+   // Expanded virtual reach: map a smaller portion of the camera frame to the
+   // full workspace, so the user can reach side panels without moving the hand
+   // to the physical edge of the webcam image.
+   const reachX=1.48,reachY=1.16;
+   const mappedX=Math.max(0,Math.min(1,.5+((1-palmX)-.5)*reachX));
+   const mappedY=Math.max(0,Math.min(1,.5+(palmY-.5)*reachY));
+   const rawX=mappedX*window.innerWidth,rawY=mappedY*window.innerHeight;
    if(!handPointer)handPointer={x:rawX,y:rawY};
    const distance=Math.hypot(rawX-handPointer.x,rawY-handPointer.y);
    // Adaptive low-pass filter: damp tiny tracking noise, but follow deliberate faster movements.

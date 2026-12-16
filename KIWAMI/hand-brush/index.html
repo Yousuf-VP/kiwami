@@ -250,7 +250,7 @@ const $=s=>document.querySelector(s);
 const canvas=$('#canvas'),ctx=canvas.getContext('2d',{alpha:false}),wrap=$('#canvasWrap'),cursor=$('#brushCursor'),workspace=$('#workspace');
 const W=canvas.width,H=canvas.height;
 let tool='brush',color='#8b5cf6',size=12,opacity=1,smoothing=.55,style='smooth',drawing=false,lastPoint=null,startPoint=null,shapeImage=null,activePointer=null;
-let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1,peaceGesture=null,lastHandSeenAt=0,stablePinch=false,pinchStartFrames=0,pinchReleaseFrames=0;
+let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1,peaceGesture=null,lastHandSeenAt=0,stablePinch=false,pinchStartFrames=0,pinchReleaseFrames=0,activeHistoryGesture=null,lastHistoryGestureAt=0;
 const palette=['#111827','#ffffff','#8b5cf6','#a78bfa','#ec4899','#f97316','#facc15','#22c55e','#14b8a6','#38bdf8','#2563eb','#ef4444','#7c3aed','#d946ef','#a3a3a3','#795548'];
 let recentColors=[],savedColors=[];
 try{recentColors=JSON.parse(localStorage.getItem('hb-recent-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);savedColors=JSON.parse(localStorage.getItem('hb-saved-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12)}catch{}
@@ -262,6 +262,8 @@ function isFingerExtended(lm,tip,pip){return lm[tip].y<lm[pip].y-.02;}
 function isFingerFolded(lm,tip,pip){return lm[tip].y>lm[pip].y-.005;}
 function isPeaceSign(lm){return isFingerExtended(lm,8,6)&&isFingerExtended(lm,12,10)&&isFingerFolded(lm,16,14)&&isFingerFolded(lm,20,18);}
 function isThreeFingerSign(lm){return isFingerExtended(lm,8,6)&&isFingerExtended(lm,12,10)&&isFingerExtended(lm,16,14)&&isFingerFolded(lm,20,18);}
+function isFist(lm){return [8,12,16,20].every((tip,i)=>isFingerFolded(lm,tip,[6,10,14,18][i]));}
+function isThumbsUp(lm){return isFingerExtended(lm,4,3)&&[8,12,16,20].every((tip,i)=>isFingerFolded(lm,tip,[6,10,14,18][i]));}
 function gestureBandValue(value,low=.24,high=.76){return Math.max(0,Math.min(1,(value-low)/(high-low)));}
 function renderColorRows(){for(const [id,items] of [['recentColors',recentColors],['savedColors',savedColors]]){const el=$('#'+id);el.innerHTML=items.map(c=>'<button class="swatch" style="background:'+c+'" data-color="'+c+'" aria-label="Choose '+c+'" title="'+c+'"></button>').join('')||'<span style="grid-column:1/-1;color:#9299a3;font-size:10px">No colours yet</span>'}}
 const themes=[{id:'midnight',name:'Midnight',dots:['#090b17','#a78bfa','#302754']},{id:'paper',name:'Paper',dots:['#e9edf5','#6d59c7','#fff']},{id:'ocean',name:'Ocean',dots:['#071a22','#55d6d2','#164653']},{id:'sunset',name:'Sunset',dots:['#180f19','#ffad83','#633746']},{id:'lavender',name:'Lavender',dots:['#f2edf8','#a88be9','#fff']}];
@@ -321,8 +323,10 @@ for(const id of ['palette','recentColors','savedColors'])$('#'+id).addEventListe
 $('#saveSwatchBtn').addEventListener('click',()=>{if(!savedColors.some(c=>c.toLowerCase()===color.toLowerCase()))savedColors=[color,...savedColors].slice(0,12);try{localStorage.setItem('hb-saved-colors',JSON.stringify(savedColors))}catch{}renderColorRows();toast('Colour saved to swatches')});
 $('#customColor').addEventListener('input',e=>{setColor(e.target.value);$('#palette').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))});
 $('#paperColor').addEventListener('change',e=>{saveState();const next=e.target.value,from=paper.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),to=next.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),image=ctx.getImageData(0,0,W,H),d=image.data;for(let i=0;i<d.length;i+=4){if(d[i]===from[0]&&d[i+1]===from[1]&&d[i+2]===from[2]){d[i]=to[0];d[i+1]=to[1];d[i+2]=to[2]}}ctx.putImageData(image,0,0);paper=next;toast('Paper colour changed')});
-$('#undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(canvas.toDataURL('image/png'));restore(undoStack.pop());updateHistory()};
-$('#redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(canvas.toDataURL('image/png'));restore(redoStack.pop());updateHistory()};
+function performUndo(){if(!undoStack.length){toast('Nothing to undo');return false}redoStack.push(canvas.toDataURL('image/png'));restore(undoStack.pop());updateHistory();toast('Undo ✓');return true}
+function performRedo(){if(!redoStack.length){toast('Nothing to redo');return false}undoStack.push(canvas.toDataURL('image/png'));restore(redoStack.pop());updateHistory();toast('Redo ✓');return true}
+$('#undoBtn').onclick=performUndo;
+$('#redoBtn').onclick=performRedo;
 $('#clearBtn').onclick=()=>{if(!confirm('Clear the entire canvas?'))return;saveState();ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);toast('Canvas cleared')};
 function exportImage(type='image/png'){const a=document.createElement('a');a.download='kiwami-hand-brush.'+(type==='image/jpeg'?'jpg':'png');a.href=canvas.toDataURL(type,.94);a.click();toast('Artwork exported')}
 $('#exportBtn').onclick=()=>exportImage();$('#pngBtn').onclick=()=>exportImage();$('#jpgBtn').onclick=()=>exportImage('image/jpeg');
@@ -379,6 +383,24 @@ function trackHand(){
    if(distance>0.65){handPointer.x+=(rawX-handPointer.x)*alpha;handPointer.y+=(rawY-handPointer.y)*alpha;}
    const screenX=handPointer.x,screenY=handPointer.y;
    const open=isOpenPalm(lm),otherOpen=!!other&&isOpenPalm(other),peace=isPeaceSign(lm),three=isThreeFingerSign(lm);
+   const historyGesture=isThumbsUp(lm)?'redo':isFist(lm)?'undo':null;
+   if(historyGesture){
+    const now=performance.now();
+    if(activeHistoryGesture!==historyGesture&&now-lastHistoryGestureAt>450){
+     if(handWasPinching)end();
+     if(peaceGesture||handWasPeace)hideGesturePalette();
+     handWasPinching=false;handWasPeace=false;handWasThree=false;sizeGesture=null;stablePinch=false;pinchStartFrames=0;pinchReleaseFrames=0;
+     $('#handSizeDot').style.display='none';$('#gestureCursor').style.display='none';cursor.style.display='none';
+     if(historyGesture==='undo')performUndo();else performRedo();
+     lastHistoryGestureAt=now;
+    }
+    activeHistoryGesture=historyGesture;
+    $('#cameraLabel').textContent=historyGesture==='undo'?'✊ FIST · UNDO':'👍 THUMBS UP · REDO';
+    handWasOpen=open;handWasUIClickPinching=false;
+   }else{activeHistoryGesture=null;}
+   if(historyGesture){
+    // History gestures own the hand until the user releases the pose.
+   }else{
    // Peace sign: map a compact, safe band in the camera view to every preset.
    // The full palette is reachable without moving the hand near the camera edges.
    if(peace){
@@ -442,6 +464,7 @@ function trackHand(){
     if(!otherOpen||!pinch)$('#cameraLabel').textContent=pinch?'PINCH · CLICK CONTROL':'OPEN PALM · CLICK';
    }
    handWasPinching=!gestureOwnsHand&&inside&&pinch&&!(otherOpen&&pinch);handWasOpen=open;
+   }
   }else{
    // Keep the active stroke alive through a very short landmark dropout.
    // The next detected point is then interpolated back into the same stroke.
@@ -457,7 +480,7 @@ function trackHand(){
  }
  handLoop=requestAnimationFrame(trackHand);
 }
-function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handWasUIClickPinching=false;handPointer=null;sizeGesture=null;handWasPeace=false;handWasThree=false;hideGesturePalette();$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
+function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handWasUIClickPinching=false;handPointer=null;sizeGesture=null;handWasPeace=false;handWasThree=false;activeHistoryGesture=null;hideGesturePalette();$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
 console.info('[HAND BRUSH] Drawing input refined: brush follows the thumb/index pinch point, pinch state uses frame hysteresis, hand strokes no longer stamp start dots, and tiny tracking jitter is filtered while stroke segments remain continuous.');
 ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderGesturePalette();renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();

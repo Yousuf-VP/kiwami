@@ -237,7 +237,7 @@ const $=s=>document.querySelector(s);
 const canvas=$('#canvas'),ctx=canvas.getContext('2d',{alpha:false}),wrap=$('#canvasWrap'),cursor=$('#brushCursor'),workspace=$('#workspace');
 const W=canvas.width,H=canvas.height;
 let tool='brush',color='#8b5cf6',size=12,opacity=1,smoothing=.55,style='smooth',drawing=false,lastPoint=null,startPoint=null,shapeImage=null,activePointer=null;
-let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1,peaceGesture=null,lastHandSeenAt=0;
+let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1,peaceGesture=null,lastHandSeenAt=0,stablePinch=false,pinchStartFrames=0,pinchReleaseFrames=0;
 const palette=['#111827','#ffffff','#8b5cf6','#a78bfa','#ec4899','#f97316','#facc15','#22c55e','#14b8a6','#38bdf8','#2563eb','#ef4444','#7c3aed','#d946ef','#a3a3a3','#795548'];
 let recentColors=[],savedColors=[];
 try{recentColors=JSON.parse(localStorage.getItem('hb-recent-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);savedColors=JSON.parse(localStorage.getItem('hb-saved-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12)}catch{}
@@ -269,6 +269,7 @@ function pointFromEvent(e){const r=canvas.getBoundingClientRect();return{x:(e.cl
 function showCursor(x,y){const r=canvas.getBoundingClientRect(),s=wrap.getBoundingClientRect();cursor.style.display='block';cursor.style.left=(x/W*r.width+r.left-s.left)+'px';cursor.style.top=(y/H*r.height+r.top-s.top)+'px';cursor.style.width=Math.max(42,Math.min(76,size*1.8))+'px';cursor.style.height=Math.max(52,Math.min(88,size*2.1))+'px';cursor.style.opacity=tool==='eraser'?'.72':'1'}
 function hideCursor(){if(!drawing)cursor.style.display='none'}
 function drawSegment(a,b){
+ const segmentDistance=Math.hypot(b.x-a.x,b.y-a.y);if(segmentDistance<.12)return;
  ctx.save();
  const strokeWidth=tool==='eraser'?size*2:(style==='pencil'&&tool==='brush'?size*.72:style==='marker'&&tool==='brush'?size*1.45:size);
  ctx.globalAlpha=opacity*(b.pressure||1);
@@ -290,8 +291,8 @@ function drawSegment(a,b){
  }
  ctx.restore();
 }
-function begin(point,id=null){if(drawing)return;saveState();drawing=true;activePointer=id;startPoint=point;lastPoint=point;shapeImage=tool==='line'?ctx.getImageData(0,0,W,H):null;showCursor(point.x,point.y);if(tool!=='line'){ctx.save();ctx.fillStyle=tool==='eraser'?paper:color;ctx.globalAlpha=opacity;ctx.beginPath();ctx.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2);ctx.fill();ctx.restore()}}
-function move(point,fromHand=false){if(!drawing)return;showCursor(point.x,point.y);if(tool==='line'){ctx.putImageData(shapeImage,0,0);ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startPoint.x,startPoint.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore()}else{const t=fromHand?.18:smoothing*.72,smoothed={x:lastPoint.x+(point.x-lastPoint.x)*(1-t),y:lastPoint.y+(point.y-lastPoint.y)*(1-t),pressure:point.pressure};drawSegment(lastPoint,smoothed);lastPoint=smoothed}}
+function begin(point,id=null){if(drawing)return;saveState();drawing=true;activePointer=id;startPoint=point;lastPoint=point;shapeImage=tool==='line'?ctx.getImageData(0,0,W,H):null;showCursor(point.x,point.y);if(tool!=='line'&&id!=='hand'){ctx.save();ctx.fillStyle=tool==='eraser'?paper:color;ctx.globalAlpha=opacity;ctx.beginPath();ctx.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2);ctx.fill();ctx.restore()}}
+function move(point,fromHand=false){if(!drawing)return;showCursor(point.x,point.y);if(tool==='line'){ctx.putImageData(shapeImage,0,0);ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startPoint.x,startPoint.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore()}else{const t=fromHand?.46:smoothing*.72,smoothed={x:lastPoint.x+(point.x-lastPoint.x)*(1-t),y:lastPoint.y+(point.y-lastPoint.y)*(1-t),pressure:point.pressure};const travel=Math.hypot(smoothed.x-lastPoint.x,smoothed.y-lastPoint.y);if(!fromHand||travel>=.65){drawSegment(lastPoint,smoothed);lastPoint=smoothed}}}
 function end(){if(!drawing)return;drawing=false;activePointer=null;lastPoint=null;startPoint=null;shapeImage=null;updateHistory();if(!handWasPinching)hideCursor()}
 canvas.addEventListener('pointerdown',e=>{if(cameraStream)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);begin(pointFromEvent(e),e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(cameraStream)return;const p=pointFromEvent(e);if(drawing&&activePointer===e.pointerId)move(p);else showCursor(p.x,p.y)});
@@ -331,6 +332,7 @@ function mobilePanel(which){workspace.classList.toggle('show-tools',which==='too
 $('#mobileTools').onclick=()=>mobilePanel(workspace.classList.contains('show-tools')?'canvas':'tools');$('#mobileCanvas').onclick=()=>mobilePanel('canvas');$('#mobileColors').onclick=()=>mobilePanel(workspace.classList.contains('show-colors')?'canvas':'colors');
 async function startHandMode(){if(cameraStream){stopHandMode();return}try{const {FilesetResolver,HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');handLandmarker=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});const video=$('#cameraVideo');video.srcObject=cameraStream;await video.play();$('#cameraBox').style.display='block';$('#handBtn').textContent='Stop hand mode';$('#cameraLabel').textContent='PINCH TO PAINT';handWasPinching=false;handWasOpen=false;handWasUIClickPinching=false;lastGestureClick=0;handPointer=null;handLoop=requestAnimationFrame(trackHand);toast('Hand mode ready · pinch to paint · open palm to click')}catch(err){stopHandMode();toast(err?.name==='NotAllowedError'?'Camera permission was denied':'Hand mode could not start on this device');console.error(err)}}
 function isOpenPalm(lm){const fingers=[[8,6],[12,10],[16,14],[20,18]];return fingers.filter(([tip,pip])=>lm[tip].y<lm[pip].y-.015).length>=3}
+function updateStablePinch(raw){if(raw){pinchStartFrames++;pinchReleaseFrames=0;if(!stablePinch&&pinchStartFrames>=2)stablePinch=true}else{pinchReleaseFrames++;pinchStartFrames=0;if(stablePinch&&pinchReleaseFrames>=3)stablePinch=false}return stablePinch}
 function updateGestureCursor(x,y,open){const el=$('#gestureCursor');el.style.display='flex';el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('click-ready',open)}
 function clickUIAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;const control=el.closest('button,[role="button"],input,select,label,[data-color]');if(!control||control.disabled||control.closest('#tutorialModal:not(.open)'))return false;if(control.matches('input[type="range"]')){const r=control.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(x-r.left)/r.width));control.value=String(Number(control.min||0)+ratio*(Number(control.max||100)-Number(control.min||100)));control.dispatchEvent(new Event('input',{bubbles:true}));control.dispatchEvent(new Event('change',{bubbles:true}));return true}if(control.matches('input[type="color"]')){control.focus();control.click();return true}control.click();return true}
 function trackHand(){
@@ -348,8 +350,14 @@ function trackHand(){
    // full workspace, so the user can reach side panels without moving the hand
    // to the physical edge of the webcam image.
    const reachX=1.48,reachY=1.16;
-   const mappedX=Math.max(0,Math.min(1,.5+((1-palmX)-.5)*reachX));
-   const mappedY=Math.max(0,Math.min(1,.5+(palmY-.5)*reachY));
+   const tip=lm[8],thumb=lm[4];
+   const rawPinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;
+   const pinch=updateStablePinch(rawPinch);
+   // Paint from the thumb/index pinch point rather than the palm centre.
+   const brushX=pinch?(tip.x+thumb.x)*.5:tip.x;
+   const brushY=pinch?(tip.y+thumb.y)*.5:tip.y;
+   const mappedX=Math.max(0,Math.min(1,.5+((1-brushX)-.5)*reachX));
+   const mappedY=Math.max(0,Math.min(1,.5+(brushY-.5)*reachY));
    const rawX=mappedX*window.innerWidth,rawY=mappedY*window.innerHeight;
    if(!handPointer)handPointer={x:rawX,y:rawY};
    const distance=Math.hypot(rawX-handPointer.x,rawY-handPointer.y);
@@ -357,7 +365,6 @@ function trackHand(){
    const alpha=Math.max(.10,Math.min(.34,.10+distance/240));
    if(distance>0.65){handPointer.x+=(rawX-handPointer.x)*alpha;handPointer.y+=(rawY-handPointer.y)*alpha;}
    const screenX=handPointer.x,screenY=handPointer.y;
-   const tip=lm[8],thumb=lm[4],pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;
    const open=isOpenPalm(lm),otherOpen=!!other&&isOpenPalm(other),peace=isPeaceSign(lm),three=isThreeFingerSign(lm);
    // Peace sign: map a compact, safe band in the camera view to every preset.
    // The full palette is reachable without moving the hand near the camera edges.
@@ -366,7 +373,7 @@ function trackHand(){
     peaceGesture.smoothY+=(palmY-peaceGesture.smoothY)*.24;
     const colorIndex=Math.round(gestureBandValue(peaceGesture.smoothY,.30,.70)*(palette.length-1));
     showGesturePalette(colorIndex);
-    if(handWasPinching)end();handWasPinching=false;sizeGesture=null;handWasThree=false;
+    if(handWasPinching)end();handWasPinching=false;stablePinch=false;pinchStartFrames=0;pinchReleaseFrames=0;sizeGesture=null;handWasThree=false;
     $('#handSizeDot').style.display='none';$('#gestureCursor').style.display='none';cursor.style.display='none';
     $('#cameraLabel').textContent='✌ COLOUR · SMALL UP / DOWN MOVEMENT';
     handWasPeace=true;handWasOpen=open;handWasUIClickPinching=false;
@@ -381,7 +388,7 @@ function trackHand(){
     const sizeDot=$('#handSizeDot');sizeDot.style.display='block';sizeDot.style.left=(screenX+30)+'px';sizeDot.style.top=(screenY+8)+'px';
     sizeDot.style.width=Math.max(5,Math.min(90,size))+'px';sizeDot.style.height=Math.max(5,Math.min(90,size))+'px';sizeDot.dataset.size=size+' px';
     $('#cameraLabel').textContent='3 FINGERS · MOVE LEFT / RIGHT TO SIZE';
-    if(handWasPinching)end();handWasPinching=false;handWasThree=true;
+    if(handWasPinching)end();handWasPinching=false;stablePinch=false;pinchStartFrames=0;pinchReleaseFrames=0;handWasThree=true;
     $('#gestureCursor').style.display='none';cursor.style.display='none';
    }else if(handWasThree){$('#handSizeDot').style.display='none';handWasThree=false;}
    const gestureOwnsHand=peace||three;
@@ -429,7 +436,7 @@ function trackHand(){
     $('#cameraLabel').textContent='TRACKING · KEEP PINCHING';
    }else{
     if(handWasPinching)end();
-    handWasPinching=false;handWasOpen=false;handPointer=null;sizeGesture=null;
+    handWasPinching=false;handWasOpen=false;handPointer=null;sizeGesture=null;stablePinch=false;pinchStartFrames=0;pinchReleaseFrames=0;
     cursor.style.display='none';$('#gestureCursor').style.display='none';$('#handSizeDot').style.display='none';
     $('#cameraLabel').textContent='SHOW ONE HAND';
    }
@@ -439,7 +446,7 @@ function trackHand(){
 }
 function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handWasUIClickPinching=false;handPointer=null;sizeGesture=null;handWasPeace=false;handWasThree=false;hideGesturePalette();$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
-console.info('[HAND BRUSH] Brush resizing fixed: three-finger mode now preserves its starting hand position across frames, allowing continuous left/right size adjustment without resetting the gesture baseline.');
+console.info('[HAND BRUSH] Drawing input refined: brush follows the thumb/index pinch point, pinch state uses frame hysteresis, hand strokes no longer stamp start dots, and tiny tracking jitter is filtered while stroke segments remain continuous.');
 ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderGesturePalette();renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();
 </script>
 </body>

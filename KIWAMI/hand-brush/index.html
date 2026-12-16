@@ -127,6 +127,12 @@ body[data-ui="showcase"] .canvas-wrap:before{inset:-14px}
  body[data-ui="showcase"] .canvas-wrap{width:min(calc(100% - 28px),calc((100dvh - 136px)*1.6));margin:14px}
  body[data-ui="showcase"] .canvas-wrap:before{inset:-10px;border-width:8px}
 }
+
+/* Gesture-only colour selection: remove the manual palette panel from the workspace. */
+.workspace{grid-template-columns:184px minmax(0,1fr)!important}
+.panel.right{display:none!important}
+.mobile-tabs #mobileColors{display:none!important}
+@media(max-width:1000px){.workspace{grid-template-columns:165px minmax(0,1fr)!important}}
 </style>
 </head>
 <body data-theme="paper">
@@ -199,7 +205,7 @@ function renderColorRows(){for(const [id,items] of [['recentColors',recentColors
 const themes=[{id:'midnight',name:'Midnight',dots:['#090b17','#a78bfa','#302754']},{id:'paper',name:'Paper',dots:['#e9edf5','#6d59c7','#fff']},{id:'ocean',name:'Ocean',dots:['#071a22','#55d6d2','#164653']},{id:'sunset',name:'Sunset',dots:['#180f19','#ffad83','#633746']},{id:'lavender',name:'Lavender',dots:['#f2edf8','#a88be9','#fff']}];
 const steps=[
  {title:'A clean canvas',copy:'The canvas is your workspace. Draw with a mouse, finger, or pressure-sensitive stylus. The brush tip lands exactly where you touch.',diagram:'canvas'},
- {title:'Tools and colour',copy:'Choose Brush, Eraser, Line, or Spray. Change size and opacity on the left; choose a colour on the right.',diagram:'tools'},
+ {title:'Tools and colour',copy:'Choose Brush, Eraser, Line, or Spray. Change size and opacity on the left. In Hand mode, make a peace sign and move up or down to select a preset colour.',diagram:'tools'},
  {title:'Optional hand mode',copy:'Enable Hand mode and allow camera access. Hold your index finger and thumb close together to paint. Open your fingers to stop.',diagram:'hand'},
  {title:'Save your artwork',copy:'Undo and redo your strokes, then export a crisp PNG or JPG. Your work is not uploaded to a server.',diagram:'save'}
 ];
@@ -290,11 +296,12 @@ function trackHand(){
    const open=isOpenPalm(lm),otherOpen=!!other&&isOpenPalm(other),peace=isPeaceSign(lm),three=isThreeFingerSign(lm);
    // Peace sign: central camera band maps to the full colour list.
    if(peace){
-    // Relative scroll: one comfortable hand movement traverses the full palette.
-    // The baseline is captured when the peace sign first appears, not at camera edges.
-    if(!peaceGesture)peaceGesture={startY:palmY,startIndex:nearestPaletteIndex(color)};
-    const travel=.24; // 24% of camera height covers every preset
-    const steps=Math.round(((peaceGesture.startY-palmY)/travel)*(palette.length-1));
+    // Stable, relative scroll: moving the hand UP selects earlier colours;
+    // moving DOWN selects later colours. A larger travel distance reduces sensitivity.
+    if(!peaceGesture)peaceGesture={startY:palmY,smoothY:palmY,startIndex:nearestPaletteIndex(color)};
+    peaceGesture.smoothY+=(palmY-peaceGesture.smoothY)*.18;
+    const travel=.65; // use most of the camera height to traverse the full preset list
+    const steps=Math.round(((peaceGesture.smoothY-peaceGesture.startY)/travel)*(palette.length-1));
     const colorIndex=Math.max(0,Math.min(palette.length-1,peaceGesture.startIndex+steps));
     showGesturePalette(colorIndex);
     if(handWasPinching)end();handWasPinching=false;sizeGesture=null;handWasThree=false;

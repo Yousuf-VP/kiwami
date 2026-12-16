@@ -237,7 +237,7 @@ const $=s=>document.querySelector(s);
 const canvas=$('#canvas'),ctx=canvas.getContext('2d',{alpha:false}),wrap=$('#canvasWrap'),cursor=$('#brushCursor'),workspace=$('#workspace');
 const W=canvas.width,H=canvas.height;
 let tool='brush',color='#8b5cf6',size=12,opacity=1,smoothing=.55,style='smooth',drawing=false,lastPoint=null,startPoint=null,shapeImage=null,activePointer=null;
-let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1,peaceGesture=null;
+let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1,peaceGesture=null,lastHandSeenAt=0;
 const palette=['#111827','#ffffff','#8b5cf6','#a78bfa','#ec4899','#f97316','#facc15','#22c55e','#14b8a6','#38bdf8','#2563eb','#ef4444','#7c3aed','#d946ef','#a3a3a3','#795548'];
 let recentColors=[],savedColors=[];
 try{recentColors=JSON.parse(localStorage.getItem('hb-recent-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);savedColors=JSON.parse(localStorage.getItem('hb-saved-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12)}catch{}
@@ -268,15 +268,30 @@ function setSize(next){size=Number(next);$('#sizeRange').value=size;$('#sizeValu
 function pointFromEvent(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,pressure:e.pointerType==='pen'&&e.pressure>0?e.pressure:1}}
 function showCursor(x,y){const r=canvas.getBoundingClientRect(),s=wrap.getBoundingClientRect();cursor.style.display='block';cursor.style.left=(x/W*r.width+r.left-s.left)+'px';cursor.style.top=(y/H*r.height+r.top-s.top)+'px';cursor.style.width=Math.max(42,Math.min(76,size*1.8))+'px';cursor.style.height=Math.max(52,Math.min(88,size*2.1))+'px';cursor.style.opacity=tool==='eraser'?'.72':'1'}
 function hideCursor(){if(!drawing)cursor.style.display='none'}
-function drawSegment(a,b){ctx.save();ctx.globalAlpha=opacity*(b.pressure||1);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=tool==='eraser'?size*2:size;ctx.strokeStyle=tool==='eraser'?paper:color;ctx.globalCompositeOperation='source-over';
- if(style==='pencil'&&tool==='brush'){ctx.globalAlpha*=.55;ctx.lineWidth*=.72}
- if(style==='marker'&&tool==='brush'){ctx.globalAlpha*=.65;ctx.lineWidth*=1.45}
- if(tool==='spray'){ctx.globalAlpha*=.35;const dist=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(3,Math.ceil(dist/3));for(let i=0;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;for(let j=0;j<12;j++){const angle=Math.random()*Math.PI*2,r=Math.random()*size*1.5;ctx.fillStyle=color;ctx.fillRect(x+Math.cos(angle)*r,y+Math.sin(angle)*r,2,2)}}}
- else {ctx.beginPath();ctx.moveTo(a.x,a.y);const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};ctx.quadraticCurveTo(a.x,a.y,mid.x,mid.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
- ctx.restore()
+function drawSegment(a,b){
+ ctx.save();
+ const strokeWidth=tool==='eraser'?size*2:(style==='pencil'&&tool==='brush'?size*.72:style==='marker'&&tool==='brush'?size*1.45:size);
+ ctx.globalAlpha=opacity*(b.pressure||1);
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=strokeWidth;
+ ctx.strokeStyle=tool==='eraser'?paper:color;ctx.globalCompositeOperation='source-over';
+ const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy);
+ if(tool==='spray'){
+  ctx.globalAlpha*=.35;
+  const count=Math.max(1,Math.ceil(dist/2.5));
+  for(let i=0;i<=count;i++){const t=i/count,x=a.x+dx*t,y=a.y+dy*t;for(let j=0;j<12;j++){const angle=Math.random()*Math.PI*2,r=Math.random()*size*1.5;ctx.fillStyle=color;ctx.fillRect(x+Math.cos(angle)*r,y+Math.sin(angle)*r,2,2)}}
+ }else{
+  // Resample every stroke into short overlapping segments. This prevents gaps
+  // when MediaPipe delivers hand landmarks at uneven frame intervals.
+  const spacing=Math.max(1,Math.min(2.5,strokeWidth*.22));
+  const steps=Math.max(1,Math.ceil(dist/spacing));
+  ctx.beginPath();ctx.moveTo(a.x,a.y);
+  for(let i=1;i<=steps;i++){const t=i/steps;ctx.lineTo(a.x+dx*t,a.y+dy*t)}
+  ctx.stroke();
+ }
+ ctx.restore();
 }
 function begin(point,id=null){if(drawing)return;saveState();drawing=true;activePointer=id;startPoint=point;lastPoint=point;shapeImage=tool==='line'?ctx.getImageData(0,0,W,H):null;showCursor(point.x,point.y);if(tool!=='line'){ctx.save();ctx.fillStyle=tool==='eraser'?paper:color;ctx.globalAlpha=opacity;ctx.beginPath();ctx.arc(point.x,point.y,Math.max(1,size/2),0,Math.PI*2);ctx.fill();ctx.restore()}}
-function move(point,fromHand=false){if(!drawing)return;showCursor(point.x,point.y);if(tool==='line'){ctx.putImageData(shapeImage,0,0);ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startPoint.x,startPoint.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore()}else{const t=smoothing*(fromHand?.68:.72),smoothed={x:lastPoint.x+(point.x-lastPoint.x)*(1-t),y:lastPoint.y+(point.y-lastPoint.y)*(1-t),pressure:point.pressure};drawSegment(lastPoint,smoothed);lastPoint=smoothed}}
+function move(point,fromHand=false){if(!drawing)return;showCursor(point.x,point.y);if(tool==='line'){ctx.putImageData(shapeImage,0,0);ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startPoint.x,startPoint.y);ctx.lineTo(point.x,point.y);ctx.stroke();ctx.restore()}else{const t=fromHand?.18:smoothing*.72,smoothed={x:lastPoint.x+(point.x-lastPoint.x)*(1-t),y:lastPoint.y+(point.y-lastPoint.y)*(1-t),pressure:point.pressure};drawSegment(lastPoint,smoothed);lastPoint=smoothed}}
 function end(){if(!drawing)return;drawing=false;activePointer=null;lastPoint=null;startPoint=null;shapeImage=null;updateHistory();if(!handWasPinching)hideCursor()}
 canvas.addEventListener('pointerdown',e=>{if(cameraStream)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);begin(pointFromEvent(e),e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(cameraStream)return;const p=pointFromEvent(e);if(drawing&&activePointer===e.pointerId)move(p);else showCursor(p.x,p.y)});
@@ -326,6 +341,7 @@ function trackHand(){
   const hands=result.landmarks||[];
   const lm=hands[0],other=hands[1];
   if(lm){
+   lastHandSeenAt=performance.now();
    const palmX=(lm[0].x+lm[5].x+lm[9].x+lm[13].x+lm[17].x)/5;
    const palmY=(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5;
    // Expanded virtual reach: map a smaller portion of the camera frame to the
@@ -407,16 +423,23 @@ function trackHand(){
    }
    handWasPinching=!gestureOwnsHand&&inside&&pinch&&!(otherOpen&&pinch);handWasOpen=open;
   }else{
-   if(handWasPinching)end();handWasPinching=false;handWasOpen=false;handPointer=null;sizeGesture=null;
-   cursor.style.display='none';$('#gestureCursor').style.display='none';$('#handSizeDot').style.display='none';
-   $('#cameraLabel').textContent='SHOW ONE HAND';
+   // Keep the active stroke alive through a very short landmark dropout.
+   // The next detected point is then interpolated back into the same stroke.
+   if(handWasPinching&&performance.now()-lastHandSeenAt<170){
+    $('#cameraLabel').textContent='TRACKING · KEEP PINCHING';
+   }else{
+    if(handWasPinching)end();
+    handWasPinching=false;handWasOpen=false;handPointer=null;sizeGesture=null;
+    cursor.style.display='none';$('#gestureCursor').style.display='none';$('#handSizeDot').style.display='none';
+    $('#cameraLabel').textContent='SHOW ONE HAND';
+   }
   }
  }
  handLoop=requestAnimationFrame(trackHand);
 }
 function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handWasUIClickPinching=false;handPointer=null;sizeGesture=null;handWasPeace=false;handWasThree=false;hideGesturePalette();$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
-console.info('[HAND BRUSH] Update applied: all preset colours now map to a compact central camera zone; palette uses a springy 3D warp transition; three-finger brush resizing starts from the current size and changes only with relative horizontal movement.');
+console.info('[HAND BRUSH] Stroke engine improved: hand strokes are resampled into short continuous segments, hand movement uses lighter smoothing, and brief landmark dropouts preserve the active pinch stroke for up to 170ms.');
 ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderGesturePalette();renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();
 </script>
 </body>

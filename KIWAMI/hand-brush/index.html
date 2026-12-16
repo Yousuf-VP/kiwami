@@ -381,7 +381,7 @@ function trackHand(){
     const sizeDot=$('#handSizeDot');sizeDot.style.display='block';sizeDot.style.left=(screenX+30)+'px';sizeDot.style.top=(screenY+8)+'px';
     sizeDot.style.width=Math.max(5,Math.min(90,size))+'px';sizeDot.style.height=Math.max(5,Math.min(90,size))+'px';sizeDot.dataset.size=size+' px';
     $('#cameraLabel').textContent='3 FINGERS · MOVE LEFT / RIGHT TO SIZE';
-    if(handWasPinching)end();handWasPinching=false;sizeGesture=null;handWasThree=true;
+    if(handWasPinching)end();handWasPinching=false;handWasThree=true;
     $('#gestureCursor').style.display='none';cursor.style.display='none';
    }else if(handWasThree){$('#handSizeDot').style.display='none';handWasThree=false;}
    const gestureOwnsHand=peace||three;
@@ -439,7 +439,7 @@ function trackHand(){
 }
 function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handWasUIClickPinching=false;handPointer=null;sizeGesture=null;handWasPeace=false;handWasThree=false;hideGesturePalette();$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
-console.info('[HAND BRUSH] Stroke engine improved: hand strokes are resampled into short continuous segments, hand movement uses lighter smoothing, and brief landmark dropouts preserve the active pinch stroke for up to 170ms.');
+console.info('[HAND BRUSH] Brush resizing fixed: three-finger mode now preserves its starting hand position across frames, allowing continuous left/right size adjustment without resetting the gesture baseline.');
 ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderGesturePalette();renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();
 </script>
 </body>

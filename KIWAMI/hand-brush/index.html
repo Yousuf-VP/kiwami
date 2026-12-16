@@ -195,6 +195,89 @@ body[data-ui="showcase"] .canvas-wrap:before{inset:-12px;border-width:9px}
 #gesturePalette.open .gesture-swatch:nth-child(5){animation-delay:.1s}
 @keyframes paletteSwatchWarp{from{opacity:0;transform:translateX(12px) scale(.65);filter:blur(4px)}to{opacity:1;transform:translateX(0) scale(1);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){#gesturePalette,#gesturePalette .gesture-swatch{transition:none!important;animation:none!important;filter:none!important}}
+
+/* KIWAMI polish pack — lightweight motion, richer depth and quick studio controls. */
+:root{--motion-fast:160ms;--motion-mid:280ms;--motion-slow:520ms;--ease-out:cubic-bezier(.2,.8,.2,1)}
+body{isolation:isolate;transition:background .55s ease,color .35s ease}
+.topbar,.workspace,.panel,.stage,.section,.tool,.action,.top-btn,.theme-select,.swatch,.theme-card,.camera-box,.stage-hint{transition:background .32s ease,border-color .28s ease,box-shadow .32s ease,color .25s ease,transform .28s var(--ease-out),opacity .28s ease}
+.topbar{position:relative;z-index:12}
+.topbar:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#8b5cf6,#21d4fd,#ec4899,transparent);background-size:220% 100%;opacity:.58;animation:hbFlowLine 8s linear infinite;pointer-events:none}
+.brand-mark{position:relative;overflow:hidden;isolation:isolate}
+.brand-mark:after{content:"";position:absolute;inset:-60% -35%;background:linear-gradient(105deg,transparent 35%,#ffffffa8 49%,transparent 63%);transform:translateX(-130%) rotate(12deg);animation:hbLogoShine 6s ease-in-out infinite;pointer-events:none}
+.top-btn,.tool,.action,.mobile-tabs button,.theme-card{position:relative;overflow:hidden;transform:translateZ(0)}
+.top-btn:hover,.action:hover,.theme-card:hover{transform:translateY(-2px)}
+.top-btn:active,.action:active,.tool:active{transform:translateY(1px) scale(.985)}
+.panel{animation:hbPanelIn .65s var(--ease-out) both}
+.panel.left{animation-delay:.04s}
+.panel.right{animation-delay:.12s}
+.panel .section{animation:hbSectionIn .55s var(--ease-out) both}
+.panel .section:nth-of-type(2){animation-delay:.06s}
+.panel .section:nth-of-type(3){animation-delay:.12s}
+.panel .section:nth-of-type(4){animation-delay:.18s}
+body[data-ui="showcase"] .workspace{position:relative;isolation:isolate;overflow:hidden}
+body[data-ui="showcase"] .workspace:before,body[data-ui="showcase"] .workspace:after{content:"";position:absolute;inset:-22%;z-index:0;pointer-events:none;border-radius:50%;filter:blur(50px);opacity:.28;will-change:transform}
+body[data-ui="showcase"] .workspace:before{background:radial-gradient(ellipse at 22% 30%,#0bcfff 0,transparent 38%),radial-gradient(ellipse at 75% 75%,#793bff 0,transparent 42%);animation:hbAuroraA 19s ease-in-out infinite alternate}
+body[data-ui="showcase"] .workspace:after{background:radial-gradient(ellipse at 78% 18%,#ed49d3 0,transparent 32%),radial-gradient(ellipse at 40% 90%,#1457ad 0,transparent 42%);animation:hbAuroraB 24s ease-in-out infinite alternate}
+body[data-ui="showcase"] .workspace>*{position:relative;z-index:1}
+body[data-ui="showcase"] .panel{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:transform .35s var(--ease-out),box-shadow .35s,border-color .3s}
+body[data-ui="showcase"] .panel:hover{transform:translateY(-2px);box-shadow:inset 0 1px #ffffff20,0 16px 36px #02061280,0 0 26px #00cfff28}
+body[data-ui="showcase"] .section{transition:transform .25s ease,border-color .25s,background .25s}
+body[data-ui="showcase"] .section:hover{transform:translateY(-1px);border-color:#38cfff66;background:rgba(255,255,255,.045)}
+body[data-ui="showcase"] .tool{transition:transform .2s var(--ease-out),background .25s,border-color .25s,box-shadow .25s}
+body[data-ui="showcase"] .tool:hover{transform:translateX(3px);border-color:#32dfff88;box-shadow:0 0 15px #00cfff20}
+body[data-ui="showcase"] .tool[aria-pressed="true"]{animation:hbActiveTool 2.8s ease-in-out infinite}
+.swatch{transition:transform .22s cubic-bezier(.2,1.3,.4,1),box-shadow .22s,border-color .22s!important}
+.swatch:hover{transform:scale(1.13) rotate(-4deg);z-index:2}
+.swatch[aria-pressed="true"]{animation:hbSwatchPulse 2.2s ease-in-out infinite}
+body[data-ui="showcase"] #canvasWrap{transition:transform .55s cubic-bezier(.2,.8,.2,1),filter .45s}
+body[data-ui="showcase"] .stage:hover #canvasWrap{transform:perspective(1400px) rotateY(-1deg) rotateX(.4deg) scale(1);filter:drop-shadow(0 28px 26px #000b)}
+body[data-ui="showcase"] #canvasWrap:before{animation:hbFrameGlow 5s ease-in-out infinite}
+#canvasWrap.show-grid:after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.38;background-image:linear-gradient(#3c8fc633 1px,transparent 1px),linear-gradient(90deg,#3c8fc633 1px,transparent 1px);background-size:32px 32px;mix-blend-mode:multiply;animation:hbGridIn .25s ease both}
+body[data-ui="showcase"] #canvasWrap.show-grid:after{opacity:.28;mix-blend-mode:screen;background-image:linear-gradient(#72dfff55 1px,transparent 1px),linear-gradient(90deg,#72dfff55 1px,transparent 1px)}
+.camera-box{transform-origin:top right;animation:hbCameraIn .45s var(--ease-out) both}
+.camera-box:before{content:"";position:absolute;inset:-4px;border:1px solid #24dfff66;border-radius:inherit;pointer-events:none;animation:hbCameraPulse 2.4s ease-out infinite}
+.camera-label{transition:background .2s,color .2s}
+.toast{animation:hbToastIn .34s cubic-bezier(.16,1.3,.3,1) both}
+.toast:not(.show){animation:hbToastOut .2s ease both}
+.stage-hint{transition:opacity .25s,transform .25s}
+.stage:hover .stage-hint{opacity:.78;transform:translateY(-2px)}
+.hint-shortcuts{opacity:.65;margin-left:8px;font-size:9px}
+.ui-ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:hbRipple .55s ease-out forwards}
+body.focus-mode .workspace{grid-template-columns:minmax(0,1fr)!important;padding:12px!important}
+body.focus-mode .panel{display:none!important}
+body.focus-mode .stage{border-radius:16px}
+body.focus-mode .stage-hint{opacity:.42}
+body.focus-mode #canvasWrap{width:min(100%,1120px,calc((100dvh - 180px)*1.6))}
+body.focus-mode #focusBtn{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent),0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}
+body:fullscreen{width:100vw;height:100vh}
+body:fullscreen .workspace{min-height:0}
+body:fullscreen .stage{min-height:0}
+@keyframes hbFlowLine{to{background-position:220% 0}}
+@keyframes hbLogoShine{0%,58%,100%{transform:translateX(-130%) rotate(12deg)}72%{transform:translateX(130%) rotate(12deg)}}
+@keyframes hbPanelIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes hbSectionIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes hbAuroraA{from{transform:translate3d(-3%,1%,0) rotate(-5deg) scale(.96)}to{transform:translate3d(4%,-2%,0) rotate(7deg) scale(1.08)}}
+@keyframes hbAuroraB{from{transform:translate3d(3%,-2%,0) rotate(8deg) scale(1.04)}to{transform:translate3d(-4%,3%,0) rotate(-7deg) scale(.94)}}
+@keyframes hbActiveTool{0%,100%{box-shadow:0 0 12px #00d9ff22,inset 0 0 10px #00cfff12}50%{box-shadow:0 0 20px #00d9ff44,inset 0 0 14px #00cfff22}}
+@keyframes hbSwatchPulse{0%,100%{box-shadow:0 0 0 1px #fff,0 0 8px #16d9ff44}50%{box-shadow:0 0 0 2px #fff,0 0 17px #16d9ff99}}
+@keyframes hbFrameGlow{0%,100%{filter:brightness(1);box-shadow:0 0 0 1px #ffd69a,0 0 22px #00cfff35,0 24px 40px #000a}50%{filter:brightness(1.12);box-shadow:0 0 0 1px #fff0c9,0 0 34px #00cfff66,0 24px 44px #000b}}
+@keyframes hbGridIn{from{opacity:0}to{opacity:.38}}
+@keyframes hbCameraIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes hbCameraPulse{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.035)}}
+@keyframes hbToastIn{from{opacity:0;transform:translateY(12px) scale(.94);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes hbToastOut{to{opacity:0;transform:translateY(8px) scale(.97)}}
+@keyframes hbRipple{to{transform:scale(1);opacity:0}}
+@media(max-width:700px){
+ #focusBtn,#gridBtn,#fullscreenBtn{display:none}
+ .hint-shortcuts{display:none}
+ body.focus-mode .workspace{padding:0!important}
+ body.focus-mode .stage{border-radius:0}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+ body[data-ui="showcase"] .workspace:before,body[data-ui="showcase"] .workspace:after{display:none}
+}
+
 </style>
 </head>
 <body data-theme="paper">
@@ -203,7 +286,7 @@ body[data-ui="showcase"] .canvas-wrap:before{inset:-12px;border-width:9px}
  <div class="top-actions">
 <button class="top-btn" id="visualModeBtn" type="button" aria-pressed="false" title="Switch between Classic and Showcase interface">Showcase UI</button>
   <select class="theme-select" id="themeSelect" aria-label="Studio theme"><option value="paper" selected>Paper</option><option value="midnight">Midnight</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="lavender">Lavender</option></select>
-  <button class="top-btn" id="helpBtn" title="Open the quick guide" aria-label="Open help">Help</button><button class="top-btn" id="handBtn" title="Enable camera hand tracking" aria-label="Toggle hand tracking" data-hide-small="true">Hand mode</button><button class="top-btn primary" id="exportBtn">Export</button>
+  <button class="top-btn" id="focusBtn" type="button" aria-pressed="false" title="Toggle distraction-free focus mode (F)">Focus</button><button class="top-btn" id="gridBtn" type="button" aria-pressed="false" title="Toggle canvas guide grid (G)" data-hide-small="true">Grid</button><button class="top-btn" id="fullscreenBtn" type="button" title="Enter fullscreen studio" aria-label="Toggle fullscreen">⛶</button><button class="top-btn" id="helpBtn" title="Open the quick guide" aria-label="Open help">Help</button><button class="top-btn" id="handBtn" title="Enable camera hand tracking" aria-label="Toggle hand tracking" data-hide-small="true">Hand mode</button><button class="top-btn primary" id="exportBtn">Export</button>
  </div>
 </header>
 <main class="workspace" id="workspace">
@@ -227,7 +310,7 @@ body[data-ui="showcase"] .canvas-wrap:before{inset:-12px;border-width:9px}
   <div id="gesturePalette" aria-label="Gesture colour palette"><div class="palette-caption">PRESET COLOURS</div><div id="gesturePaletteSwatches" style="display:flex;flex-direction:column;gap:8px"></div><div class="gesture-help">✌ PEACE SIGN<br>MOVE UP / DOWN</div></div>
   <div id="handSizeDot" aria-hidden="true"></div><div id="gestureCursor" aria-hidden="true"><svg viewBox="0 0 32 42"><path class="pointer-fill" d="M3 2L3 31L10.5 24L16.5 38L22 35.5L16 22.5L27 22Z" fill="#fff" stroke="#3d347e" stroke-width="2" stroke-linejoin="round"/><path class="pointer-outline" d="M3 2L3 31L10.5 24L16.5 38L22 35.5L16 22.5L27 22Z" fill="none" stroke="#3d347e" stroke-width="1.2" stroke-linejoin="round"/></svg></div>
   <div class="camera-box" id="cameraBox"><video id="cameraVideo" autoplay muted playsinline></video><div class="camera-label" id="cameraLabel">PINCH TO PAINT</div></div>
-  <div class="toast" id="toast"></div><div class="stage-hint">DRAW ON THE CANVAS · TOUCH · MOUSE · STYLUS</div>
+  <div class="toast" id="toast"></div><div class="stage-hint">DRAW ON THE CANVAS · TOUCH · MOUSE · STYLUS <span class="hint-shortcuts">F · FOCUS &nbsp; G · GRID</span></div>
  </section>
  <aside class="panel right">
   <div class="panel-title">COLOURS <span>02 / PALETTE</span></div>
@@ -330,12 +413,22 @@ $('#redoBtn').onclick=performRedo;
 $('#clearBtn').onclick=()=>{if(!confirm('Clear the entire canvas?'))return;saveState();ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);toast('Canvas cleared')};
 function exportImage(type='image/png'){const a=document.createElement('a');a.download='kiwami-hand-brush.'+(type==='image/jpeg'?'jpg':'png');a.href=canvas.toDataURL(type,.94);a.click();toast('Artwork exported')}
 $('#exportBtn').onclick=()=>exportImage();$('#pngBtn').onclick=()=>exportImage();$('#jpgBtn').onclick=()=>exportImage('image/jpeg');
-document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#undoBtn').click()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('#redoBtn').click()}else if(e.key.toLowerCase()==='b')setTool('brush');else if(e.key.toLowerCase()==='e')setTool('eraser');else if(e.key==='[')setSize(Math.max(1,size-2));else if(e.key===']')setSize(Math.min(80,size+2));else if(e.key==='Escape')closeMobilePanels()});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#undoBtn').click()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('#redoBtn').click()}else if(e.key.toLowerCase()==='b')setTool('brush');else if(e.key.toLowerCase()==='e')setTool('eraser');else if(e.key==='[')setSize(Math.max(1,size-2));else if(e.key===']')setSize(Math.min(80,size+2));else if(e.key.toLowerCase()==='f')toggleFocusMode();else if(e.key.toLowerCase()==='g')toggleCanvasGrid();else if(e.key==='Escape'){closeMobilePanels();if(document.body.classList.contains('focus-mode'))toggleFocusMode()}});
 function setVisualMode(mode){const active=mode==='showcase';document.body.dataset.ui=active?'showcase':'classic';const b=$('#visualModeBtn');b.setAttribute('aria-pressed',String(active));b.textContent=active?'Classic UI':'Showcase UI';try{localStorage.setItem('hb-visual-mode-v1',active?'showcase':'classic')}catch{}}
 $('#visualModeBtn').addEventListener('click',()=>setVisualMode(document.body.dataset.ui==='showcase'?'classic':'showcase'));
 try{setVisualMode(localStorage.getItem('hb-visual-mode-v1')||'classic')}catch{setVisualMode('classic')}
+
+function toggleFocusMode(force){const active=typeof force==='boolean'?force:!document.body.classList.contains('focus-mode');document.body.classList.toggle('focus-mode',active);$('#focusBtn').setAttribute('aria-pressed',String(active));$('#focusBtn').textContent=active?'Exit focus':'Focus';try{localStorage.setItem('hb-focus-mode',active?'1':'0')}catch{}}
+function toggleCanvasGrid(force){const active=typeof force==='boolean'?force:!wrap.classList.contains('show-grid');wrap.classList.toggle('show-grid',active);$('#gridBtn').setAttribute('aria-pressed',String(active));try{localStorage.setItem('hb-canvas-grid',active?'1':'0')}catch{}}
+$('#focusBtn').addEventListener('click',()=>toggleFocusMode());
+$('#gridBtn').addEventListener('click',()=>toggleCanvasGrid());
+$('#fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast('Fullscreen is unavailable in this browser')}});
+document.addEventListener('fullscreenchange',()=>{$('#fullscreenBtn').textContent=document.fullscreenElement?'⤢':'⛶';$('#fullscreenBtn').title=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen studio'});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||e.detail===0||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*1.65,span=document.createElement('span');span.className='ui-ripple';span.style.width=span.style.height=d+'px';span.style.left=(e.clientX-r.left-d/2)+'px';span.style.top=(e.clientY-r.top-d/2)+'px';b.appendChild(span);setTimeout(()=>span.remove(),620)});
+try{toggleFocusMode(localStorage.getItem('hb-focus-mode')==='1');toggleCanvasGrid(localStorage.getItem('hb-canvas-grid')==='1')}catch{}
+
 function setTheme(id){if(!themes.some(t=>t.id===id))return;document.body.dataset.theme=id;$('#themeSelect').value=id;try{localStorage.setItem('hb-theme-v2',id)}catch{}}
-$('#themeSelect').addEventListener('change',e=>setTheme(e.target.value));try{setTheme(localStorage.getItem('hb-theme-v2')||'paper')}catch{setTheme('midnight')}
+$('#themeSelect').addEventListener('change',e=>{document.body.classList.add('theme-changing');setTheme(e.target.value);setTimeout(()=>document.body.classList.remove('theme-changing'),600)});try{setTheme(localStorage.getItem('hb-theme-v2')||'paper')}catch{setTheme('midnight')}
 $('#themeChoices').innerHTML=themes.map(t=>'<button class="theme-card" data-theme="'+t.id+'" aria-pressed="'+(document.body.dataset.theme===t.id)+'"><span class="theme-dots">'+t.dots.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><b>'+t.name+'</b></button>').join('');
 $('#themeChoices').addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;setTheme(b.dataset.theme);$('#themeChoices').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 let tutorialStep=0;

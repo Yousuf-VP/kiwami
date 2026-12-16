@@ -182,13 +182,14 @@ const $=s=>document.querySelector(s);
 const canvas=$('#canvas'),ctx=canvas.getContext('2d',{alpha:false}),wrap=$('#canvasWrap'),cursor=$('#brushCursor'),workspace=$('#workspace');
 const W=canvas.width,H=canvas.height;
 let tool='brush',color='#8b5cf6',size=12,opacity=1,smoothing=.55,style='smooth',drawing=false,lastPoint=null,startPoint=null,shapeImage=null,activePointer=null;
-let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1;
+let undoStack=[],redoStack=[],paper='#ffffff',cameraStream=null,handLandmarker=null,handLoop=0,handWasPinching=false,handWasOpen=false,handWasUIClickPinching=false,lastGestureClick=0,handPointer=null,sizeGesture=null,handWasPeace=false,handWasThree=false,lastGestureColor=-1,peaceGesture=null;
 const palette=['#111827','#ffffff','#8b5cf6','#a78bfa','#ec4899','#f97316','#facc15','#22c55e','#14b8a6','#38bdf8','#2563eb','#ef4444','#7c3aed','#d946ef','#a3a3a3','#795548'];
 let recentColors=[],savedColors=[];
 try{recentColors=JSON.parse(localStorage.getItem('hb-recent-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);savedColors=JSON.parse(localStorage.getItem('hb-saved-colors')||'[]').filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,12)}catch{}
 function renderGesturePalette(){const el=$('#gesturePaletteSwatches');el.innerHTML=palette.map((c,i)=>'<button class="gesture-swatch" type="button" data-gesture-index="'+i+'" data-color="'+c+'" aria-label="Select '+c+'" style="background:'+c+'"></button>').join('');}
 function showGesturePalette(index){const panel=$('#gesturePalette');panel.classList.add('open');if(index!==lastGestureColor){lastGestureColor=index;const c=palette[index];if(c)setColor(c);panel.querySelectorAll('.gesture-swatch').forEach((b,i)=>b.classList.toggle('active',i===index));}}
-function hideGesturePalette(){ $('#gesturePalette').classList.remove('open');lastGestureColor=-1; }
+function hideGesturePalette(){ $('#gesturePalette').classList.remove('open');lastGestureColor=-1;peaceGesture=null; }
+function nearestPaletteIndex(value){let best=0,dist=Infinity;palette.forEach((c,i)=>{const d=c.toLowerCase()===String(value).toLowerCase()?0:Math.abs(parseInt(c.slice(1),16)-parseInt(String(value).slice(1),16));if(d<dist){dist=d;best=i;}});return best;}
 function isFingerExtended(lm,tip,pip){return lm[tip].y<lm[pip].y-.02;}
 function isFingerFolded(lm,tip,pip){return lm[tip].y>lm[pip].y-.005;}
 function isPeaceSign(lm){return isFingerExtended(lm,8,6)&&isFingerExtended(lm,12,10)&&isFingerFolded(lm,16,14)&&isFingerFolded(lm,20,18);}
@@ -289,11 +290,16 @@ function trackHand(){
    const open=isOpenPalm(lm),otherOpen=!!other&&isOpenPalm(other),peace=isPeaceSign(lm),three=isThreeFingerSign(lm);
    // Peace sign: central camera band maps to the full colour list.
    if(peace){
-    const colorIndex=Math.round(gestureBandValue(palmY)*(palette.length-1));
-    showGesturePalette(Math.max(0,Math.min(palette.length-1,colorIndex)));
+    // Relative scroll: one comfortable hand movement traverses the full palette.
+    // The baseline is captured when the peace sign first appears, not at camera edges.
+    if(!peaceGesture)peaceGesture={startY:palmY,startIndex:nearestPaletteIndex(color)};
+    const travel=.24; // 24% of camera height covers every preset
+    const steps=Math.round(((peaceGesture.startY-palmY)/travel)*(palette.length-1));
+    const colorIndex=Math.max(0,Math.min(palette.length-1,peaceGesture.startIndex+steps));
+    showGesturePalette(colorIndex);
     if(handWasPinching)end();handWasPinching=false;sizeGesture=null;handWasThree=false;
     $('#handSizeDot').style.display='none';$('#gestureCursor').style.display='none';cursor.style.display='none';
-    $('#cameraLabel').textContent='✌ COLOUR · MOVE UP / DOWN';
+    $('#cameraLabel').textContent='✌ COLOUR · SMALL UP / DOWN MOVEMENT';
     handWasPeace=true;handWasOpen=open;handWasUIClickPinching=false;
    }else if(handWasPeace){hideGesturePalette();handWasPeace=false;}
    // Three raised fingers: horizontal movement controls brush size.

@@ -155,23 +155,23 @@ body[data-ui="showcase"] .canvas-wrap:before{inset:-12px;border-width:9px}
 }
 /* Warp-in / warp-out transition for the gesture palette. */
 #gesturePalette{
- transform:translateY(-50%) translateX(30px) perspective(700px) rotateY(-32deg) scale(.72,.86);
+ transform:translateY(-50%) translateX(42px) perspective(900px) rotateY(-58deg) rotateZ(5deg) scale(.58,.78);
  transform-origin:right center;
- opacity:0;visibility:hidden;filter:blur(10px);
- clip-path:inset(48% 0 48% 0 round 50%);
- transition:opacity .28s cubic-bezier(.2,.8,.2,1),
- transform .42s cubic-bezier(.16,1,.3,1),
- filter .32s ease,clip-path .42s cubic-bezier(.16,1,.3,1),
- visibility 0s linear .42s;
+ opacity:0;visibility:hidden;filter:blur(14px) saturate(.65);
+ clip-path:inset(46% 0 46% 0 round 50%);
+ transition:opacity .34s cubic-bezier(.2,.8,.2,1),
+ transform .62s cubic-bezier(.18,1.18,.28,1),
+ filter .42s ease,clip-path .58s cubic-bezier(.18,1.18,.28,1),
+ visibility 0s linear .62s;
  will-change:transform,opacity,filter,clip-path;
 }
 #gesturePalette.open{
- transform:translateY(-50%) translateX(0) perspective(700px) rotateY(0) scale(1);
- opacity:1;visibility:visible;filter:blur(0);
+ transform:translateY(-50%) translateX(0) perspective(900px) rotateY(0) rotateZ(0) scale(1);
+ opacity:1;visibility:visible;filter:blur(0) saturate(1);
  clip-path:inset(0 0 0 0 round 24px);
- transition:opacity .28s cubic-bezier(.2,.8,.2,1),
- transform .48s cubic-bezier(.16,1,.3,1),
- filter .34s ease,clip-path .46s cubic-bezier(.16,1,.3,1),
+ transition:opacity .34s cubic-bezier(.2,.8,.2,1),
+ transform .62s cubic-bezier(.18,1.18,.28,1),
+ filter .42s ease,clip-path .58s cubic-bezier(.18,1.18,.28,1),
  visibility 0s;
 }
 #gesturePalette .gesture-swatch{transition:transform .2s cubic-bezier(.2,.9,.2,1),box-shadow .2s,border-color .2s}
@@ -343,24 +343,24 @@ function trackHand(){
    const screenX=handPointer.x,screenY=handPointer.y;
    const tip=lm[8],thumb=lm[4],pinch=Math.hypot(tip.x-thumb.x,tip.y-thumb.y)<.055;
    const open=isOpenPalm(lm),otherOpen=!!other&&isOpenPalm(other),peace=isPeaceSign(lm),three=isThreeFingerSign(lm);
-   // Peace sign: central camera band maps to the full colour list.
+   // Peace sign: map a compact, safe band in the camera view to every preset.
+   // The full palette is reachable without moving the hand near the camera edges.
    if(peace){
-    // Stable, relative scroll: moving the hand UP selects earlier colours;
-    // moving DOWN selects later colours. A larger travel distance reduces sensitivity.
-    if(!peaceGesture)peaceGesture={startY:palmY,smoothY:palmY,startIndex:nearestPaletteIndex(color)};
-    peaceGesture.smoothY+=(palmY-peaceGesture.smoothY)*.18;
-    const travel=.65; // use most of the camera height to traverse the full preset list
-    const steps=Math.round(((peaceGesture.smoothY-peaceGesture.startY)/travel)*(palette.length-1));
-    const colorIndex=Math.max(0,Math.min(palette.length-1,peaceGesture.startIndex+steps));
+    if(!peaceGesture)peaceGesture={smoothY:palmY};
+    peaceGesture.smoothY+=(palmY-peaceGesture.smoothY)*.24;
+    const colorIndex=Math.round(gestureBandValue(peaceGesture.smoothY,.30,.70)*(palette.length-1));
     showGesturePalette(colorIndex);
     if(handWasPinching)end();handWasPinching=false;sizeGesture=null;handWasThree=false;
     $('#handSizeDot').style.display='none';$('#gestureCursor').style.display='none';cursor.style.display='none';
     $('#cameraLabel').textContent='✌ COLOUR · SMALL UP / DOWN MOVEMENT';
     handWasPeace=true;handWasOpen=open;handWasUIClickPinching=false;
    }else if(handWasPeace){hideGesturePalette();handWasPeace=false;}
-   // Three raised fingers: horizontal movement controls brush size.
+   // Three raised fingers: relative horizontal movement controls brush size.
+   // Capture the current size on entry so opening the gesture never jumps it.
    if(!peace&&three){
-    const sizeValue=Math.round(1+gestureBandValue(1-palmX)*99);
+    if(!sizeGesture||!handWasThree)sizeGesture={startX:palmX,startSize:size};
+    const sizeDelta=(sizeGesture.startX-palmX)*160;
+    const sizeValue=Math.max(1,Math.min(100,Math.round(sizeGesture.startSize+sizeDelta)));
     if(size!==sizeValue)setSize(sizeValue);
     const sizeDot=$('#handSizeDot');sizeDot.style.display='block';sizeDot.style.left=(screenX+30)+'px';sizeDot.style.top=(screenY+8)+'px';
     sizeDot.style.width=Math.max(5,Math.min(90,size))+'px';sizeDot.style.height=Math.max(5,Math.min(90,size))+'px';sizeDot.dataset.size=size+' px';
@@ -416,7 +416,7 @@ function trackHand(){
 }
 function stopHandMode(){cancelAnimationFrame(handLoop);if(handWasPinching)end();handWasPinching=false;handWasUIClickPinching=false;handPointer=null;sizeGesture=null;handWasPeace=false;handWasThree=false;hideGesturePalette();$('#handSizeDot').style.display='none';if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;handLandmarker?.close?.();handLandmarker=null;$('#cameraBox').style.display='none';$('#handBtn').textContent='◎ Hand mode';cursor.style.display='none'}
 $('#handBtn').onclick=()=>cameraStream?stopHandMode():startHandMode();window.addEventListener('pagehide',stopHandMode);
-console.info('[HAND BRUSH] Update applied: showcase canvas resized for desktop/mobile; gesture colour palette now uses a smooth warp transition with staggered swatches and reduced-motion support.');
+console.info('[HAND BRUSH] Update applied: all preset colours now map to a compact central camera zone; palette uses a springy 3D warp transition; three-finger brush resizing starts from the current size and changes only with relative horizontal movement.');
 ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);renderGesturePalette();renderColorRows();setSize(12);setColor(color);setTool('brush');updateHistory();
 </script>
 </body>

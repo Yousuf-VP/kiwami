@@ -117,6 +117,16 @@ body[data-ui="classic"] #gesturePalette{display:none}
  #gesturePalette .palette-caption{font-size:7px}
 }
 
+
+/* Keep the full perspective frame and all canvas edges inside the stage. */
+body[data-ui="showcase"] .stage{overflow:visible;padding:34px}
+body[data-ui="showcase"] .canvas-wrap{width:min(calc(100% - 48px),1200px);margin:20px 24px}
+body[data-ui="showcase"] .canvas-wrap:before{inset:-14px}
+@media(max-width:700px){
+ body[data-ui="showcase"] .stage{padding:12px 10px 58px}
+ body[data-ui="showcase"] .canvas-wrap{width:min(calc(100% - 28px),calc((100dvh - 136px)*1.6));margin:14px}
+ body[data-ui="showcase"] .canvas-wrap:before{inset:-10px;border-width:8px}
+}
 </style>
 </head>
 <body data-theme="paper">
@@ -333,7 +343,7 @@ function trackHand(){
     handWasUIClickPinching=pinch;
     if(!otherOpen||!pinch)$('#cameraLabel').textContent=pinch?'PINCH · CLICK CONTROL':'OPEN PALM · CLICK';
    }
-   handWasPinching=!peace&&inside&&pinch&&!(otherOpen&&pinch);handWasOpen=open;
+   handWasPinching=!gestureOwnsHand&&inside&&pinch&&!(otherOpen&&pinch);handWasOpen=open;
   }else{
    if(handWasPinching)end();handWasPinching=false;handWasOpen=false;handPointer=null;sizeGesture=null;
    cursor.style.display='none';$('#gestureCursor').style.display='none';$('#handSizeDot').style.display='none';

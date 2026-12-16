@@ -268,6 +268,7 @@ body:fullscreen .stage{min-height:0}
 @keyframes hbToastOut{to{opacity:0;transform:translateY(8px) scale(.97)}}
 @keyframes hbRipple{to{transform:scale(1);opacity:0}}
 @media(max-width:700px){
+ #focusBtn,#gridBtn,#fullscreenBtn{display:none}
  .hint-shortcuts{display:none}
  body.focus-mode .workspace{padding:0!important}
  body.focus-mode .stage{border-radius:0}
@@ -423,7 +424,7 @@ $('#focusBtn').addEventListener('click',()=>toggleFocusMode());
 $('#gridBtn').addEventListener('click',()=>toggleCanvasGrid());
 $('#fullscreenBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast('Fullscreen is unavailable in this browser')}});
 document.addEventListener('fullscreenchange',()=>{$('#fullscreenBtn').textContent=document.fullscreenElement?'⤢':'⛶';$('#fullscreenBtn').title=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen studio'});
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*1.65,span=document.createElement('span');span.className='ui-ripple';span.style.width=span.style.height=d+'px';span.style.left=(e.clientX-r.left-d/2)+'px';span.style.top=(e.clientY-r.top-d/2)+'px';b.appendChild(span);setTimeout(()=>span.remove(),620)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||e.detail===0||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*1.65,span=document.createElement('span');span.className='ui-ripple';span.style.width=span.style.height=d+'px';span.style.left=(e.clientX-r.left-d/2)+'px';span.style.top=(e.clientY-r.top-d/2)+'px';b.appendChild(span);setTimeout(()=>span.remove(),620)});
 try{toggleFocusMode(localStorage.getItem('hb-focus-mode')==='1');toggleCanvasGrid(localStorage.getItem('hb-canvas-grid')==='1')}catch{}
 
 function setTheme(id){if(!themes.some(t=>t.id===id))return;document.body.dataset.theme=id;$('#themeSelect').value=id;try{localStorage.setItem('hb-theme-v2',id)}catch{}}

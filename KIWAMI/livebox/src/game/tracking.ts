@@ -647,16 +647,17 @@ class Tracker {
         const ev = (h.ext - slot.prevExt) / dt;
         slot.extVel = slot.extVel * 0.2 + ev * 0.8;
         slot.prevExt = h.ext;
-        // Detect a quick forward extension OR a fast hand drive. The lower
-        // thresholds make short, snappy punches register instead of being
-        // swallowed by landmark smoothing. A short cooldown prevents repeats.
-        const reach = h.ext > 1.12 && slot.extVel > 0.38 / sens;
-        const fastDrive = slot.speed > 2.35 / sens && h.ext > 1.04;
-        const extending = slot.extVel > 0.62 / sens;
-        const punchSpeed = Math.max(slot.extVel / (1.65 / sens), slot.speed / (3.25 / sens));
-        // Slightly wider frame tolerance keeps punches registering on slower
-        // webcams without allowing one extension to fire repeatedly.
-        if ((reach || fastDrive || extending) && now - slot.lastPunch > 270 && dt < 0.32) {
+        // Detect forward extension primarily from apparent hand-size growth.
+        // A punch toward the camera can have very little 2D wrist travel, so
+        // relying on wrist velocity alone misses it on ordinary webcams.
+        const extDelta = h.ext - slot.prevExt;
+        const reach = h.ext >= 1.075 && (slot.extVel > 0.20 / sens || extDelta > 0.014);
+        const fastDrive = slot.speed > 1.75 / sens && h.ext > 1.015;
+        const extending = slot.extVel > 0.38 / sens && h.ext > 1.035;
+        const punchSpeed = Math.max(slot.extVel / (1.25 / sens), slot.speed / (2.5 / sens), extDelta * 18);
+        // A slightly longer cooldown avoids duplicate events from one extension,
+        // while the relaxed threshold catches slower camera-based punches.
+        if ((reach || fastDrive || extending) && now - slot.lastPunch > 240 && dt < 0.45) {
           slot.lastPunch = now;
           const power = Math.min(1.5, Math.max(0.45, punchSpeed));
           this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.8 + 0.4 * h.fist), t: now });

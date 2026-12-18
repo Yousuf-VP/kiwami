@@ -187,6 +187,7 @@ export interface HudState {
   ratingPct: number;
   sessionProgress: number;
   combo: number;
+  punchCount: number;
   accuracy: number;
   coordination: number;
   reactionMs: number | null;
@@ -214,6 +215,7 @@ export const EMPTY_HUD: HudState = {
   ratingPct: 0,
   sessionProgress: 0,
   combo: 0,
+  punchCount: 0,
   accuracy: 100,
   coordination: 0,
   reactionMs: null,

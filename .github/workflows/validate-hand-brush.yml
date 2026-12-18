@@ -1,0 +1,33 @@
+name: Validate Hand Brush
+on:
+  pull_request:
+    paths:
+      - "KIWAMI/hand-brush/index.html"
+      - ".github/workflows/validate-hand-brush.yml"
+  push:
+    branches: [main]
+    paths:
+      - "KIWAMI/hand-brush/index.html"
+      - ".github/workflows/validate-hand-brush.yml"
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inline Hand Brush JavaScript
+        run: |
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const html = fs.readFileSync("KIWAMI/hand-brush/index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+            .filter(match => !/\\bsrc\\s*=/.test(match[1]))
+            .map(match => match[2]);
+          if (!scripts.length) throw new Error("No inline scripts found.");
+          scripts.forEach((source, index) => {
+            fs.writeFileSync("/tmp/hand-brush-" + index + ".js", source);
+          });
+          NODE
+          for file in /tmp/hand-brush-*.js; do node --check "$file"; done

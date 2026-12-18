@@ -1,4 +1,3 @@
-import { pipeline } from "@huggingface/transformers";
 
 type FrameMessage = { type: "frame"; bitmap: ImageBitmap; at: number };
 let depthPipeline: any = null;
@@ -8,9 +7,19 @@ async function getPipeline() {
   if (depthPipeline) return depthPipeline;
   if (!pipelinePromise) {
     pipelinePromise = (async () => {
+      const moduleUrl = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
+      const { pipeline } = await import(/* @vite-ignore */ moduleUrl);
+      const model = "onnx-community/depth-anything-v2-small";
       const hasWebGPU = typeof navigator !== "undefined" && "gpu" in navigator;
-      const options = { device: hasWebGPU ? "webgpu" : "wasm", dtype: "q8" } as any;
-      depthPipeline = await pipeline("depth-estimation", "onnx-community/depth-anything-v2-small", options);
+      if (hasWebGPU) {
+        try {
+          depthPipeline = await pipeline("depth-estimation", model, { device: "webgpu", dtype: "q8" });
+          return depthPipeline;
+        } catch (error) {
+          console.warn("LIVEBOX depth model falling back to WASM:", error);
+        }
+      }
+      depthPipeline = await pipeline("depth-estimation", model, { device: "wasm", dtype: "q8" });
       return depthPipeline;
     })();
   }

@@ -101,7 +101,7 @@ interface Slot {
   lastT: number;
 }
 const newSlot = (): Slot => ({
-  filters: Array.from({ length: 63 }, () => new OneEuro(1.6, 10)),
+  filters: Array.from({ length: 63 }, () => new OneEuro(1.6, 24)),
   lm: Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5, z: 0 })),
   lastSeen: -1e9,
   wrist: { x: 0.5, y: 0.8, z: 0 },
@@ -202,7 +202,7 @@ class Tracker {
         video: {
           width: { ideal: 640 },
           height: { ideal: 480 },
-          frameRate: { ideal: 30, max: 60 },
+          frameRate: { ideal: 60, max: 60 },
           ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }),
         },
       };
@@ -630,16 +630,21 @@ class Tracker {
         const dx = (slot.wrist.x - slot.prevWrist.x) * this.aspect;
         const dy = slot.wrist.y - slot.prevWrist.y;
         const spd = Math.hypot(dx, dy) / sw / dt;
-        slot.speed = slot.speed * 0.5 + spd * 0.5;
+        slot.speed = slot.speed * 0.25 + spd * 0.75;
         h.speed = slot.speed;
         const ev = (h.ext - slot.prevExt) / dt;
-        slot.extVel = slot.extVel * 0.45 + ev * 0.55;
+        slot.extVel = slot.extVel * 0.2 + ev * 0.8;
         slot.prevExt = h.ext;
-        const thr = 1.7 / sens;
-        const sthr = 4.8 / sens;
-        if ((slot.extVel > thr || slot.speed > sthr) && now - slot.lastPunch > 300 && dt < 0.2) {
+        // Detect a quick forward extension OR a fast hand drive. The lower
+        // thresholds make short, snappy punches register instead of being
+        // swallowed by landmark smoothing. A short cooldown prevents repeats.
+        const reach = h.ext > 1.18 && slot.extVel > 0.65 / sens;
+        const fastDrive = slot.speed > 3.0 / sens;
+        const extending = slot.extVel > 0.95 / sens;
+        const punchSpeed = Math.max(slot.extVel / (1.9 / sens), slot.speed / (4.0 / sens));
+        if ((reach || fastDrive || extending) && now - slot.lastPunch > 240 && dt < 0.22) {
           slot.lastPunch = now;
-          const power = Math.min(1.5, Math.max(0.4, Math.max(slot.extVel / (thr * 2.2), slot.speed / (sthr * 2))));
+          const power = Math.min(1.5, Math.max(0.45, punchSpeed));
           this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.8 + 0.4 * h.fist), t: now });
           if (this.punches.length > 20) this.punches.shift();
         }

@@ -23,7 +23,7 @@ export function useStore<T extends object, R>(store: Store<T>, sel: (s: T) => R)
 }
 
 /* ---------- types ---------- */
-export type Difficulty = "easy" | "normal" | "hard";
+export type Difficulty = "easy" | "normal" | "hard" | "impossible";
 export type Graphics = "low" | "medium" | "high" | "auto";
 export type ModeId = "play" | "free" | "circuit" | "reaction" | "coordination" | "endurance";
 export type Screen = "menu" | "select" | "calibration" | "playing" | "paused" | "results" | "stats" | "settings";

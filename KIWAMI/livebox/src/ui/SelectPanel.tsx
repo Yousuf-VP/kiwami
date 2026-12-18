@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { appStore, bestFor, go, MODES, modeById, settingsStore, useApp, useSettings, type Difficulty, type ModeId } from "../game/store";
 import { openSettings, startMode } from "../game/flow";
 import { Btn, NavGroup, Toggle, cx } from "./common";
@@ -11,6 +12,7 @@ const DIFF: { v: Difficulty; l: string; sub: string; detail: string }[] = [
 ];
 
 export default function SelectPanel() {
+  const [showImpactChoice, setShowImpactChoice] = useState(false);
   const category = useApp((s) => s.category);
   const mode = useApp((s) => s.mode);
   const kb = useApp((s) => s.fallbackKeyboard);
@@ -75,10 +77,24 @@ export default function SelectPanel() {
         {mobile && <p className="border border-amber-400/40 bg-amber-950/40 p-3 text-xs text-amber-200">Mobile note: webcam body tracking depends on your device's camera and GPU. For best results prop the phone 1.5–2 m away in landscape. If tracking stutters, set Graphics to Low in Settings.</p>}
 
         <div className="mt-auto flex flex-col gap-2 pb-2">
-          <Btn big variant="primary" onClick={() => startMode(mode)} sub={kb ? "Starts immediately with keyboard controls" : "Next: camera setup & calibration"}>Enter the ring</Btn>
+          <Btn big variant="primary" onClick={() => setShowImpactChoice(true)} sub={kb ? "Starts immediately with keyboard controls" : "Next: camera setup & calibration"}>Enter the ring</Btn>
           <Btn variant="ghost" onClick={() => openSettings("select")}>Settings</Btn>
         </div>
       </div>
+      {showImpactChoice && (
+        <div className="absolute inset-0 z-50 grid place-items-center bg-[#02050b]/85 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="impact-choice-title">
+          <div className="panel w-full max-w-md border border-white/15 bg-[#08111f] p-5 shadow-2xl sm:p-7">
+            <div className="font-display text-xs font-bold uppercase tracking-[0.32em] text-cyan-300">Match visual settings</div>
+            <h3 id="impact-choice-title" className="mt-2 font-display text-3xl font-extrabold uppercase text-white">Impact marks?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">Choose whether subtle, body-attached bruise-style impact marks appear during this match. You can change this choice the next time you enter the ring.</p>
+            <div className="mt-5 grid gap-2">
+              <Btn big variant="primary" onClick={() => { settingsStore.set({ impactEffects: true }); setShowImpactChoice(false); startMode(mode); }}>Impact marks ON</Btn>
+              <Btn big variant="ghost" onClick={() => { settingsStore.set({ impactEffects: false }); setShowImpactChoice(false); startMode(mode); }}>Clean visuals · OFF</Btn>
+              <button onClick={() => setShowImpactChoice(false)} className="py-2 text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-white">Go back</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

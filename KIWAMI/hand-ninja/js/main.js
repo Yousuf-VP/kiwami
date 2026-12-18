@@ -9,8 +9,9 @@ let musicWanted = true;
 function playMenuMusic(){musicWanted=true;if(menuMusic.paused){const p=menuMusic.play();if(p&&typeof p.catch==="function")p.catch(()=>{});}}
 function pauseMenuMusic(){musicWanted=false;menuMusic.pause();}
 window.handNinjaMusicControl={play:playMenuMusic,pause:pauseMenuMusic,stop:()=>{pauseMenuMusic();try{menuMusic.currentTime=0}catch(_){}}};
-document.addEventListener("pointerdown",playMenuMusic,{once:true});
-document.addEventListener("keydown",playMenuMusic,{once:true});
+document.addEventListener("pointerdown",playMenuMusic,{capture:true,passive:true});
+document.addEventListener("click",playMenuMusic,{capture:true});
+document.addEventListener("keydown",playMenuMusic,{capture:true});
 // Attempt autoplay as soon as the game page loads. Browsers may block audible
 // autoplay; the one-shot pointer/keyboard handlers above retry on first input.
 playMenuMusic();

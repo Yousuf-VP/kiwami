@@ -97,7 +97,7 @@ export default function Settings() {
           {tab === "Gameplay" && (
             <>
               <Label>Difficulty</Label>
-              <Seg value={s.difficulty} options={[{ v: "easy", l: "Easy" }, { v: "normal", l: "Normal" }, { v: "hard", l: "Hard" }]} onChange={(v) => up({ difficulty: v })} />
+              <Seg value={s.difficulty} options={[{ v: "easy", l: "Easy" }, { v: "normal", l: "Normal" }, { v: "hard", l: "Hard" }, { v: "impossible", l: "Impossible" }]} onChange={(v) => up({ difficulty: v })} />
               <Label>Round duration</Label>
               <Seg value={s.sessionSec} options={[30, 45, 60, 90, 120, 180].map((v) => ({ v, l: v + "s" }))} onChange={(v) => up({ sessionSec: v })} />
               <Label>Rest duration</Label>

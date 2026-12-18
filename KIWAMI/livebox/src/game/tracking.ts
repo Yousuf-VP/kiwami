@@ -252,16 +252,13 @@ class Tracker {
     this.loading = (async () => {
       try {
         const mod = await import("@mediapipe/tasks-vision");
-        const local = new URL("mediapipe/wasm", document.baseURI).href;
-        const cdn = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm";
-        let fileset;
-        try {
-          const probe = await fetch(local + "/vision_wasm_internal.js", { method: "HEAD" });
-          if (!probe.ok) throw new Error("no local wasm");
-          fileset = await mod.FilesetResolver.forVisionTasks(local);
-        } catch {
-          fileset = await mod.FilesetResolver.forVisionTasks(cdn);
-        }
+        // Always use a complete, version-matched hosted WASM runtime.
+        // The bundled public/mediapipe directory may contain only JS glue files
+        // without the matching .wasm binary, which makes model creation fail.
+        const wasmBases = [
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm",
+          "https://unpkg.com/@mediapipe/tasks-vision@1.4.0/wasm",
+        ];
         const modelUrl = async (file: string, remote: string) => {
           const u = new URL("models/" + file, document.baseURI).href;
           try {
@@ -276,32 +273,53 @@ class Tracker {
         const handUrl = await modelUrl("hand_landmarker.task", "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task");
         const poseUrl = await modelUrl("pose_landmarker_lite.task", "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task");
         let delegate: "GPU" | "CPU" = "GPU";
-        const make = async (d: "GPU" | "CPU") => {
-          const h = await mod.HandLandmarker.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: handUrl, delegate: d },
-            runningMode: "VIDEO",
-            numHands: 2,
-            minHandDetectionConfidence: 0.5,
-            minHandPresenceConfidence: 0.5,
-            minTrackingConfidence: 0.5,
-          });
-          const p = await mod.PoseLandmarker.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: poseUrl, delegate: d },
-            runningMode: "VIDEO",
-            numPoses: 1,
-            minPoseDetectionConfidence: 0.5,
-            minPosePresenceConfidence: 0.5,
-            minTrackingConfidence: 0.5,
-          });
-          return [h, p] as const;
+        const make = async (fileset: Awaited<ReturnType<typeof mod.FilesetResolver.forVisionTasks>>, d: "GPU" | "CPU") => {
+          let h: HandLandmarker | null = null;
+          try {
+            h = await mod.HandLandmarker.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: handUrl, delegate: d },
+              runningMode: "VIDEO",
+              numHands: 2,
+              minHandDetectionConfidence: 0.5,
+              minHandPresenceConfidence: 0.5,
+              minTrackingConfidence: 0.5,
+            });
+            const p = await mod.PoseLandmarker.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: poseUrl, delegate: d },
+              runningMode: "VIDEO",
+              numPoses: 1,
+              minPoseDetectionConfidence: 0.5,
+              minPosePresenceConfidence: 0.5,
+              minTrackingConfidence: 0.5,
+            });
+            return [h, p] as const;
+          } catch (error) {
+            h?.close();
+            throw error;
+          }
         };
-        let pair;
-        try {
-          pair = await make("GPU");
-        } catch {
-          delegate = "CPU";
-          pair = await make("CPU");
+        let pair: readonly [HandLandmarker, PoseLandmarker] | undefined;
+        const failures: string[] = [];
+        for (const base of wasmBases) {
+          let fileset;
+          try {
+            fileset = await mod.FilesetResolver.forVisionTasks(base);
+          } catch (error) {
+            failures.push(`${base}: ${(error as Error)?.message || error}`);
+            continue;
+          }
+          for (const d of ["GPU", "CPU"] as const) {
+            try {
+              pair = await make(fileset, d);
+              delegate = d;
+              break;
+            } catch (error) {
+              failures.push(`${d} on ${base}: ${(error as Error)?.message || error}`);
+            }
+          }
+          if (pair) break;
         }
+        if (!pair) throw new Error(`All MediaPipe runtime attempts failed. ${failures.join(" | ")}`);
         [this.hands, this.pose] = pair;
         trackStore.set({ models: "ready", delegate });
       } catch (e) {

@@ -641,16 +641,22 @@ class Tracker {
       // dropping relative to the shoulder line instead of absolute image Y.
       const headToShoulder = p[0].y - shY;
       const neutralHeadToShoulder = n.headY - n.shY;
-      const duckRaw = (headToShoulder - neutralHeadToShoulder) / n.sw;
+      // A real crouch lowers the shoulders and head together. The old
+      // head-to-shoulder-only signal cancelled that movement out.
+      const shoulderDrop = (shY - n.shY) / n.sw;
+      const headDrop = (p[0].y - n.headY) / n.sw;
+      const relativeHeadDrop = (headToShoulder - neutralHeadToShoulder) / n.sw;
+      const duckRaw = Math.max(0, shoulderDrop * 0.72 + headDrop * 0.28, relativeHeadDrop * 0.78);
       const lt = 0.28 / sens;
-      const duckDeadzone = 0.11;
-      const dt = 0.3 / sens;
+      const duckDeadzone = 0.035;
+      const dt = 0.19 / sens;
       const cleanLean = Math.abs(leanRaw) < 0.045 ? 0 : Math.sign(leanRaw) * (Math.abs(leanRaw) - 0.045);
       const cleanDuck = Math.max(0, duckRaw - duckDeadzone);
       f.leanRaw = leanRaw;
       f.duckRaw = duckRaw;
       f.lean = Math.max(-1, Math.min(1, cleanLean / (lt * 1.25)));
-      f.duck = Math.max(0, Math.min(1, cleanDuck / (dt * 1.15)));
+      const duckTarget = Math.max(0, Math.min(1, cleanDuck / (dt * 1.1)));
+      f.duck = f.duck * 0.58 + duckTarget * 0.42;
       const tNow = now / 1000;
       if (this.lastLeanT) {
         const v = (leanRaw - this.lastLean) / Math.max(0.01, tNow - this.lastLeanT);

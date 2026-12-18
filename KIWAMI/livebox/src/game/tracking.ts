@@ -457,7 +457,9 @@ class Tracker {
     if (n === 2) {
       const separation = Math.abs(lms[0][0].x - lms[1][0].x) * this.aspect;
       const leftmost = lms[0][0].x > lms[1][0].x ? 0 : 1;
-      if (separation > 0.12 && (hand[leftmost]?.[0]?.score ?? 0) > 0.45) {
+      const label0 = hand[0]?.[0]?.categoryName;
+      const label1 = hand[1]?.[0]?.categoryName;
+      if (separation > 0.12 && label0 && label1 && label0 !== label1 && (hand[leftmost]?.[0]?.score ?? 0) > 0.45) {
         const leftmostIsLabelLeft = hand[leftmost]?.[0]?.categoryName === "Left";
         const evidence = leftmostIsLabelLeft ? -1 : 1;
         this.labelFlipScore += (evidence - this.labelFlipScore) * 0.08;
@@ -468,8 +470,10 @@ class Tracker {
       const w = lms[i][0];
       const mx = 1 - w.x;
       const label = hand[i]?.[0]?.categoryName;
-      const labelSlot = (label === "Left") !== this.labelFlip ? 0 : 1;
-      let c = labelSlot === s ? 0 : 0.12;
+      const labelSlot = label === "Left" || label === "Right"
+        ? ((label === "Left") !== this.labelFlip ? 0 : 1)
+        : -1;
+      let c = labelSlot < 0 || labelSlot === s ? 0 : 0.12;
       const r = refs[s];
       if (r) c += Math.hypot((mx - r.x) * this.aspect, w.y - r.y);
       else c += s === 0 ? Math.max(0, mx - 0.55) : Math.max(0, 0.45 - mx);

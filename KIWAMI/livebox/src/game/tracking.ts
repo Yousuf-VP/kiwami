@@ -92,6 +92,8 @@ interface Slot {
   lastSeen: number; // ms
   wrist: V3;
   prevWrist: V3;
+  rawWrist: V3;
+  prevRawWrist: V3;
   size: number;
   prevExt: number;
   extVel: number;
@@ -113,6 +115,8 @@ const newSlot = (): Slot => ({
   lastSeen: -1e9,
   wrist: { x: 0.5, y: 0.8, z: 0 },
   prevWrist: { x: 0.5, y: 0.8, z: 0 },
+  rawWrist: { x: 0.5, y: 0.8, z: 0 },
+  prevRawWrist: { x: 0.5, y: 0.8, z: 0 },
   size: 0.1,
   prevExt: 1,
   extVel: 0,
@@ -518,6 +522,8 @@ class Tracker {
         }
         slot.prevWrist = { ...slot.wrist };
         slot.wrist = { ...slot.lm[0] };
+        slot.prevRawWrist = { ...slot.rawWrist };
+        slot.rawWrist = { x: 1 - raw[0].x, y: raw[0].y, z: raw[0].z };
         slot.conf = hand[idx]?.[0]?.score ?? 0.7;
         const a = this.aspect;
         const d = (i: number, j: number) => Math.hypot((slot.lm[i].x - slot.lm[j].x) * a, slot.lm[i].y - slot.lm[j].y);
@@ -704,10 +710,13 @@ class Tracker {
       const dt = slot.lastT ? Math.max(0.01, (now - slot.lastT) / 1000) : 0.033;
       slot.lastT = now;
       if (h.source === "hand" && lost < 100) {
-        const dx = (slot.wrist.x - slot.prevWrist.x) * this.aspect;
-        const dy = slot.wrist.y - slot.prevWrist.y;
-        const spd = Math.hypot(dx, dy) / Math.max(0.001, n?.sw || 0.3) / dt;
-        slot.speed = slot.speed * 0.3 + spd * 0.7;
+        // Use the unsmoothed wrist delta for fast-motion recognition. The
+        // rendered landmarks remain filtered, but smoothing can otherwise
+        // flatten a quick punch into a slow reach.
+        const dx = (slot.rawWrist.x - slot.prevRawWrist.x) * this.aspect;
+        const dy = slot.rawWrist.y - slot.prevRawWrist.y;
+        const rawSpeed = Math.hypot(dx, dy) / Math.max(0.001, n?.sw || 0.3) / dt;
+        slot.speed = slot.speed * 0.18 + rawSpeed * 0.82;
         h.speed = slot.speed;
 
         const extDelta = h.ext - slot.prevExt;
@@ -742,19 +751,19 @@ class Tracker {
           }
         }
 
-        const mpForward = slot.prevWrist.z - slot.wrist.z;
+        const mpForward = slot.prevRawWrist.z - slot.rawWrist.z;
         const depthFresh = !!df && now - df.at < 650;
         const modelForward = depthFresh && slot.depthForward > 0.014;
         const landmarkForward = mpForward > 0.012;
 
         // A real reach is required, but thresholds are deliberately tolerant
         // of camera distance, handedness and modest webcam frame rates.
-        const reaching = h.ext >= 1.075 && (slot.extVel > 0.075 / sens || extDelta > 0.008);
-        const fastReach = h.ext >= 1.035 && slot.extVel > 0.22 / sens && slot.speed > 0.55 / sens;
+        const reaching = h.ext >= 1.055 && (slot.extVel > 0.045 / sens || extDelta > 0.006);
+        const fastReach = h.ext >= 1.025 && (slot.extVel > 0.10 / sens || extDelta > 0.006) && slot.speed > 0.85 / sens;
         const forwardConfirmed = landmarkForward || modelForward || fastReach;
 
         if (!slot.punchArmed && h.ext < 1.045) slot.punchArmed = true;
-        if (slot.punchArmed && (reaching || fastReach) && forwardConfirmed && now - slot.lastPunch > 330 && dt < 0.22) {
+        if (slot.punchArmed && (reaching || fastReach) && forwardConfirmed && now - slot.lastPunch > 280 && dt < 0.35) {
           slot.lastPunch = now;
           slot.punchArmed = false;
           const depthPower = Math.max(modelForward ? slot.depthForward / 0.045 : 0, landmarkForward ? mpForward / 0.07 : 0);

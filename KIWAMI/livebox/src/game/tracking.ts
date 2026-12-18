@@ -277,85 +277,39 @@ class Tracker {
     this.loading = (async () => {
       try {
         const mod = await import("@mediapipe/tasks-vision");
-        // Always use a complete, version-matched hosted WASM runtime.
-        // The bundled public/mediapipe directory may contain only JS glue files
-        // without the matching .wasm binary, which makes model creation fail.
-        const wasmBases = [
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm",
-          "https://unpkg.com/@mediapipe/tasks-vision@1.4.0/wasm",
-        ];
+        const wasmBases = ["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm", "https://unpkg.com/@mediapipe/tasks-vision@1.4.0/wasm"];
         const modelUrl = async (file: string, remote: string) => {
           const u = new URL("models/" + file, document.baseURI).href;
-          try {
-            const r = await fetch(u, { method: "HEAD" });
-            const ct = r.headers.get("content-type") || "";
-            if (r.ok && !ct.includes("text/html")) return u;
-          } catch {
-            /* fall through */
-          }
+          try { const r = await fetch(u, { method: "HEAD" }); const ct = r.headers.get("content-type") || ""; if (r.ok && !ct.includes("text/html")) return u; } catch { /* use hosted model */ }
           return remote;
         };
         const handUrl = await modelUrl("hand_landmarker.task", "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task");
         const poseUrl = await modelUrl("pose_landmarker_lite.task", "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task");
-        let delegate: "GPU" | "CPU" = "GPU";
-        const make = async (fileset: Awaited<ReturnType<typeof mod.FilesetResolver.forVisionTasks>>, d: "GPU" | "CPU") => {
-          let h: HandLandmarker | null = null;
-          try {
-            h = await mod.HandLandmarker.createFromOptions(fileset, {
-              baseOptions: { modelAssetPath: handUrl, delegate: d },
-              runningMode: "VIDEO",
-              numHands: 2,
-              minHandDetectionConfidence: 0.58,
-              minHandPresenceConfidence: 0.58,
-              minTrackingConfidence: 0.58,
-            });
-            const p = await mod.PoseLandmarker.createFromOptions(fileset, {
-              baseOptions: { modelAssetPath: poseUrl, delegate: d },
-              runningMode: "VIDEO",
-              numPoses: 1,
-              minPoseDetectionConfidence: 0.55,
-              minPosePresenceConfidence: 0.55,
-              minTrackingConfidence: 0.58,
-            });
-            return [h, p] as const;
-          } catch (error) {
-            h?.close();
-            throw error;
-          }
-        };
-        let pair: readonly [HandLandmarker, PoseLandmarker] | undefined;
-        const failures: string[] = [];
+        const failures: string[] = []; let handDelegate = "-"; let poseDelegate = "-";
         for (const base of wasmBases) {
           let fileset;
-          try {
-            fileset = await mod.FilesetResolver.forVisionTasks(base);
-          } catch (error) {
-            failures.push(`${base}: ${(error as Error)?.message || error}`);
-            continue;
-          }
-          for (const d of ["GPU", "CPU"] as const) {
-            try {
-              pair = await make(fileset, d);
-              delegate = d;
-              break;
-            } catch (error) {
-              failures.push(`${d} on ${base}: ${(error as Error)?.message || error}`);
+          try { fileset = await mod.FilesetResolver.forVisionTasks(base); } catch (error) { failures.push(String(error)); continue; }
+          for (const delegate of ["GPU", "CPU"] as const) {
+            if (!this.hands) {
+              try { this.hands = await mod.HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: handUrl, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.55 }); handDelegate = delegate; }
+              catch (error) { failures.push("hand " + delegate + ": " + String(error)); }
             }
+            if (!this.pose) {
+              try { this.pose = await mod.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: poseUrl, delegate }, runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: 0.52, minPosePresenceConfidence: 0.52, minTrackingConfidence: 0.55 }); poseDelegate = delegate; }
+              catch (error) { failures.push("pose " + delegate + ": " + String(error)); }
+            }
+            if (this.hands && this.pose) break;
           }
-          if (pair) break;
+          if (this.hands && this.pose) break;
         }
-        if (!pair) throw new Error(`All MediaPipe runtime attempts failed. ${failures.join(" | ")}`);
-        [this.hands, this.pose] = pair;
-        trackStore.set({ models: "ready", delegate });
-      } catch (e) {
-        trackStore.set({ models: "error", error: `Tracking models failed to load: ${(e as Error)?.message || e}. Check your network connection and retry.` });
-      } finally {
-        this.loading = null;
-      }
+        if (!this.hands) throw new Error("Hand model unavailable. " + failures.join(" | "));
+        if (!this.pose) console.warn("LIVEBOX: pose model unavailable; continuing with hand-only tracking.", failures);
+        trackStore.set({ models: "ready", delegate: this.pose ? "hands:" + handDelegate + " / pose:" + poseDelegate : "hands:" + handDelegate + " (hands only)", error: "" });
+      } catch (e) { trackStore.set({ models: "error", error: "Tracking models failed to load: " + (e as Error)?.message + ". Check your network connection and retry." }); }
+      finally { this.loading = null; }
     })();
     return this.loading;
   }
-
   retryModels() {
     if (trackStore.get().models === "error") void this.ensureModels();
   }

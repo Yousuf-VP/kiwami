@@ -51,6 +51,7 @@ const TUNE: Record<Difficulty, Tune> = {
   easy: { punchWin: 3.2, dodgeWin: 2.4, gap: [1.5, 2.4], oppSpeed: 0.8, restMul: 1.3, stepTime: 1.5, comboMax: 2, hints: true },
   normal: { punchWin: 2.3, dodgeWin: 1.7, gap: [0.9, 1.6], oppSpeed: 1, restMul: 1, stepTime: 1.0, comboMax: 3, hints: true },
   hard: { punchWin: 1.6, dodgeWin: 1.15, gap: [0.45, 0.95], oppSpeed: 1.3, restMul: 0.7, stepTime: 0.72, comboMax: 4, hints: false },
+  impossible: { punchWin: 0.82, dodgeWin: 0.62, gap: [0.12, 0.28], oppSpeed: 1.85, restMul: 0.45, stepTime: 0.42, comboMax: 5, hints: false },
 };
 
 interface Station {
@@ -445,7 +446,7 @@ class Session {
     }
     const mult = 1 + Math.min(this.combo, 12) * 0.1;
     const speedBonus = 1 + (timeLeft / p.window) * 0.5;
-    const pts = Math.round(100 * mult * speedBonus * (this.diff === "hard" ? 1.4 : this.diff === "easy" ? 0.8 : 1));
+    const pts = Math.round(100 * mult * speedBonus * (this.diff === "hard" || this.diff === "impossible" ? 1.4 : this.diff === "easy" ? 0.8 : 1));
     this.addScore(pts);
     this.combo++;
     this.coordOk++;

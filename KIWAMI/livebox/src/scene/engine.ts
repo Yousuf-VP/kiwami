@@ -322,7 +322,7 @@ class Engine {
     }
     this.screenT += dt;
     this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);
-    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);\n    this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);\n    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);
+    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);
     // sustained camera damping after transition into the ring
     if (inGame) this.lamb += ((this.screenT > 1.8 ? 14 : 2.4) - this.lamb) * Math.min(1, dt * 4);
     else this.lamb += (1.6 - this.lamb) * Math.min(1, dt * 3);

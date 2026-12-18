@@ -124,6 +124,7 @@ class Session {
   private freeHits = 0;
   private freeStat = { L: 0, R: 0 };
   private usedKeyboard = false;
+  private openingPunches: { hand: "L" | "R"; power: number }[] = [];
 
   /* ---------- lifecycle ---------- */
   start(mode: ModeId, diff: Difficulty) {
@@ -159,6 +160,7 @@ class Session {
     this.sampleT = 0;
     this.freeHits = 0;
     this.freeStat = { L: 0, R: 0 };
+    this.openingPunches = [];
     this.prompt = null;
     this.target = null;
     this.lostT = 0;
@@ -555,18 +557,24 @@ class Session {
           this.on({ t: "cheer", s: 1 });
         }
       }
+      // Preserve punches thrown just before the bell; otherwise the countdown
+      // drains them before the first active frame and the player's opener is lost.
+      if (this.phaseT <= 0.65 && punchesAll.length) this.openingPunches.push(...punchesAll);
       if (this.phaseT <= 0) {
         this.setPhase("work", this.mode === "free" ? 0 : this.roundLen);
-        this.gapT = 1.0;
+        this.gapT = 0;
         this.pressureT = 2;
+        const circuitKind = this.mode === "circuit" ? STATIONS[this.station]?.kind : null;
+        if (this.mode !== "free" && circuitKind !== "count" && circuitKind !== "guard") this.spawnPrompt();
       }
     } else if (this.phase === "work") {
       this.elapsed += dt;
+      const workPunches = this.openingPunches.length ? [...this.openingPunches.splice(0), ...punchesAll] : punchesAll;
       if (this.mode !== "free") {
         if (this.phaseT <= 0) this.endRound();
-        else this.workUpdate(dt, punchesAll);
+        else this.workUpdate(dt, workPunches);
       } else {
-        this.freeUpdate(punchesAll);
+        this.freeUpdate(workPunches);
       }
     } else if (this.phase === "rest") {
       this.elapsed += dt;
@@ -598,15 +606,11 @@ class Session {
     for (const p of punches) {
       this.trackPunch(p.hand);
       this.freeStat[p.hand]++;
-      if (Math.random() < 0.22) {
-        this.on({ t: "slip" });
-        audio.whoosh();
-      } else {
-        this.on({ t: "hit", hand: p.hand, power: p.power, scored: false });
-        audio.punch(Math.min(1.1, 0.5 + p.power * 0.5));
-        this.freeHits++;
-        this.addScore(10);
-      }
+      // A detected punch must never randomly turn into a dodge animation.
+      this.on({ t: "hit", hand: p.hand, power: p.power, scored: false });
+      audio.punch(Math.min(1.1, 0.5 + p.power * 0.5));
+      this.freeHits++;
+      this.addScore(10);
     }
   }
 

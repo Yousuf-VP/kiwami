@@ -11,6 +11,9 @@ function pauseMenuMusic(){musicWanted=false;menuMusic.pause();}
 window.handNinjaMusicControl={play:playMenuMusic,pause:pauseMenuMusic,stop:()=>{pauseMenuMusic();try{menuMusic.currentTime=0}catch(_){}}};
 document.addEventListener("pointerdown",playMenuMusic,{once:true});
 document.addEventListener("keydown",playMenuMusic,{once:true});
+// Attempt autoplay as soon as the game page loads. Browsers may block audible
+// autoplay; the one-shot pointer/keyboard handlers above retry on first input.
+playMenuMusic();
 document.addEventListener("visibilitychange",()=>{if(document.hidden)menuMusic.pause();else if(musicWanted)playMenuMusic();});
 let trackingActive = false, lastVideoTime = -1, lastInferenceAt = 0, lastHandClickAt = 0, toastTimeout = 0;
 let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0, filteredVelocityX = 0, filteredVelocityY = 0;

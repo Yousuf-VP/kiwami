@@ -78,14 +78,14 @@ class Input {
   update(dt: number) {
     const set = settingsStore.get();
     const f = this.frame;
-    const sc = 0.46 * set.camSens;
+    const sc = 0.62 * set.camSens;
     if (this.source === "camera") {
       const ft = tracker.feat;
       const apply = (g: Glove, h: typeof ft.left, side: -1 | 1) => {
         g.present = h.present;
         if (h.present) {
-          g.x = Math.max(-0.58, Math.min(0.58, h.rx * sc));
-          g.y = Math.max(-0.34, Math.min(0.08, -0.27 - h.ry * sc));
+          g.x = Math.max(-0.68, Math.min(0.68, h.rx * sc));
+          g.y = Math.max(-0.42, Math.min(0.18, -0.25 - h.ry * sc));
           g.z = Math.max(-0.9, Math.min(-0.38, -0.52 - (h.ext - 1) * 0.35));
         } else {
           // Keep the visible hands up near the chin when tracking briefly drops.

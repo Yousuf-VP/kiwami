@@ -24,7 +24,7 @@ export interface InputFrame {
   source: "camera" | "keyboard";
 }
 
-const mkGlove = (): Glove => ({ present: false, x: 0, y: -0.9, z: -0.4, fist: 0, ext: 1, up: false, speed: 0 });
+const mkGlove = (): Glove => ({ present: false, x: 0, y: -0.12, z: -0.52, fist: 0, ext: 1, up: false, speed: 0 });
 
 class Input {
   source: "camera" | "keyboard" = "camera";
@@ -81,22 +81,25 @@ class Input {
     const sc = 0.46 * set.camSens;
     if (this.source === "camera") {
       const ft = tracker.feat;
-      const apply = (g: Glove, h: typeof ft.left) => {
+      const apply = (g: Glove, h: typeof ft.left, side: -1 | 1) => {
         g.present = h.present;
         if (h.present) {
-          g.x = h.rx * sc;
-          g.y = -0.27 - h.ry * sc;
-          g.z = Math.max(-1.0, Math.min(-0.3, -0.52 - (h.ext - 1) * 0.55));
+          g.x = Math.max(-0.58, Math.min(0.58, h.rx * sc));
+          g.y = Math.max(-0.34, Math.min(0.08, -0.27 - h.ry * sc));
+          g.z = Math.max(-0.9, Math.min(-0.38, -0.52 - (h.ext - 1) * 0.35));
         } else {
-          g.y = -1.0;
+          // Keep the visible hands up near the chin when tracking briefly drops.
+          g.x = side * 0.25;
+          g.y = -0.1;
+          g.z = -0.52;
         }
         g.fist = h.fist;
         g.ext = h.ext;
         g.up = h.up;
         g.speed = h.speed;
       };
-      apply(f.left, ft.left);
-      apply(f.right, ft.right);
+      apply(f.left, ft.left, -1);
+      apply(f.right, ft.right, 1);
       f.lean = ft.lean;
       f.duck = ft.duck;
       f.guard = ft.guard;
@@ -122,7 +125,7 @@ class Input {
         const e = Math.sin(Math.min(1, this.kExt[i]) * Math.PI * 0.5);
         g.present = true;
         g.x = (i === 0 ? -0.55 : 0.55) * sc + (i === 0 ? 0.25 : -0.25) * e * sc;
-        g.y = -0.22 + (up ? 0.12 : 0) * sc + e * 0.04;
+        g.y = -0.12 + (up ? 0.04 : 0) * sc + e * 0.025;
         g.z = -0.52 - e * 0.45;
         g.ext = 1 + e;
         g.fist = 0.9;

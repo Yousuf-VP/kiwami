@@ -3,6 +3,15 @@ import { createGameplay } from "./gameplay.js";
 const $ = (id) => document.getElementById(id);
 const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cursorProgress"), toast = $("toast");
 let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
+const menuMusic = new Audio(new URL("../../assets/handninja.mp3", import.meta.url).href);
+menuMusic.loop = true; menuMusic.preload = "auto"; menuMusic.volume = 0.34;
+let musicWanted = true;
+function playMenuMusic(){musicWanted=true;if(menuMusic.paused){const p=menuMusic.play();if(p&&typeof p.catch==="function")p.catch(()=>{});}}
+function pauseMenuMusic(){musicWanted=false;menuMusic.pause();}
+window.handNinjaMusicControl={play:playMenuMusic,pause:pauseMenuMusic,stop:()=>{pauseMenuMusic();try{menuMusic.currentTime=0}catch(_){}}};
+document.addEventListener("pointerdown",playMenuMusic,{once:true});
+document.addEventListener("keydown",playMenuMusic,{once:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)menuMusic.pause();else if(musicWanted)playMenuMusic();});
 let trackingActive = false, lastVideoTime = -1, lastInferenceAt = 0, lastHandClickAt = 0, toastTimeout = 0;
 let smoothedX = null, smoothedY = null, lastRawX = null, lastRawY = null, lastRawAt = 0, filteredVelocityX = 0, filteredVelocityY = 0;
 let cursorTargetX=null,cursorTargetY=null,cursorVisualX=null,cursorVisualY=null,cursorAnimationFrame=0,cursorLastFrame=0,cursorLastHitTest=0;

@@ -565,15 +565,21 @@ class Tracker {
       const headLean = ((p[0].x - n.headX) * this.aspect) / n.sw;
       const torsoLean = ((midX - n.midX) * this.aspect) / n.sw;
       const leanRaw = headLean * 0.82 + torsoLean * 0.18;
-      const headDuck = (p[0].y - n.headY) / n.sw;
-      const torsoDuck = (shY - n.shY) / n.sw;
-      const duckRaw = headDuck * 0.82 + torsoDuck * 0.18;
+      // Keep lateral movement and ducking independent. A sideways lean can
+      // move the nose vertically in the image; measure ducking as the nose
+      // dropping relative to the shoulder line instead of absolute image Y.
+      const headToShoulder = p[0].y - shY;
+      const neutralHeadToShoulder = n.headY - n.shY;
+      const duckRaw = (headToShoulder - neutralHeadToShoulder) / n.sw;
       const lt = 0.28 / sens;
+      const duckDeadzone = 0.11;
       const dt = 0.3 / sens;
+      const cleanLean = Math.abs(leanRaw) < 0.045 ? 0 : Math.sign(leanRaw) * (Math.abs(leanRaw) - 0.045);
+      const cleanDuck = Math.max(0, duckRaw - duckDeadzone);
       f.leanRaw = leanRaw;
       f.duckRaw = duckRaw;
-      f.lean = Math.max(-1, Math.min(1, leanRaw / (lt * 1.25)));
-      f.duck = Math.max(0, Math.min(1, duckRaw / (dt * 1.35)));
+      f.lean = Math.max(-1, Math.min(1, cleanLean / (lt * 1.25)));
+      f.duck = Math.max(0, Math.min(1, cleanDuck / (dt * 1.15)));
       const tNow = now / 1000;
       if (this.lastLeanT) {
         const v = (leanRaw - this.lastLean) / Math.max(0.01, tNow - this.lastLeanT);

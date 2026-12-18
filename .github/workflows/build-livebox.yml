@@ -1,4 +1,5 @@
 name: Build LIVEBOX for KIWAMI
+# Rebuild static bundle when depth-aware tracking changes.
 on:
   push:
     branches: [main]

@@ -200,14 +200,12 @@ class Engine {
         }
         break;
       case "hit": {
-        this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
-        b.addDamage(e.power);
-        const head = b.headWorld(this.tmpV);
-        head.x += e.hand === "L" ? -0.1 : 0.1;
-        head.z += 0.1;
-        this.fx.burst(head, 18, e.hand === "L" ? 0x22d3ee : 0xfb923c, 2.6, 4, 0.55);
-        this.fx.burst(head, 8, 0xffffff, 1.6, 3, 0.4);
+        this.camera.updateMatrixWorld(true);
+        const playerGlove = (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
+        const impact = b.addDamageAt(playerGlove, e.power);
+        this.fx.burst(impact, 18, e.hand === "L" ? 0x22d3ee : 0xfb923c, 2.6, 4, 0.55);
+        this.fx.burst(impact, 8, 0xffffff, 1.6, 3, 0.4);
         this.arena.crowd.react(0.25);
         this.arena.flash(0.15);
         this.shake = rm ? 0 : Math.max(this.shake, 1.35);
@@ -401,8 +399,8 @@ class Engine {
       const t = this.time;
       const sway = rm ? 0 : 1;
       pos.set(
-        this.camLean * 0.55 + Math.sin(t * 1.1) * 0.012 * sway,
-        RING.platY + 1.68 - this.camDuck * 0.45 + Math.sin(t * 1.7) * 0.01 * sway,
+        this.camLean * 0.95 + Math.sin(t * 1.1) * 0.012 * sway,
+        RING.platY + 1.68 - this.camDuck * 0.62 + Math.sin(t * 1.7) * 0.01 * sway,
         1.45 + Math.sin(t * 0.7) * 0.01 * sway
       );
       if (this.shake > 0) {
@@ -413,8 +411,8 @@ class Engine {
         roll += Math.sin(phase * 0.72) * 0.03 * impact;
         this.shake = Math.max(0, impact - dt * 4.0);
       }
-      tgt.set(this.camLean * 0.3, RING.platY + 1.5 - this.camDuck * 0.15, -0.7);
-      roll = -this.camLean * (rm ? 0.04 : 0.11);
+      tgt.set(this.camLean * 0.52, RING.platY + 1.5 - this.camDuck * 0.24, -0.7);
+      roll = -this.camLean * (rm ? 0.06 : 0.17);
       targetFov = 66 + (rm ? 0 : this.shake * 2);
     } else {
       this.shotPose(screen, this.time, pos, tgt);

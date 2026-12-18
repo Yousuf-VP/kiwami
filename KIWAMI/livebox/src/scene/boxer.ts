@@ -206,54 +206,61 @@ export class Boxer {
     }
     // shoes sit within ft joint; waist etc fine
     this.root.traverse((o) => (o.frustumCulled = false));
-    this.buildBruises();
   }
 
-  /* ---------- progressive cosmetic damage ---------- */
-  private bruiseLevel = 0;
-  private bruiseSpots: { material: THREE.MeshStandardMaterial; weight: number }[] = [];
+  /* ---------- localized cosmetic impact marks ---------- */
+  private bruiseMarks: THREE.Mesh[] = [];
 
-  private buildBruises() {
-    const placements: { joint: string; p: [number, number, number]; s: [number, number, number]; weight: number }[] = [
-      { joint: "head", p: [-0.047, 0.115, 0.096], s: [0.038, 0.022, 0.006], weight: 1.0 },
-      { joint: "head", p: [0.047, 0.115, 0.096], s: [0.038, 0.022, 0.006], weight: 0.82 },
-      { joint: "head", p: [-0.018, 0.075, 0.105], s: [0.026, 0.012, 0.005], weight: 0.7 },
-      { joint: "chest", p: [-0.105, 0.19, 0.145], s: [0.047, 0.026, 0.008], weight: 0.62 },
-      { joint: "chest", p: [0.105, 0.19, 0.145], s: [0.047, 0.026, 0.008], weight: 0.58 },
-      { joint: "chest", p: [0.015, 0.11, 0.157], s: [0.035, 0.018, 0.007], weight: 0.42 },
-    ];
-    for (const spot of placements) {
-      const material = new THREE.MeshStandardMaterial({
-        color: 0x542d42,
-        roughness: 1,
-        metalness: 0,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-      });
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), material);
-      mesh.position.set(...spot.p);
-      mesh.scale.set(...spot.s);
-      mesh.renderOrder = 3;
-      this.j[spot.joint].add(mesh);
-      this.bruiseSpots.push({ material, weight: spot.weight });
-    }
-  }
+  addDamageAt(worldPoint: THREE.Vector3, power = 1): THREE.Vector3 {
+    this.root.updateMatrixWorld(true);
+    const rootPoint = this.root.worldToLocal(worldPoint.clone());
+    const jointName = rootPoint.y > 1.48 ? "head" : "chest";
+    const joint = this.j[jointName];
+    joint.updateMatrixWorld(true);
+    const local = joint.worldToLocal(worldPoint.clone());
 
-  addDamage(power = 1) {
-    this.bruiseLevel = clamp(this.bruiseLevel + 0.12 + clamp(power, 0, 1.5) * 0.055, 0, 1);
-    for (const spot of this.bruiseSpots) {
-      const stage = clamp((this.bruiseLevel - (1 - spot.weight) * 0.55) / 0.7, 0, 1);
-      spot.material.opacity = 0.42 * stage;
-      spot.material.color.setHSL(0.91, 0.28 + stage * 0.12, 0.24 - stage * 0.035);
+    // Keep each mark on the visible front surface, at the actual tracked hit height/side.
+    if (jointName === "head") {
+      local.x = clamp(local.x, -0.075, 0.075);
+      local.y = clamp(local.y, -0.015, 0.17);
+      local.z = 0.105;
+    } else {
+      local.x = clamp(local.x, -0.135, 0.135);
+      local.y = clamp(local.y, -0.015, 0.31);
+      local.z = 0.15;
     }
+
+    const intensity = clamp(power, 0.35, 1.5);
+    const radius = 0.018 + Math.min(0.012, this.bruiseMarks.length * 0.0008);
+    const material = new THREE.MeshStandardMaterial({
+      color: new THREE.Color().setHSL(0.94, 0.28 + intensity * 0.08, 0.25),
+      roughness: 1,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.34 + Math.min(0.16, intensity * 0.08),
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+    });
+    const mark = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), material);
+    mark.position.copy(local);
+    mark.scale.set(radius * 1.45, radius, 0.004);
+    mark.renderOrder = 4;
+    joint.add(mark);
+    this.bruiseMarks.push(mark);
+
+    const impact = joint.localToWorld(local.clone());
+    impact.z += 0.012;
+    return impact;
   }
 
   resetDamage() {
-    this.bruiseLevel = 0;
-    for (const spot of this.bruiseSpots) spot.material.opacity = 0;
+    for (const mark of this.bruiseMarks) {
+      mark.parent?.remove(mark);
+      mark.geometry.dispose();
+      (mark.material as THREE.Material).dispose();
+    }
+    this.bruiseMarks = [];
   }
 
   /* ---------- commands ---------- */

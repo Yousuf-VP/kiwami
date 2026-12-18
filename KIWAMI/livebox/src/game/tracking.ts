@@ -199,6 +199,12 @@ class Tracker {
   private depthFrame: { data: Float32Array; width: number; height: number; at: number } | null = null;
   private depthPolarity = 1;
   private depthPolarityVotes = 0;
+  private labelFlip = false;
+  private labelFlipScore = 0;
+  private poseEvery = 2;
+  private handsEvery = 1;
+  private inferenceCostEma = 8;
+  private neutralLast: { headX: number; headY: number; midX: number; midY: number; at: number } | null = null;
 
   /* ---------- devices ---------- */
   async listDevices(): Promise<MediaDeviceInfo[]> {
@@ -277,85 +283,39 @@ class Tracker {
     this.loading = (async () => {
       try {
         const mod = await import("@mediapipe/tasks-vision");
-        // Always use a complete, version-matched hosted WASM runtime.
-        // The bundled public/mediapipe directory may contain only JS glue files
-        // without the matching .wasm binary, which makes model creation fail.
-        const wasmBases = [
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm",
-          "https://unpkg.com/@mediapipe/tasks-vision@1.4.0/wasm",
-        ];
+        const wasmBases = ["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm", "https://unpkg.com/@mediapipe/tasks-vision@1.4.0/wasm"];
         const modelUrl = async (file: string, remote: string) => {
           const u = new URL("models/" + file, document.baseURI).href;
-          try {
-            const r = await fetch(u, { method: "HEAD" });
-            const ct = r.headers.get("content-type") || "";
-            if (r.ok && !ct.includes("text/html")) return u;
-          } catch {
-            /* fall through */
-          }
+          try { const r = await fetch(u, { method: "HEAD" }); const ct = r.headers.get("content-type") || ""; if (r.ok && !ct.includes("text/html")) return u; } catch { /* use hosted model */ }
           return remote;
         };
         const handUrl = await modelUrl("hand_landmarker.task", "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task");
         const poseUrl = await modelUrl("pose_landmarker_lite.task", "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task");
-        let delegate: "GPU" | "CPU" = "GPU";
-        const make = async (fileset: Awaited<ReturnType<typeof mod.FilesetResolver.forVisionTasks>>, d: "GPU" | "CPU") => {
-          let h: HandLandmarker | null = null;
-          try {
-            h = await mod.HandLandmarker.createFromOptions(fileset, {
-              baseOptions: { modelAssetPath: handUrl, delegate: d },
-              runningMode: "VIDEO",
-              numHands: 2,
-              minHandDetectionConfidence: 0.58,
-              minHandPresenceConfidence: 0.58,
-              minTrackingConfidence: 0.58,
-            });
-            const p = await mod.PoseLandmarker.createFromOptions(fileset, {
-              baseOptions: { modelAssetPath: poseUrl, delegate: d },
-              runningMode: "VIDEO",
-              numPoses: 1,
-              minPoseDetectionConfidence: 0.55,
-              minPosePresenceConfidence: 0.55,
-              minTrackingConfidence: 0.58,
-            });
-            return [h, p] as const;
-          } catch (error) {
-            h?.close();
-            throw error;
-          }
-        };
-        let pair: readonly [HandLandmarker, PoseLandmarker] | undefined;
-        const failures: string[] = [];
+        const failures: string[] = []; let handDelegate = "-"; let poseDelegate = "-";
         for (const base of wasmBases) {
           let fileset;
-          try {
-            fileset = await mod.FilesetResolver.forVisionTasks(base);
-          } catch (error) {
-            failures.push(`${base}: ${(error as Error)?.message || error}`);
-            continue;
-          }
-          for (const d of ["GPU", "CPU"] as const) {
-            try {
-              pair = await make(fileset, d);
-              delegate = d;
-              break;
-            } catch (error) {
-              failures.push(`${d} on ${base}: ${(error as Error)?.message || error}`);
+          try { fileset = await mod.FilesetResolver.forVisionTasks(base); } catch (error) { failures.push(String(error)); continue; }
+          for (const delegate of ["GPU", "CPU"] as const) {
+            if (!this.hands) {
+              try { this.hands = await mod.HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: handUrl, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.55 }); handDelegate = delegate; }
+              catch (error) { failures.push("hand " + delegate + ": " + String(error)); }
             }
+            if (!this.pose) {
+              try { this.pose = await mod.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: poseUrl, delegate }, runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: 0.52, minPosePresenceConfidence: 0.52, minTrackingConfidence: 0.55 }); poseDelegate = delegate; }
+              catch (error) { failures.push("pose " + delegate + ": " + String(error)); }
+            }
+            if (this.hands && this.pose) break;
           }
-          if (pair) break;
+          if (this.hands && this.pose) break;
         }
-        if (!pair) throw new Error(`All MediaPipe runtime attempts failed. ${failures.join(" | ")}`);
-        [this.hands, this.pose] = pair;
-        trackStore.set({ models: "ready", delegate });
-      } catch (e) {
-        trackStore.set({ models: "error", error: `Tracking models failed to load: ${(e as Error)?.message || e}. Check your network connection and retry.` });
-      } finally {
-        this.loading = null;
-      }
+        if (!this.hands) throw new Error("Hand model unavailable. " + failures.join(" | "));
+        if (!this.pose) console.warn("LIVEBOX: pose model unavailable; continuing with hand-only tracking.", failures);
+        trackStore.set({ models: "ready", delegate: this.pose ? "hands:" + handDelegate + " / pose:" + poseDelegate : "hands:" + handDelegate + " (hands only)", error: "" });
+      } catch (e) { trackStore.set({ models: "error", error: "Tracking models failed to load: " + (e as Error)?.message + ". Check your network connection and retry." }); }
+      finally { this.loading = null; }
     })();
     return this.loading;
   }
-
   retryModels() {
     if (trackStore.get().models === "error") void this.ensureModels();
   }
@@ -371,14 +331,17 @@ class Tracker {
   /* ---------- calibration ---------- */
   beginNeutral() {
     this.acc = { n: 0, midX: 0, headX: 0, headY: 0, shY: 0, sw: 0, sL: 0, sR: 0, cL: 0, cR: 0 };
+    this.neutralLast = null;
     trackStore.set({ neutral: 0 });
   }
   cancelNeutral() {
     this.acc = null;
+    this.neutralLast = null;
   }
   resetCalibration() {
     this.neutral = null;
     this.acc = null;
+    this.neutralLast = null;
     trackStore.set({ calibrated: false, neutral: 0 });
   }
   get isCalibrated() {
@@ -396,7 +359,7 @@ class Tracker {
   private onFrame() {
     if (!this.running) return;
     try {
-      if (!document.hidden && this.video && this.video.readyState >= 2 && this.hands && this.pose) this.process();
+      if (!document.hidden && this.video && this.video.readyState >= 2 && this.hands) this.process();
       else if (this.video && this.video.readyState >= 2) this.drawPreview();
     } catch (e) {
       this.errors++;
@@ -416,15 +379,25 @@ class Tracker {
     if (ts <= this.lastTs) ts = this.lastTs + 1;
     this.lastTs = ts;
     const now = t0;
-    const hr = this.hands!.detectForVideo(video, ts);
     this.requestDepthFrame(video, now);
     this.frame++;
-    if (this.frame % 2 === 0 || now - this.poseSeen > 600) {
-      const pr = this.pose!.detectForVideo(video, ts + 0.5);
+    if (this.pose && (this.frame % this.poseEvery === 0 || now - this.poseSeen > 600)) {
+      const pr = this.pose.detectForVideo(video, ts + 0.5);
       this.updatePose(pr.landmarks?.[0], now);
     }
-    this.updateHands(hr.landmarks || [], hr.handedness || [], now);
+    if (this.hands && this.frame % this.handsEvery === 0) {
+      const hr = this.hands.detectForVideo(video, ts);
+      this.updateHands(hr.landmarks || [], hr.handedness || [], now);
+    }
     this.derive(now);
+    const cost = performance.now() - t0;
+    this.inferenceCostEma += (cost - this.inferenceCostEma) * 0.08;
+    if (this.frame % 30 === 0) {
+      if (this.inferenceCostEma > 45) { this.poseEvery = 4; this.handsEvery = 2; }
+      else if (this.inferenceCostEma > 30) { this.poseEvery = 4; this.handsEvery = 1; }
+      else if (this.inferenceCostEma > 20) { this.poseEvery = 3; this.handsEvery = 1; }
+      else if (this.inferenceCostEma < 14) { this.poseEvery = 2; this.handsEvery = 1; }
+    }
     this.lat = this.lat * 0.8 + (performance.now() - t0) * 0.2;
     this.fpsCount++;
     if (now - this.fpsT > 1000) {
@@ -481,15 +454,34 @@ class Tracker {
       else if (now - this.slots[s].lastSeen < 700) refs[s] = this.slots[s].wrist;
     }
     const n = Math.min(2, lms.length);
+    if (n === 2) {
+      const separation = Math.abs(lms[0][0].x - lms[1][0].x) * this.aspect;
+      const leftmost = lms[0][0].x > lms[1][0].x ? 0 : 1;
+      const label0 = hand[0]?.[0]?.categoryName;
+      const label1 = hand[1]?.[0]?.categoryName;
+      if (separation > 0.12 && label0 && label1 && label0 !== label1 && (hand[leftmost]?.[0]?.score ?? 0) > 0.45) {
+        const leftmostIsLabelLeft = hand[leftmost]?.[0]?.categoryName === "Left";
+        const evidence = leftmostIsLabelLeft ? -1 : 1;
+        this.labelFlipScore += (evidence - this.labelFlipScore) * 0.08;
+        if (Math.abs(this.labelFlipScore) > 0.12) this.labelFlip = this.labelFlipScore > 0;
+      }
+    }
     const cost = (i: number, s: number) => {
       const w = lms[i][0];
       const mx = 1 - w.x;
-      const label = hand[i]?.[0]?.categoryName; // image not mirrored => labels are swapped
-      const labelSlot = label === "Left" ? 1 : 0;
-      let c = labelSlot === s ? 0 : 0.12;
+      const label = hand[i]?.[0]?.categoryName;
+      const labelSlot = label === "Left" || label === "Right"
+        ? ((label === "Left") !== this.labelFlip ? 0 : 1)
+        : -1;
+      let c = labelSlot < 0 || labelSlot === s ? 0 : 0.12;
       const r = refs[s];
       if (r) c += Math.hypot((mx - r.x) * this.aspect, w.y - r.y);
       else c += s === 0 ? Math.max(0, mx - 0.55) : Math.max(0, 0.45 - mx);
+      const midX = poseFresh ? (this.poseLm[11].x + this.poseLm[12].x) * 0.5 : (this.neutral?.midX ?? 0.5);
+      const shoulderWidth = poseFresh ? Math.max(0.08, Math.hypot((this.poseLm[11].x - this.poseLm[12].x) * this.aspect, this.poseLm[11].y - this.poseLm[12].y)) : Math.max(0.08, this.neutral?.sw ?? 0.3);
+      const rel = ((mx - midX) * this.aspect) / shoulderWidth;
+      const expected = s === 0 ? -1 : 1;
+      if (rel * expected < -0.1) c += Math.min(0.55, -rel * expected * 0.16);
       return c;
     };
     const assign: number[] = [-1, -1]; // slot -> hand idx
@@ -539,30 +531,40 @@ class Tracker {
         slot.lastSeen = now;
       }
     }
-    // accumulate neutral
+    // Accumulate neutral only while the player is still. Moving frames reset
+    // the sample window so the baseline cannot be captured mid-motion.
     if (this.acc && this.feat.body) {
       const p = this.poseLm;
       const a = this.acc;
-      a.n++;
-      a.midX += (p[11].x + p[12].x) / 2;
-      a.headX += p[0].x;
-      a.headY += p[0].y;
-      a.shY += (p[11].y + p[12].y) / 2;
-      a.sw += Math.hypot((p[11].x - p[12].x) * this.aspect, p[11].y - p[12].y);
-      if (now - this.slots[0].lastSeen < 200) {
-        a.sL += this.slots[0].size;
-        a.cL++;
-      }
-      if (now - this.slots[1].lastSeen < 200) {
-        a.sR += this.slots[1].size;
-        a.cR++;
-      }
-      trackStore.set({ neutral: Math.min(1, a.n / 24) });
-      if (a.n >= 24) {
-        const n = a.n;
-        this.neutral = { midX: a.midX / n, headX: a.headX / n, headY: a.headY / n, shY: a.shY / n, sw: a.sw / n, sizeL: a.cL ? a.sL / a.cL : 0.1, sizeR: a.cR ? a.sR / a.cR : 0.1 };
-        this.acc = null;
-        trackStore.set({ calibrated: true, neutral: 1 });
+      const midX = (p[11].x + p[12].x) / 2;
+      const midY = (p[11].y + p[12].y) / 2;
+      const swNow = Math.max(0.08, Math.hypot((p[11].x - p[12].x) * this.aspect, p[11].y - p[12].y));
+      const prev = this.neutralLast;
+      const calDt = prev ? Math.max(0.001, (now - prev.at) / 1000) : 0;
+      const headSpeed = prev ? Math.hypot((p[0].x - prev.headX) * this.aspect, p[0].y - prev.headY) / swNow / calDt : 0;
+      const bodySpeed = prev ? Math.hypot((midX - prev.midX) * this.aspect, midY - prev.midY) / swNow / calDt : 0;
+      const handMoving = this.slots.some((slot) => now - slot.lastSeen < 180 && slot.speed > 0.55);
+      this.neutralLast = { headX: p[0].x, headY: p[0].y, midX, midY, at: now };
+      if (calDt > 0 && (headSpeed > 0.42 || bodySpeed > 0.3 || handMoving)) {
+        Object.assign(a, { n: 0, midX: 0, headX: 0, headY: 0, shY: 0, sw: 0, sL: 0, sR: 0, cL: 0, cR: 0 });
+        trackStore.set({ neutral: 0 });
+      } else {
+        a.n++;
+        a.midX += midX;
+        a.headX += p[0].x;
+        a.headY += p[0].y;
+        a.shY += midY;
+        a.sw += swNow;
+        if (now - this.slots[0].lastSeen < 200) { a.sL += this.slots[0].size; a.cL++; }
+        if (now - this.slots[1].lastSeen < 200) { a.sR += this.slots[1].size; a.cR++; }
+        trackStore.set({ neutral: Math.min(1, a.n / 36) });
+        if (a.n >= 36) {
+          const n = a.n;
+          this.neutral = { midX: a.midX / n, headX: a.headX / n, headY: a.headY / n, shY: a.shY / n, sw: a.sw / n, sizeL: a.cL ? a.sL / a.cL : 0.1, sizeR: a.cR ? a.sR / a.cR : 0.1 };
+          this.acc = null;
+          this.neutralLast = null;
+          trackStore.set({ calibrated: true, neutral: 1 });
+        }
       }
     }
   }

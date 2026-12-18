@@ -63,12 +63,14 @@ class AudioEngine {
     const s = settingsStore.get();
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.mute ? 0 : s.master, t, 0.05);
-    this.musicBus.gain.setTargetAtTime(s.music * 0.55, t, 0.05);
+    this.musicBus.gain.setTargetAtTime(0, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(s.sfx, t, 0.05);
   }
 
-  setMusic(mode: "off" | "menu" | "game") {
-    this.musicMode = mode;
+  setMusic(_mode: "off" | "menu" | "game") {
+    // Background music is intentionally disabled; keep the SFX bus active.
+    this.musicMode = "off";
+    if (this.ctx) this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
   }
 
   /* ---------- primitives ---------- */

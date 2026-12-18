@@ -193,7 +193,7 @@ class Engine {
           this.arena.crowd.react(0.4);
           audio.whoosh();
         } else {
-          this.shake = rm ? 0 : 1.35;
+          this.shake = rm ? 0 : 2.15;
           this.damageVignette = rm ? 0 : 1;
           this.arena.crowd.react(0.5);
           this.arena.flash(0.25);
@@ -208,7 +208,7 @@ class Engine {
         this.fx.burst(head, 8, 0xffffff, 1.6, 3, 0.4);
         this.arena.crowd.react(0.25);
         this.arena.flash(0.15);
-        this.shake = rm ? 0 : Math.max(this.shake, 0.8);
+        this.shake = rm ? 0 : Math.max(this.shake, 1.35);
         break;
       }
       case "slip":
@@ -405,10 +405,10 @@ class Engine {
       if (this.shake > 0) {
         const impact = this.shake;
         const phase = this.time * 48;
-        pos.x += Math.sin(phase) * 0.095 * impact;
-        pos.y += Math.cos(phase * 1.17) * 0.075 * impact;
-        roll += Math.sin(phase * 0.72) * 0.018 * impact;
-        this.shake = Math.max(0, impact - dt * 5.2);
+        pos.x += Math.sin(phase) * 0.14 * impact;
+        pos.y += Math.cos(phase * 1.17) * 0.105 * impact;
+        roll += Math.sin(phase * 0.72) * 0.03 * impact;
+        this.shake = Math.max(0, impact - dt * 4.0);
       }
       tgt.set(this.camLean * 0.3, RING.platY + 1.5 - this.camDuck * 0.15, -0.7);
       roll = -this.camLean * (rm ? 0.04 : 0.11);

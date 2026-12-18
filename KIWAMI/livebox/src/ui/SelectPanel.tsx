@@ -7,6 +7,7 @@ const DIFF: { v: Difficulty; l: string; sub: string; detail: string }[] = [
   { v: "easy", l: "Easy", sub: "Slower opponent", detail: "Slower opponent animation, long recovery, widest reaction windows, single-move prompts with clear hints." },
   { v: "normal", l: "Normal", sub: "Balanced", detail: "Balanced pace, moderate reaction windows, mixed combos and dodges." },
   { v: "hard", l: "Hard", sub: "Fast & varied", detail: "Fast decisions, short recovery, longer combos, hints hidden, more demanding left/right coordination." },
+  { v: "impossible", l: "Impossible", sub: "Extreme speed", detail: "Extremely short reaction windows, rapid opponent attacks, minimal gaps, faster movement and longer combinations. Expect a serious challenge." },
 ];
 
 export default function SelectPanel() {
@@ -49,12 +50,12 @@ export default function SelectPanel() {
             <div className="bg-white/5 py-2"><div className="font-display text-2xl font-bold text-white">{rounds ? roundLen + "s" : "OPEN"}</div><div className="text-slate-400">{mode === "circuit" ? "WORK" : "PER ROUND"}</div></div>
             <div className="bg-white/5 py-2"><div className="font-display text-2xl font-bold text-white">{best ? best.toLocaleString() : "—"}</div><div className="text-slate-400">PERSONAL BEST</div></div>
           </div>
-          {rounds > 1 && <p className="mt-2 text-[11px] text-slate-400">Rest between rounds: {Math.round(set.restSec * (diff === "easy" ? 1.3 : diff === "hard" ? 0.7 : 1))}s. Change round count and timings in Settings → Gameplay.</p>}
+          {rounds > 1 && <p className="mt-2 text-[11px] text-slate-400">Rest between rounds: {Math.round(set.restSec * (diff === "easy" ? 1.3 : diff === "impossible" ? 0.45 : diff === "hard" ? 0.7 : 1))}s. Change round count and timings in Settings → Gameplay.</p>}
         </div>
 
         <div>
           <div className="mb-2 font-display text-sm font-bold uppercase tracking-[0.3em] text-slate-400">Difficulty</div>
-          <NavGroup horizontal className="grid grid-cols-3 gap-2">
+          <NavGroup horizontal className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {DIFF.map((d) => (
               <button
                 key={d.v}

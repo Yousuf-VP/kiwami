@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bumpTexture } from "./textures";
+import { LiveboxArmSystem } from "../livebox/arms";
 
 type R3 = [number, number, number];
 type V3t = [number, number, number];
@@ -53,6 +54,7 @@ interface Attack {
 
 export class Boxer {
   root = new THREE.Group();
+  private readonly armSystem = new LiveboxArmSystem({ mode: "procedural", glove: { primary: "#b3131b", label: "LIVEBOX" } });
   j: Record<string, THREE.Object3D> = {};
   chestMesh: THREE.Object3D | null = null;
   speed = 1;
@@ -81,6 +83,13 @@ export class Boxer {
 
   constructor() {
     this.build();
+    for (const key of ["shL", "shR", "uaL", "uaR", "faL", "faR", "wrL", "wrR"]) {
+      if (this.j[key]) this.j[key].visible = false;
+    }
+    this.armSystem.group.name = "LIVEBOX_Opponent_Realistic_Arms";
+    this.armSystem.group.position.set(0, 1.23, 0.1);
+    this.armSystem.group.rotation.y = Math.PI;
+    this.root.add(this.armSystem.group);
   }
 
   /* ---------- model ---------- */
@@ -299,6 +308,9 @@ export class Boxer {
   punch(hand: "L" | "R", style: Style = "straight", windup = 0.25, strike = 0.18, amp = 1) {
     const sp = this.speed;
     this.attacks.push({ hand, style, t: 0, windup, strike, hold: 0.1, recover: 0.35 / sp, amp });
+    const side = hand === "L" ? "left" : "right";
+    const punchStyle = style === "hook" ? "hook" : hand === "L" ? "jab" : "cross";
+    this.armSystem.punch(side, punchStyle, { power: THREE.MathUtils.clamp(amp, 0.25, 1.2) });
     if (this.attacks.length > 3) this.attacks.shift();
   }
   flinch(power = 1) {
@@ -326,6 +338,7 @@ export class Boxer {
 
   /* ---------- update ---------- */
   update(dt: number, t: number) {
+    this.armSystem.update(dt);
     const sp = this.speed;
     const k = (r: number) => 1 - Math.exp(-r * dt * sp);
     // timers

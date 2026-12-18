@@ -199,6 +199,11 @@ class Tracker {
   private depthFrame: { data: Float32Array; width: number; height: number; at: number } | null = null;
   private depthPolarity = 1;
   private depthPolarityVotes = 0;
+  private labelFlip = false;
+  private labelFlipScore = 0;
+  private poseEvery = 2;
+  private handsEvery = 1;
+  private inferenceCostEma = 8;
 
   /* ---------- devices ---------- */
   async listDevices(): Promise<MediaDeviceInfo[]> {
@@ -350,7 +355,7 @@ class Tracker {
   private onFrame() {
     if (!this.running) return;
     try {
-      if (!document.hidden && this.video && this.video.readyState >= 2 && this.hands && this.pose) this.process();
+      if (!document.hidden && this.video && this.video.readyState >= 2 && this.hands) this.process();
       else if (this.video && this.video.readyState >= 2) this.drawPreview();
     } catch (e) {
       this.errors++;
@@ -370,15 +375,25 @@ class Tracker {
     if (ts <= this.lastTs) ts = this.lastTs + 1;
     this.lastTs = ts;
     const now = t0;
-    const hr = this.hands!.detectForVideo(video, ts);
     this.requestDepthFrame(video, now);
     this.frame++;
-    if (this.frame % 2 === 0 || now - this.poseSeen > 600) {
-      const pr = this.pose!.detectForVideo(video, ts + 0.5);
+    if (this.pose && (this.frame % this.poseEvery === 0 || now - this.poseSeen > 600)) {
+      const pr = this.pose.detectForVideo(video, ts + 0.5);
       this.updatePose(pr.landmarks?.[0], now);
     }
-    this.updateHands(hr.landmarks || [], hr.handedness || [], now);
+    if (this.hands && this.frame % this.handsEvery === 0) {
+      const hr = this.hands.detectForVideo(video, ts);
+      this.updateHands(hr.landmarks || [], hr.handedness || [], now);
+    }
     this.derive(now);
+    const cost = performance.now() - t0;
+    this.inferenceCostEma += (cost - this.inferenceCostEma) * 0.08;
+    if (this.frame % 30 === 0) {
+      if (this.inferenceCostEma > 45) { this.poseEvery = 4; this.handsEvery = 2; }
+      else if (this.inferenceCostEma > 30) { this.poseEvery = 4; this.handsEvery = 1; }
+      else if (this.inferenceCostEma > 20) { this.poseEvery = 3; this.handsEvery = 1; }
+      else if (this.inferenceCostEma < 14) { this.poseEvery = 2; this.handsEvery = 1; }
+    }
     this.lat = this.lat * 0.8 + (performance.now() - t0) * 0.2;
     this.fpsCount++;
     if (now - this.fpsT > 1000) {
@@ -435,15 +450,30 @@ class Tracker {
       else if (now - this.slots[s].lastSeen < 700) refs[s] = this.slots[s].wrist;
     }
     const n = Math.min(2, lms.length);
+    if (n === 2) {
+      const separation = Math.abs(lms[0][0].x - lms[1][0].x) * this.aspect;
+      const leftmost = lms[0][0].x > lms[1][0].x ? 0 : 1;
+      if (separation > 0.12 && (hand[leftmost]?.[0]?.score ?? 0) > 0.45) {
+        const leftmostIsLabelLeft = hand[leftmost]?.[0]?.categoryName === "Left";
+        const evidence = leftmostIsLabelLeft ? -1 : 1;
+        this.labelFlipScore += (evidence - this.labelFlipScore) * 0.08;
+        if (Math.abs(this.labelFlipScore) > 0.12) this.labelFlip = this.labelFlipScore > 0;
+      }
+    }
     const cost = (i: number, s: number) => {
       const w = lms[i][0];
       const mx = 1 - w.x;
-      const label = hand[i]?.[0]?.categoryName; // image not mirrored => labels are swapped
-      const labelSlot = label === "Left" ? 1 : 0;
+      const label = hand[i]?.[0]?.categoryName;
+      const labelSlot = (label === "Left") !== this.labelFlip ? 0 : 1;
       let c = labelSlot === s ? 0 : 0.12;
       const r = refs[s];
       if (r) c += Math.hypot((mx - r.x) * this.aspect, w.y - r.y);
       else c += s === 0 ? Math.max(0, mx - 0.55) : Math.max(0, 0.45 - mx);
+      const midX = poseFresh ? (this.poseLm[11].x + this.poseLm[12].x) * 0.5 : (this.neutral?.midX ?? 0.5);
+      const shoulderWidth = poseFresh ? Math.max(0.08, Math.hypot((this.poseLm[11].x - this.poseLm[12].x) * this.aspect, this.poseLm[11].y - this.poseLm[12].y)) : Math.max(0.08, this.neutral?.sw ?? 0.3);
+      const rel = ((mx - midX) * this.aspect) / shoulderWidth;
+      const expected = s === 0 ? -1 : 1;
+      if (rel * expected < -0.1) c += Math.min(0.55, -rel * expected * 0.16);
       return c;
     };
     const assign: number[] = [-1, -1]; // slot -> hand idx

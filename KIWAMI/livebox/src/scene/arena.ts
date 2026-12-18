@@ -1,0 +1,301 @@
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { BOWL, Crowd, crowdPositions, rowHeight } from "./crowd";
+import { bannerTexture, floorTexture, ledTexture, ScreenPainter, skyTexture } from "./textures";
+import { RING, buildRing } from "./ring";
+
+export interface QualityCfg {
+  shadow: number;
+  crowd: number;
+  sweeps: boolean;
+  dust: boolean;
+}
+
+export class Arena {
+  scene: THREE.Scene;
+  ring = buildRing();
+  crowd: Crowd;
+  painter = new ScreenPainter();
+  led: THREE.Texture;
+  key!: THREE.SpotLight;
+  ringSpots: THREE.SpotLight[] = [];
+  sweeps: THREE.SpotLight[] = [];
+  rims: THREE.DirectionalLight[] = [];
+  beams: THREE.Mesh[] = [];
+  banners: THREE.Mesh[] = [];
+  dust!: THREE.Points;
+  flashV = 0;
+  hot = 0;
+  private screenT = 0;
+  private cheerLight = 0;
+
+  constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+    this.scene = scene;
+    scene.background = new THREE.Color(0x03060d);
+    scene.fog = new THREE.FogExp2(0x050a16, 0.017);
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.22;
+
+    scene.add(this.ring);
+    this.ring.position.y = 0;
+
+    // floor
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(40, 64),
+      new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.22, metalness: 0.55, envMapIntensity: 0.8 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // sky/roof dome
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 24, 16), new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false }));
+    scene.add(sky);
+
+    // stepped bowl (one lathe)
+    const pts: THREE.Vector2[] = [new THREE.Vector2(BOWL.r0 - 0.3, 0)];
+    for (let i = 0; i < BOWL.rows; i++) {
+      const r = BOWL.r0 + i * BOWL.step;
+      const h = rowHeight(i);
+      pts.push(new THREE.Vector2(r, i === 0 ? 0 : rowHeight(i - 1)));
+      pts.push(new THREE.Vector2(r, h));
+      pts.push(new THREE.Vector2(r + BOWL.step, h));
+    }
+    const rEnd = BOWL.r0 + BOWL.rows * BOWL.step;
+    pts.push(new THREE.Vector2(rEnd, rowHeight(BOWL.rows - 1) + 9));
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry(pts, 96), new THREE.MeshStandardMaterial({ color: 0x0e1829, roughness: 0.9, side: THREE.DoubleSide }));
+    bowl.receiveShadow = false;
+    scene.add(bowl);
+    // glowing tier strips
+    const stripMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, fog: true });
+    const stripMat2 = new THREE.MeshBasicMaterial({ color: 0xe8edf5 });
+    [[3, stripMat], [7, stripMat2]].forEach(([row, mat]) => {
+      const r = BOWL.r0 + (row as number) * BOWL.step + 0.05;
+      const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 4, 128), mat as THREE.Material);
+      t.rotation.x = Math.PI / 2;
+      t.position.y = rowHeight(row as number) - 0.35;
+      scene.add(t);
+    });
+    // upper rim ring + roof lights
+    const top = new THREE.Mesh(new THREE.TorusGeometry(rEnd - 0.2, 0.12, 6, 128), new THREE.MeshBasicMaterial({ color: 0xea580c }));
+    top.rotation.x = Math.PI / 2;
+    top.position.y = rowHeight(BOWL.rows - 1) + 4.5;
+    scene.add(top);
+
+    // LED boards (scrolling)
+    this.led = ledTexture();
+    this.led.wrapS = THREE.RepeatWrapping;
+    this.led.repeat.set(-2, 1);
+    const led = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 8.6, 0.95, 96, 1, true), new THREE.MeshBasicMaterial({ map: this.led, side: THREE.BackSide, toneMapped: false }));
+    led.position.y = 0.5;
+    scene.add(led);
+    const ledFrame = new THREE.Mesh(new THREE.CylinderGeometry(8.62, 8.62, 0.08, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x9aa5b8, metalness: 0.9, roughness: 0.3, side: THREE.BackSide }));
+    ledFrame.position.y = 1.0;
+    scene.add(ledFrame);
+
+    // arena screens
+    const screenMat = new THREE.MeshBasicMaterial({ map: this.painter.tex, toneMapped: false });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x0a0f1a, metalness: 0.8, roughness: 0.4 });
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3 + Math.PI;
+      const r = 14.5;
+      const pos = new THREE.Vector3(Math.sin(a) * r, 8.2, Math.cos(a) * r);
+      const grp = new THREE.Group();
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.05), screenMat);
+      scr.position.z = 0.06;
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.35, 0.1), frameMat);
+      grp.add(fr, scr);
+      grp.position.copy(pos);
+      grp.rotation.y = Math.atan2(-pos.x, -pos.z);
+      scene.add(grp);
+    }
+    // centre-hung cube
+    const cube = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.0), screenMat);
+      const a = (k * Math.PI) / 2;
+      s.position.set(Math.sin(a) * 1.1, 0, Math.cos(a) * 1.1);
+      s.rotation.y = a;
+      cube.add(s);
+    }
+    cube.add(new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.2, 2.1), frameMat));
+    cube.position.y = 13.5;
+    scene.add(cube);
+
+    // banners
+    const defs: [string, string, string][] = [["LIVE", "BOX", "#22d3ee"], ["WORLD", "SERIES", "#ef4444"], ["FIGHT", "NIGHT", "#fb923c"], ["FIT", "ARENA", "#22d3ee"]];
+    const btex = defs.map((d) => bannerTexture(d[0], d[1], d[2]));
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + 0.3;
+      const r = 12.4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 3.6), new THREE.MeshBasicMaterial({ map: btex[k % btex.length], side: THREE.DoubleSide, fog: true }));
+      m.position.set(Math.sin(a) * r, 12.2, Math.cos(a) * r);
+      m.rotation.y = Math.atan2(-m.position.x, -m.position.z);
+      scene.add(m);
+      this.banners.push(m);
+    }
+
+    // lighting truss
+    const truss = new THREE.MeshStandardMaterial({ color: 0x2a3446, metalness: 0.85, roughness: 0.35 });
+    const ty = 9.2;
+    const half = 4.2;
+    for (const [x, z, w, d] of [[0, half, half * 2, 0.28], [0, -half, half * 2, 0.28], [half, 0, 0.28, half * 2], [-half, 0, 0.28, half * 2]] as number[][]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, d), truss);
+      b.position.set(x, ty, z);
+      scene.add(b);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 12, 4), truss);
+      c.position.set(sx * half, ty + 6, sz * half);
+      scene.add(c);
+    }
+
+    // lights
+    scene.add(new THREE.HemisphereLight(0x8aa6d6, 0x0b0f1a, 0.9));
+    this.key = new THREE.SpotLight(0xfff4e6, 900, 0, 0.62, 0.55, 2);
+    this.key.position.set(2.2, ty - 0.3, 3.4);
+    this.key.target.position.set(0, RING.platY + 0.6, -0.5);
+    this.key.castShadow = true;
+    this.key.shadow.bias = -0.0004;
+    this.key.shadow.normalBias = 0.02;
+    this.key.shadow.camera.near = 3;
+    this.key.shadow.camera.far = 20;
+    scene.add(this.key, this.key.target);
+    const spotCols = [0xdfe9ff, 0xfff2de, 0xdfe9ff];
+    [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6]].forEach(([x, z], i) => {
+      const s = new THREE.SpotLight(spotCols[i], 520, 0, 0.58, 0.7, 2);
+      s.position.set(x, ty - 0.3, z);
+      s.target.position.set(0, RING.platY, 0);
+      scene.add(s, s.target);
+      this.ringSpots.push(s);
+    });
+    const rimC = new THREE.DirectionalLight(0x22d3ee, 2.6);
+    rimC.position.set(-3, 4.5, -8);
+    rimC.target.position.set(0, 2.5, -0.5);
+    const rimO = new THREE.DirectionalLight(0xfb923c, 1.9);
+    rimO.position.set(5, 4.5, -6);
+    rimO.target.position.set(0, 2.5, -0.5);
+    scene.add(rimC, rimO, rimC.target, rimO.target);
+    this.rims.push(rimC, rimO);
+    for (const c of [0x22d3ee, 0xfb923c]) {
+      const s = new THREE.SpotLight(c, 900, 0, 0.35, 0.8, 1.5);
+      s.position.set(0, 10, 0);
+      s.target.position.set(10, 2, 0);
+      scene.add(s, s.target);
+      this.sweeps.push(s);
+    }
+
+    // visible fixtures + beams
+    const lamp = new THREE.MeshStandardMaterial({ color: 0x10141c, metalness: 0.9, roughness: 0.3 });
+    const lens = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const all = [this.key, ...this.ringSpots];
+    const beamGeoBase = new THREE.CylinderGeometry(1.9, 0.12, 8.6, 20, 1, true);
+    const col = new Float32Array(beamGeoBase.attributes.position.count * 3);
+    for (let i = 0; i < beamGeoBase.attributes.position.count; i++) {
+      const y = beamGeoBase.attributes.position.getY(i);
+      const f = y < 0 ? 1 : 0.0;
+      col[i * 3] = f;
+      col[i * 3 + 1] = f;
+      col[i * 3 + 2] = f;
+    }
+    beamGeoBase.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    beamGeoBase.rotateX(Math.PI / 2);
+    beamGeoBase.translate(0, 0, 4.3);
+    all.forEach((l) => {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.6, 12), lamp);
+      body.position.copy(l.position);
+      body.lookAt(l.target.position);
+      body.rotateX(Math.PI / 2);
+      const lnz = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), lens);
+      lnz.position.set(0, -0.31, 0);
+      lnz.rotation.x = Math.PI / 2;
+      body.add(lnz);
+      scene.add(body);
+      const beam = new THREE.Mesh(
+        beamGeoBase,
+        new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9fc4ff, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+      );
+      beam.position.copy(l.position);
+      beam.lookAt(l.target.position);
+      scene.add(beam);
+      this.beams.push(beam);
+    });
+
+    // dust
+    const dn = 360;
+    const dp = new Float32Array(dn * 3);
+    for (let i = 0; i < dn; i++) {
+      dp[i * 3] = (Math.random() - 0.5) * 16;
+      dp[i * 3 + 1] = Math.random() * 10;
+      dp[i * 3 + 2] = (Math.random() - 0.5) * 16;
+    }
+    const dg = new THREE.BufferGeometry();
+    dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xbcd4ff, size: 0.045, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    scene.add(this.dust);
+
+    // crowd
+    this.crowd = new Crowd(crowdPositions());
+    scene.add(this.crowd.group);
+  }
+
+  setQuality(q: QualityCfg, renderer: THREE.WebGLRenderer) {
+    this.crowd.setCount(q.crowd);
+    renderer.shadowMap.enabled = q.shadow > 0;
+    this.key.castShadow = q.shadow > 0;
+    if (q.shadow > 0 && this.key.shadow.mapSize.x !== q.shadow) {
+      this.key.shadow.mapSize.set(q.shadow, q.shadow);
+      this.key.shadow.map?.dispose();
+      this.key.shadow.map = null;
+    }
+    this.sweeps.forEach((s) => (s.visible = q.sweeps));
+    this.dust.visible = q.dust;
+  }
+
+  flash(s: number) {
+    this.flashV = Math.max(this.flashV, s);
+  }
+
+  update(dt: number, time: number, intensity: number, info: { l1: string; l2: string; l3: string }) {
+    this.crowd.update(dt, time, intensity);
+    this.flashV = Math.max(0, this.flashV - dt * 2.2);
+    this.cheerLight = this.crowd.boost;
+    this.led.offset.x = (time * 0.02) % 1;
+    // spotlights wander slightly
+    this.ringSpots.forEach((s, i) => {
+      s.target.position.x = Math.sin(time * 0.5 + i * 2) * 0.7;
+      s.target.position.z = Math.cos(time * 0.4 + i * 1.7) * 0.7;
+      s.intensity = 520 * (1 + this.flashV * 0.7);
+    });
+    this.key.intensity = 900 * (1 + this.flashV * 0.5);
+    this.beams.forEach((b, i) => {
+      const l = i === 0 ? this.key : this.ringSpots[i - 1];
+      b.lookAt(l.target.position);
+      (b.material as THREE.MeshBasicMaterial).opacity = 0.06 + this.flashV * 0.05;
+    });
+    this.sweeps.forEach((s, i) => {
+      const a = time * (0.25 + i * 0.07) + i * 3.1;
+      s.target.position.set(Math.sin(a) * 14, 3 + Math.sin(a * 2) * 2, Math.cos(a) * 14);
+      s.intensity = 500 + this.cheerLight * 500 + this.flashV * 600;
+    });
+    this.rims[0].intensity = 2.6 + this.flashV * 1.2;
+    this.banners.forEach((b, i) => {
+      b.rotation.z = Math.sin(time * 0.8 + i) * 0.03;
+    });
+    // dust drift
+    if (this.dust.visible) {
+      const p = this.dust.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i += 1) {
+        p.setY(i, p.getY(i) + dt * 0.06 * (1 + (i % 3)));
+        if (p.getY(i) > 10) p.setY(i, 0);
+      }
+      p.needsUpdate = true;
+    }
+    this.screenT -= dt;
+    if (this.screenT <= 0) {
+      this.screenT = 0.12;
+      this.painter.paint(time, { ...info, hot: Math.min(1, this.crowd.boost) });
+    }
+  }
+}

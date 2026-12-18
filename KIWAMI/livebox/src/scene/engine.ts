@@ -1,0 +1,425 @@
+import * as THREE from "three";
+import { Arena, type QualityCfg } from "./arena";
+import { Boxer } from "./boxer";
+import { PlayerArms } from "./playerArms";
+import { Particles, TargetMarkers } from "./fx";
+import { RING } from "./ring";
+import { appStore, hudStore, settingsStore, type Graphics } from "../game/store";
+import { input } from "../game/input";
+import { session, type SessionEvent } from "../game/session";
+import { audio } from "../game/audio";
+
+const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
+  low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 0.8, aa: false },
+  medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.0, aa: true },
+  high: { shadow: 2048, crowd: 1200, sweeps: true, dust: true, pr: 1.75, aa: true },
+};
+const TIER_ORDER: ("low" | "medium" | "high")[] = ["low", "medium", "high"];
+
+const isMobile = () => matchMedia("(pointer: coarse)").matches || innerWidth < 720;
+
+class Engine {
+  renderer!: THREE.WebGLRenderer;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(55, 1, 0.05, 150);
+  arena!: Arena;
+  boxer = new Boxer();
+  arms = new PlayerArms();
+  fx = new Particles();
+  markers = new TargetMarkers();
+  container: HTMLElement | null = null;
+  ok = false;
+  private dcam: THREE.Object3D = new THREE.PerspectiveCamera();
+  private clock = new THREE.Clock();
+  private time = 0;
+  private lastScreen = "";
+  private screenT = 0;
+  private lamb = 3;
+  private fov = 55;
+  private offX = 0;
+  private shake = 0;
+  private fpBlend = 0;
+  private tier: "low" | "medium" | "high" = "high";
+  private scale = 1;
+  private fpsAcc = 0;
+  private fpsN = 0;
+  private fpsT = 0;
+  private goodT = 0;
+  private perfT = 0;
+  private tmpV = new THREE.Vector3();
+  private tmpV2 = new THREE.Vector3();
+  private cheerSfxT = 0;
+  private camLean = 0;
+  private camDuck = 0;
+  private fpsShown = 60;
+
+  mount(container: HTMLElement) {
+    if (this.container === container) return;
+    this.container = container;
+    try {
+      const mobile = isMobile();
+      this.renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: "high-performance", alpha: false });
+    } catch (e) {
+      appStore.set({ gpuWarn: "WebGL could not be started on this device. Try a different browser or enable hardware acceleration." });
+      console.error(e);
+      return;
+    }
+    const r = this.renderer;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    r.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
+    container.appendChild(r.domElement);
+    this.arena = new Arena(this.scene, r);
+    // boxer
+    this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
+    this.scene.add(this.boxer.root);
+    // camera + first person arms
+    this.scene.add(this.camera);
+    this.camera.add(this.arms.group);
+    this.scene.add(this.arms.trails);
+    this.scene.add(this.fx.points, this.markers.group);
+    this.arms.setVisible(false);
+    this.camera.position.set(0, 3.3, 8.6);
+    this.dcam.position.copy(this.camera.position);
+
+    this.tier = isMobile() ? "low" : "high";
+    this.applyQuality();
+    settingsStore.subscribe(() => this.applyQuality());
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
+    session.on = (e) => this.onEvent(e);
+    this.ok = true;
+    this.clock.start();
+    r.setAnimationLoop(() => this.frame());
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) this.clock.getDelta();
+    });
+  }
+
+  /* ---------- quality ---------- */
+  private cfg() {
+    const g = settingsStore.get().graphics;
+    return TIERS[g === "auto" ? this.tier : g];
+  }
+  private applyQuality() {
+    if (!this.renderer) return;
+    const g = settingsStore.get().graphics;
+    const c = this.cfg();
+    this.arena.setQuality(c, this.renderer);
+    const dpr = Math.min(window.devicePixelRatio || 1, c.pr) * (g === "auto" ? this.scale : 1);
+    this.renderer.setPixelRatio(Math.max(0.4, dpr));
+    this.resize();
+    appStore.set({ perf: { ...appStore.get().perf, quality: g === "auto" ? `AUTO·${this.tier.toUpperCase()}` : g.toUpperCase(), scale: Math.round(dpr * 100) / 100 } });
+  }
+  private adapt(dt: number) {
+    const s = settingsStore.get();
+    this.fpsAcc += 1 / Math.max(dt, 1e-4);
+    this.fpsN++;
+    this.fpsT += dt;
+    if (this.fpsT < 1.5) return;
+    const fps = this.fpsAcc / this.fpsN;
+    this.fpsShown = fps;
+    this.fpsAcc = this.fpsN = 0;
+    this.fpsT = 0;
+    if (s.graphics !== "auto") return;
+    if (fps < 40) {
+      this.goodT = 0;
+      if (this.scale > 0.6) this.scale = Math.max(0.6, this.scale - 0.1);
+      else if (this.tier !== "low") {
+        this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) - 1];
+        this.scale = 0.85;
+      }
+      this.applyQuality();
+    } else if (fps > 57) {
+      this.goodT += 1.5;
+      if (this.goodT > 6) {
+        this.goodT = 0;
+        if (this.scale < 1) {
+          this.scale = Math.min(1, this.scale + 0.05);
+          this.applyQuality();
+        } else if (this.tier !== "high" && !isMobile()) {
+          this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) + 1];
+          this.applyQuality();
+        }
+      }
+    } else this.goodT = 0;
+  }
+
+  resize() {
+    if (!this.container || !this.renderer) return;
+    const w = this.container.clientWidth || innerWidth;
+    const h = this.container.clientHeight || innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.updateView(true);
+  }
+  private updateView(force = false) {
+    const w = this.container?.clientWidth || innerWidth;
+    const h = this.container?.clientHeight || innerHeight;
+    this.camera.fov = this.fov;
+    // portrait: widen FOV so the ring stays in frame
+    if (w / h < 1) this.camera.fov = this.fov * (1 + (1 - w / h) * 0.6);
+    if (Math.abs(this.offX) > 0.001 || force) {
+      if (Math.abs(this.offX) > 0.001) this.camera.setViewOffset(w, h, -w * this.offX, 0, w, h);
+      else this.camera.clearViewOffset();
+    }
+    this.camera.updateProjectionMatrix();
+  }
+
+  /* ---------- session events ---------- */
+  private onEvent(e: SessionEvent) {
+    const b = this.boxer;
+    const rm = settingsStore.get().reducedMotion;
+    switch (e.t) {
+      case "attack":
+        b.punch(e.hand, e.style, e.windup, e.strike, e.style === "hook" ? 1.05 : 1);
+        break;
+      case "open":
+        b.openT = 1;
+        break;
+      case "closeGuard":
+        b.openT = 0;
+        break;
+      case "resolve":
+        if (e.ok) {
+          this.arena.crowd.react(0.4);
+          audio.whoosh();
+        } else {
+          this.shake = rm ? 0 : 1;
+          this.arena.crowd.react(0.5);
+          this.arena.flash(0.25);
+        }
+        break;
+      case "hit": {
+        b.flinch(0.55 + Math.min(1, e.power) * 0.5);
+        const head = b.headWorld(this.tmpV);
+        head.x += e.hand === "L" ? -0.1 : 0.1;
+        head.z += 0.1;
+        this.fx.burst(head, 18, e.hand === "L" ? 0x22d3ee : 0xfb923c, 2.6, 4, 0.55);
+        this.fx.burst(head, 8, 0xffffff, 1.6, 3, 0.4);
+        this.arena.crowd.react(0.25);
+        this.arena.flash(0.15);
+        this.shake = rm ? 0 : Math.max(this.shake, 0.25);
+        break;
+      }
+      case "slip":
+        b.slip(Math.random() < 0.5 ? -1 : 1, 0.45);
+        break;
+      case "cheer":
+        this.arena.crowd.react(e.s);
+        this.arena.flash(e.s * 0.6);
+        if (e.s >= 0.9) this.confetti(e.s > 1.2 ? 140 : 70);
+        break;
+      case "stagger":
+        b.stagger(1.3);
+        b.openT = 0;
+        this.fx.burst(b.headWorld(this.tmpV), 40, 0xffd166, 3.5, 3, 0.9);
+        break;
+      case "pressure":
+        b.punch(Math.random() < 0.5 ? "L" : "R", "straight", 0.18, 0.14, 0.5);
+        break;
+      case "phase":
+        if (e.phase === "rest") {
+          b.openT = 0.35;
+          b.moveT = Math.random() < 0.5 ? -0.9 : 0.9;
+        }
+        if (e.phase === "countdown") {
+          b.moveT = 0;
+          b.openT = 0;
+        }
+        break;
+      case "victory":
+        this.confetti(220);
+        this.arena.crowd.react(2);
+        break;
+    }
+  }
+  private confetti(n: number) {
+    const cols = [0x22d3ee, 0xfb923c, 0xffffff, 0xef4444, 0xffd166];
+    for (let i = 0; i < 4; i++) {
+      const p = this.tmpV2.set((Math.random() - 0.5) * 4, 6 + Math.random() * 2, -0.7 + (Math.random() - 0.5) * 3);
+      this.fx.burst(p, Math.ceil(n / 4), cols[Math.floor(Math.random() * cols.length)], 3, 2.2, 1.8, 1.2);
+    }
+  }
+
+  /* ---------- camera ---------- */
+  private shotPose(screen: string, t: number, pos: THREE.Vector3, target: THREE.Vector3) {
+    const rm = settingsStore.get().reducedMotion;
+    const tt = rm ? t * 0.25 : t;
+    if (screen === "results") {
+      const a = tt * 0.2;
+      pos.set(Math.sin(a) * 3.3, RING.platY + 1.9, -0.7 + Math.cos(a) * 3.3);
+      target.set(0, RING.platY + 1.45, -0.7);
+      return;
+    }
+    if (screen === "calibration") {
+      pos.set(Math.sin(tt * 0.1) * 1.5, RING.platY + 1.9, 3.4);
+      target.set(0, RING.platY + 1.5, -0.7);
+      return;
+    }
+    const D = 11;
+    const idx = Math.floor(tt / D) % 4;
+    const l = tt % D;
+    if (idx === 0) {
+      const a = -0.55 + l * 0.05;
+      pos.set(Math.sin(a) * 8.4, 3.4, Math.cos(a) * 8.4);
+      target.set(0, 2.2, -0.6);
+    } else if (idx === 1) {
+      pos.set(2.1 + l * 0.07, RING.platY + 1.45, 3.1 - l * 0.04);
+      target.set(0, RING.platY + 1.5, -0.7);
+    } else if (idx === 2) {
+      pos.set(-6.2 + l * 0.22, 7.3 - l * 0.15, 6.8);
+      target.set(0, 1.9, 0);
+    } else {
+      pos.set(-0.8 + l * 0.12, RING.platY + 1.8, 2.3);
+      target.set(Math.sin(l * 0.25) * 5, 3.4, -14);
+    }
+  }
+
+  /* ---------- main loop ---------- */
+  private frame() {
+    let dt = this.clock.getDelta();
+    dt = Math.min(dt, 0.1);
+    this.time += dt;
+    const set = settingsStore.get();
+    const rm = set.reducedMotion;
+    const app = appStore.get();
+    const screen = app.screen;
+    const playing = screen === "playing";
+    const inGame = playing || screen === "paused";
+    const b = this.boxer;
+
+    if (screen !== this.lastScreen) {
+      const prev = this.lastScreen;
+      this.lastScreen = screen;
+      this.screenT = 0;
+      if (inGame && prev !== "paused" && prev !== "playing") {
+        this.lamb = 2.2;
+        b.autoIdle = false;
+        b.victoryT = 0;
+        b.speed = session.oppSpeed;
+        this.camLean = this.camDuck = 0;
+      }
+      if (!inGame) {
+        b.autoIdle = screen !== "results";
+        b.victoryT = screen === "results" ? 1 : 0;
+        b.openT = 0;
+        b.speed = 1;
+        b.moveT = 0;
+        b.duckT = 0;
+        b.leanT = 0;
+        this.markers.group.visible = false;
+      }
+    }
+    this.screenT += dt;
+    // sustained camera damping after transition into the ring
+    if (inGame) this.lamb += ((this.screenT > 1.8 ? 14 : 2.4) - this.lamb) * Math.min(1, dt * 4);
+    else this.lamb += (1.6 - this.lamb) * Math.min(1, dt * 3);
+
+    // input + simulation
+    input.update(dt);
+    if (playing) {
+      session.update(dt);
+      b.speed = session.oppSpeed;
+    }
+    const f = input.frame;
+    if (inGame) {
+      // opponent reacts to the player's movement (footwork / mirroring)
+      if (playing && session.phase !== "rest") {
+        const free = hudStore.get().free;
+        b.moveT = f.lean * (free ? 0.55 : 0.28) + (free ? Math.sin(this.time * 0.6) * 0.15 : 0);
+        if (free) {
+          b.autoIdle = false;
+          if (f.duckState && Math.random() < dt * 1.5) b.openT = 0.6;
+          else if (!f.duckState) b.openT = Math.max(0, b.openT - dt * 0.8);
+        }
+      } else if (session.phase === "rest") b.autoIdle = false;
+      b.baseZ = -0.7;
+    } else {
+      b.baseZ = -0.7;
+    }
+    if (!(screen === "paused")) b.update(dt, this.time);
+
+    // marker + camera
+    this.markers.update(this.time, playing ? session.target : null, b.headWorld(this.tmpV), this.camera);
+    this.updateCamera(dt, screen, inGame, rm);
+
+    // arms
+    const armsVisible = inGame && this.fpBlend > 0.85;
+    this.arms.setVisible(armsVisible);
+    if (armsVisible && screen !== "paused") this.arms.update(dt, f.left, f.right, set.camSens, !rm);
+
+    // arena + crowd
+    const hud = hudStore.get();
+    const base = screen === "results" ? 1.2 : inGame ? 0.45 + Math.min(0.5, hud.combo * 0.04) : 0.55;
+    const inten = rm ? Math.min(base, 0.3) : base;
+    this.cheerSfxT -= dt;
+    const info = inGame
+      ? { l1: hud.modeLabel || "LIVE", l2: String(hud.score).padStart(5, "0"), l3: hud.rounds ? `ROUND ${hud.round}/${hud.rounds}` : "FREE TRAINING" }
+      : { l1: "WORLD SERIES OF FITNESS", l2: "TONIGHT", l3: "LIVE FROM THE LIVEBOX ARENA" };
+    this.arena.update(dt, this.time, inten, info);
+    this.fx.update(dt);
+
+    this.renderer.render(this.scene, this.camera);
+    this.adapt(dt);
+    this.perfT += dt;
+    if (this.perfT > 1) {
+      this.perfT = 0;
+      const p = appStore.get().perf;
+      const fps = Math.round(this.fpsShown);
+      if (p.fps !== fps) appStore.set({ perf: { ...p, fps } });
+    }
+  }
+
+  private updateCamera(dt: number, screen: string, inGame: boolean, rm: boolean) {
+    const f = input.frame;
+    const cam = this.dcam;
+    let targetFov = 52;
+    let targetOff = 0;
+    const wide = (this.container?.clientWidth || innerWidth) > 900;
+    const pos = this.tmpV2;
+    const tgt = new THREE.Vector3();
+    let roll = 0;
+    if (inGame) {
+      const sm = 1 - Math.exp(-dt * 12);
+      this.camLean += (f.lean - this.camLean) * sm;
+      this.camDuck += (f.duck - this.camDuck) * sm;
+      const t = this.time;
+      const sway = rm ? 0 : 1;
+      pos.set(
+        this.camLean * 0.55 + Math.sin(t * 1.1) * 0.012 * sway,
+        RING.platY + 1.68 - this.camDuck * 0.45 + Math.sin(t * 1.7) * 0.01 * sway,
+        1.45 + Math.sin(t * 0.7) * 0.01 * sway
+      );
+      if (this.shake > 0) {
+        pos.x += (Math.random() - 0.5) * 0.06 * this.shake;
+        pos.y += (Math.random() - 0.5) * 0.05 * this.shake;
+        this.shake = Math.max(0, this.shake - dt * 4);
+      }
+      tgt.set(this.camLean * 0.3, RING.platY + 1.5 - this.camDuck * 0.15, -0.7);
+      roll = -this.camLean * (rm ? 0.04 : 0.11);
+      targetFov = 66 + (rm ? 0 : this.shake * 2);
+    } else {
+      this.shotPose(screen, this.time, pos, tgt);
+      targetFov = screen === "results" ? 46 : 50;
+      targetOff = wide ? 0.17 : 0;
+    }
+    const k = 1 - Math.exp(-dt * this.lamb);
+    cam.position.lerp(pos, k);
+    const prevQ = cam.quaternion.clone();
+    cam.lookAt(tgt);
+    cam.rotateZ(roll);
+    const desiredQ = cam.quaternion.clone();
+    cam.quaternion.copy(prevQ).slerp(desiredQ, k);
+    this.camera.position.copy(cam.position);
+    this.camera.quaternion.copy(cam.quaternion);
+    this.fov += (targetFov - this.fov) * Math.min(1, dt * 2.5);
+    this.offX += (targetOff - this.offX) * Math.min(1, dt * 2.5);
+    this.updateView(Math.abs(this.offX) < 0.001);
+    // first-person blend metric
+    this.fpBlend = inGame ? Math.max(0, 1 - cam.position.distanceTo(pos) / 1.5) : Math.max(0, this.fpBlend - dt * 4);
+  }
+}
+
+export const engine = new Engine();

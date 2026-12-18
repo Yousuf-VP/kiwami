@@ -1,0 +1,721 @@
+import type { HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { createStore, settingsStore } from "./store";
+
+export interface V3 {
+  x: number;
+  y: number;
+  z: number;
+}
+export interface HandFeat {
+  present: boolean;
+  source: "hand" | "pose" | "none";
+  /** position relative to neutral shoulder centre, in shoulder-widths (x right, y down) */
+  rx: number;
+  ry: number;
+  ext: number; // apparent size relative to neutral (1 = guard distance)
+  fist: number; // 0 open .. 1 closed
+  open: boolean;
+  up: boolean; // wrist above shoulder line
+  speed: number; // shoulder-widths per second
+  lostMs: number;
+}
+export interface Feat {
+  left: HandFeat;
+  right: HandFeat;
+  body: boolean;
+  lean: number; // -1..1 (negative = user's left)
+  leanRaw: number;
+  duck: number; // 0..1
+  duckRaw: number;
+  guard: boolean;
+  moveDir: -1 | 0 | 1;
+  calibrated: boolean;
+}
+export interface PunchEvent {
+  hand: "L" | "R";
+  power: number;
+  t: number;
+}
+export interface TrackStatus {
+  camera: "off" | "requesting" | "live" | "denied" | "notfound" | "error";
+  models: "idle" | "loading" | "ready" | "error";
+  error: string;
+  delegate: string;
+  fps: number;
+  latency: number;
+  quality: number;
+  left: boolean;
+  right: boolean;
+  body: boolean;
+  neutral: number; // calibration progress 0..1
+  calibrated: boolean;
+  w: number;
+  h: number;
+  deviceLabel: string;
+}
+
+const EMPTY_HAND = (): HandFeat => ({ present: false, source: "none", rx: 0, ry: 1.5, ext: 1, fist: 0, open: true, up: false, speed: 0, lostMs: 9999 });
+
+class OneEuro {
+  x: number | undefined;
+  dx = 0;
+  t = 0;
+  constructor(public minCut = 1.4, public beta = 9, public dCut = 1.2) {}
+  private a(cut: number, dt: number) {
+    const tau = 1 / (2 * Math.PI * cut);
+    return 1 / (1 + tau / dt);
+  }
+  f(v: number, t: number) {
+    if (this.x === undefined) {
+      this.x = v;
+      this.t = t;
+      return v;
+    }
+    const dt = Math.max(1e-3, t - this.t);
+    this.t = t;
+    this.dx += this.a(this.dCut, dt) * ((v - this.x) / dt - this.dx);
+    const cut = this.minCut + this.beta * Math.abs(this.dx);
+    this.x += this.a(cut, dt) * (v - this.x);
+    return this.x;
+  }
+  reset() {
+    this.x = undefined;
+    this.dx = 0;
+  }
+}
+
+interface Slot {
+  filters: OneEuro[];
+  lm: V3[];
+  lastSeen: number; // ms
+  wrist: V3;
+  prevWrist: V3;
+  size: number;
+  prevExt: number;
+  extVel: number;
+  fist: number;
+  lastPunch: number;
+  speed: number;
+  conf: number;
+  lastT: number;
+}
+const newSlot = (): Slot => ({
+  filters: Array.from({ length: 63 }, () => new OneEuro(1.6, 10)),
+  lm: Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5, z: 0 })),
+  lastSeen: -1e9,
+  wrist: { x: 0.5, y: 0.8, z: 0 },
+  prevWrist: { x: 0.5, y: 0.8, z: 0 },
+  size: 0.1,
+  prevExt: 1,
+  extVel: 0,
+  fist: 0,
+  lastPunch: 0,
+  speed: 0,
+  conf: 0,
+  lastT: 0,
+});
+
+interface Neutral {
+  midX: number;
+  headX: number;
+  headY: number;
+  shY: number;
+  sw: number;
+  sizeL: number;
+  sizeR: number;
+}
+
+const HAND_LINES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+const POSE_LINES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
+const POSE_IDX = [0, 11, 12, 13, 14, 15, 16, 23, 24];
+
+export const trackStore = createStore<TrackStatus>({
+  camera: "off",
+  models: "idle",
+  error: "",
+  delegate: "-",
+  fps: 0,
+  latency: 0,
+  quality: 0,
+  left: false,
+  right: false,
+  body: false,
+  neutral: 0,
+  calibrated: false,
+  w: 0,
+  h: 0,
+  deviceLabel: "",
+});
+
+class Tracker {
+  video: HTMLVideoElement | null = null;
+  stream: MediaStream | null = null;
+  hands: HandLandmarker | null = null;
+  pose: PoseLandmarker | null = null;
+  running = false;
+  canvases = new Set<HTMLCanvasElement>();
+  feat: Feat = { left: EMPTY_HAND(), right: EMPTY_HAND(), body: false, lean: 0, leanRaw: 0, duck: 0, duckRaw: 0, guard: false, moveDir: 0, calibrated: false };
+  punches: PunchEvent[] = [];
+  private slots: [Slot, Slot] = [newSlot(), newSlot()];
+  private poseFilters = new Map<number, [OneEuro, OneEuro]>();
+  private poseLm: V3[] = [];
+  private poseVis: number[] = [];
+  private poseSeen = -1e9;
+  private poseConf = 0;
+  private neutral: Neutral | null = null;
+  private acc: { n: number; midX: number; headX: number; headY: number; shY: number; sw: number; sL: number; sR: number; cL: number; cR: number } | null = null;
+  private frame = 0;
+  private lastTs = 0;
+  private fpsCount = 0;
+  private fpsT = 0;
+  private lat = 0;
+  private lastStatus = 0;
+  private lastLean = 0;
+  private lastLeanT = 0;
+  private errors = 0;
+  private loading: Promise<void> | null = null;
+  private aspect = 4 / 3;
+
+  /* ---------- devices ---------- */
+  async listDevices(): Promise<MediaDeviceInfo[]> {
+    try {
+      const d = await navigator.mediaDevices.enumerateDevices();
+      return d.filter((x) => x.kind === "videoinput");
+    } catch {
+      return [];
+    }
+  }
+
+  /* ---------- lifecycle ---------- */
+  async start(deviceId?: string): Promise<boolean> {
+    if (this.running && this.stream && !deviceId) return true;
+    if (this.running) this.stop(true);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      trackStore.set({ camera: "error", error: "This browser does not expose camera access (needs HTTPS or localhost)." });
+      return false;
+    }
+    trackStore.set({ camera: "requesting", error: "" });
+    try {
+      const constraints: MediaStreamConstraints = {
+        audio: false,
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 30, max: 60 },
+          ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }),
+        },
+      };
+      this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (e) {
+      const err = e as DOMException;
+      const name = err?.name || "Error";
+      if (name === "NotAllowedError" || name === "SecurityError") trackStore.set({ camera: "denied", error: "Camera permission was denied. Allow camera access in your browser's site settings, then retry." });
+      else if (name === "NotFoundError" || name === "OverconstrainedError" || name === "DevicesNotFoundError") trackStore.set({ camera: "notfound", error: "No usable camera was found. Connect a webcam or choose another camera in Settings." });
+      else if (name === "NotReadableError") trackStore.set({ camera: "error", error: "The camera is in use by another application. Close it and retry." });
+      else trackStore.set({ camera: "error", error: `Camera error: ${err?.message || name}` });
+      return false;
+    }
+    const v = document.createElement("video");
+    v.playsInline = true;
+    v.muted = true;
+    v.srcObject = this.stream;
+    this.video = v;
+    try {
+      await v.play();
+    } catch {
+      /* autoplay may need gesture; continue */
+    }
+    const track = this.stream.getVideoTracks()[0];
+    const st = track?.getSettings?.() || {};
+    this.aspect = (st.width || 640) / (st.height || 480);
+    trackStore.set({ camera: "live", w: st.width || 640, h: st.height || 480, deviceLabel: track?.label || "Camera" });
+    this.running = true;
+    void this.ensureModels();
+    this.schedule();
+    return true;
+  }
+
+  stop(keepModels = false) {
+    this.running = false;
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+    if (this.video) this.video.srcObject = null;
+    this.video = null;
+    if (!keepModels) trackStore.set({ camera: "off", left: false, right: false, body: false, fps: 0, quality: 0 });
+    this.punches = [];
+  }
+
+  private async ensureModels() {
+    if (this.hands && this.pose) return;
+    if (this.loading) return this.loading;
+    trackStore.set({ models: "loading", error: "" });
+    this.loading = (async () => {
+      try {
+        const mod = await import("@mediapipe/tasks-vision");
+        const local = new URL("mediapipe/wasm", document.baseURI).href;
+        const cdn = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm";
+        let fileset;
+        try {
+          const probe = await fetch(local + "/vision_wasm_internal.js", { method: "HEAD" });
+          if (!probe.ok) throw new Error("no local wasm");
+          fileset = await mod.FilesetResolver.forVisionTasks(local);
+        } catch {
+          fileset = await mod.FilesetResolver.forVisionTasks(cdn);
+        }
+        const modelUrl = async (file: string, remote: string) => {
+          const u = new URL("models/" + file, document.baseURI).href;
+          try {
+            const r = await fetch(u, { method: "HEAD" });
+            const ct = r.headers.get("content-type") || "";
+            if (r.ok && !ct.includes("text/html")) return u;
+          } catch {
+            /* fall through */
+          }
+          return remote;
+        };
+        const handUrl = await modelUrl("hand_landmarker.task", "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task");
+        const poseUrl = await modelUrl("pose_landmarker_lite.task", "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task");
+        let delegate: "GPU" | "CPU" = "GPU";
+        const make = async (d: "GPU" | "CPU") => {
+          const h = await mod.HandLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: handUrl, delegate: d },
+            runningMode: "VIDEO",
+            numHands: 2,
+            minHandDetectionConfidence: 0.5,
+            minHandPresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5,
+          });
+          const p = await mod.PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: poseUrl, delegate: d },
+            runningMode: "VIDEO",
+            numPoses: 1,
+            minPoseDetectionConfidence: 0.5,
+            minPosePresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5,
+          });
+          return [h, p] as const;
+        };
+        let pair;
+        try {
+          pair = await make("GPU");
+        } catch {
+          delegate = "CPU";
+          pair = await make("CPU");
+        }
+        [this.hands, this.pose] = pair;
+        trackStore.set({ models: "ready", delegate });
+      } catch (e) {
+        trackStore.set({ models: "error", error: `Tracking models failed to load: ${(e as Error)?.message || e}. Check your network connection and retry.` });
+      } finally {
+        this.loading = null;
+      }
+    })();
+    return this.loading;
+  }
+
+  retryModels() {
+    if (trackStore.get().models === "error") void this.ensureModels();
+  }
+
+  /* ---------- preview ---------- */
+  attach(c: HTMLCanvasElement) {
+    this.canvases.add(c);
+  }
+  detach(c: HTMLCanvasElement) {
+    this.canvases.delete(c);
+  }
+
+  /* ---------- calibration ---------- */
+  beginNeutral() {
+    this.acc = { n: 0, midX: 0, headX: 0, headY: 0, shY: 0, sw: 0, sL: 0, sR: 0, cL: 0, cR: 0 };
+    trackStore.set({ neutral: 0 });
+  }
+  cancelNeutral() {
+    this.acc = null;
+  }
+  resetCalibration() {
+    this.neutral = null;
+    this.acc = null;
+    trackStore.set({ calibrated: false, neutral: 0 });
+  }
+  get isCalibrated() {
+    return !!this.neutral;
+  }
+
+  /* ---------- loop ---------- */
+  private schedule() {
+    const v = this.video;
+    if (!v || !this.running) return;
+    const cb = () => this.onFrame();
+    if ("requestVideoFrameCallback" in v) (v as HTMLVideoElement & { requestVideoFrameCallback: (f: () => void) => void }).requestVideoFrameCallback(cb);
+    else requestAnimationFrame(cb);
+  }
+  private onFrame() {
+    if (!this.running) return;
+    try {
+      if (!document.hidden && this.video && this.video.readyState >= 2 && this.hands && this.pose) this.process();
+      else if (this.video && this.video.readyState >= 2) this.drawPreview();
+    } catch (e) {
+      this.errors++;
+      if (this.errors > 8) {
+        trackStore.set({ models: "error", error: `Tracking stopped after repeated errors: ${(e as Error)?.message || e}` });
+        this.running = false;
+        return;
+      }
+    }
+    this.schedule();
+  }
+
+  private process() {
+    const video = this.video!;
+    const t0 = performance.now();
+    let ts = t0;
+    if (ts <= this.lastTs) ts = this.lastTs + 1;
+    this.lastTs = ts;
+    const now = t0;
+    const hr = this.hands!.detectForVideo(video, ts);
+    this.frame++;
+    if (this.frame % 2 === 0 || now - this.poseSeen > 600) {
+      const pr = this.pose!.detectForVideo(video, ts + 0.5);
+      this.updatePose(pr.landmarks?.[0], now);
+    }
+    this.updateHands(hr.landmarks || [], hr.handedness || [], now);
+    this.derive(now);
+    this.lat = this.lat * 0.8 + (performance.now() - t0) * 0.2;
+    this.fpsCount++;
+    if (now - this.fpsT > 1000) {
+      const fps = (this.fpsCount * 1000) / (now - this.fpsT);
+      this.fpsCount = 0;
+      this.fpsT = now;
+      trackStore.set({ fps: Math.round(fps), latency: Math.round(this.lat) });
+    }
+    if (now - this.lastStatus > 200) {
+      this.lastStatus = now;
+      const f = this.feat;
+      const q = (f.left.present ? 0.3 * (f.left.source === "hand" ? this.slots[0].conf : 0.5) : 0) + (f.right.present ? 0.3 * (f.right.source === "hand" ? this.slots[1].conf : 0.5) : 0) + (f.body ? 0.4 * this.poseConf : 0);
+      trackStore.set({ left: f.left.present, right: f.right.present, body: f.body, quality: Math.min(1, q / 0.95), calibrated: !!this.neutral });
+    }
+    this.drawPreview();
+  }
+
+  private updatePose(lm: { x: number; y: number; z: number; visibility?: number }[] | undefined, now: number) {
+    if (!lm || lm.length < 25) return;
+    const t = now / 1000;
+    const need = [0, 11, 12];
+    const vis = need.reduce((a, i) => a + (lm[i].visibility ?? 0), 0) / need.length;
+    this.poseConf = vis;
+    for (let i = 0; i < 33; i++) {
+      const L = lm[i];
+      let x = 1 - L.x;
+      let y = L.y;
+      if (POSE_IDX.includes(i)) {
+        let f = this.poseFilters.get(i);
+        if (!f) {
+          f = [new OneEuro(1.2, 6), new OneEuro(1.2, 6)];
+          this.poseFilters.set(i, f);
+        }
+        if (now - this.poseSeen > 700) {
+          f[0].reset();
+          f[1].reset();
+        }
+        x = f[0].f(x, t);
+        y = f[1].f(y, t);
+      }
+      this.poseLm[i] = { x, y, z: L.z };
+      this.poseVis[i] = L.visibility ?? 0;
+    }
+    if (vis > 0.5) this.poseSeen = now;
+  }
+
+  private updateHands(lms: { x: number; y: number; z: number }[][], hand: { categoryName: string; score: number }[][], now: number) {
+    const t = now / 1000;
+    const poseFresh = now - this.poseSeen < 500;
+    const refs: (V3 | null)[] = [null, null];
+    for (let s = 0; s < 2; s++) {
+      const wi = s === 0 ? 15 : 16;
+      if (poseFresh && (this.poseVis[wi] ?? 0) > 0.35) refs[s] = this.poseLm[wi];
+      else if (now - this.slots[s].lastSeen < 700) refs[s] = this.slots[s].wrist;
+    }
+    const n = Math.min(2, lms.length);
+    const cost = (i: number, s: number) => {
+      const w = lms[i][0];
+      const mx = 1 - w.x;
+      const label = hand[i]?.[0]?.categoryName; // image not mirrored => labels are swapped
+      const labelSlot = label === "Left" ? 1 : 0;
+      let c = labelSlot === s ? 0 : 0.12;
+      const r = refs[s];
+      if (r) c += Math.hypot((mx - r.x) * this.aspect, w.y - r.y);
+      else c += s === 0 ? Math.max(0, mx - 0.55) : Math.max(0, 0.45 - mx);
+      return c;
+    };
+    const assign: number[] = [-1, -1]; // slot -> hand idx
+    if (n === 1) {
+      const c0 = cost(0, 0);
+      const c1 = cost(0, 1);
+      assign[c0 <= c1 ? 0 : 1] = 0;
+    } else if (n === 2) {
+      const a = cost(0, 0) + cost(1, 1);
+      const b = cost(0, 1) + cost(1, 0);
+      if (a <= b) {
+        assign[0] = 0;
+        assign[1] = 1;
+      } else {
+        assign[0] = 1;
+        assign[1] = 0;
+      }
+    }
+    for (let s = 0; s < 2; s++) {
+      const slot = this.slots[s];
+      const idx = assign[s];
+      if (idx >= 0) {
+        const raw = lms[idx];
+        if (now - slot.lastSeen > 400) slot.filters.forEach((f) => f.reset());
+        for (let k = 0; k < 21; k++) {
+          const p = raw[k];
+          slot.lm[k].x = slot.filters[k * 3].f(1 - p.x, t);
+          slot.lm[k].y = slot.filters[k * 3 + 1].f(p.y, t);
+          slot.lm[k].z = slot.filters[k * 3 + 2].f(p.z, t);
+        }
+        slot.prevWrist = { ...slot.wrist };
+        slot.wrist = { ...slot.lm[0] };
+        slot.conf = hand[idx]?.[0]?.score ?? 0.7;
+        const a = this.aspect;
+        const d = (i: number, j: number) => Math.hypot((slot.lm[i].x - slot.lm[j].x) * a, slot.lm[i].y - slot.lm[j].y);
+        const size = (d(0, 9) + d(5, 17) * 1.4) / 2;
+        slot.size = slot.size * 0.35 + size * 0.65;
+        // fist detection from finger curl
+        let curl = 0;
+        for (const [mcp, tip] of [[5, 8], [9, 12], [13, 16], [17, 20]]) {
+          const ratio = d(tip, 0) / Math.max(1e-4, d(mcp, 0));
+          curl += Math.min(1, Math.max(0, (1.85 - ratio) / 0.8));
+        }
+        slot.fist = slot.fist * 0.5 + (curl / 4) * 0.5;
+        slot.lastSeen = now;
+      }
+    }
+    // accumulate neutral
+    if (this.acc && this.feat.body) {
+      const p = this.poseLm;
+      const a = this.acc;
+      a.n++;
+      a.midX += (p[11].x + p[12].x) / 2;
+      a.headX += p[0].x;
+      a.headY += p[0].y;
+      a.shY += (p[11].y + p[12].y) / 2;
+      a.sw += Math.hypot((p[11].x - p[12].x) * this.aspect, p[11].y - p[12].y);
+      if (now - this.slots[0].lastSeen < 200) {
+        a.sL += this.slots[0].size;
+        a.cL++;
+      }
+      if (now - this.slots[1].lastSeen < 200) {
+        a.sR += this.slots[1].size;
+        a.cR++;
+      }
+      trackStore.set({ neutral: Math.min(1, a.n / 24) });
+      if (a.n >= 24) {
+        const n = a.n;
+        this.neutral = { midX: a.midX / n, headX: a.headX / n, headY: a.headY / n, shY: a.shY / n, sw: a.sw / n, sizeL: a.cL ? a.sL / a.cL : 0.1, sizeR: a.cR ? a.sR / a.cR : 0.1 };
+        this.acc = null;
+        trackStore.set({ calibrated: true, neutral: 1 });
+      }
+    }
+  }
+
+  private derive(now: number) {
+    const poseFresh = now - this.poseSeen < 500;
+    const sset = settingsStore.get();
+    const sens = sset.moveSens;
+    const body = poseFresh && this.poseLm.length >= 25 && (this.poseVis[11] ?? 0) > 0.45 && (this.poseVis[12] ?? 0) > 0.45;
+    const f = this.feat;
+    f.body = body;
+    const p = this.poseLm;
+    if (!this.neutral && body && !this.acc && this.poseConf > 0.8) {
+      // auto-neutral from first stable view (uncalibrated fallback)
+      const sw = Math.hypot((p[11].x - p[12].x) * this.aspect, p[11].y - p[12].y);
+      this.neutral = { midX: (p[11].x + p[12].x) / 2, headX: p[0].x, headY: p[0].y, shY: (p[11].y + p[12].y) / 2, sw, sizeL: 0.1, sizeR: 0.1 };
+      this.autoNeutral = true;
+    }
+    const n = this.neutral;
+    f.calibrated = !!n && !this.autoNeutral;
+    // body
+    if (body && n) {
+      const midX = (p[11].x + p[12].x) / 2;
+      const shY = (p[11].y + p[12].y) / 2;
+      const leanRaw = ((((p[0].x + midX) / 2 - (n.headX + n.midX) / 2)) * this.aspect) / n.sw;
+      const duckRaw = ((p[0].y - n.headY + (shY - n.shY)) / 2) / n.sw;
+      const lt = 0.28 / sens;
+      const dt = 0.3 / sens;
+      f.leanRaw = leanRaw;
+      f.duckRaw = duckRaw;
+      f.lean = Math.max(-1, Math.min(1, leanRaw / (lt * 1.6)));
+      f.duck = Math.max(0, Math.min(1, duckRaw / (dt * 1.8)));
+      const tNow = now / 1000;
+      if (this.lastLeanT) {
+        const v = (leanRaw - this.lastLean) / Math.max(0.01, tNow - this.lastLeanT);
+        f.moveDir = v > 0.9 ? 1 : v < -0.9 ? -1 : 0;
+      }
+      this.lastLean = leanRaw;
+      this.lastLeanT = tNow;
+    } else {
+      f.lean *= 0.9;
+      f.duck *= 0.9;
+      f.moveDir = 0;
+    }
+    // hands
+    for (let s = 0; s < 2; s++) {
+      const h = s === 0 ? f.left : f.right;
+      const slot = this.slots[s];
+      const lost = now - slot.lastSeen;
+      const hasHand = lost < 260;
+      const poseWi = s === 0 ? 15 : 16;
+      const poseOk = poseFresh && (this.poseVis[poseWi] ?? 0) > 0.5;
+      h.lostMs = lost;
+      if (hasHand) {
+        h.present = true;
+        h.source = "hand";
+      } else if (poseOk) {
+        h.present = true;
+        h.source = "pose";
+      } else {
+        h.present = false;
+        h.source = "none";
+      }
+      const w = h.source === "pose" ? p[poseWi] : slot.wrist;
+      if (h.present && w) {
+        const nn = n ?? { midX: 0.5, shY: 0.55, sw: 0.3, sizeL: 0.1, sizeR: 0.1, headX: 0.5, headY: 0.3 };
+        const rxT = ((w.x - nn.midX) * this.aspect) / nn.sw;
+        const ryT = (w.y - nn.shY) / nn.sw;
+        h.rx = h.rx * 0.2 + rxT * 0.8;
+        h.ry = h.ry * 0.2 + ryT * 0.8;
+        if (h.source === "hand") {
+          const base = (s === 0 ? nn.sizeL : nn.sizeR) || 0.1;
+          const ext = slot.size / base;
+          h.ext = Math.max(0.6, Math.min(3, ext));
+          h.fist = slot.fist;
+          h.open = slot.fist < 0.28;
+        } else {
+          h.ext += (1 - h.ext) * 0.1;
+        }
+        h.up = ryT < 0.15;
+      } else {
+        h.ry += (2 - h.ry) * 0.05; // drift down when lost
+        h.ext += (1 - h.ext) * 0.1;
+        h.up = false;
+      }
+      // punch detection
+      const dt = slot.lastT ? Math.max(0.01, (now - slot.lastT) / 1000) : 0.033;
+      slot.lastT = now;
+      if (h.source === "hand" && lost < 60) {
+        const nn = n;
+        const sw = nn ? nn.sw : 0.3;
+        const dx = (slot.wrist.x - slot.prevWrist.x) * this.aspect;
+        const dy = slot.wrist.y - slot.prevWrist.y;
+        const spd = Math.hypot(dx, dy) / sw / dt;
+        slot.speed = slot.speed * 0.5 + spd * 0.5;
+        h.speed = slot.speed;
+        const ev = (h.ext - slot.prevExt) / dt;
+        slot.extVel = slot.extVel * 0.45 + ev * 0.55;
+        slot.prevExt = h.ext;
+        const thr = 1.7 / sens;
+        const sthr = 4.8 / sens;
+        if ((slot.extVel > thr || slot.speed > sthr) && now - slot.lastPunch > 300 && dt < 0.2) {
+          slot.lastPunch = now;
+          const power = Math.min(1.5, Math.max(0.4, Math.max(slot.extVel / (thr * 2.2), slot.speed / (sthr * 2))));
+          this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.8 + 0.4 * h.fist), t: now });
+          if (this.punches.length > 20) this.punches.shift();
+        }
+      } else {
+        slot.speed *= 0.8;
+        h.speed = slot.speed;
+        slot.extVel = 0;
+        slot.prevExt = h.ext;
+      }
+    }
+    f.guard = f.left.present && f.right.present && f.left.up && f.right.up && Math.abs(f.left.rx) < 1.6 && Math.abs(f.right.rx) < 1.6;
+  }
+  autoNeutral = false;
+  get elbowsVisible() {
+    return performance.now() - this.poseSeen < 500 && (this.poseVis[13] ?? 0) > 0.4 && (this.poseVis[14] ?? 0) > 0.4;
+  }
+  get leanNow() {
+    return this.feat.lean;
+  }
+
+  /** Clear auto-neutral flag after explicit calibration */
+  markCalibrated() {
+    this.autoNeutral = false;
+  }
+  drain(): PunchEvent[] {
+    if (!this.punches.length) return this.punches;
+    const p = this.punches;
+    this.punches = [];
+    return p;
+  }
+
+  /* ---------- drawing ---------- */
+  private drawPreview() {
+    const video = this.video;
+    if (!video || !this.canvases.size) return;
+    const mirror = settingsStore.get().mirror;
+    for (const c of this.canvases) {
+      const ctx = c.getContext("2d");
+      if (!ctx) continue;
+      const w = c.width;
+      const h = c.height;
+      ctx.save();
+      ctx.clearRect(0, 0, w, h);
+      if (mirror) {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.restore();
+      // landmarks stored mirrored => when mirror display, x*w; else (1-x)*w
+      const X = (x: number) => (mirror ? x : 1 - x) * w;
+      const Y = (y: number) => y * h;
+      const now = performance.now();
+      const lw = Math.max(2, w / 160);
+      if (now - this.poseSeen < 500 && this.poseLm.length > 24) {
+        ctx.strokeStyle = "rgba(255,255,255,0.75)";
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (const [a, b] of POSE_LINES) {
+          if ((this.poseVis[a] ?? 0) < 0.4 || (this.poseVis[b] ?? 0) < 0.4) continue;
+          ctx.moveTo(X(this.poseLm[a].x), Y(this.poseLm[a].y));
+          ctx.lineTo(X(this.poseLm[b].x), Y(this.poseLm[b].y));
+        }
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        for (const i of [0, 11, 12, 13, 14, 15, 16]) {
+          if ((this.poseVis[i] ?? 0) < 0.4) continue;
+          ctx.beginPath();
+          ctx.arc(X(this.poseLm[i].x), Y(this.poseLm[i].y), lw * 1.4, 0, 7);
+          ctx.fill();
+        }
+      }
+      for (let s = 0; s < 2; s++) {
+        const slot = this.slots[s];
+        if (now - slot.lastSeen > 260) continue;
+        const col = s === 0 ? "#22d3ee" : "#fb923c";
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = lw * 0.8;
+        ctx.beginPath();
+        for (const [a, b] of HAND_LINES) {
+          ctx.moveTo(X(slot.lm[a].x), Y(slot.lm[a].y));
+          ctx.lineTo(X(slot.lm[b].x), Y(slot.lm[b].y));
+        }
+        ctx.stroke();
+        for (let k = 0; k < 21; k++) {
+          ctx.beginPath();
+          ctx.arc(X(slot.lm[k].x), Y(slot.lm[k].y), lw * (k === 0 ? 1.8 : 1), 0, 7);
+          ctx.fill();
+        }
+        ctx.font = `bold ${Math.round(w / 22)}px sans-serif`;
+        ctx.fillText(s === 0 ? "LEFT" : "RIGHT", X(slot.lm[0].x) - w * 0.04, Y(slot.lm[0].y) + w * 0.05);
+      }
+    }
+  }
+}
+
+export const tracker = new Tracker();

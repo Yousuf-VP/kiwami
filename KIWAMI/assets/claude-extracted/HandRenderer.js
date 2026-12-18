@@ -32,7 +32,7 @@ class HandVisual {
     });
     this.mats = [];
     const layers = (geo, n, withColors) => {
-      const defs = [['halo', base, 0.22], ['body', base, 0.78], ['core', coreColor, 1.0]];
+      const defs = [['halo', base, 0.16], ['body', base, 0.62], ['core', coreColor, 0.9]];
       return defs.map(([name, c, op]) => {
         const m = mk(c, op); this.mats.push({ m, op, name });
         const mesh = new T.InstancedMesh(geo, m, n);
@@ -56,7 +56,7 @@ class HandVisual {
     this.palmPos = new Float32Array(PALM_VERTS.length * 3);
     this.palmGeo.setAttribute('position', new T.BufferAttribute(this.palmPos, 3).setUsage(T.DynamicDrawUsage));
     this.palmGeo.setIndex(PALM_INDEX);
-    this.palmMat = mk(base, 0.2); this.palmMat.side = T.DoubleSide; this.mats.push({ m: this.palmMat, op: 0.2, name: 'palm' });
+    this.palmMat = mk(base, 0.13); this.palmMat.side = T.DoubleSide; this.mats.push({ m: this.palmMat, op: 0.13, name: 'palm' });
     this.palmMesh = new T.Mesh(this.palmGeo, this.palmMat);
     this.palmMesh.frustumCulled = false; this.palmMesh.renderOrder = r.renderOrder - 1; this.palmMesh.visible = r.palmSurface;
     if (r.layer) this.palmMesh.layers.enable(r.layer);
@@ -69,8 +69,6 @@ class HandVisual {
     this.pinchGlow = new T.Mesh(shared.sphere, this.pinchMat); this.pinchGlow.frustumCulled = false; this.pinchGlow.renderOrder = r.renderOrder + 3;
     if (r.layer) { this.orb.layers.enable(r.layer); this.pinchGlow.layers.enable(r.layer); }
     this.group.add(this.orb, this.pinchGlow);
-    // Keep the user's requested landmark-only silhouette: no palm-center orb.
-    this.orb.visible = false;
 
     this._v1 = new T.Vector3(); this._v2 = new T.Vector3(); this._mid = new T.Vector3(); this._dir = new T.Vector3();
     this._q = new T.Quaternion(); this._s = new T.Vector3(); this._m = new T.Matrix4(); this._up = new T.Vector3(0, 1, 0);
@@ -132,7 +130,7 @@ class HandVisual {
     this.pinchGlow.visible = ps > 0.15;
 
     // opacities: visibility × glow × gentle shimmer × gesture emphasis
-    const a = Math.min(1.35, Math.max(st.tracking ? 1 : 0.72, st.alpha) * r.glow);
+    const a = st.alpha * r.glow;
     const shimmer = 0.94 + 0.06 * Math.sin(time * 2.4 + this._phase);
     const boost = 1 + 0.35 * ps + (st.gesture.name === 'fist' ? 0.15 : 0);
     for (const { m: mat, op, name } of this.mats) {

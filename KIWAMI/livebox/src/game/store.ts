@@ -190,6 +190,7 @@ export interface HudState {
   reactionMs: number | null;
   feedback: { text: string; kind: "good" | "great" | "bad" | "info"; id: number } | null;
   oppEnergy: number;
+  playerEnergy: number;
   hit: number;
   free: boolean;
   hold: boolean;
@@ -216,6 +217,7 @@ export const EMPTY_HUD: HudState = {
   reactionMs: null,
   feedback: null,
   oppEnergy: 1,
+  playerEnergy: 1,
   hit: 0,
   free: false,
   hold: false,

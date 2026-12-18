@@ -85,10 +85,8 @@ export function createGameplay({THREE,scene,camera,renderer}){
  }
 
  let state="menu",score=0,best=0,combo=0,bestCombo=0,sliced=0,elapsed=0,lastSlice=0,wave=0,lastPointer=null,lastPointerAt=0,audio=null,lastSound=0,hud,msgTimer=0,impactTimer=0;
- const bgMusic=new Audio(new URL("../../assets/handninja.mp3",import.meta.url).href);bgMusic.loop=true;bgMusic.preload="auto";bgMusic.volume=.34;
- function playBackgroundMusic(){if(bgMusic.paused){const p=bgMusic.play();if(p&&typeof p.catch==="function")p.catch(()=>{});}}
- function stopBackgroundMusic(reset=false){bgMusic.pause();if(reset){try{bgMusic.currentTime=0}catch(_){}}}
- document.addEventListener("visibilitychange",()=>{if(document.hidden)bgMusic.pause();else if(state==="playing")playBackgroundMusic();});
+ function playBackgroundMusic(){window.handNinjaMusicControl?.play();}
+ function stopBackgroundMusic(reset=false){if(reset)window.handNinjaMusicControl?.stop();else window.handNinjaMusicControl?.pause();}
  let waveQueue=[],waveSpawnClock=0,waveActive=false,waveIntermission=0;
  try{best=Number(localStorage.getItem("ff-classic-best")||0)}catch(_){}
  function makeUI(){

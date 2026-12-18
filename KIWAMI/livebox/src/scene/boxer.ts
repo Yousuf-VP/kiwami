@@ -208,8 +208,37 @@ export class Boxer {
     this.root.traverse((o) => (o.frustumCulled = false));
   }
 
-  /* ---------- localized cosmetic impact marks ---------- */
+  /* ---------- body-attached, non-graphic impact marks ---------- */
   private bruiseMarks: THREE.Mesh[] = [];
+  private bruiseTexture: THREE.CanvasTexture | null = null;
+
+  private getBruiseTexture() {
+    if (this.bruiseTexture) return this.bruiseTexture;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d")!;
+    const g = ctx.createRadialGradient(64, 64, 5, 64, 64, 62);
+    g.addColorStop(0, "rgba(48, 18, 42, 0.72)");
+    g.addColorStop(0.34, "rgba(82, 35, 66, 0.58)");
+    g.addColorStop(0.68, "rgba(111, 65, 83, 0.30)");
+    g.addColorStop(1, "rgba(111, 65, 83, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 9; i++) {
+      const angle = (i / 9) * Math.PI * 2;
+      const x = 64 + Math.cos(angle) * (15 + (i % 3) * 5);
+      const y = 64 + Math.sin(angle) * (12 + (i % 4) * 4);
+      const r = 7 + (i % 3) * 3;
+      const patch = ctx.createRadialGradient(x, y, 1, x, y, r);
+      patch.addColorStop(0, "rgba(35, 13, 39, 0.22)");
+      patch.addColorStop(1, "rgba(35, 13, 39, 0)");
+      ctx.fillStyle = patch;
+      ctx.fillRect(x-r, y-r, r*2, r*2);
+    }
+    this.bruiseTexture = new THREE.CanvasTexture(canvas);
+    this.bruiseTexture.colorSpace = THREE.SRGBColorSpace;
+    return this.bruiseTexture;
+  }
 
   addDamageAt(worldPoint: THREE.Vector3, power = 1): THREE.Vector3 {
     this.root.updateMatrixWorld(true);
@@ -219,39 +248,40 @@ export class Boxer {
     joint.updateMatrixWorld(true);
     const local = joint.worldToLocal(worldPoint.clone());
 
-    // Keep each mark on the visible front surface, at the actual tracked hit height/side.
     if (jointName === "head") {
-      local.x = clamp(local.x, -0.075, 0.075);
-      local.y = clamp(local.y, -0.015, 0.17);
-      local.z = 0.105;
+      local.x = clamp(local.x, -0.066, 0.066);
+      local.y = clamp(local.y, 0.035, 0.19);
+      const nx = local.x / 0.09;
+      const ny = (local.y - 0.12) / 0.115;
+      local.z = 0.1 * Math.sqrt(Math.max(0.12, 1 - nx * nx - ny * ny)) + 0.002;
     } else {
-      local.x = clamp(local.x, -0.135, 0.135);
-      local.y = clamp(local.y, -0.015, 0.31);
-      local.z = 0.15;
+      local.x = clamp(local.x, -0.145, 0.145);
+      local.y = clamp(local.y, -0.005, 0.31);
+      const nx = local.x / 0.22;
+      const ny = (local.y - 0.15) / 0.31;
+      local.z = 0.16 * Math.sqrt(Math.max(0.12, 1 - nx * nx - ny * ny)) + 0.003;
     }
 
     const intensity = clamp(power, 0.35, 1.5);
-    const radius = 0.018 + Math.min(0.012, this.bruiseMarks.length * 0.0008);
-    const material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0x9f0018),
-      roughness: 1,
-      metalness: 0,
+    const radius = 0.024 + Math.min(0.012, this.bruiseMarks.length * 0.00035);
+    const material = new THREE.MeshBasicMaterial({
+      map: this.getBruiseTexture(),
+      color: new THREE.Color().setHSL(0.88, 0.28, 0.62),
       transparent: true,
-      opacity: 0.52 + Math.min(0.12, intensity * 0.08),
+      opacity: 0.58 + Math.min(0.12, intensity * 0.07),
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -3,
+      side: THREE.DoubleSide,
     });
-    const mark = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), material);
+    const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
     mark.position.copy(local);
-    mark.scale.set(radius * 1.45, radius, 0.004);
+    mark.rotation.z = (this.bruiseMarks.length % 5 - 2) * 0.19;
+    mark.scale.set(radius * (1.25 + (this.bruiseMarks.length % 3) * 0.12), radius * (0.82 + (this.bruiseMarks.length % 4) * 0.08), 1);
     mark.renderOrder = 4;
     joint.add(mark);
     this.bruiseMarks.push(mark);
-
-    const impact = joint.localToWorld(local.clone());
-    impact.z += 0.012;
-    return impact;
+    return joint.localToWorld(local.clone());
   }
 
   resetDamage() {
@@ -261,6 +291,8 @@ export class Boxer {
       (mark.material as THREE.Material).dispose();
     }
     this.bruiseMarks = [];
+    this.bruiseTexture?.dispose();
+    this.bruiseTexture = null;
   }
 
   /* ---------- commands ---------- */

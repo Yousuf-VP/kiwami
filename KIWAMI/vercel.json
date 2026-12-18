@@ -1,0 +1,6 @@
+{
+  "installCommand": "cd livebox && npm ci",
+  "buildCommand": "unzip -o assets/realistic-hand-glove-system.zip -d livebox && cd livebox && npm run build && cp dist/index.template.html index.html",
+  "outputDirectory": ".",
+  "framework": null
+}

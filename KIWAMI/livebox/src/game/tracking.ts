@@ -745,14 +745,16 @@ class Tracker {
         // MediaPipe's wrist Z is a low-latency secondary depth cue; Depth
         // Anything supplies the independent per-pixel scene-depth estimate.
         const mpForward = slot.prevWrist.z - slot.wrist.z;
-        const modelForward = slot.depthForward > 0.014;
+        const depthFresh = !!df && now - df.at < 650;
+        const modelForward = depthFresh && slot.depthForward > 0.014;
         const landmarkForward = mpForward > 0.022;
         const extended = h.ext >= 1.14 && slot.extVel > 0.16 / sens;
+        const forwardConfirmed = depthFresh ? modelForward && landmarkForward : false;
         if (!slot.punchArmed && h.ext < 1.075) slot.punchArmed = true;
-        if (slot.punchArmed && extended && (modelForward || landmarkForward) && now - slot.lastPunch > 430 && dt < 0.18) {
+        if (slot.punchArmed && extended && forwardConfirmed && now - slot.lastPunch > 430 && dt < 0.18) {
           slot.lastPunch = now;
           slot.punchArmed = false;
-          const depthPower = Math.max(slot.depthForward / 0.045, mpForward / 0.07);
+          const depthPower = Math.min(slot.depthForward / 0.045, mpForward / 0.07);
           const punchSpeed = Math.max(0.55, Math.min(1.5, slot.extVel / 1.1 + depthPower * 0.35));
           const power = Math.min(1.5, Math.max(0.45, punchSpeed));
           this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.8 + 0.4 * h.fist), t: now });

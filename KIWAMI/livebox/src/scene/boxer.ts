@@ -206,6 +206,54 @@ export class Boxer {
     }
     // shoes sit within ft joint; waist etc fine
     this.root.traverse((o) => (o.frustumCulled = false));
+    this.buildBruises();
+  }
+
+  /* ---------- progressive cosmetic damage ---------- */
+  private bruiseLevel = 0;
+  private bruiseSpots: { material: THREE.MeshStandardMaterial; weight: number }[] = [];
+
+  private buildBruises() {
+    const placements: { joint: string; p: [number, number, number]; s: [number, number, number]; weight: number }[] = [
+      { joint: "head", p: [-0.047, 0.115, 0.096], s: [0.038, 0.022, 0.006], weight: 1.0 },
+      { joint: "head", p: [0.047, 0.115, 0.096], s: [0.038, 0.022, 0.006], weight: 0.82 },
+      { joint: "head", p: [-0.018, 0.075, 0.105], s: [0.026, 0.012, 0.005], weight: 0.7 },
+      { joint: "chest", p: [-0.105, 0.19, 0.145], s: [0.047, 0.026, 0.008], weight: 0.62 },
+      { joint: "chest", p: [0.105, 0.19, 0.145], s: [0.047, 0.026, 0.008], weight: 0.58 },
+      { joint: "chest", p: [0.015, 0.11, 0.157], s: [0.035, 0.018, 0.007], weight: 0.42 },
+    ];
+    for (const spot of placements) {
+      const material = new THREE.MeshStandardMaterial({
+        color: 0x542d42,
+        roughness: 1,
+        metalness: 0,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      });
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), material);
+      mesh.position.set(...spot.p);
+      mesh.scale.set(...spot.s);
+      mesh.renderOrder = 3;
+      this.j[spot.joint].add(mesh);
+      this.bruiseSpots.push({ material, weight: spot.weight });
+    }
+  }
+
+  addDamage(power = 1) {
+    this.bruiseLevel = clamp(this.bruiseLevel + 0.12 + clamp(power, 0, 1.5) * 0.055, 0, 1);
+    for (const spot of this.bruiseSpots) {
+      const stage = clamp((this.bruiseLevel - (1 - spot.weight) * 0.55) / 0.7, 0, 1);
+      spot.material.opacity = 0.42 * stage;
+      spot.material.color.setHSL(0.91, 0.28 + stage * 0.12, 0.24 - stage * 0.035);
+    }
+  }
+
+  resetDamage() {
+    this.bruiseLevel = 0;
+    for (const spot of this.bruiseSpots) spot.material.opacity = 0;
   }
 
   /* ---------- commands ---------- */

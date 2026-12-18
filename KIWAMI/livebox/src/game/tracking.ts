@@ -699,19 +699,19 @@ class Tracker {
         h.ext += (1 - h.ext) * 0.1;
         h.up = false;
       }
-      // Depth-aware punch detection: require real hand extension plus forward
-      // depth motion. Wrist twitch/sideways travel alone can never score.
+      // Responsive punch detection. MediaPipe hand landmarks stay the primary
+      // signal; scene depth is supplemental and must never disable a valid punch.
       const dt = slot.lastT ? Math.max(0.01, (now - slot.lastT) / 1000) : 0.033;
       slot.lastT = now;
-      if (h.source === "hand" && lost < 60) {
+      if (h.source === "hand" && lost < 100) {
         const dx = (slot.wrist.x - slot.prevWrist.x) * this.aspect;
         const dy = slot.wrist.y - slot.prevWrist.y;
-        const spd = Math.hypot(dx, dy) / (n?.sw || 0.3) / dt;
-        slot.speed = slot.speed * 0.25 + spd * 0.75;
+        const spd = Math.hypot(dx, dy) / Math.max(0.001, n?.sw || 0.3) / dt;
+        slot.speed = slot.speed * 0.3 + spd * 0.7;
         h.speed = slot.speed;
+
         const extDelta = h.ext - slot.prevExt;
-        const ev = extDelta / dt;
-        slot.extVel = slot.extVel * 0.2 + ev * 0.8;
+        slot.extVel = slot.extVel * 0.25 + (extDelta / dt) * 0.75;
         slot.prevExt = h.ext;
         slot.maxExtSinceDepth = Math.max(slot.maxExtSinceDepth, h.ext);
 
@@ -730,8 +730,7 @@ class Tracker {
               const dExt = slot.maxExtSinceDepth - slot.depthExt;
               if (Math.abs(dExt) > 0.018 && Math.abs(dDepth) > 0.008) {
                 const vote = Math.sign(dExt * dDepth);
-                this.depthPolarityVotes += vote;
-                this.depthPolarityVotes = Math.max(-9, Math.min(9, this.depthPolarityVotes));
+                this.depthPolarityVotes = Math.max(-9, Math.min(9, this.depthPolarityVotes + vote));
                 if (Math.abs(this.depthPolarityVotes) >= 3) this.depthPolarity = Math.sign(this.depthPolarityVotes);
               }
               slot.depthForward = dDepth * this.depthPolarity;
@@ -743,22 +742,25 @@ class Tracker {
           }
         }
 
-        // MediaPipe's wrist Z is a low-latency secondary depth cue; Depth
-        // Anything supplies the independent per-pixel scene-depth estimate.
         const mpForward = slot.prevWrist.z - slot.wrist.z;
         const depthFresh = !!df && now - df.at < 650;
         const modelForward = depthFresh && slot.depthForward > 0.014;
-        const landmarkForward = mpForward > 0.022;
-        const extended = h.ext >= 1.14 && slot.extVel > 0.16 / sens;
-        const forwardConfirmed = depthFresh ? modelForward && landmarkForward : false;
-        if (!slot.punchArmed && h.ext < 1.075) slot.punchArmed = true;
-        if (slot.punchArmed && extended && forwardConfirmed && now - slot.lastPunch > 430 && dt < 0.18) {
+        const landmarkForward = mpForward > 0.012;
+
+        // A real reach is required, but thresholds are deliberately tolerant
+        // of camera distance, handedness and modest webcam frame rates.
+        const reaching = h.ext >= 1.075 && (slot.extVel > 0.075 / sens || extDelta > 0.008);
+        const fastReach = h.ext >= 1.035 && slot.extVel > 0.22 / sens && slot.speed > 0.55 / sens;
+        const forwardConfirmed = landmarkForward || modelForward || fastReach;
+
+        if (!slot.punchArmed && h.ext < 1.045) slot.punchArmed = true;
+        if (slot.punchArmed && (reaching || fastReach) && forwardConfirmed && now - slot.lastPunch > 330 && dt < 0.22) {
           slot.lastPunch = now;
           slot.punchArmed = false;
-          const depthPower = Math.min(slot.depthForward / 0.045, mpForward / 0.07);
-          const punchSpeed = Math.max(0.55, Math.min(1.5, slot.extVel / 1.1 + depthPower * 0.35));
-          const power = Math.min(1.5, Math.max(0.45, punchSpeed));
-          this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.8 + 0.4 * h.fist), t: now });
+          const depthPower = Math.max(modelForward ? slot.depthForward / 0.045 : 0, landmarkForward ? mpForward / 0.07 : 0);
+          const punchSpeed = Math.max(0.65, Math.min(1.5, slot.extVel / 1.0 + depthPower * 0.2));
+          const power = Math.min(1.5, Math.max(0.5, punchSpeed));
+          this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.85 + 0.3 * h.fist), t: now });
           if (this.punches.length > 20) this.punches.shift();
         }
       } else {
@@ -767,7 +769,7 @@ class Tracker {
         slot.extVel = 0;
         slot.prevExt = h.ext;
         slot.maxExtSinceDepth = h.ext;
-        if (h.ext < 1.075) slot.punchArmed = true;
+        if (h.ext < 1.045) slot.punchArmed = true;
       }
     }
     f.guard = f.left.present && f.right.present && f.left.up && f.right.up && Math.abs(f.left.rx) < 1.6 && Math.abs(f.right.rx) < 1.6;

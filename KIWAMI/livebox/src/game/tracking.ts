@@ -650,11 +650,13 @@ class Tracker {
         // Detect a quick forward extension OR a fast hand drive. The lower
         // thresholds make short, snappy punches register instead of being
         // swallowed by landmark smoothing. A short cooldown prevents repeats.
-        const reach = h.ext > 1.18 && slot.extVel > 0.65 / sens;
-        const fastDrive = slot.speed > 3.0 / sens;
-        const extending = slot.extVel > 0.95 / sens;
-        const punchSpeed = Math.max(slot.extVel / (1.9 / sens), slot.speed / (4.0 / sens));
-        if ((reach || fastDrive || extending) && now - slot.lastPunch > 240 && dt < 0.22) {
+        const reach = h.ext > 1.12 && slot.extVel > 0.38 / sens;
+        const fastDrive = slot.speed > 2.35 / sens && h.ext > 1.04;
+        const extending = slot.extVel > 0.62 / sens;
+        const punchSpeed = Math.max(slot.extVel / (1.65 / sens), slot.speed / (3.25 / sens));
+        // Slightly wider frame tolerance keeps punches registering on slower
+        // webcams without allowing one extension to fire repeatedly.
+        if ((reach || fastDrive || extending) && now - slot.lastPunch > 270 && dt < 0.32) {
           slot.lastPunch = now;
           const power = Math.min(1.5, Math.max(0.45, punchSpeed));
           this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.8 + 0.4 * h.fist), t: now });

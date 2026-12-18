@@ -97,12 +97,6 @@ export default function Hud() {
             {!free && <div className="mt-1 h-1.5 bg-white/15"><div className="h-full bg-gradient-to-r from-cyan-400 to-emerald-300 transition-all duration-300" style={{ width: `${h.objectiveProgress * 100}%` }} /></div>}
           </div>
         )}
-        {h.modeLabel.includes("AI BOXING") && (
-          <div className="grid w-full grid-cols-2 gap-3 bg-[#03060d]/80 px-3 py-2 sm:gap-5 sm:px-4">
-            <HealthBar label="PLAYER" value={h.playerEnergy} color="from-cyan-400 to-emerald-300" />
-            <HealthBar label="OPPONENT" value={h.oppEnergy} color="from-orange-400 to-red-500" />
-          </div>
-        )}
         {h.phase === "work" && h.prompt && <div className="mt-1 rounded bg-[#03060d]/55 px-3 py-1.5 sm:mt-2 sm:px-4 sm:py-2"><PromptView p={h.prompt} /></div>}
       </div>
 
@@ -190,20 +184,6 @@ export default function Hud() {
           <button onClick={pauseGame} className="pointer-events-auto mt-1 border border-white/30 bg-[#03060d]/80 px-3 py-1 font-display text-sm font-bold tracking-widest text-white transition hover:border-cyan-300 hover:bg-cyan-400 hover:text-black">❚❚ PAUSE (ESC)</button>
         </div>
         {!kb && showPiP && <Pip />}
-      </div>
-    </div>
-  );
-}
-
-function HealthBar({ label, value, color }: { label: string; value: number; color: string }) {
-  const pct = Math.max(0, Math.min(100, Math.round(value * 100)));
-  return (
-    <div className="min-w-0">
-      <div className="mb-1 flex items-center justify-between gap-2 font-display text-[10px] font-extrabold tracking-[0.16em] text-white sm:text-xs">
-        <span>{label}</span><span className="tabular-nums text-slate-300">{pct}%</span>
-      </div>
-      <div className="h-2.5 overflow-hidden rounded-sm border border-white/15 bg-white/10 sm:h-3">
-        <div className={cx("h-full bg-gradient-to-r transition-[width] duration-300", color, pct <= 25 && "animate-pulse")} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

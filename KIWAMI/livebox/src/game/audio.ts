@@ -13,6 +13,7 @@ class AudioEngine {
   private nextTime = 0;
   private step = 0;
   private lastHover = 0;
+  private track: HTMLAudioElement | null = null;
 
   init() {
     if (this.ctx) {
@@ -23,6 +24,9 @@ class AudioEngine {
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
+    this.track = new Audio("../assets/livebox.mp3");
+    this.track.loop = true;
+    this.track.preload = "auto";
     this.master = ctx.createGain();
     this.musicBus = ctx.createGain();
     this.sfxBus = ctx.createGain();
@@ -54,6 +58,7 @@ class AudioEngine {
     src.start();
     this.apply();
     settingsStore.subscribe(() => this.apply());
+    if (this.musicMode !== "off" && this.track) void this.track.play().catch(() => {});
     this.timer = window.setInterval(() => this.tick(), 30);
     this.nextTime = ctx.currentTime + 0.1;
   }
@@ -65,12 +70,15 @@ class AudioEngine {
     this.master.gain.setTargetAtTime(s.mute ? 0 : s.master, t, 0.05);
     this.musicBus.gain.setTargetAtTime(0, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(s.sfx, t, 0.05);
+    if (this.track) this.track.volume = s.mute ? 0 : Math.max(0, Math.min(1, s.master * s.music));
   }
 
-  setMusic(_mode: "off" | "menu" | "game") {
-    // Background music is intentionally disabled; keep the SFX bus active.
-    this.musicMode = "off";
+  setMusic(mode: "off" | "menu" | "game") {
+    this.musicMode = mode;
     if (this.ctx) this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    if (!this.track) return;
+    if (mode === "off") this.track.pause();
+    else if (this.ctx?.state === "running") void this.track.play().catch(() => {});
   }
 
   /* ---------- primitives ---------- */
@@ -193,7 +201,7 @@ class AudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     if (ctx.state !== "running") return;
-    if (this.musicMode === "off") {
+    if (this.musicMode === "off" || this.track) {
       this.nextTime = ctx.currentTime + 0.1;
       return;
     }

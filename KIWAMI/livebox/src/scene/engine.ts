@@ -202,6 +202,7 @@ class Engine {
       case "hit": {
         this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
+        b.addDamage(e.power);
         const head = b.headWorld(this.tmpV);
         head.x += e.hand === "L" ? -0.1 : 0.1;
         head.z += 0.1;
@@ -304,6 +305,7 @@ class Engine {
       this.lastScreen = screen;
       this.screenT = 0;
       if (inGame && prev !== "paused" && prev !== "playing") {
+        b.resetDamage();
         this.lamb = 2.2;
         b.autoIdle = false;
         b.victoryT = 0;

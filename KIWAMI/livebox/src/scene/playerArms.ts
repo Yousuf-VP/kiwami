@@ -108,11 +108,12 @@ class Arm {
   }
 
   update(dt: number, g: Glove, camSens: number) {
-    // Keep a compact guard silhouette; punch events add a brief forward pulse.
+    // The tracked wrist position drives the arm directly. Punch events add
+    // only a small impact-compression/recovery cue, never a fake extra reach.
     const target = this.c.set(g.x, g.y, g.z);
     if (this.punchTime > 0) {
       const progress = 1 - this.punchTime / 0.22;
-      target.z -= Math.sin(progress * Math.PI) * 0.2 * this.punchStrength;
+      target.z += Math.sin(progress * Math.PI) * 0.045 * this.punchStrength;
       this.punchTime = Math.max(0, this.punchTime - dt);
       if (this.punchTime === 0) this.punchStrength = 0;
     }

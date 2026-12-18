@@ -138,7 +138,8 @@ class Input {
     const lt = 0.55;
     if (f.leanState === 0) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
     else if (Math.abs(f.lean) < 0.32 || Math.sign(f.lean) !== f.leanState) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
-    f.duckState = f.duckState ? f.duck > 0.32 : f.duck > 0.55;
+    // Fast to engage, slightly slower to release so a short crouch is not missed.
+    f.duckState = f.duckState ? f.duck > 0.2 : f.duck > 0.34;
   }
   drainPunches(): PunchEvent[] {
     if (!this.punches.length) return this.punches;

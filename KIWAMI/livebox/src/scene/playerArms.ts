@@ -145,7 +145,8 @@ class Arm {
     this.elbow.position.copy(elbow);
     // wrist wrap + glove orientation
     const fd = new THREE.Vector3().subVectors(T, elbow).normalize();
-    const gd = fd.clone().multiplyScalar(0.55).add(new THREE.Vector3(0, 0.05, -0.65)).normalize();
+    // Keep the glove face aimed toward the opponent; wrist/forearm tracking must not tilt the fist upward.
+    const gd = new THREE.Vector3(0, 0.025, -1);
     this.wrap.position.copy(T).addScaledVector(fd, -0.02);
     this.wrap.quaternion.setFromUnitVectors(UP, fd);
     this.glove.position.copy(T).addScaledVector(fd, 0.025);

@@ -193,7 +193,8 @@ class Engine {
           this.arena.crowd.react(0.4);
           audio.whoosh();
         } else {
-          this.shake = rm ? 0 : 1;
+          this.shake = rm ? 0 : 1.35;
+          this.damageVignette = rm ? 0 : 1;
           this.arena.crowd.react(0.5);
           this.arena.flash(0.25);
         }
@@ -319,7 +320,9 @@ class Engine {
         this.markers.group.visible = false;
       }
     }
-    this.screenT += dt;\n    this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);\n    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);
+    this.screenT += dt;
+    this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);
+    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);\n    this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);\n    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);
     // sustained camera damping after transition into the ring
     if (inGame) this.lamb += ((this.screenT > 1.8 ? 14 : 2.4) - this.lamb) * Math.min(1, dt * 4);
     else this.lamb += (1.6 - this.lamb) * Math.min(1, dt * 3);
@@ -400,9 +403,12 @@ class Engine {
         1.45 + Math.sin(t * 0.7) * 0.01 * sway
       );
       if (this.shake > 0) {
-        pos.x += (Math.random() - 0.5) * 0.06 * this.shake;
-        pos.y += (Math.random() - 0.5) * 0.05 * this.shake;
-        this.shake = Math.max(0, this.shake - dt * 4);
+        const impact = this.shake;
+        const phase = this.time * 48;
+        pos.x += Math.sin(phase) * 0.095 * impact;
+        pos.y += Math.cos(phase * 1.17) * 0.075 * impact;
+        roll += Math.sin(phase * 0.72) * 0.018 * impact;
+        this.shake = Math.max(0, impact - dt * 5.2);
       }
       tgt.set(this.camLean * 0.3, RING.platY + 1.5 - this.camDuck * 0.15, -0.7);
       roll = -this.camLean * (rm ? 0.04 : 0.11);

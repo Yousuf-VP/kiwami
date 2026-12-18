@@ -229,6 +229,7 @@ class Engine {
         b.punch(Math.random() < 0.5 ? "L" : "R", "straight", 0.18, 0.14, 0.5);
         break;
       case "phase":
+        if (e.phase === "countdown") b.resetDamage();
         if (e.phase === "rest") {
           b.openT = 0.35;
           b.moveT = Math.random() < 0.5 ? -0.9 : 0.9;

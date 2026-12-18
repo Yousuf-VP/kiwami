@@ -204,6 +204,7 @@ class Tracker {
   private poseEvery = 2;
   private handsEvery = 1;
   private inferenceCostEma = 8;
+  private neutralLast: { headX: number; headY: number; midX: number; midY: number; at: number } | null = null;
 
   /* ---------- devices ---------- */
   async listDevices(): Promise<MediaDeviceInfo[]> {
@@ -330,14 +331,17 @@ class Tracker {
   /* ---------- calibration ---------- */
   beginNeutral() {
     this.acc = { n: 0, midX: 0, headX: 0, headY: 0, shY: 0, sw: 0, sL: 0, sR: 0, cL: 0, cR: 0 };
+    this.neutralLast = null;
     trackStore.set({ neutral: 0 });
   }
   cancelNeutral() {
     this.acc = null;
+    this.neutralLast = null;
   }
   resetCalibration() {
     this.neutral = null;
     this.acc = null;
+    this.neutralLast = null;
     trackStore.set({ calibrated: false, neutral: 0 });
   }
   get isCalibrated() {
@@ -523,30 +527,40 @@ class Tracker {
         slot.lastSeen = now;
       }
     }
-    // accumulate neutral
+    // Accumulate neutral only while the player is still. Moving frames reset
+    // the sample window so the baseline cannot be captured mid-motion.
     if (this.acc && this.feat.body) {
       const p = this.poseLm;
       const a = this.acc;
-      a.n++;
-      a.midX += (p[11].x + p[12].x) / 2;
-      a.headX += p[0].x;
-      a.headY += p[0].y;
-      a.shY += (p[11].y + p[12].y) / 2;
-      a.sw += Math.hypot((p[11].x - p[12].x) * this.aspect, p[11].y - p[12].y);
-      if (now - this.slots[0].lastSeen < 200) {
-        a.sL += this.slots[0].size;
-        a.cL++;
-      }
-      if (now - this.slots[1].lastSeen < 200) {
-        a.sR += this.slots[1].size;
-        a.cR++;
-      }
-      trackStore.set({ neutral: Math.min(1, a.n / 24) });
-      if (a.n >= 24) {
-        const n = a.n;
-        this.neutral = { midX: a.midX / n, headX: a.headX / n, headY: a.headY / n, shY: a.shY / n, sw: a.sw / n, sizeL: a.cL ? a.sL / a.cL : 0.1, sizeR: a.cR ? a.sR / a.cR : 0.1 };
-        this.acc = null;
-        trackStore.set({ calibrated: true, neutral: 1 });
+      const midX = (p[11].x + p[12].x) / 2;
+      const midY = (p[11].y + p[12].y) / 2;
+      const swNow = Math.max(0.08, Math.hypot((p[11].x - p[12].x) * this.aspect, p[11].y - p[12].y));
+      const prev = this.neutralLast;
+      const calDt = prev ? Math.max(0.001, (now - prev.at) / 1000) : 0;
+      const headSpeed = prev ? Math.hypot((p[0].x - prev.headX) * this.aspect, p[0].y - prev.headY) / swNow / calDt : 0;
+      const bodySpeed = prev ? Math.hypot((midX - prev.midX) * this.aspect, midY - prev.midY) / swNow / calDt : 0;
+      const handMoving = this.slots.some((slot) => now - slot.lastSeen < 180 && slot.speed > 0.55);
+      this.neutralLast = { headX: p[0].x, headY: p[0].y, midX, midY, at: now };
+      if (calDt > 0 && (headSpeed > 0.42 || bodySpeed > 0.3 || handMoving)) {
+        Object.assign(a, { n: 0, midX: 0, headX: 0, headY: 0, shY: 0, sw: 0, sL: 0, sR: 0, cL: 0, cR: 0 });
+        trackStore.set({ neutral: 0 });
+      } else {
+        a.n++;
+        a.midX += midX;
+        a.headX += p[0].x;
+        a.headY += p[0].y;
+        a.shY += midY;
+        a.sw += swNow;
+        if (now - this.slots[0].lastSeen < 200) { a.sL += this.slots[0].size; a.cL++; }
+        if (now - this.slots[1].lastSeen < 200) { a.sR += this.slots[1].size; a.cR++; }
+        trackStore.set({ neutral: Math.min(1, a.n / 36) });
+        if (a.n >= 36) {
+          const n = a.n;
+          this.neutral = { midX: a.midX / n, headX: a.headX / n, headY: a.headY / n, shY: a.shY / n, sw: a.sw / n, sizeL: a.cL ? a.sL / a.cL : 0.1, sizeR: a.cR ? a.sR / a.cR : 0.1 };
+          this.acc = null;
+          this.neutralLast = null;
+          trackStore.set({ calibrated: true, neutral: 1 });
+        }
       }
     }
   }

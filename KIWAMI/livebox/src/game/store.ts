@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiScale: 1,
   highContrast: false,
   clearIndicators: false,
-  impactEffects: false,
+  impactEffects: true,
   playerName: "PLAYER ONE",
 };
 

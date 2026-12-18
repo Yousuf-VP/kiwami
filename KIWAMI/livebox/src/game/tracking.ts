@@ -560,14 +560,20 @@ class Tracker {
     if (body && n) {
       const midX = (p[11].x + p[12].x) / 2;
       const shY = (p[11].y + p[12].y) / 2;
-      const leanRaw = ((((p[0].x + midX) / 2 - (n.headX + n.midX) / 2)) * this.aspect) / n.sw;
-      const duckRaw = ((p[0].y - n.headY + (shY - n.shY)) / 2) / n.sw;
+      // Prioritize nose/head displacement so the camera follows actual head movement,
+      // while retaining a small torso contribution to reject noisy face landmarks.
+      const headLean = ((p[0].x - n.headX) * this.aspect) / n.sw;
+      const torsoLean = ((midX - n.midX) * this.aspect) / n.sw;
+      const leanRaw = headLean * 0.82 + torsoLean * 0.18;
+      const headDuck = (p[0].y - n.headY) / n.sw;
+      const torsoDuck = (shY - n.shY) / n.sw;
+      const duckRaw = headDuck * 0.82 + torsoDuck * 0.18;
       const lt = 0.28 / sens;
       const dt = 0.3 / sens;
       f.leanRaw = leanRaw;
       f.duckRaw = duckRaw;
-      f.lean = Math.max(-1, Math.min(1, leanRaw / (lt * 1.6)));
-      f.duck = Math.max(0, Math.min(1, duckRaw / (dt * 1.8)));
+      f.lean = Math.max(-1, Math.min(1, leanRaw / (lt * 1.25)));
+      f.duck = Math.max(0, Math.min(1, duckRaw / (dt * 1.35)));
       const tNow = now / 1000;
       if (this.lastLeanT) {
         const v = (leanRaw - this.lastLean) / Math.max(0.01, tNow - this.lastLeanT);

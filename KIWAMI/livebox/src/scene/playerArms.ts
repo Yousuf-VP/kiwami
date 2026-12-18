@@ -63,6 +63,19 @@ class Arm {
     const patch = new THREE.Mesh(new THREE.CircleGeometry(0.03, 16), mats.white);
     patch.position.set(0, 0.098, 0.15);
     patch.rotation.x = -Math.PI / 2;
+    // Fine molded-leather creases: shallow curved ridges catch the arena lights.
+    const creaseDark = new THREE.MeshStandardMaterial({ color: 0x07516b, roughness: 0.52, metalness: 0.02 });
+    const creaseLight = new THREE.MeshStandardMaterial({ color: 0x38b9d5, roughness: 0.38, metalness: 0.02 });
+    const creasePaths = [
+      { pts: [[-0.066, 0.036, 0.218], [-0.045, 0.052, 0.232], [-0.018, 0.057, 0.238], [0.012, 0.052, 0.238]], mat: creaseDark },
+      { pts: [[-0.052, -0.025, 0.229], [-0.025, -0.035, 0.244], [0.008, -0.032, 0.246], [0.04, -0.018, 0.232]], mat: creaseDark },
+      { pts: [[-0.045, 0.064, 0.208], [-0.018, 0.071, 0.222], [0.012, 0.067, 0.225]], mat: creaseLight },
+      { pts: [[0.018, -0.052, 0.224], [0.039, -0.043, 0.232], [0.056, -0.025, 0.219]], mat: creaseLight },
+    ];
+    for (const crease of creasePaths) {
+      const curve = new THREE.CatmullRomCurve3(crease.pts.map((p) => new THREE.Vector3(...p as [number, number, number])));
+      this.glove.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.0024, 5, false), crease.mat));
+    }
     this.glove.add(body, cuff, band, thumb, knuck, patch);
     this.glove.scale.setScalar(0.8);
     this.group.traverse((o) => {
@@ -103,7 +116,7 @@ class Arm {
       this.punchTime = Math.max(0, this.punchTime - dt);
       if (this.punchTime === 0) this.punchStrength = 0;
     }
-    const k = 1 - Math.exp(-dt * 34);
+    const k = 1 - Math.exp(-dt * 52);
     const prev = this.a.copy(this.pos);
     this.pos.lerp(target, k);
     this.vel = this.pos.distanceTo(prev) / Math.max(dt, 1e-3);

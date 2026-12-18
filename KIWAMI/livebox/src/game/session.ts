@@ -769,6 +769,7 @@ class Session {
       ratingPct: Math.round(r.pct),
       sessionProgress: total ? Math.min(1, this.elapsed / total) : 0,
       combo: this.combo,
+      punchCount: this.punches.L + this.punches.R,
       accuracy: Math.round(this.accuracy()),
       coordination: Math.round(this.coordination()),
       reactionMs: rms,

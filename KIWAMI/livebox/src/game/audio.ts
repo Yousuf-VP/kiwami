@@ -18,13 +18,14 @@ class AudioEngine {
   init() {
     if (this.ctx) {
       if (this.ctx.state === "suspended") void this.ctx.resume();
+      if (this.musicMode !== "off" && this.track?.paused) void this.track.play().catch(() => {});
       return;
     }
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
-    this.track = new Audio("../assets/livebox.mp3");
+    this.track = new Audio(new URL("../assets/livebox.mp3", document.baseURI).href);
     this.track.loop = true;
     this.track.preload = "auto";
     this.master = ctx.createGain();
@@ -58,7 +59,10 @@ class AudioEngine {
     src.start();
     this.apply();
     settingsStore.subscribe(() => this.apply());
-    if (this.musicMode !== "off" && this.track) void this.track.play().catch(() => {});
+    if (this.musicMode !== "off" && this.track) {
+      this.track.currentTime = 0;
+      void this.track.play().catch(() => {});
+    }
     this.timer = window.setInterval(() => this.tick(), 30);
     this.nextTime = ctx.currentTime + 0.1;
   }
@@ -78,7 +82,7 @@ class AudioEngine {
     if (this.ctx) this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
     if (!this.track) return;
     if (mode === "off") this.track.pause();
-    else if (this.ctx?.state === "running") void this.track.play().catch(() => {});
+    else if (this.track.paused) void this.track.play().catch(() => {});
   }
 
   /* ---------- primitives ---------- */

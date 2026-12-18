@@ -105,6 +105,7 @@ class Session {
   private coordErr = 0;
   private reactions: number[] = [];
   private oppEnergy = 1;
+  private playerEnergy = 1;
   private roundTarget = 10;
   private roundProg = 0;
   private roundObjDone = false;
@@ -150,6 +151,7 @@ class Session {
     this.coordErr = 0;
     this.reactions = [];
     this.oppEnergy = 1;
+    this.playerEnergy = 1;
     this.objDone = 0;
     this.objTotal = mode === "circuit" ? STATIONS.length : 0;
     this.elapsed = 0;
@@ -491,6 +493,7 @@ class Session {
     this.target = null;
     if (p.kind === "pattern") this.coordErr += Math.max(1, p.steps.length - p.idx);
     if (p.dodge) {
+      this.playerEnergy = Math.max(0, this.playerEnergy - 0.14);
       this.on({ t: "resolve", ok: false });
       this.hitFlash = 1;
       audio.hurt();
@@ -767,6 +770,7 @@ class Session {
       reactionMs: rms,
       feedback: this.fb,
       oppEnergy: this.oppEnergy,
+      playerEnergy: this.playerEnergy,
       hit: this.hitFlash,
       free: this.mode === "free",
       hold: this.holding,

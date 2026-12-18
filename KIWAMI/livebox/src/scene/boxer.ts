@@ -233,11 +233,11 @@ export class Boxer {
     const intensity = clamp(power, 0.35, 1.5);
     const radius = 0.018 + Math.min(0.012, this.bruiseMarks.length * 0.0008);
     const material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color().setHSL(0.94, 0.28 + intensity * 0.08, 0.25),
+      color: new THREE.Color(0x9f0018),
       roughness: 1,
       metalness: 0,
       transparent: true,
-      opacity: 0.34 + Math.min(0.16, intensity * 0.08),
+      opacity: 0.52 + Math.min(0.12, intensity * 0.08),
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -3,

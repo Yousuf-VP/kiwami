@@ -1,3 +1,4 @@
+/* Keep the production LIVEBOX bundle in sync with the tracking loader. */
 import type { HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { createStore, settingsStore } from "./store";
 

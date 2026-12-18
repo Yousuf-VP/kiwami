@@ -85,6 +85,10 @@ export function createGameplay({THREE,scene,camera,renderer}){
  }
 
  let state="menu",score=0,best=0,combo=0,bestCombo=0,sliced=0,elapsed=0,lastSlice=0,wave=0,lastPointer=null,lastPointerAt=0,audio=null,lastSound=0,hud,msgTimer=0,impactTimer=0;
+ const bgMusic=new Audio(new URL("../../assets/handninja.mp3",import.meta.url).href);bgMusic.loop=true;bgMusic.preload="auto";bgMusic.volume=.34;
+ function playBackgroundMusic(){if(bgMusic.paused){const p=bgMusic.play();if(p&&typeof p.catch==="function")p.catch(()=>{});}}
+ function stopBackgroundMusic(reset=false){bgMusic.pause();if(reset){try{bgMusic.currentTime=0}catch(_){}}}
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)bgMusic.pause();else if(state==="playing")playBackgroundMusic();});
  let waveQueue=[],waveSpawnClock=0,waveActive=false,waveIntermission=0;
  try{best=Number(localStorage.getItem("ff-classic-best")||0)}catch(_){}
  function makeUI(){
@@ -110,11 +114,11 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
  function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;bladeGeometryDirty=true;blade.visible=false;blade.geometry.dispose();blade.geometry=new THREE.BufferGeometry()}
  function clearAll(){hud.classList.remove("bomb-finale","game-over-reveal","anime-impact","anime-whiteout","anime-aftermath");fruits.forEach(f=>scene.remove(f.mesh));parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
- function start(){clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
- function pause(){if(state!=="playing")return;state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
- function resume(){if(state!=="paused")return;state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
- function returnToMenu(){state="menu";document.body.classList.remove("is-playing","game-overlay-active");document.body.dataset.playMode="false";hideOverlay();clearAll();updateHud(true)}
- function endGame(reason){if(state!=="playing")return;waveQueue.length=0;waveActive=false;cinematicImpact(1.35);state="gameover";hud.classList.remove("bomb-finale");hud.classList.add("game-over-reveal");document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();if(score>best){best=score;try{localStorage.setItem("ff-classic-best",String(best))}catch(_){}}
+ function start(){playBackgroundMusic();clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
+ function pause(){if(state!=="playing")return;stopBackgroundMusic();state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
+ function resume(){if(state!=="paused")return;playBackgroundMusic();state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
+ function returnToMenu(){stopBackgroundMusic(true);state="menu";document.body.classList.remove("is-playing","game-overlay-active");document.body.dataset.playMode="false";hideOverlay();clearAll();updateHud(true)}
+ function endGame(reason){if(state!=="playing")return;stopBackgroundMusic();waveQueue.length=0;waveActive=false;cinematicImpact(1.35);state="gameover";hud.classList.remove("bomb-finale");hud.classList.add("game-over-reveal");document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();if(score>best){best=score;try{localStorage.setItem("ff-classic-best",String(best))}catch(_){}}
   updateHud(true);submitGameScore("hand-ninja",score,{best_combo:bestCombo,fruits_sliced:sliced,survival_ms:Math.round(elapsed*1000)}).catch(()=>{});overlay("RUN COMPLETE · "+timeText(),"GAME OVER",reason+" Final score: "+score+" · Fruits sliced: "+sliced+" · Best combo: "+bestCombo+".",false)}
  function spawnWave(){
   if(state!=="playing"||waveActive)return;

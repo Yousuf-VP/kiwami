@@ -1,5 +1,6 @@
 /* Keep the production LIVEBOX bundle in sync with the tracking loader. */
 import type { HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
+import DepthWorker from "./depth.worker?worker&inline";
 import { createStore, settingsStore } from "./store";
 
 export interface V3 {
@@ -99,6 +100,12 @@ interface Slot {
   speed: number;
   conf: number;
   lastT: number;
+  prevRelDepth: number | null;
+  depthExt: number;
+  depthFrameAt: number;
+  depthForward: number;
+  maxExtSinceDepth: number;
+  punchArmed: boolean;
 }
 const newSlot = (): Slot => ({
   filters: Array.from({ length: 63 }, () => new OneEuro(1.6, 24)),
@@ -114,6 +121,12 @@ const newSlot = (): Slot => ({
   speed: 0,
   conf: 0,
   lastT: 0,
+  prevRelDepth: null,
+  depthExt: 1,
+  depthFrameAt: 0,
+  depthForward: 0,
+  maxExtSinceDepth: 1,
+  punchArmed: true,
 });
 
 interface Neutral {
@@ -176,6 +189,12 @@ class Tracker {
   private errors = 0;
   private loading: Promise<void> | null = null;
   private aspect = 4 / 3;
+  private depthWorker: Worker | null = null;
+  private depthBusy = false;
+  private lastDepthCapture = 0;
+  private depthFrame: { data: Float32Array; width: number; height: number; at: number } | null = null;
+  private depthPolarity = 1;
+  private depthPolarityVotes = 0;
 
   /* ---------- devices ---------- */
   async listDevices(): Promise<MediaDeviceInfo[]> {
@@ -231,6 +250,7 @@ class Tracker {
     this.aspect = (st.width || 640) / (st.height || 480);
     trackStore.set({ camera: "live", w: st.width || 640, h: st.height || 480, deviceLabel: track?.label || "Camera" });
     this.running = true;
+    this.initDepthModel();
     void this.ensureModels();
     this.schedule();
     return true;
@@ -393,6 +413,7 @@ class Tracker {
     this.lastTs = ts;
     const now = t0;
     const hr = this.hands!.detectForVideo(video, ts);
+    this.requestDepthFrame(video, now);
     this.frame++;
     if (this.frame % 2 === 0 || now - this.poseSeen > 600) {
       const pr = this.pose!.detectForVideo(video, ts + 0.5);
@@ -540,6 +561,50 @@ class Tracker {
     }
   }
 
+  private sampleDepth(frame: { data: Float32Array; width: number; height: number }, x: number, y: number): number | null {
+    const cx = Math.max(0, Math.min(frame.width - 1, Math.round(x * (frame.width - 1))));
+    const cy = Math.max(0, Math.min(frame.height - 1, Math.round(y * (frame.height - 1))));
+    let sum = 0, count = 0;
+    for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) {
+      const xx = cx + ox, yy = cy + oy;
+      if (xx < 0 || yy < 0 || xx >= frame.width || yy >= frame.height) continue;
+      const v = frame.data[yy * frame.width + xx];
+      if (Number.isFinite(v)) { sum += v; count++; }
+    }
+    return count ? sum / count : null;
+  }
+
+  private initDepthModel() {
+    if (this.depthWorker) return;
+    try {
+      const worker = new DepthWorker();
+      this.depthWorker = worker;
+      worker.onmessage = (event: MessageEvent) => {
+        const data = event.data;
+        if (data?.type === "depth" && data.buffer) {
+          this.depthFrame = { data: new Float32Array(data.buffer), width: data.width, height: data.height, at: data.at };
+          this.depthBusy = false;
+        } else if (data?.type === "error") {
+          this.depthBusy = false;
+          console.warn("LIVEBOX depth model:", data.message);
+        }
+      };
+      worker.onerror = () => { this.depthBusy = false; };
+    } catch (error) {
+      console.warn("LIVEBOX depth worker unavailable:", error);
+    }
+  }
+
+  private requestDepthFrame(video: HTMLVideoElement, now: number) {
+    if (!this.depthWorker || this.depthBusy || now - this.lastDepthCapture < 320) return;
+    this.depthBusy = true;
+    this.lastDepthCapture = now;
+    void createImageBitmap(video).then((bitmap) => {
+      if (!this.running || !this.depthWorker) { bitmap.close(); this.depthBusy = false; return; }
+      this.depthWorker.postMessage({ type: "frame", bitmap, at: now }, [bitmap]);
+    }).catch(() => { this.depthBusy = false; });
+  }
+
   private derive(now: number) {
     const poseFresh = now - this.poseSeen < 500;
     const sset = settingsStore.get();
@@ -620,7 +685,8 @@ class Tracker {
         h.ry = h.ry * 0.2 + ryT * 0.8;
         if (h.source === "hand") {
           const base = (s === 0 ? nn.sizeL : nn.sizeR) || 0.1;
-          const ext = slot.size / base;
+          const shoulderScale = body && n ? Math.hypot((p[11].x - p[12].x) * this.aspect, p[11].y - p[12].y) / Math.max(0.001, n.sw) : 1;
+          const ext = slot.size / base / Math.max(0.72, shoulderScale);
           h.ext = Math.max(0.6, Math.min(3, ext));
           h.fist = slot.fist;
           h.open = slot.fist < 0.28;
@@ -633,32 +699,64 @@ class Tracker {
         h.ext += (1 - h.ext) * 0.1;
         h.up = false;
       }
-      // punch detection
+      // Depth-aware punch detection: require real hand extension plus forward
+      // depth motion. Wrist twitch/sideways travel alone can never score.
       const dt = slot.lastT ? Math.max(0.01, (now - slot.lastT) / 1000) : 0.033;
       slot.lastT = now;
       if (h.source === "hand" && lost < 60) {
-        const nn = n;
-        const sw = nn ? nn.sw : 0.3;
         const dx = (slot.wrist.x - slot.prevWrist.x) * this.aspect;
         const dy = slot.wrist.y - slot.prevWrist.y;
-        const spd = Math.hypot(dx, dy) / sw / dt;
+        const spd = Math.hypot(dx, dy) / (n?.sw || 0.3) / dt;
         slot.speed = slot.speed * 0.25 + spd * 0.75;
         h.speed = slot.speed;
-        const ev = (h.ext - slot.prevExt) / dt;
+        const extDelta = h.ext - slot.prevExt;
+        const ev = extDelta / dt;
         slot.extVel = slot.extVel * 0.2 + ev * 0.8;
         slot.prevExt = h.ext;
-        // Detect forward extension primarily from apparent hand-size growth.
-        // A punch toward the camera can have very little 2D wrist travel, so
-        // relying on wrist velocity alone misses it on ordinary webcams.
-        const extDelta = h.ext - slot.prevExt;
-        const reach = h.ext >= 1.075 && (slot.extVel > 0.20 / sens || extDelta > 0.014);
-        const fastDrive = slot.speed > 1.75 / sens && h.ext > 1.015;
-        const extending = slot.extVel > 0.38 / sens && h.ext > 1.035;
-        const punchSpeed = Math.max(slot.extVel / (1.25 / sens), slot.speed / (2.5 / sens), extDelta * 18);
-        // A slightly longer cooldown avoids duplicate events from one extension,
-        // while the relaxed threshold catches slower camera-based punches.
-        if ((reach || fastDrive || extending) && now - slot.lastPunch > 240 && dt < 0.45) {
+        slot.maxExtSinceDepth = Math.max(slot.maxExtSinceDepth, h.ext);
+
+        const df = this.depthFrame;
+        if (df && now - df.at < 850 && df.at > slot.depthFrameAt && body) {
+          const handX = (slot.lm[0].x + slot.lm[5].x + slot.lm[9].x + slot.lm[13].x + slot.lm[17].x) / 5;
+          const handY = (slot.lm[0].y + slot.lm[5].y + slot.lm[9].y + slot.lm[13].y + slot.lm[17].y) / 5;
+          const shoulderX = (p[11].x + p[12].x) / 2;
+          const shoulderY = (p[11].y + p[12].y) / 2;
+          const handDepth = this.sampleDepth(df, 1 - handX, handY);
+          const bodyDepth = this.sampleDepth(df, 1 - shoulderX, shoulderY);
+          if (handDepth !== null && bodyDepth !== null) {
+            const relativeDepth = handDepth - bodyDepth;
+            if (slot.prevRelDepth !== null) {
+              const dDepth = relativeDepth - slot.prevRelDepth;
+              const dExt = slot.maxExtSinceDepth - slot.depthExt;
+              if (Math.abs(dExt) > 0.018 && Math.abs(dDepth) > 0.008) {
+                const vote = Math.sign(dExt * dDepth);
+                this.depthPolarityVotes += vote;
+                this.depthPolarityVotes = Math.max(-9, Math.min(9, this.depthPolarityVotes));
+                if (Math.abs(this.depthPolarityVotes) >= 3) this.depthPolarity = Math.sign(this.depthPolarityVotes);
+              }
+              slot.depthForward = dDepth * this.depthPolarity;
+            }
+            slot.prevRelDepth = relativeDepth;
+            slot.depthExt = slot.maxExtSinceDepth;
+            slot.depthFrameAt = df.at;
+            slot.maxExtSinceDepth = h.ext;
+          }
+        }
+
+        // MediaPipe's wrist Z is a low-latency secondary depth cue; Depth
+        // Anything supplies the independent per-pixel scene-depth estimate.
+        const mpForward = slot.prevWrist.z - slot.wrist.z;
+        const depthFresh = !!df && now - df.at < 650;
+        const modelForward = depthFresh && slot.depthForward > 0.014;
+        const landmarkForward = mpForward > 0.022;
+        const extended = h.ext >= 1.14 && slot.extVel > 0.16 / sens;
+        const forwardConfirmed = depthFresh ? modelForward && landmarkForward : false;
+        if (!slot.punchArmed && h.ext < 1.075) slot.punchArmed = true;
+        if (slot.punchArmed && extended && forwardConfirmed && now - slot.lastPunch > 430 && dt < 0.18) {
           slot.lastPunch = now;
+          slot.punchArmed = false;
+          const depthPower = Math.min(slot.depthForward / 0.045, mpForward / 0.07);
+          const punchSpeed = Math.max(0.55, Math.min(1.5, slot.extVel / 1.1 + depthPower * 0.35));
           const power = Math.min(1.5, Math.max(0.45, punchSpeed));
           this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.8 + 0.4 * h.fist), t: now });
           if (this.punches.length > 20) this.punches.shift();
@@ -668,6 +766,8 @@ class Tracker {
         h.speed = slot.speed;
         slot.extVel = 0;
         slot.prevExt = h.ext;
+        slot.maxExtSinceDepth = h.ext;
+        if (h.ext < 1.075) slot.punchArmed = true;
       }
     }
     f.guard = f.left.present && f.right.present && f.left.up && f.right.up && Math.abs(f.left.rx) < 1.6 && Math.abs(f.right.rx) < 1.6;

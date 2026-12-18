@@ -38,6 +38,8 @@ class Engine {
   private fov = 55;
   private offX = 0;
   private shake = 0;
+  private damageVignette = 0;
+  private damageOverlay: HTMLDivElement | null = null;
   private fpBlend = 0;
   private tier: "low" | "medium" | "high" = "high";
   private scale = 1;
@@ -70,6 +72,11 @@ class Engine {
     r.shadowMap.type = THREE.PCFShadowMap;
     r.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
     container.appendChild(r.domElement);
+    const damage = document.createElement("div");
+    damage.setAttribute("aria-hidden", "true");
+    damage.style.cssText = "position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity 90ms linear;background:radial-gradient(ellipse at center, transparent 42%, rgba(150,0,12,0.12) 62%, rgba(190,0,18,0.72) 100%),linear-gradient(0deg,rgba(120,0,10,0.12),rgba(120,0,10,0.12));";
+    container.appendChild(damage);
+    this.damageOverlay = damage;
     this.arena = new Arena(this.scene, r);
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
@@ -200,7 +207,7 @@ class Engine {
         this.fx.burst(head, 8, 0xffffff, 1.6, 3, 0.4);
         this.arena.crowd.react(0.25);
         this.arena.flash(0.15);
-        this.shake = rm ? 0 : Math.max(this.shake, 0.25);
+        this.shake = rm ? 0 : Math.max(this.shake, 0.8);
         break;
       }
       case "slip":
@@ -312,7 +319,7 @@ class Engine {
         this.markers.group.visible = false;
       }
     }
-    this.screenT += dt;
+    this.screenT += dt;\n    this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);\n    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);
     // sustained camera damping after transition into the ring
     if (inGame) this.lamb += ((this.screenT > 1.8 ? 14 : 2.4) - this.lamb) * Math.min(1, dt * 4);
     else this.lamb += (1.6 - this.lamb) * Math.min(1, dt * 3);

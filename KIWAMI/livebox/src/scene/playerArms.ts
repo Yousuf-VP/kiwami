@@ -2,8 +2,8 @@ import * as THREE from "three";
 import type { Glove } from "../game/input";
 import { bumpTexture } from "./textures";
 
-const L1 = 0.31;
-const L2 = 0.28;
+const L1 = 0.58;
+const L2 = 0.52;
 const UP = new THREE.Vector3(0, 1, 0);
 const TRAIL = 16;
 
@@ -29,6 +29,8 @@ class Arm {
   private e = new THREE.Vector3();
   private d = new THREE.Vector3();
   private q = new THREE.Quaternion();
+  private punchTime = 0;
+  private punchStrength = 0;
 
   constructor(side: number, mats: { skin: THREE.Material; sleeve: THREE.Material; glove: THREE.Material; white: THREE.Material; trim: THREE.Material; dark: THREE.Material }, trailColor: number) {
     this.side = side;
@@ -87,9 +89,20 @@ class Arm {
     mesh.scale.set(1, Math.max(0.01, len), 1);
   }
 
+  triggerPunch(power: number) {
+    this.punchTime = 0.22;
+    this.punchStrength = Math.max(this.punchStrength, Math.min(1, 0.55 + power * 0.3));
+  }
+
   update(dt: number, g: Glove, camSens: number) {
     // glove target smoothing (tight follow = low latency)
     const target = this.c.set(g.x, g.y, g.z);
+    if (this.punchTime > 0) {
+      const progress = 1 - this.punchTime / 0.22;
+      target.z -= Math.sin(progress * Math.PI) * 0.2 * this.punchStrength;
+      this.punchTime = Math.max(0, this.punchTime - dt);
+      if (this.punchTime === 0) this.punchStrength = 0;
+    }
     const k = 1 - Math.exp(-dt * 34);
     const prev = this.a.copy(this.pos);
     this.pos.lerp(target, k);
@@ -174,6 +187,9 @@ export class PlayerArms {
   setVisible(v: boolean) {
     this.group.visible = v;
     this.trails.visible = v;
+  }
+  triggerPunch(hand: "L" | "R", power: number) {
+    (hand === "L" ? this.left : this.right).triggerPunch(power);
   }
   update(dt: number, l: Glove, r: Glove, camSens: number, trails: boolean) {
     this.left.update(dt, l, camSens);

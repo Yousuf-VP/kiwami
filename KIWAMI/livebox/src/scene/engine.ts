@@ -200,6 +200,7 @@ class Engine {
         }
         break;
       case "hit": {
+        this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
         const head = b.headWorld(this.tmpV);
         head.x += e.hand === "L" ? -0.1 : 0.1;

@@ -127,8 +127,8 @@ interface Neutral {
 }
 
 const HAND_LINES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
-const POSE_LINES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
-const POSE_IDX = [0, 11, 12, 13, 14, 15, 16, 23, 24];
+const POSE_LINES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [28, 30], [27, 31], [28, 32]];
+const POSE_IDX = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
 
 export const trackStore = createStore<TrackStatus>({
   camera: "off",
@@ -281,17 +281,17 @@ class Tracker {
               baseOptions: { modelAssetPath: handUrl, delegate: d },
               runningMode: "VIDEO",
               numHands: 2,
-              minHandDetectionConfidence: 0.5,
-              minHandPresenceConfidence: 0.5,
-              minTrackingConfidence: 0.5,
+              minHandDetectionConfidence: 0.58,
+              minHandPresenceConfidence: 0.58,
+              minTrackingConfidence: 0.58,
             });
             const p = await mod.PoseLandmarker.createFromOptions(fileset, {
               baseOptions: { modelAssetPath: poseUrl, delegate: d },
               runningMode: "VIDEO",
               numPoses: 1,
-              minPoseDetectionConfidence: 0.5,
-              minPosePresenceConfidence: 0.5,
-              minTrackingConfidence: 0.5,
+              minPoseDetectionConfidence: 0.55,
+              minPosePresenceConfidence: 0.55,
+              minTrackingConfidence: 0.58,
             });
             return [h, p] as const;
           } catch (error) {
@@ -430,7 +430,7 @@ class Tracker {
       if (POSE_IDX.includes(i)) {
         let f = this.poseFilters.get(i);
         if (!f) {
-          f = [new OneEuro(1.2, 6), new OneEuro(1.2, 6)];
+          f = [new OneEuro(1.8, 9), new OneEuro(1.8, 9)];
           this.poseFilters.set(i, f);
         }
         if (now - this.poseSeen > 700) {

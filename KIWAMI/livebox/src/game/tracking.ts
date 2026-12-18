@@ -1,5 +1,6 @@
 /* Keep the production LIVEBOX bundle in sync with the tracking loader. */
 import type { HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
+import DepthWorker from "./depth.worker?worker&inline";
 import { createStore, settingsStore } from "./store";
 
 export interface V3 {
@@ -576,7 +577,7 @@ class Tracker {
   private initDepthModel() {
     if (this.depthWorker) return;
     try {
-      const worker = new Worker(new URL("./depth.worker.ts", import.meta.url), { type: "module" });
+      const worker = new DepthWorker();
       this.depthWorker = worker;
       worker.onmessage = (event: MessageEvent) => {
         const data = event.data;

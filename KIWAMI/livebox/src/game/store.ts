@@ -244,7 +244,7 @@ function save(key: string, v: unknown) {
   }
 }
 
-export const settingsStore = createStore<Settings>({ ...DEFAULT_SETTINGS, ...load<Partial<Settings>>("livebox.settings", {}) });
+export const settingsStore = createStore<Settings>({ ...DEFAULT_SETTINGS, ...load<Partial<Settings>>("livebox.settings", {}), impactEffects: true });
 settingsStore.subscribe(() => save("livebox.settings", settingsStore.get()));
 export const useSettings = <R,>(sel: (s: Settings) => R) => useStore(settingsStore, sel);
 

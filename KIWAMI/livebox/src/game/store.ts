@@ -47,6 +47,7 @@ export interface Settings {
   uiScale: number;
   highContrast: boolean;
   clearIndicators: boolean;
+  impactEffects: boolean;
   playerName: string;
 }
 
@@ -69,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   uiScale: 1,
   highContrast: false,
   clearIndicators: false,
+  impactEffects: true,
   playerName: "PLAYER ONE",
 };
 

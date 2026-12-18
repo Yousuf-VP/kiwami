@@ -6,8 +6,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700;800&family=Fredoka:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./leaderboard.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module" src="./js/main.js"></script>
+<script type="module" src="./js/leaderboard.js"></script>
 </head><body>
 <div id="mobileRequired" class="mobile-required" hidden role="status" aria-live="polite"><div class="mobile-required-card"><span class="mobile-required-mark">KIWAMI / HN</span><h1>MOBILE<br><em>ONLY</em></h1><p>HAND NINJA is designed for phones and touch-first devices. Open this experience on a mobile device to play.</p><span class="mobile-required-note">PORTRAIT + LANDSCAPE SUPPORTED</span></div></div>
 
@@ -27,6 +29,7 @@
 <section class="menu-panel" aria-label="Main menu">
 <div class="panel-kicker">MAIN MENU <span>HN / 001</span></div>
 <button class="menu-action primary-action" id="playButton" data-hand-click><span class="action-icon">▶</span><span><strong>PLAY</strong><small>ENTER THE FRENZY</small></span><span class="action-arrow">↗</span></button>
+<button class="menu-action" id="leaderboardButton" data-hand-click><span class="action-icon">🏆</span><span><strong>LEADERBOARD</strong><small>GLOBAL NINJA RANKINGS</small></span><span class="action-arrow">↗</span></button>
 <button class="menu-action" id="howButton" data-hand-click><span class="action-icon">◎</span><span><strong>HOW TO PLAY</strong><small>LEARN THE GAME RULES</small></span><span class="action-arrow">↗</span></button>
 <button class="menu-action" id="settingsButton" data-hand-click><span class="action-icon">⚙</span><span><strong>SETTINGS</strong><small>TRACKING & ACCESSIBILITY</small></span><span class="action-arrow">↗</span></button>
 <div class="panel-divider"></div>

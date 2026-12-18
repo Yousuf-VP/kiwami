@@ -114,7 +114,7 @@ export default function Settings() {
             <>
               <Toggle value={s.mute} onChange={(v) => up({ mute: v })} label="Mute all" />
               <Slider label="Master volume" value={s.master} min={0} max={1} step={0.05} onChange={(v) => up({ master: v })} fmt={(v) => Math.round(v * 100) + "%"} />
-              <Slider label="Music volume" value={s.music} min={0} max={1} step={0.05} onChange={(v) => up({ music: v })} fmt={(v) => Math.round(v * 100) + "%"} />
+              <p className="text-xs text-slate-400">Background music is disabled. Arena ambience, bells, crowd reactions and impact effects remain controlled by Effects volume.</p>
               <Slider label="Effects volume" value={s.sfx} min={0} max={1} step={0.05} onChange={(v) => up({ sfx: v })} fmt={(v) => Math.round(v * 100) + "%"} />
               <div className="flex gap-2"><Btn variant="ghost" onClick={() => audio.bell(2)}>Test bell</Btn><Btn variant="ghost" onClick={() => audio.cheer(1)}>Test crowd</Btn><Btn variant="ghost" onClick={() => audio.punch(1)}>Test punch</Btn></div>
             </>

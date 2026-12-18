@@ -105,6 +105,7 @@ export default function Hud() {
         <div className="slant bg-[#03060d]/80 py-1.5 pl-6 pr-4 text-right">
           <div className="font-display text-xs font-bold uppercase tracking-[0.25em] text-slate-400">Score</div>
           <div className="font-display text-3xl font-extrabold tabular-nums leading-none text-white sm:text-5xl">{h.score.toLocaleString()}</div>
+          <div className="mt-1 font-display text-xs font-bold uppercase tracking-widest text-cyan-200 sm:text-sm">Punches <span className="ml-1 text-lg text-white sm:text-xl">{h.punchCount}</span></div>
           <div className="mt-1 flex items-center justify-end gap-3">
             {h.combo > 1 && <span className="font-display text-lg font-bold text-amber-300">x{h.combo}</span>}
             {!free && (

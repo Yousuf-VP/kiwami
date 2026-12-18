@@ -204,7 +204,7 @@ class Engine {
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
         this.camera.updateMatrixWorld(true);
         const playerGlove = (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
-        const impact = b.addDamageAt(playerGlove, e.power);
+        const impact = settingsStore.get().impactEffects ? b.addDamageAt(playerGlove, e.power) : playerGlove;
         this.fx.burst(impact, 18, e.hand === "L" ? 0x22d3ee : 0xfb923c, 2.6, 4, 0.55);
         this.fx.burst(impact, 8, 0xffffff, 1.6, 3, 0.4);
         this.arena.crowd.react(0.25);

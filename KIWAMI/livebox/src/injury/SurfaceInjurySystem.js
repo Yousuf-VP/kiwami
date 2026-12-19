@@ -1,5 +1,10 @@
 import {
   BufferGeometry,
+  CircleGeometry,
+  ConeGeometry,
+  Group,
+  MeshStandardMaterial,
+  Ray,
   Float32BufferAttribute,
   Mesh,
   ShaderMaterial,
@@ -226,6 +231,7 @@ class Patch {
 export class SurfaceInjurySystem {
   constructor({
     garments = [],
+    floor,
     random = Math.random,
     config = {},
     enabled = false,
@@ -235,6 +241,13 @@ export class SurfaceInjurySystem {
     if (!Number.isFinite(this.cfg.step) || this.cfg.step <= 0)
       this.cfg.step = tuning.step;
     this.random = random;
+    this.floor = floor;
+    this.effects = new Group();
+    floor?.scene.add(this.effects);
+    this.dropGeo = new ConeGeometry(1, 1, 5);
+    this.markGeo = new CircleGeometry(1, 9).rotateX(-Math.PI / 2);
+    this.dropMat = new MeshStandardMaterial({ color: 0x6d1824, roughness: 0.26 });
+    this.markMat = new MeshStandardMaterial({ color: 0x4a1b28, roughness: 0.83 });
     this.garments = garments;
     this.poseFrame = 0;
     this.posed = new WeakMap();
@@ -255,9 +268,17 @@ export class SurfaceInjurySystem {
     this.cuts = [];
     this.stains = [];
     this.acc = 0;
+    this.effects.clear();
+    this.drops = [];
+    this.floorMarks = [];
   }
   dispose() {
     this.reset();
+    this.effects.removeFromParent();
+    this.dropGeo.dispose();
+    this.markGeo.dispose();
+    this.dropMat.dispose();
+    this.markMat.dispose();
     this.posed = new WeakMap();
     this.cache = new WeakMap();
     this.garments = [];
@@ -267,6 +288,8 @@ export class SurfaceInjurySystem {
     this.enabled = enabled;
     this.reducedMotion = reducedMotion;
     for (const p of this.patches) p.obj.visible = enabled;
+    for (const drop of this.drops) drop.mesh.visible = enabled && !reducedMotion;
+    this.effects.visible = enabled;
   }
   hit({ object: m, faceIndex: f, point, power = 1 }) {
     if (
@@ -339,10 +362,13 @@ export class SurfaceInjurySystem {
     }
     return pose.vertices;
   }
-  contact(point) {
+  contact(point, from) {
     const c = this.cfg;
-    let best = c.contact,
-      found;
+    const direction = from ? point.clone().sub(from) : null;
+    const ray = direction ? new Ray(from, direction.clone().normalize()) : null;
+    let best = direction ? direction.length() + 1e-8 : c.contact;
+    if (ray && best <= 1e-8) return false;
+    let found;
     for (const m of this.garments) {
       if (!m?.visible || !m.geometry?.attributes.position) continue;
       const vertices = this.garmentPose(m),
@@ -366,7 +392,8 @@ export class SurfaceInjurySystem {
           continue;
         t.set(a, b, d);
         if (t.getArea() < 1e-13) continue;
-        const gap = t.closestPointToPoint(point, q).distanceTo(point);
+        if (ray && !ray.intersectTriangle(a, b, d, false, q)) continue;
+        const gap = ray ? q.distanceTo(from) : t.closestPointToPoint(point, q).distanceTo(point);
         if (gap < best) {
           best = gap;
           found = anchor(m, i / 3, q);
@@ -391,6 +418,47 @@ export class SurfaceInjurySystem {
       this.stains.push({ at: found, patch, age: 0 });
     }
     return true;
+  }
+  releaseDrop(cut) {
+    if (!this.floor || this.reducedMotion || cut.transferred || cut.distance < 0.008 || this.drops.length >= 4) return;
+    const tip = cut.tip;
+    const start = position(tip);
+    const normal = triangle(tip.mesh, tip.ids).getNormal(V());
+    // Leave a tiny gap from the skin so the detached streak reads separately.
+    start.addScaledVector(normal, 0.002);
+    if (start.y <= this.floor.y) return;
+    const mesh = new Mesh(this.dropGeo, this.dropMat);
+    mesh.position.copy(start);
+    mesh.scale.set(0.00115, 0.004, 0.00115);
+    this.effects.add(mesh);
+    this.drops.push({ mesh, speed: 0.06 });
+  }
+  advanceDrops(dt) {
+    if (this.reducedMotion) return;
+    const { y, halfSize } = this.floor ?? {};
+    this.drops = this.drops.filter(drop => {
+      const { mesh } = drop;
+      const next = mesh.position.clone();
+      next.y = Math.max(y, next.y - drop.speed * dt - 4.905 * dt * dt);
+      drop.speed += 9.81 * dt;
+      if (this.garments.length && this.contact(next, mesh.position)) {
+        mesh.removeFromParent();
+        return false;
+      }
+      mesh.position.copy(next);
+      mesh.scale.y = Math.min(0.017, 0.004 + drop.speed * 0.003);
+      if (next.y > y) return true;
+      mesh.removeFromParent();
+      if (Math.abs(next.x) > halfSize || Math.abs(next.z) > halfSize) return false;
+      if (this.floorMarks.length >= 24) this.floorMarks.shift().removeFromParent();
+      const mark = new Mesh(this.markGeo, this.markMat);
+      mark.position.set(next.x, y + 0.0015, next.z);
+      mark.rotation.y = this.random() * Math.PI;
+      mark.scale.set(0.008, 1, 0.0055);
+      this.effects.add(mark);
+      this.floorMarks.push(mark);
+      return false;
+    });
   }
   flow(cut, dt) {
     const c = this.cfg,
@@ -427,7 +495,10 @@ export class SurfaceInjurySystem {
       }
       cut.distance += dist;
       this.extend(cut, a, next, dist);
-      if (this.garments.length && this.contact(next)) return false;
+      if (this.garments.length && this.contact(next)) {
+        cut.transferred = true;
+        return false;
+      }
     }
     if (edge < 0) {
       cut.tip = { ...a, bary };
@@ -473,6 +544,7 @@ export class SurfaceInjurySystem {
     this.acc += seconds;
     while (this.acc + 1e-10 >= c.step) {
       this.acc -= c.step;
+      if (this.drops.length) this.advanceDrops(c.step);
       for (const s of this.stains) {
         if (s.age >= c.fabricSpread) continue;
         s.age = Math.min(c.fabricSpread, s.age + c.step);
@@ -495,9 +567,11 @@ export class SurfaceInjurySystem {
           if (!wet) x.phase = "dry";
         } else if (x.age < x.delay)
           x.phase = x.age < c.freshTime ? "fresh" : "pooling";
-        else
-          x.phase =
-            !this.reducedMotion && this.flow(x, c.step) ? "trickle" : "drying";
+        else if (!this.reducedMotion && this.flow(x, c.step)) x.phase = "trickle";
+        else {
+          this.releaseDrop(x);
+          x.phase = "drying";
+        }
       }
     }
     for (const p of this.patches) {

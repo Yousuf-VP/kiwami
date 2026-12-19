@@ -173,3 +173,31 @@ test("contact uses the current garment transform", () => {
   game.update(0.1);
   assert.equal(s.stains.length, 1);
 });
+
+test("a delayed trail sheds a narrow falling drop and marks only the ring canvas", () => {
+  const floor = new Mesh();
+  const skin = new Mesh(new PlaneGeometry(0.3, 0.3, 8, 8));
+  skin.position.y = 1.5;
+  skin.updateMatrixWorld();
+  const hit = new Raycaster(new Vector3(0.012, 1.52, 1), new Vector3(0, 0, -1)).intersectObject(skin)[0];
+  const system = new SurfaceInjurySystem({ enabled: true, random: () => 0,
+    config: { length: 0.04, speed: 0.025 }, floor: { scene: floor, y: 0, halfSize: 2 } });
+  system.hit(hit);
+  system.update(0.7);
+  assert.equal(system.drops.length, 0);
+  assert.equal(system.floorMarks.length, 0);
+  for (let i = 0; i < 130 && !system.drops.length; i++) system.update(0.025);
+  assert.equal(system.drops.length, 1);
+  const drop = system.drops[0];
+  const height = drop.mesh.position.y;
+  system.update(0.1);
+  assert.ok(drop.mesh.position.y < height);
+  assert.ok(drop.mesh.scale.y > drop.mesh.scale.x * 4);
+  system.update(0.6);
+  assert.equal(system.drops.length, 0);
+  assert.equal(system.floorMarks.length, 1);
+  assert.ok(system.floorMarks[0].position.y < 0.002);
+  system.reset();
+  assert.equal(system.effects.children.length, 0);
+  system.dispose();
+});

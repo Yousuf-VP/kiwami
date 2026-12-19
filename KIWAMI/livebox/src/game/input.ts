@@ -43,6 +43,7 @@ class Input {
   punches: PunchEvent[] = [];
   private keys = new Set<string>();
   private kExt = [0, 0];
+  private kTarget = [{ x: -0.22, y: -0.12 }, { x: 0.22, y: -0.12 }];
   private kLean = 0;
   private kDuck = 0;
   private attached = false;
@@ -66,6 +67,12 @@ class Input {
   }
   private kPunch(i: number) {
     this.kExt[i] = 1;
+    // Pick a varied, visible contact point on the opponent's torso for keyboard punches.
+    const side = i === 0 ? -1 : 1;
+    this.kTarget[i] = {
+      x: side * (0.12 + Math.random() * 0.18),
+      y: -0.28 + Math.random() * 0.38,
+    };
     this.punches.push({ hand: i === 0 ? "L" : "R", power: 0.9, t: performance.now() });
   }
 
@@ -86,7 +93,8 @@ class Input {
         if (h.present) {
           g.x = Math.max(-0.68, Math.min(0.68, h.rx * sc));
           g.y = Math.max(-0.42, Math.min(0.18, -0.25 - h.ry * sc));
-          g.z = Math.max(-0.9, Math.min(-0.38, -0.52 - (h.ext - 1) * 0.35));
+          // Hand depth follows tracked extension so camera punches visibly reach the opponent.
+          g.z = Math.max(-1.85, Math.min(-0.62, -0.72 - (h.ext - 1) * 0.56));
         } else {
           // Keep the visible hands up near the chin when tracking briefly drops.
           g.x = side * 0.25;
@@ -124,9 +132,11 @@ class Input {
       [f.left, f.right].forEach((g, i) => {
         const e = Math.sin(Math.min(1, this.kExt[i]) * Math.PI * 0.5);
         g.present = true;
-        g.x = (i === 0 ? -0.55 : 0.55) * sc + (i === 0 ? 0.25 : -0.25) * e * sc;
-        g.y = -0.12 + (up ? 0.04 : 0) * sc + e * 0.025;
-        g.z = -0.52 - e * 0.45;
+        const guardX = (i === 0 ? -0.55 : 0.55) * sc;
+        g.x = guardX + (this.kTarget[i].x - guardX) * e;
+        g.y = -0.12 + (this.kTarget[i].y + (up ? 0.04 : 0) + 0.12) * e;
+        // Extend the keyboard glove far enough to meet the opponent's torso.
+        g.z = -0.52 - e * 1.28;
         g.ext = 1 + e;
         g.fist = 0.9;
         g.up = up;

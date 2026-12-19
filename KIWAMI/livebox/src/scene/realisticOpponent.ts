@@ -32,7 +32,7 @@ export class RealisticOpponent {
       if (object.material.name === "Skin") skin ??= object;
       if (object.material.name === "Jersey") garments.push(object);
     });
-    if (skin) this.injuries = new OpponentInjuries(skin, garments, true);
+    if (skin) this.injuries = new OpponentInjuries(skin, garments, true, Math.random, parent);
     parent.add(fighter.scene);
     this.ready = true;
   }

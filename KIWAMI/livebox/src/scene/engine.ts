@@ -27,7 +27,7 @@ class Engine {
   arena!: Arena;
   boxer = new Boxer();
   realistic = new RealisticOpponent();
-  private fallbackInjuries = new OpponentInjuries(this.boxer.faceMesh, [], false);
+  private fallbackInjuries = new OpponentInjuries(this.boxer.faceMesh, [], false, Math.random, this.scene);
   arms = new PlayerArms();
   fx = new Particles();
   markers = new TargetMarkers();
@@ -53,6 +53,9 @@ class Engine {
   private tmpV2 = new THREE.Vector3();
   private cheerSfxT = 0;
   private camLean = 0;
+  private punchShake = 0;
+  private punchShakeAge = 0;
+  private punchShakeSide = 1;
   private camDuck = 0;
   private stepT = 0;
   private stepSide: -1 | 1 = 1;
@@ -214,6 +217,11 @@ class Engine {
       case "hit": {
         // Play the matching first-person glove animation when a punch is accepted.
         this.arms.triggerPunch(e.hand, e.power);
+        if (!rm) {
+          this.punchShake = 0.3 + 0.7 * THREE.MathUtils.clamp(e.power, 0, 1);
+          this.punchShakeAge = 0;
+          this.punchShakeSide = e.hand === "L" ? -1 : 1;
+        }
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
         if (settingsStore.get().impactEffects) {
           const injuries = this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries;
@@ -445,6 +453,17 @@ class Engine {
     cam.quaternion.copy(prevQ).slerp(desiredQ, k);
     this.camera.position.copy(cam.position);
     this.camera.quaternion.copy(cam.quaternion);
+    // Apply to the rendered camera only, so recoil never feeds the follow rig.
+    if (rm || screen !== "playing") this.punchShake = 0;
+    if (this.punchShake > 0) {
+      const age = this.punchShakeAge;
+      const kick = this.punchShake * Math.exp(-age * 22) * Math.sin(age * 61 + 0.8);
+      this.camera.translateX(this.punchShakeSide * kick * 0.037);
+      this.camera.translateY(kick * 0.022);
+      this.camera.rotateZ(this.punchShakeSide * kick * 0.018);
+      this.punchShakeAge += dt;
+      if (this.punchShakeAge >= 0.22) this.punchShake = 0;
+    }
     this.fov += (targetFov - this.fov) * Math.min(1, dt * 2.5);
     this.offX += (targetOff - this.offX) * Math.min(1, dt * 2.5);
     this.updateView(Math.abs(this.offX) < 0.001);

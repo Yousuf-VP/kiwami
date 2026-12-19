@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RING } from "./ring";
 import { SurfaceInjurySystem } from "../injury/SurfaceInjurySystem.js";
 
 type FaceAnchor = {
@@ -17,8 +18,9 @@ export class OpponentInjuries {
   private readonly previousMorphs: number[];
 
   constructor(private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>,
-    garments: THREE.Mesh[], imported: boolean, random = Math.random) {
-    this.effect = new SurfaceInjurySystem({ garments, random, enabled: true });
+    garments: THREE.Mesh[], imported: boolean, random = Math.random, scene?: THREE.Scene) {
+    this.effect = new SurfaceInjurySystem({ garments, random, enabled: true, config: { speed: 0.020, length: 0.075 },
+      floor: scene ? { scene, y: RING.platY, halfSize: RING.canvas } : undefined });
     // Sample the bundled opponent's authored rest geometry, not the gloves or
     // changing guard pose. Store triangle barycentrics so contacts follow skinning.
     const proxy = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));

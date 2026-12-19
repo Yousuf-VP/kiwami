@@ -1,4 +1,4 @@
-import type { Mesh, Vector3 } from "three";
+import type { Mesh, Object3D, Vector3 } from "three";
 export interface InjuryTuning {
   bruiseRadius: number;
   bruiseOpacity: number;
@@ -23,6 +23,7 @@ export interface InjuryTuning {
 export const tuning: Readonly<InjuryTuning>;
 export interface InjuryOptions {
   garments?: Mesh[];
+  floor?: { scene: Object3D; y: number; halfSize: number };
   random?: () => number;
   config?: Partial<InjuryTuning>;
   enabled?: boolean;

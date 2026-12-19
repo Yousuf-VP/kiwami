@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { BOWL, Crowd, crowdPositions, rowHeight } from "./crowd";
 import { bannerTexture, floorTexture, ledTexture, ScreenPainter, skyTexture } from "./textures";
-import { RING, buildRing } from "./ring";
+import { RING } from "./ring";
+import { buildHyperRing } from "./hyperRing";
 
 export interface QualityCfg {
   shadow: number;
@@ -13,7 +14,7 @@ export interface QualityCfg {
 
 export class Arena {
   scene: THREE.Scene;
-  ring = buildRing();
+  ring = buildHyperRing();
   crowd: Crowd;
   painter = new ScreenPainter();
   led: THREE.Texture;
@@ -38,7 +39,7 @@ export class Arena {
     scene.environmentIntensity = 0.22;
 
     scene.add(this.ring);
-    this.ring.position.y = 0;
+    this.ring.position.y = RING.platY;
 
     // floor
     const floor = new THREE.Mesh(

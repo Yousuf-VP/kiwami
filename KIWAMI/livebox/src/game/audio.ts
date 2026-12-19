@@ -25,9 +25,8 @@ class AudioEngine {
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
-    this.track = new Audio(new URL("../assets/livebox.mp3", document.baseURI).href);
-    this.track.loop = true;
-    this.track.preload = "auto";
+    // No external music file is bundled; use the built-in synthesized soundtrack.
+    this.track = null;
     this.master = ctx.createGain();
     this.musicBus = ctx.createGain();
     this.sfxBus = ctx.createGain();
@@ -72,14 +71,17 @@ class AudioEngine {
     const s = settingsStore.get();
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.mute ? 0 : s.master, t, 0.05);
-    this.musicBus.gain.setTargetAtTime(0, t, 0.05);
+    this.musicBus.gain.setTargetAtTime(s.mute ? 0 : s.music, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(s.sfx, t, 0.05);
     if (this.track) this.track.volume = s.mute ? 0 : Math.max(0, Math.min(1, s.master * s.music));
   }
 
   setMusic(mode: "off" | "menu" | "game") {
     this.musicMode = mode;
-    if (this.ctx) this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+    if (this.ctx) {
+      const s = settingsStore.get();
+      this.musicBus.gain.setTargetAtTime(mode === "off" || s.mute ? 0 : s.music, this.ctx.currentTime, 0.05);
+    }
     if (!this.track) return;
     if (mode === "off") this.track.pause();
     else if (this.track.paused) void this.track.play().catch(() => {});

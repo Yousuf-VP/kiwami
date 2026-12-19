@@ -140,7 +140,7 @@ class Input {
     if (f.leanState === 0) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
     else if (Math.abs(f.lean) < (this.source === "camera" ? 0.16 : 0.32) || Math.sign(f.lean) !== f.leanState) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
     // Webcam crouches are subtle in a 2D camera; use a lower engage threshold with hysteresis.
-    f.duckState = f.duckState ? f.duck > 0.12 : f.duck > (this.source === "camera" ? 0.20 : 0.34);
+    f.duckState = f.duckState ? f.duck > (this.source === "camera" ? 0.22 : 0.34) : f.duck > (this.source === "camera" ? 0.34 : 0.34);
   }
   drainPunches(): PunchEvent[] {
     if (!this.punches.length) return this.punches;

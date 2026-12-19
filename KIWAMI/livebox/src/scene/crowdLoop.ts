@@ -52,7 +52,9 @@ export class CrowdLoop {
     // animated images that are never attached to the document.
     this.image.alt = "";
     this.image.setAttribute("aria-hidden", "true");
-    this.image.style.cssText = "position:fixed;left:-2px;top:-2px;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1";
+    // Keep a real, paintable image element in the document. Fully transparent,
+    // 1px/offscreen GIFs can be throttled by Chromium and stop advancing.
+    this.image.style.cssText = "position:fixed;left:0;top:0;width:720px;height:237px;opacity:0.01;pointer-events:none;z-index:0";
     document.body.appendChild(this.image);
     this.image.onload = () => {
       this.ready = true;
@@ -78,7 +80,7 @@ export class CrowdLoop {
   private drawFrame() {
     if (!this.ready) return;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    // Sampling the animated HTMLImageElement advances the GIF on each texture refresh.
+    // Copy the currently decoded GIF frame into the WebGL canvas texture.
     this.ctx.drawImage(this.image, 0, 0, this.canvas.width, this.canvas.height);
     this.texture.needsUpdate = true;
   }

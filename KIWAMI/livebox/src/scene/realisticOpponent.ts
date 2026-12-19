@@ -91,6 +91,7 @@ export class RealisticOpponent {
     this.markerCursor = (this.markerCursor + 1) % 12;
     if (marker.parent) marker.parent.remove(marker.mesh);
     target!.updateWorldMatrix(true, false);
+    this.box.setFromObject(target!);
     const surface = this.box.clampPoint(this.worldHit, this.markerNormal);
     target!.worldToLocal(surface);
     marker.mesh.position.copy(surface);

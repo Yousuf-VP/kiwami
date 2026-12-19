@@ -650,14 +650,14 @@ class Tracker {
       const relativeHeadDrop = (headToShoulder - neutralHeadToShoulder) / n.sw;
       const duckRaw = Math.max(0, shoulderDrop * 0.72 + headDrop * 0.28, relativeHeadDrop * 0.78);
       const lt = 0.28 / sens;
-      const duckDeadzone = 0.035;
-      const dt = 0.19 / sens;
+      const duckDeadzone = 0.075;
+      const dt = 0.30 / sens;
       const cleanLean = Math.abs(leanRaw) < 0.045 ? 0 : Math.sign(leanRaw) * (Math.abs(leanRaw) - 0.045);
       const cleanDuck = Math.max(0, duckRaw - duckDeadzone);
       f.leanRaw = leanRaw;
       f.duckRaw = duckRaw;
       f.lean = Math.max(-1, Math.min(1, cleanLean / (lt * 1.25)));
-      const duckTarget = Math.max(0, Math.min(1, cleanDuck / (dt * 1.1)));
+      const duckTarget = Math.max(0, Math.min(1, cleanDuck / (dt * 1.25)));
       f.duck = f.duck * 0.58 + duckTarget * 0.42;
       const tNow = now / 1000;
       if (this.lastLeanT) {
@@ -766,12 +766,12 @@ class Tracker {
 
         // A real reach is required, but thresholds are deliberately tolerant
         // of camera distance, handedness and modest webcam frame rates.
-        const reaching = h.ext >= 1.055 && (slot.extVel > 0.045 / sens || extDelta > 0.006);
-        const fastReach = h.ext >= 1.025 && (slot.extVel > 0.10 / sens || extDelta > 0.006) && slot.speed > 0.85 / sens;
+        const reaching = h.ext >= 1.025 && (slot.extVel > 0.025 / sens || extDelta > 0.0035);
+        const fastReach = h.ext >= 1.015 && (slot.extVel > 0.055 / sens || extDelta > 0.004) && slot.speed > 0.55 / sens;
         const forwardConfirmed = landmarkForward || modelForward || fastReach;
 
-        if (!slot.punchArmed && h.ext < 1.045) slot.punchArmed = true;
-        if (slot.punchArmed && (reaching || fastReach) && forwardConfirmed && now - slot.lastPunch > 280 && dt < 0.35) {
+        if (!slot.punchArmed && h.ext < 1.025) slot.punchArmed = true;
+        if (slot.punchArmed && (reaching || fastReach) && forwardConfirmed && now - slot.lastPunch > 220 && dt < 0.35) {
           slot.lastPunch = now;
           slot.punchArmed = false;
           const depthPower = Math.max(modelForward ? slot.depthForward / 0.045 : 0, landmarkForward ? mpForward / 0.07 : 0);
@@ -786,7 +786,7 @@ class Tracker {
         slot.extVel = 0;
         slot.prevExt = h.ext;
         slot.maxExtSinceDepth = h.ext;
-        if (h.ext < 1.045) slot.punchArmed = true;
+        if (h.ext < 1.025) slot.punchArmed = true;
       }
     }
     f.guard = f.left.present && f.right.present && f.left.up && f.right.up && Math.abs(f.left.rx) < 1.6 && Math.abs(f.right.rx) < 1.6;

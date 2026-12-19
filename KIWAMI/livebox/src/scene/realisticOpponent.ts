@@ -8,6 +8,12 @@ export class RealisticOpponent {
   animation: BoxerAnimationController | null = null;
   defense: BoxerDefenseController | null = null;
   ready = false;
+  private recoilX = 0;
+  private recoilV = 0;
+  private twist = 0;
+  private twistV = 0;
+  private pitch = 0;
+  private pitchV = 0;
 
   async load(parent: THREE.Scene, y: number, z: number) {
     const fighter = await loadBoxer(new URL("Models/boxer-red.glb", document.baseURI).href);
@@ -26,7 +32,12 @@ export class RealisticOpponent {
     try { this.animation.play(motion); } catch { /* retain guard if an optional clip is absent */ }
   }
 
-  hit() {
+  hit(power = 0.5, hand: "L" | "R" = "L") {
+    const force = THREE.MathUtils.clamp(power, 0.2, 1.25);
+    const side = hand === "L" ? 1 : -1;
+    this.recoilV += side * (0.75 + force * 1.1);
+    this.twistV += side * (0.9 + force * 1.15);
+    this.pitchV -= 0.45 + force * 0.7;
     this.defense?.respond("Lean");
   }
 
@@ -34,6 +45,21 @@ export class RealisticOpponent {
     if (!this.scene || !this.animation) return;
     this.scene.position.x += (x - this.scene.position.x) * Math.min(1, dt * 8);
     this.scene.position.z += (z - this.scene.position.z) * Math.min(1, dt * 8);
+    // Spring-damped impact recoil: fast snap, then a short controlled recovery.
+    const spring = 52;
+    const damping = Math.exp(-11 * dt);
+    this.recoilV += -this.recoilX * spring * dt;
+    this.recoilV *= damping;
+    this.recoilX += this.recoilV * dt;
+    this.twistV += -this.twist * spring * dt;
+    this.twistV *= damping;
+    this.twist += this.twistV * dt;
+    this.pitchV += -this.pitch * spring * dt;
+    this.pitchV *= damping;
+    this.pitch += this.pitchV * dt;
+    this.scene.position.x += this.recoilX;
+    this.scene.rotation.z = this.twist;
+    this.scene.rotation.x = this.pitch;
     this.animation.update(dt);
   }
 }

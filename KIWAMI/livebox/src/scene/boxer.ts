@@ -90,7 +90,7 @@ export class Boxer {
     // Parent the replacement rig to the animated chest so it follows duck, lean,
     // slip and torso rotation instead of floating at a fixed world-space height.
     // The extra local lift brings the gloves from the waist into the shoulder guard.
-    this.armSystem.group.position.set(0, 0.65, 0.1);
+    this.armSystem.group.position.set(0, 0.40, 0.1);
     this.armSystem.group.rotation.y = Math.PI;
     this.j.chest.add(this.armSystem.group);
   }

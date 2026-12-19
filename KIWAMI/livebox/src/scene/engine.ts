@@ -413,9 +413,12 @@ class Engine {
       this.camDuck += (f.duck - this.camDuck) * sm;
       const t = this.time;
       const sway = rm ? 0 : 1;
+      // Give body movement a visible, useful response while keeping the camera inside the ring.
+      const lateral = Math.max(-0.48, Math.min(0.48, this.camLean * 0.48));
+      const crouch = Math.max(0, Math.min(0.58, this.camDuck * 0.58));
       pos.set(
-        this.camLean * 0.12 + Math.sin(t * 1.1) * 0.008 * sway,
-        RING.platY + 1.65 - this.camDuck * 0.22 + Math.sin(t * 1.7) * 0.008 * sway,
+        lateral + Math.sin(t * 1.1) * 0.008 * sway,
+        RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway,
         2.05 + Math.sin(t * 0.7) * 0.008 * sway
       );
       if (this.shake > 0) {
@@ -426,7 +429,7 @@ class Engine {
         roll += Math.sin(phase * 0.72) * 0.03 * impact;
         this.shake = Math.max(0, impact - dt * 4.0);
       }
-      tgt.set(this.camLean * 0.08, RING.platY + 1.55 - this.camDuck * 0.12, -0.7);
+      tgt.set(lateral * 0.55, RING.platY + 1.48 - crouch * 0.48, -0.7);
       roll = -this.camLean * (rm ? 0.06 : 0.17);
       targetFov = 66 + (rm ? 0 : this.shake * 2);
     } else {

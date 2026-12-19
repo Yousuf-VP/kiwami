@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/build-livebox.yml"
       - "KIWAMI/livebox/src/**"
+      - "KIWAMI/realistic-boxer-character-system.zip"
       - "KIWAMI/livebox/index.template.html"
       - "KIWAMI/livebox/package.json"
       - "KIWAMI/livebox/package-lock.json"
@@ -25,6 +26,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: KIWAMI/livebox/package-lock.json
+      - name: Install boxer character kit
+        run: |
+          mkdir -p KIWAMI/livebox/src/boxer-kit KIWAMI/livebox/public/Models
+          unzip -o KIWAMI/realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
+          cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts KIWAMI/livebox/src/boxer-kit/
+          cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb KIWAMI/livebox/public/Models/
       - name: Install dependencies
         working-directory: KIWAMI/livebox
         run: npm ci

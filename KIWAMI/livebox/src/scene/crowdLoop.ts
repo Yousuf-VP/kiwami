@@ -41,15 +41,26 @@ export class CrowdLoop {
     band.frustumCulled = false;
     this.group.add(band);
 
-    // Load the real GIF asset directly. Vite serves /public assets from the site root.
+    // Try paths for both the standalone LIVEBOX page and a root-mounted deployment.
+    const candidates = [
+      new URL("./assets/spectators.gif", document.baseURI).href,
+      new URL("/livebox/assets/spectators.gif", window.location.origin).href,
+      new URL("/assets/spectators.gif", window.location.origin).href,
+    ];
+    let candidateIndex = 0;
     this.image.onload = () => {
       this.ready = true;
       this.drawFrame();
     };
     this.image.onerror = () => {
-      console.error("LIVEBOX spectator GIF could not be loaded: ./assets/spectators.gif");
+      candidateIndex += 1;
+      if (candidateIndex < candidates.length) {
+        this.image.src = candidates[candidateIndex];
+      } else {
+        console.error("LIVEBOX spectator GIF failed at all paths:", candidates);
+      }
     };
-    this.image.src = "./assets/spectators.gif";
+    this.image.src = candidates[candidateIndex];
   }
 
   private drawFrame() {

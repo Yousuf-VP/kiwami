@@ -35,6 +35,7 @@ interface IP {
   strict: boolean;
   firstReact: number | null;
   endAt: number;
+  strikeAt: number;
 }
 
 interface Tune {
@@ -329,7 +330,7 @@ class Session {
     const m = this.mode;
     let p: IP | null = null;
     const base = (steps: Step[], kind: Prompt["kind"], label: string, sub: string, window: number, dodge: boolean, arrow?: Prompt["arrow"], strict = false): IP => ({
-      id: ++this.pid, steps, idx: 0, spawn: this.clock, window, kind, label, sub: t.hints ? sub : "", arrow, armed: false, holdT: 0, done: false, dodge, strict, firstReact: null, endAt: this.clock + window,
+      id: ++this.pid, steps, idx: 0, spawn: this.clock, window, kind, label, sub: t.hints ? sub : "", arrow, armed: false, holdT: 0, done: false, dodge, strict, firstReact: null, endAt: this.clock + window, strikeAt: Infinity,
     });
     const punchCombo = (n: number): IP => {
       const first = Math.random() < 0.5 ? "L" : "R";
@@ -384,6 +385,7 @@ class Session {
     if (p.dodge) {
       const hand: "L" | "R" = p.steps[0] === "LEAN_L" ? "L" : p.steps[0] === "LEAN_R" ? "R" : Math.random() < 0.5 ? "L" : "R";
       const strike = 0.28 / this.oppSpeed;
+      p.strikeAt = this.clock + Math.max(0.2, p.window - strike);
       this.on({ t: "attack", hand, style: p.steps[0] === "DUCK" ? "hook" : "straight", windup: Math.max(0.2, p.window - strike), strike });
       p.endAt = this.clock + p.window;
     } else if (p.kind === "punch" || p.kind === "pattern") {
@@ -471,7 +473,11 @@ class Session {
       audio.success(p.steps.length > 1 ? 2 : 1);
       this.feedback(p.dodge ? "DODGED!" : p.steps.length > 2 ? "GOOD COORDINATION" : "MOVEMENT DETECTED", p.steps.length > 2 ? "great" : "good");
       if (p.steps.length > 2 || this.combo % 6 === 0) this.on({ t: "cheer", s: 0.6 });
-      if (!p.dodge) {
+      if (p.dodge) {
+        // A clean dodge immediately beats the incoming strike; do not wait for
+        // the original prompt timer after the player has already moved clear.
+        p.endAt = this.clock;
+      } else {
         p.endAt = this.clock;
         this.on({ t: "closeGuard" });
       }
@@ -662,7 +668,9 @@ class Session {
           this.prompt = null;
           this.gapT = rnd(this.tune.gap[0], this.tune.gap[1]) * (m === "reaction" ? 1.1 : 1);
         }
-      } else if (this.clock >= p.spawn + p.window) {
+      } else if (this.clock >= (p.dodge ? p.strikeAt : p.spawn + p.window)) {
+        // Resolve a failed dodge at the actual strike moment, not after the
+        // full prompt window. This keeps the animation and damage in sync.
         this.failPrompt(p);
         this.prompt = null;
         this.gapT = rnd(this.tune.gap[0], this.tune.gap[1]) + 0.3;

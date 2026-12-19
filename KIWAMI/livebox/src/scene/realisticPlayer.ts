@@ -29,7 +29,7 @@ export class RealisticPlayer {
 
   async load(parent: THREE.Scene, floorY: number, z: number) {
     this.floorY = floorY;
-    const fighter = await loadBoxer("/Models/boxer-blue.glb");
+    const fighter = await loadBoxer(new URL("Models/boxer-blue.glb", document.baseURI).href);
     this.scene = fighter.scene;
     this.rig = fighter.rig;
     this.animation = fighter.animation;

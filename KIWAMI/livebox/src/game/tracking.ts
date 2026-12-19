@@ -648,7 +648,9 @@ class Tracker {
       const shoulderDrop = (shY - n.shY) / n.sw;
       const headDrop = (p[0].y - n.headY) / n.sw;
       const relativeHeadDrop = (headToShoulder - neutralHeadToShoulder) / n.sw;
-      const duckRaw = Math.max(0, shoulderDrop * 0.72 + headDrop * 0.28, relativeHeadDrop * 0.78);
+      // Ducking is a whole-upper-body drop, not a head nod. Ignore the old
+      // head-to-shoulder-only signal, which falsely triggered while standing.
+      const duckRaw = Math.max(0, shoulderDrop * 0.82 + headDrop * 0.18);
       const lt = 0.28 / sens;
       const duckDeadzone = 0.075;
       const dt = 0.30 / sens;

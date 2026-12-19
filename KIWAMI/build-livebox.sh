@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p livebox/src/boxer-kit livebox/public/Models
+unzip -o realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
+cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts livebox/src/boxer-kit/
+cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb livebox/public/Models/
+unzip -o assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d livebox
+cd livebox
+npm run build
+cp dist/index.template.html index.html

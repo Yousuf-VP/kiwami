@@ -47,9 +47,9 @@ export class CrowdLoop {
       this.drawFrame();
     };
     this.image.onerror = () => {
-      console.error("LIVEBOX spectator GIF could not be loaded: ./crowd-loop.gif");
+      console.error("LIVEBOX spectator GIF could not be loaded: ./assets/spectators.gif");
     };
-    this.image.src = "./crowd-loop.gif";
+    this.image.src = "./assets/spectators.gif";
   }
 
   private drawFrame() {

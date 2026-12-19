@@ -48,7 +48,12 @@ export class CrowdLoop {
       new URL("/assets/spectators.gif", window.location.origin).href,
     ];
     let candidateIndex = 0;
-    this.image.decoding = "async";
+    // Keep the GIF as a live browser image source. Some browsers throttle
+    // animated images that are never attached to the document.
+    this.image.alt = "";
+    this.image.setAttribute("aria-hidden", "true");
+    this.image.style.cssText = "position:fixed;left:-2px;top:-2px;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1";
+    document.body.appendChild(this.image);
     this.image.onload = () => {
       this.ready = true;
       // Repeat the 3:1 crowd strip around the full arena circumference.

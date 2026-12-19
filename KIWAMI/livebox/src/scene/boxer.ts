@@ -458,7 +458,7 @@ export class Boxer {
     this.root.rotation.y = this.faceY;
     if (this.chestMesh) this.chestMesh.scale.set(1 + br * 0.006, 1 + br * 0.012, 1 + br * 0.01);
   }
-  baseZ = -0.7;
+  baseZ = -0.4;
   faceY = 0;
 
   /* ---------- autonomous behaviour (menu / results) ---------- */

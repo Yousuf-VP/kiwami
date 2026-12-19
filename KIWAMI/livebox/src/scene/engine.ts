@@ -8,6 +8,7 @@ import { appStore, hudStore, settingsStore, type Graphics } from "../game/store"
 import { input } from "../game/input";
 import { session, type SessionEvent } from "../game/session";
 import { audio } from "../game/audio";
+import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
 
 const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
@@ -26,6 +27,7 @@ class Engine {
   arena!: Arena;
   boxer = new Boxer();
   realistic = new RealisticOpponent();
+  private fallbackInjuries = new OpponentInjuries(this.boxer.faceMesh, this.scene, false);
   arms = new PlayerArms();
   fx = new Particles();
   markers = new TargetMarkers();
@@ -39,9 +41,6 @@ class Engine {
   private lamb = 3;
   private fov = 55;
   private offX = 0;
-  private shake = 0;
-  private damageVignette = 0;
-  private damageOverlay: HTMLDivElement | null = null;
   private fpBlend = 0;
   private tier: "low" | "medium" | "high" = "high";
   private scale = 1;
@@ -76,11 +75,6 @@ class Engine {
     r.shadowMap.type = THREE.PCFShadowMap;
     r.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
     container.appendChild(r.domElement);
-    const damage = document.createElement("div");
-    damage.setAttribute("aria-hidden", "true");
-    damage.style.cssText = "position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity 90ms linear;background:radial-gradient(ellipse at center, transparent 48%, rgba(34,211,238,0.08) 72%, rgba(34,211,238,0.28) 100%),linear-gradient(0deg,rgba(34,211,238,0.035),rgba(34,211,238,0.035));";
-    container.appendChild(damage);
-    this.damageOverlay = damage;
     const cinematic = document.createElement("div");
     cinematic.setAttribute("aria-hidden", "true");
     cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,0.2) 100%),linear-gradient(180deg,rgba(0,0,0,0.12),transparent 16%,transparent 84%,rgba(0,0,0,0.16));";
@@ -90,12 +84,12 @@ class Engine {
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
     void this.realistic.load(this.scene, RING.platY, -0.4).then(() => {
+      this.fallbackInjuries.reset();
       this.boxer.root.visible = false;
     }).catch((error) => console.error("LIVEBOX realistic opponent failed to load:", error));
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
-    this.scene.add(this.arms.trails);
     this.scene.add(this.fx.points, this.markers.group);
     // First-person gloves are gameplay-only; menus use the arena presentation.
     this.arms.setVisible(false);
@@ -186,6 +180,11 @@ class Engine {
     this.camera.updateProjectionMatrix();
   }
 
+  private resetInjuries() {
+    this.fallbackInjuries.reset();
+    this.realistic.injuries?.reset();
+  }
+
   /* ---------- session events ---------- */
   private onEvent(e: SessionEvent) {
     const b = this.boxer;
@@ -209,20 +208,19 @@ class Engine {
           this.arena.crowd.react(0.4);
           audio.whoosh();
         } else {
-          this.shake = rm ? 0 : 2.15;
-          this.damageVignette = rm ? 0 : 1;
           this.arena.crowd.react(0.5);
-          this.arena.flash(0.25);
         }
         break;
       case "hit": {
         // Play the matching first-person glove animation when a punch is accepted.
         this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
+        if (settingsStore.get().impactEffects) {
+          const injuries = this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries;
+          injuries?.hit(e.power, e.hand, rm);
+        }
         this.realistic.hit(e.power, e.hand);
         this.arena.crowd.react(0.25);
-        this.arena.flash(0.15);
-        this.shake = rm ? 0 : Math.max(this.shake, 1.35);
         break;
       }
       case "slip":
@@ -230,14 +228,11 @@ class Engine {
         break;
       case "cheer":
         this.arena.crowd.react(e.s);
-        this.arena.flash(e.s * 0.6);
-        if (e.s >= 0.9) this.confetti(e.s > 1.2 ? 140 : 70);
         break;
       case "stagger":
         b.stagger(1.3);
         this.realistic.play("Crouch");
         b.openT = 0;
-        this.fx.burst(b.headWorld(this.tmpV), 40, 0xffd166, 3.5, 3, 0.9);
         break;
       case "defend":
         this.realistic.defend(e.action);
@@ -246,9 +241,7 @@ class Engine {
         b.punch(Math.random() < 0.5 ? "L" : "R", "straight", 0.18, 0.14, 0.5);
         break;
       case "phase":
-        if (e.phase === "countdown") {
-          b.resetDamage();
-        }
+        if (e.phase === "countdown" && e.round === 1) this.resetInjuries();
         if (e.phase === "rest") {
           b.openT = 0.35;
           b.moveT = Math.random() < 0.5 ? -0.9 : 0.9;
@@ -327,7 +320,6 @@ class Engine {
       this.lastScreen = screen;
       this.screenT = 0;
       if (inGame && prev !== "paused" && prev !== "playing") {
-        b.resetDamage();
         this.lamb = 2.2;
         b.autoIdle = false;
         b.victoryT = 0;
@@ -335,6 +327,7 @@ class Engine {
         this.camLean = this.camDuck = 0;
       }
       if (!inGame) {
+        if (screen === "menu" || screen === "select" || screen === "stats") this.resetInjuries();
         b.autoIdle = screen !== "results";
         b.victoryT = screen === "results" ? 1 : 0;
         b.openT = 0;
@@ -347,8 +340,6 @@ class Engine {
     }
     this.screenT += dt;
     this.stepT = Math.max(0, this.stepT - dt);
-    this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);
-    if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);
     // sustained camera damping after transition into the ring
     if (inGame) this.lamb += ((this.screenT > 1.8 ? 14 : 2.4) - this.lamb) * Math.min(1, dt * 4);
     else this.lamb += (1.6 - this.lamb) * Math.min(1, dt * 3);
@@ -380,6 +371,9 @@ class Engine {
     }
     if (!(screen === "paused")) b.update(dt, this.time);
     if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    if (playing || screen === "results") {
+      (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
+    }
 
     // marker + camera
     this.markers.update(this.time, playing ? session.target : null, b.headWorld(this.tmpV), this.camera);
@@ -434,17 +428,9 @@ class Engine {
         RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway + step * 0.025,
         1.8 + Math.sin(t * 0.7) * 0.008 * sway - step * 0.16
       );
-      if (this.shake > 0) {
-        const impact = this.shake;
-        const phase = this.time * 48;
-        pos.x += Math.sin(phase) * 0.14 * impact;
-        pos.y += Math.cos(phase * 1.17) * 0.105 * impact;
-        roll += Math.sin(phase * 0.72) * 0.03 * impact;
-        this.shake = Math.max(0, impact - dt * 4.0);
-      }
       tgt.set(lateral * 0.55, RING.platY + 1.48 - crouch * 0.48, -0.4);
       roll = -this.camLean * (rm ? 0.06 : 0.17);
-      targetFov = 66 + (rm ? 0 : this.shake * 2);
+      targetFov = 66;
     } else {
       this.shotPose(screen, this.time, pos, tgt);
       targetFov = screen === "results" ? 46 : 50;

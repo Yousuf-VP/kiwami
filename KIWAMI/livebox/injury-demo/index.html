@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Livebox · Injury Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101219;color:#eee;font:15px system-ui,sans-serif}canvas{display:block;touch-action:none}header{position:absolute;top:24px;left:24px;max-width:min(355px,calc(100% - 48px));padding:22px;background:#171a23ed;border:1px solid #383d4b;border-radius:14px}small{color:#ff9e9e;letter-spacing:.18em;font-weight:700}h1{margin:6px 0}p{margin:8px 0 16px;color:#c2c7d4}label{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:10px}button,select{font:inherit;color:inherit;background:#252b38;border:1px solid #555e71;border-radius:6px;padding:6px 10px}input{accent-color:#eb7979}button{margin-top:12px;cursor:pointer}output{font-variant-numeric:tabular-nums}
+</style></head>
+<body><header><small>LIVEBOX / GRAPHICS TEST</small><h1>Injury Lab</h1><p>Click the skin to punch. Drag to orbit and scroll to zoom. Try a sharp hit at 65% or more to see a cut.</p>
+<label>Impact <select id="kind"><option value="blunt">Blunt</option><option value="sharp">Sharp</option></select></label>
+<label>Force <input id="force" type="range" min="5" max="100" value="85"><output id="power">85%</output></label>
+<button id="reset">Reset injuries</button></header>
+<script type="module" src="../src/injury/demo.js"></script></body></html>

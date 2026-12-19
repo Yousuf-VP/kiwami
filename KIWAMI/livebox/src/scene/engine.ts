@@ -42,7 +42,6 @@ class Engine {
   private shake = 0;
   private damageVignette = 0;
   private damageOverlay: HTMLDivElement | null = null;
-  private cinematicOverlay: HTMLDivElement | null = null;
   private fpBlend = 0;
   private tier: "low" | "medium" | "high" = "high";
   private scale = 1;
@@ -84,7 +83,6 @@ class Engine {
     cinematic.setAttribute("aria-hidden", "true");
     cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,0.2) 100%),linear-gradient(180deg,rgba(0,0,0,0.12),transparent 16%,transparent 84%,rgba(0,0,0,0.16));";
     container.appendChild(cinematic);
-    this.cinematicOverlay = cinematic;
     this.arena = new Arena(this.scene, r);
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
@@ -217,8 +215,6 @@ class Engine {
         this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
         this.realistic.hit();
-        this.camera.updateMatrixWorld(true);
-        const playerGlove = (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
         this.arena.crowd.react(0.25);
         this.arena.flash(0.15);
         this.shake = rm ? 0 : Math.max(this.shake, 1.35);

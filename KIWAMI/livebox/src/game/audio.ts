@@ -153,8 +153,13 @@ class AudioEngine {
     } else this.tone(440, 0.18, "square", 0.1);
   }
   punch(power = 1) {
-    this.noiseHit(0.14, 0.45 * power, 260, 0.9, "lowpass");
-    this.tone(150, 0.16, "sine", 0.5 * power, 0, this.sfxBus, 45);
+    // Layered glove impact: a short contact snap over a compact body thud.
+    // Keep the transient tight so repeated punches sound physical, not explosive.
+    const strength = Math.max(0.35, Math.min(1.2, power));
+    this.noiseHit(0.055, 0.22 * strength, 1250, 0.85, "bandpass", 0, 0.002);
+    this.noiseHit(0.115, 0.32 * strength, 210, 0.8, "lowpass", 0.006, 0.003);
+    this.tone(118, 0.12, "sine", 0.28 * strength, 0.004, this.sfxBus, 58);
+    this.tone(760, 0.035, "triangle", 0.055 * strength, 0.001, this.sfxBus, 390);
   }
   whoosh() {
     this.noiseHit(0.22, 0.12, 1800, 0.8, "bandpass", 0, 0.09);

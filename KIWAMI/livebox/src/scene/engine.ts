@@ -83,7 +83,7 @@ class Engine {
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
-    void this.realistic.load(this.scene, RING.platY, -0.7).then(() => {
+    void this.realistic.load(this.scene, RING.platY, -0.4).then(() => {
       this.boxer.root.visible = false;
     }).catch((error) => console.error("LIVEBOX realistic opponent failed to load:", error));
     // camera + first person arms
@@ -93,7 +93,7 @@ class Engine {
     this.scene.add(this.fx.points, this.markers.group);
     // First-person gloves are gameplay-only; menus use the arena presentation.
     this.arms.setVisible(false);
-    this.camera.position.set(0, RING.platY + 1.65, 2.05);
+    this.camera.position.set(0, RING.platY + 1.65, 1.8);
     this.dcam.position.copy(this.camera.position);
 
     this.tier = isMobile() ? "low" : "high";
@@ -363,7 +363,7 @@ class Engine {
           else if (!f.duckState) b.openT = Math.max(0, b.openT - dt * 0.8);
         }
       } else if (session.phase === "rest") b.autoIdle = false;
-      b.baseZ = -0.7;
+      b.baseZ = -0.4;
     } else {
       b.baseZ = -0.7;
     }
@@ -419,7 +419,7 @@ class Engine {
       pos.set(
         lateral + Math.sin(t * 1.1) * 0.008 * sway,
         RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway,
-        2.05 + Math.sin(t * 0.7) * 0.008 * sway
+        1.8 + Math.sin(t * 0.7) * 0.008 * sway
       );
       if (this.shake > 0) {
         const impact = this.shake;
@@ -429,7 +429,7 @@ class Engine {
         roll += Math.sin(phase * 0.72) * 0.03 * impact;
         this.shake = Math.max(0, impact - dt * 4.0);
       }
-      tgt.set(lateral * 0.55, RING.platY + 1.48 - crouch * 0.48, -0.7);
+      tgt.set(lateral * 0.55, RING.platY + 1.48 - crouch * 0.48, -0.4);
       roll = -this.camLean * (rm ? 0.06 : 0.17);
       targetFov = 66 + (rm ? 0 : this.shake * 2);
     } else {

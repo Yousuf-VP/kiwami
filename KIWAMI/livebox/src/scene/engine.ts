@@ -27,7 +27,7 @@ class Engine {
   arena!: Arena;
   boxer = new Boxer();
   realistic = new RealisticOpponent();
-  private fallbackInjuries = new OpponentInjuries(this.boxer.faceMesh, this.scene, false);
+  private fallbackInjuries = new OpponentInjuries(this.boxer.faceMesh, [], false);
   arms = new PlayerArms();
   fx = new Particles();
   markers = new TargetMarkers();

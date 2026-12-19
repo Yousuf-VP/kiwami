@@ -25,12 +25,14 @@ export class RealisticOpponent {
     fighter.scene.position.set(0, y, z);
     fighter.scene.rotation.y = 0;
     fighter.scene.scale.setScalar(1);
+    let skin: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+    const garments: THREE.Mesh[] = [];
     fighter.scene.traverse(object => {
-      if (!this.injuries && object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial
-        && object.material.name === "Skin" && object.geometry.hasAttribute("uv")) {
-        this.injuries = new OpponentInjuries(object, parent, true);
-      }
+      if (!(object instanceof THREE.Mesh) || !(object.material instanceof THREE.MeshStandardMaterial)) return;
+      if (object.material.name === "Skin") skin ??= object;
+      if (object.material.name === "Jersey") garments.push(object);
     });
+    if (skin) this.injuries = new OpponentInjuries(skin, garments, true);
     parent.add(fighter.scene);
     this.ready = true;
   }

@@ -1,9 +1,8 @@
 import * as THREE from "three";
-import { BoxerInjurySystem, type InjuryZone } from "../injury/BoxerInjurySystem.js";
-import { RING } from "./ring";
+import { SurfaceInjurySystem } from "../injury/SurfaceInjurySystem.js";
 
 type FaceAnchor = {
-  uv: THREE.Vector2;
+  faceIndex: number;
   point: THREE.Vector3;
   weights: THREE.Vector3;
   sample: [number, number, number];
@@ -13,13 +12,13 @@ const ZONE_NAMES = ["swollenLeftEye", "swollenRightEye", "swollenLeftCheek", "sw
 
 /** Bridge from accepted gameplay hits (hand + power, no collision ray) to posed skin UVs. */
 export class OpponentInjuries {
-  private effect?: BoxerInjurySystem;
+  private readonly effect: SurfaceInjurySystem;
   private readonly anchors: (FaceAnchor | null)[];
-  private readonly zones: InjuryZone[] = [];
   private readonly previousMorphs: number[];
 
   constructor(private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>,
-    private readonly scene: THREE.Scene, private readonly imported: boolean) {
+    garments: THREE.Mesh[], imported: boolean, random = Math.random) {
+    this.effect = new SurfaceInjurySystem({ garments, random, enabled: true });
     // Sample the bundled opponent's authored rest geometry, not the gloves or
     // changing guard pose. Store triangle barycentrics so contacts follow skinning.
     const proxy = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
@@ -29,16 +28,14 @@ export class OpponentInjuries {
     this.anchors = targets.map(([x, y]) => {
       const ray = new THREE.Raycaster(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1));
       const hit = ray.intersectObject(proxy, false)[0];
-      if (!hit?.face || !hit.uv || !hit.barycoord) return null;
+      if (!hit?.face || hit.faceIndex == null || !hit.barycoord) return null;
       const { a, b, c } = hit.face;
-      return { uv: hit.uv, point: hit.point, weights: hit.barycoord, sample: [a, b, c] };
+      return { faceIndex: hit.faceIndex, point: hit.point, weights: hit.barycoord, sample: [a, b, c] };
     });
     proxy.material.dispose();
     this.installSwellingMorphs();
     this.previousMorphs = [...(mesh.morphTargetInfluences ?? [])];
-    this.anchors.forEach((anchor, i) => {
-      if (anchor) this.zones.push({ name: ZONE_NAMES[i], u: anchor.uv.x, v: anchor.uv.y, radius: imported ? 0.037 : 0.075 });
-    });
+
   }
 
   private installSwellingMorphs() {
@@ -77,14 +74,6 @@ export class OpponentInjuries {
     const anchor = this.anchors[index];
     if (!anchor || !force) return;
     const mesh = this.mesh;
-    if (!this.effect) {
-      const material = mesh.material;
-      this.effect = new BoxerInjurySystem({ mesh, scene: this.scene, floorY: RING.platY,
-        baseImage: material.map?.image as CanvasImageSource | undefined, skinColor: `#${material.color.getHexString()}`,
-        size: this.imported ? 1024 : 512, flipY: material.map?.flipY ?? true,
-        brushScale: this.imported ? 0.70 : 1.05, bumpScale: 0.006,
-        zones: this.zones, maxDrops: 48, maxDecals: 64 });
-    }
     // Sync parent bones before sampling vertices, even when multiple hits are
     // accepted before the next renderer update.
     mesh.updateWorldMatrix(true, false);
@@ -96,18 +85,20 @@ export class OpponentInjuries {
     const vertex = new THREE.Vector3();
     anchor.sample.forEach((index, i) => point.addScaledVector(mesh.getVertexPosition(index, vertex), anchor.weights.getComponent(i)));
     mesh.localToWorld(point);
-    this.effect.applyImpact(anchor.uv, force, force >= 0.9 ? "sharp" : "blunt",
-      reducedMotion ? {} : { point, sample: anchor.sample });
+    this.effect.setOptions({ reducedMotion });
+    this.effect.hit({ object: mesh, faceIndex: anchor.faceIndex, point, power: force });
+    const morph = mesh.morphTargetDictionary?.[ZONE_NAMES[index]];
+    if (morph !== undefined && mesh.morphTargetInfluences) {
+      mesh.morphTargetInfluences[morph] = Math.min(1, mesh.morphTargetInfluences[morph] + force * 0.24);
+    }
   }
 
   update(dt: number) {
-    this.effect?.update(dt);
+    this.effect.update(dt);
   }
 
   reset() {
-    if (!this.effect) return;
-    this.effect.dispose();
-    this.effect = undefined;
+    this.effect.reset();
     this.previousMorphs.forEach((value, i) => { this.mesh.morphTargetInfluences![i] = value; });
   }
 }

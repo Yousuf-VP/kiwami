@@ -48,6 +48,7 @@ export class CrowdLoop {
       new URL("/assets/spectators.gif", window.location.origin).href,
     ];
     let candidateIndex = 0;
+    this.image.decoding = "async";
     this.image.onload = () => {
       this.ready = true;
       // Repeat the 3:1 crowd strip around the full arena circumference.
@@ -85,8 +86,8 @@ export class CrowdLoop {
     this.elapsed += dt;
     this.boost = Math.max(0, this.boost - dt * 0.55);
     // Refresh often enough to capture every frame of the source GIF (about 5.5 FPS).
-    if (this.elapsed >= 1 / 12) {
-      this.elapsed %= 1 / 12;
+    if (this.elapsed >= 1 / 30) {
+      this.elapsed %= 1 / 30;
       this.drawFrame();
     }
   }

@@ -93,7 +93,7 @@ export class CrowdLoop {
         const decoded = await decoder.decode({ frameIndex: i, completeFramesOnly: true });
         const bitmap = await createImageBitmap(decoded.image);
         this.frames.push(bitmap);
-        this.durations.push(Math.max(20, (decoded.image.duration ?? 180000) / 1000));
+        this.durations.push(Math.max(20, (decoded.image.duration ?? 180000) / 1000) * 0.5);
         decoded.image.close();
       }
       decoder.close();

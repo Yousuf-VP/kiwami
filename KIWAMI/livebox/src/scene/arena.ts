@@ -154,8 +154,8 @@ export class Arena {
     }
 
     // lights
-    scene.add(new THREE.HemisphereLight(0x8aa6d6, 0x0b0f1a, 0.72));
-    this.key = new THREE.SpotLight(0xfff4e6, 680, 0, 0.62, 0.55, 2);
+    scene.add(new THREE.HemisphereLight(0x9bb8e8, 0x080d18, 0.38));
+    this.key = new THREE.SpotLight(0xfff0dc, 920, 34, 0.58, 0.42, 2);
     this.key.position.set(2.2, ty - 0.3, 3.4);
     this.key.target.position.set(0, RING.platY + 0.6, -0.5);
     this.key.castShadow = true;
@@ -164,18 +164,18 @@ export class Arena {
     this.key.shadow.camera.near = 3;
     this.key.shadow.camera.far = 20;
     scene.add(this.key, this.key.target);
-    const spotCols = [0xdfe9ff, 0xfff2de, 0xdfe9ff];
+    const spotCols = [0xb9d7ff, 0xffe2c2, 0xc9ddff];
     [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6]].forEach(([x, z], i) => {
-      const s = new THREE.SpotLight(spotCols[i], 390, 0, 0.58, 0.7, 2);
+      const s = new THREE.SpotLight(spotCols[i], 520, 30, 0.52, 0.62, 2);
       s.position.set(x, ty - 0.3, z);
       s.target.position.set(0, RING.platY, 0);
       scene.add(s, s.target);
       this.ringSpots.push(s);
     });
-    const rimC = new THREE.DirectionalLight(0x22d3ee, 2.0);
+    const rimC = new THREE.DirectionalLight(0x48bfff, 2.6);
     rimC.position.set(-3, 4.5, -8);
     rimC.target.position.set(0, 2.5, -0.5);
-    const rimO = new THREE.DirectionalLight(0xfb923c, 1.45);
+    const rimO = new THREE.DirectionalLight(0xffb36b, 1.9);
     rimO.position.set(5, 4.5, -6);
     rimO.target.position.set(0, 2.5, -0.5);
     scene.add(rimC, rimO, rimC.target, rimO.target);
@@ -268,9 +268,9 @@ export class Arena {
     this.ringSpots.forEach((s, i) => {
       s.target.position.x = Math.sin(time * 0.5 + i * 2) * 0.7;
       s.target.position.z = Math.cos(time * 0.4 + i * 1.7) * 0.7;
-      s.intensity = 390 * (1 + this.flashV * 0.7);
+      s.intensity = 520 * (1 + this.flashV * 0.45);
     });
-    this.key.intensity = 680 * (1 + this.flashV * 0.5);
+    this.key.intensity = 920 * (1 + this.flashV * 0.35);
     this.beams.forEach((b, i) => {
       const l = i === 0 ? this.key : this.ringSpots[i - 1];
       b.lookAt(l.target.position);
@@ -281,7 +281,8 @@ export class Arena {
       s.target.position.set(Math.sin(a) * 14, 3 + Math.sin(a * 2) * 2, Math.cos(a) * 14);
       s.intensity = 380 + this.cheerLight * 380 + this.flashV * 450;
     });
-    this.rims[0].intensity = 2.0 + this.flashV * 0.9;
+    this.rims[0].intensity = 2.6 + this.flashV * 0.65;
+    this.rims[1].intensity = 1.9 + this.flashV * 0.45;
     this.banners.forEach((b, i) => {
       b.rotation.z = Math.sin(time * 0.8 + i) * 0.03;
     });

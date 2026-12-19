@@ -91,8 +91,9 @@ class Engine {
     this.camera.add(this.arms.group);
     this.scene.add(this.arms.trails);
     this.scene.add(this.fx.points, this.markers.group);
-    this.arms.setVisible(true);
-    this.camera.position.set(0, RING.platY + 1.65, 3.6);
+    // First-person gloves are gameplay-only; menus use the arena presentation.
+    this.arms.setVisible(false);
+    this.camera.position.set(0, RING.platY + 1.65, 2.05);
     this.dcam.position.copy(this.camera.position);
 
     this.tier = isMobile() ? "low" : "high";
@@ -206,6 +207,8 @@ class Engine {
         }
         break;
       case "hit": {
+        // Play the matching first-person glove animation when a punch is accepted.
+        this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
         this.realistic.hit();
         this.camera.updateMatrixWorld(true);
@@ -305,6 +308,8 @@ class Engine {
     const screen = app.screen;
     const playing = screen === "playing";
     const inGame = playing || screen === "paused";
+    // Never show the player's first-person arms in menus, setup, pause or results.
+    this.arms.setVisible(playing);
     const b = this.boxer;
 
     if (screen !== this.lastScreen) {
@@ -339,6 +344,9 @@ class Engine {
 
     // input + simulation
     input.update(dt);
+    // Drive the realistic first-person arm rig every frame from the active input source.
+    const frameInput = input.frame;
+    this.arms.update(dt, frameInput.left, frameInput.right, 1, false);
     if (playing) {
       session.update(dt);
       b.speed = session.oppSpeed;
@@ -408,7 +416,7 @@ class Engine {
       pos.set(
         this.camLean * 0.12 + Math.sin(t * 1.1) * 0.008 * sway,
         RING.platY + 1.65 - this.camDuck * 0.22 + Math.sin(t * 1.7) * 0.008 * sway,
-        3.6 + Math.sin(t * 0.7) * 0.008 * sway
+        2.05 + Math.sin(t * 0.7) * 0.008 * sway
       );
       if (this.shake > 0) {
         const impact = this.shake;

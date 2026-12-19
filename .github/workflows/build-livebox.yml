@@ -32,6 +32,7 @@ jobs:
           unzip -o KIWAMI/realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
           cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts KIWAMI/livebox/src/boxer-kit/
           cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb KIWAMI/livebox/public/Models/
+          unzip -o KIWAMI/assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d KIWAMI/livebox
       - name: Install dependencies
         working-directory: KIWAMI/livebox
         run: npm ci

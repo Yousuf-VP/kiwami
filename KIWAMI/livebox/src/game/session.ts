@@ -16,7 +16,8 @@ export type SessionEvent =
   | { t: "victory" }
   | { t: "stagger" }
   | { t: "rest" }
-  | { t: "pressure" };
+  | { t: "pressure" }
+  | { t: "defend"; action: "Block" | "Duck" | "Lean" };
 
 interface IP {
   id: number;
@@ -126,6 +127,7 @@ class Session {
   private freeStat = { L: 0, R: 0 };
   private usedKeyboard = false;
   private openingPunches: { hand: "L" | "R"; power: number }[] = [];
+  private opponentDefenseT = 0;
 
   /* ---------- lifecycle ---------- */
   start(mode: ModeId, diff: Difficulty) {
@@ -162,6 +164,7 @@ class Session {
     this.freeHits = 0;
     this.freeStat = { L: 0, R: 0 };
     this.openingPunches = [];
+    this.opponentDefenseT = 0;
     this.prompt = null;
     this.target = null;
     this.lostT = 0;
@@ -404,6 +407,21 @@ class Session {
     return false;
   }
 
+  /* ---------- opponent defence ---------- */
+  private tryOpponentDefense(): boolean {
+    if (this.opponentDefenseT > 0) return false;
+    const chance = this.diff === "easy" ? 0.07 : this.diff === "normal" ? 0.16 : this.diff === "hard" ? 0.27 : 0.38;
+    if (Math.random() >= chance) return false;
+    this.opponentDefenseT = this.diff === "easy" ? 1.8 : this.diff === "normal" ? 1.25 : this.diff === "hard" ? 0.95 : 0.72;
+    const roll = Math.random();
+    const action = roll < 0.52 ? "Block" : roll < 0.82 ? "Lean" : "Duck";
+    this.on({ t: "defend", action });
+    this.combo = 0;
+    this.feedback(action === "Block" ? "OPPONENT BLOCKED" : action === "Lean" ? "OPPONENT SLIPPED" : "OPPONENT DUCKED", "info");
+    audio.miss();
+    return true;
+  }
+
   /* ---------- evaluation ---------- */
   private evalPrompt(p: IP, punches: { hand: "L" | "R"; power: number }[], dt: number) {
     if (p.done) return;
@@ -443,6 +461,9 @@ class Session {
       else if (p.armed) success = true;
     }
     if (!success) return;
+    // The opponent occasionally reads and defends a punch; the cooldown prevents
+    // every punch in a rapid combo from being cancelled.
+    if ((step === "L" || step === "R" || step.endsWith("HOLD")) && this.tryOpponentDefense()) return;
     // step completed
     const timeLeft = Math.max(0, p.spawn + p.window - this.clock);
     if (p.idx === 0) {
@@ -547,6 +568,7 @@ class Session {
       return; // simulation suspended
     }
     this.clock += dt;
+    this.opponentDefenseT = Math.max(0, this.opponentDefenseT - dt);
     this.hitFlash = Math.max(0, this.hitFlash - dt * 3);
     this.phaseT -= dt;
 
@@ -612,7 +634,8 @@ class Session {
     for (const p of punches) {
       this.trackPunch(p.hand);
       this.freeStat[p.hand]++;
-      // A detected punch must never randomly turn into a dodge animation.
+      // Free training still has readable defensive reactions, so repeated punches are not automatic hits.
+      if (this.tryOpponentDefense()) continue;
       this.on({ t: "hit", hand: p.hand, power: p.power, scored: false });
       audio.punch(Math.min(1.1, 0.5 + p.power * 0.5));
       this.freeHits++;
@@ -628,6 +651,7 @@ class Session {
       const st = STATIONS[this.station];
       if (st.kind === "count") {
         for (const p of punches) {
+          if (this.tryOpponentDefense()) continue;
           this.roundProg++;
           this.addScore(Math.round(25 * (0.6 + p.power * 0.4)));
           this.on({ t: "hit", hand: p.hand, power: p.power, scored: true });
@@ -678,6 +702,7 @@ class Session {
     } else {
       // stray punches still land softly
       for (const pu of punches) {
+        if (this.tryOpponentDefense()) continue;
         this.addScore(5);
         this.on({ t: "hit", hand: pu.hand, power: pu.power, scored: false });
         audio.punch(0.5);

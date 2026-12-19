@@ -32,7 +32,7 @@ class Engine {
   container: HTMLElement | null = null;
   ok = false;
   private dcam: THREE.Object3D = new THREE.PerspectiveCamera();
-  private clock = new THREE.Clock();
+  private clock = new THREE.Timer();
   private time = 0;
   private lastScreen = "";
   private screenT = 0;
@@ -107,10 +107,10 @@ class Engine {
     window.addEventListener("resize", () => this.resize());
     session.on = (e) => this.onEvent(e);
     this.ok = true;
-    this.clock.start();
+    this.clock.connect(document);
     r.setAnimationLoop(() => this.frame());
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) this.clock.getDelta();
+      if (!document.hidden) this.clock.update();
     });
   }
 
@@ -300,6 +300,7 @@ class Engine {
 
   /* ---------- main loop ---------- */
   private frame() {
+    this.clock.update();
     let dt = this.clock.getDelta();
     dt = Math.min(dt, 0.1);
     this.time += dt;

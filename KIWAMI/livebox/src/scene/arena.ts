@@ -152,8 +152,8 @@ export class Arena {
     }
 
     // lights
-    scene.add(new THREE.HemisphereLight(0x8aa6d6, 0x0b0f1a, 0.9));
-    this.key = new THREE.SpotLight(0xfff4e6, 900, 0, 0.62, 0.55, 2);
+    scene.add(new THREE.HemisphereLight(0x8aa6d6, 0x0b0f1a, 0.72));
+    this.key = new THREE.SpotLight(0xfff4e6, 680, 0, 0.62, 0.55, 2);
     this.key.position.set(2.2, ty - 0.3, 3.4);
     this.key.target.position.set(0, RING.platY + 0.6, -0.5);
     this.key.castShadow = true;
@@ -164,22 +164,22 @@ export class Arena {
     scene.add(this.key, this.key.target);
     const spotCols = [0xdfe9ff, 0xfff2de, 0xdfe9ff];
     [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6]].forEach(([x, z], i) => {
-      const s = new THREE.SpotLight(spotCols[i], 520, 0, 0.58, 0.7, 2);
+      const s = new THREE.SpotLight(spotCols[i], 390, 0, 0.58, 0.7, 2);
       s.position.set(x, ty - 0.3, z);
       s.target.position.set(0, RING.platY, 0);
       scene.add(s, s.target);
       this.ringSpots.push(s);
     });
-    const rimC = new THREE.DirectionalLight(0x22d3ee, 2.6);
+    const rimC = new THREE.DirectionalLight(0x22d3ee, 2.0);
     rimC.position.set(-3, 4.5, -8);
     rimC.target.position.set(0, 2.5, -0.5);
-    const rimO = new THREE.DirectionalLight(0xfb923c, 1.9);
+    const rimO = new THREE.DirectionalLight(0xfb923c, 1.45);
     rimO.position.set(5, 4.5, -6);
     rimO.target.position.set(0, 2.5, -0.5);
     scene.add(rimC, rimO, rimC.target, rimO.target);
     this.rims.push(rimC, rimO);
     for (const c of [0x22d3ee, 0xfb923c]) {
-      const s = new THREE.SpotLight(c, 900, 0, 0.35, 0.8, 1.5);
+      const s = new THREE.SpotLight(c, 680, 0, 0.35, 0.8, 1.5);
       s.position.set(0, 10, 0);
       s.target.position.set(10, 2, 0);
       scene.add(s, s.target);
@@ -214,7 +214,7 @@ export class Arena {
       scene.add(body);
       const beam = new THREE.Mesh(
         beamGeoBase,
-        new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9fc4ff, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+        new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x9fc4ff, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
       );
       beam.position.copy(l.position);
       beam.lookAt(l.target.position);
@@ -232,7 +232,7 @@ export class Arena {
     }
     const dg = new THREE.BufferGeometry();
     dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
-    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xbcd4ff, size: 0.045, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xbcd4ff, size: 0.045, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
     scene.add(this.dust);
 
     // crowd
@@ -266,9 +266,9 @@ export class Arena {
     this.ringSpots.forEach((s, i) => {
       s.target.position.x = Math.sin(time * 0.5 + i * 2) * 0.7;
       s.target.position.z = Math.cos(time * 0.4 + i * 1.7) * 0.7;
-      s.intensity = 520 * (1 + this.flashV * 0.7);
+      s.intensity = 390 * (1 + this.flashV * 0.7);
     });
-    this.key.intensity = 900 * (1 + this.flashV * 0.5);
+    this.key.intensity = 680 * (1 + this.flashV * 0.5);
     this.beams.forEach((b, i) => {
       const l = i === 0 ? this.key : this.ringSpots[i - 1];
       b.lookAt(l.target.position);
@@ -277,9 +277,9 @@ export class Arena {
     this.sweeps.forEach((s, i) => {
       const a = time * (0.25 + i * 0.07) + i * 3.1;
       s.target.position.set(Math.sin(a) * 14, 3 + Math.sin(a * 2) * 2, Math.cos(a) * 14);
-      s.intensity = 500 + this.cheerLight * 500 + this.flashV * 600;
+      s.intensity = 380 + this.cheerLight * 380 + this.flashV * 450;
     });
-    this.rims[0].intensity = 2.6 + this.flashV * 1.2;
+    this.rims[0].intensity = 2.0 + this.flashV * 0.9;
     this.banners.forEach((b, i) => {
       b.rotation.z = Math.sin(time * 0.8 + i) * 0.03;
     });

@@ -11,10 +11,10 @@ export class CrowdLoop {
   private ready = false;
   private elapsed = 0;
 
-  constructor(radius = 18.8, centerY = 3.35, height = 4.5) {
+  constructor(radius = 9.25, centerY = 3.15, height = 2.8) {
     this.canvas = document.createElement("canvas");
-    this.canvas.width = 768;
-    this.canvas.height = 288;
+    this.canvas.width = 912;
+    this.canvas.height = 300;
     const context = this.canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("Could not create spectator canvas");
     this.ctx = context;
@@ -50,6 +50,12 @@ export class CrowdLoop {
     let candidateIndex = 0;
     this.image.onload = () => {
       this.ready = true;
+      // Repeat the 3:1 crowd strip around the full arena circumference.
+      // This preserves spectator proportions instead of stretching one frame across ~58m.
+      const aspect = this.image.naturalWidth / Math.max(1, this.image.naturalHeight);
+      const repeats = (2 * Math.PI * radius) / (height * aspect);
+      this.texture.repeat.set(repeats, 1);
+      this.texture.needsUpdate = true;
       this.drawFrame();
     };
     this.image.onerror = () => {
@@ -78,9 +84,9 @@ export class CrowdLoop {
   update(dt: number, _time: number, _intensity: number) {
     this.elapsed += dt;
     this.boost = Math.max(0, this.boost - dt * 0.55);
-    // Upload at 5 FPS to keep the animated panorama inexpensive.
-    if (this.elapsed >= 0.2) {
-      this.elapsed = 0;
+    // Refresh often enough to capture every frame of the source GIF (about 5.5 FPS).
+    if (this.elapsed >= 1 / 12) {
+      this.elapsed %= 1 / 12;
       this.drawFrame();
     }
   }

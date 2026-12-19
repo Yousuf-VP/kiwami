@@ -47,7 +47,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add KIWAMI/livebox/index.html
+          git add KIWAMI/livebox/index.html KIWAMI/livebox/src/boxer-kit KIWAMI/livebox/public/Models
           if git diff --cached --quiet; then
             echo "LIVEBOX build is already current."
           else

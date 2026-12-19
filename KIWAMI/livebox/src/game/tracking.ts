@@ -778,7 +778,7 @@ class Tracker {
         // Re-arm after the hand settles, even if its apparent size never
         // returns below the old fixed threshold (common with auto-calibration).
         if (!slot.punchArmed && (h.ext < 1.01 || (now - slot.lastPunch > 360 && slot.speed < 0.32))) slot.punchArmed = true;
-        if (slot.punchArmed && (reaching || fastReach || wristMotion) && forwardConfirmed && now - slot.lastPunch > 260 && dt < 0.35) {
+        if (slot.punchArmed && (reaching || fastReach || wristMotion || landmarkForward || modelForward) && forwardConfirmed && now - slot.lastPunch > 260 && dt < 0.35) {
           slot.lastPunch = now;
           slot.punchArmed = false;
           const depthPower = Math.max(modelForward ? slot.depthForward / 0.045 : 0, landmarkForward ? mpForward / 0.07 : 0);

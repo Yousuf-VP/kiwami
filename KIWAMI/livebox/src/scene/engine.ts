@@ -239,6 +239,9 @@ class Engine {
         b.openT = 0;
         this.fx.burst(b.headWorld(this.tmpV), 40, 0xffd166, 3.5, 3, 0.9);
         break;
+      case "defend":
+        this.realistic.defend(e.action);
+        break;
       case "pressure":
         b.punch(Math.random() < 0.5 ? "L" : "R", "straight", 0.18, 0.14, 0.5);
         break;

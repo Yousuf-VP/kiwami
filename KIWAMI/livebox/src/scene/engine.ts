@@ -8,6 +8,7 @@ import { appStore, hudStore, settingsStore, type Graphics } from "../game/store"
 import { input } from "../game/input";
 import { session, type SessionEvent } from "../game/session";
 import { audio } from "../game/audio";
+import { RealisticOpponent } from "./realisticOpponent";
 
 const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
   low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 0.8, aa: false },
@@ -24,6 +25,7 @@ class Engine {
   camera = new THREE.PerspectiveCamera(55, 1, 0.05, 150);
   arena!: Arena;
   boxer = new Boxer();
+  realistic = new RealisticOpponent();
   arms = new PlayerArms();
   fx = new Particles();
   markers = new TargetMarkers();
@@ -81,6 +83,9 @@ class Engine {
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
+    void this.realistic.load(this.scene, RING.platY, -0.7).then(() => {
+      this.boxer.root.visible = false;
+    }).catch((error) => console.error("LIVEBOX realistic boxer failed to load:", error));
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
@@ -181,6 +186,7 @@ class Engine {
     switch (e.t) {
       case "attack":
         b.punch(e.hand, e.style, e.windup, e.strike, e.style === "hook" ? 1.05 : 1);
+        this.realistic.play(e.style === "hook" ? (e.hand === "L" ? "HookL" : "HookR") : e.hand === "L" ? "JabL" : "CrossR");
         break;
       case "open":
         b.openT = 1;
@@ -202,6 +208,7 @@ class Engine {
       case "hit": {
         this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
+        this.realistic.hit();
         this.camera.updateMatrixWorld(true);
         const playerGlove = (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
         const impact = settingsStore.get().impactEffects ? b.addDamageAt(playerGlove, e.power) : playerGlove;
@@ -222,6 +229,7 @@ class Engine {
         break;
       case "stagger":
         b.stagger(1.3);
+        this.realistic.play("Crouch");
         b.openT = 0;
         this.fx.burst(b.headWorld(this.tmpV), 40, 0xffd166, 3.5, 3, 0.9);
         break;
@@ -353,6 +361,7 @@ class Engine {
       b.baseZ = -0.7;
     }
     if (!(screen === "paused")) b.update(dt, this.time);
+    if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
 
     // marker + camera
     this.markers.update(this.time, playing ? session.target : null, b.headWorld(this.tmpV), this.camera);

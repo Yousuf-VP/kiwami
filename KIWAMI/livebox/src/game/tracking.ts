@@ -297,11 +297,11 @@ class Tracker {
           try { fileset = await mod.FilesetResolver.forVisionTasks(base); } catch (error) { failures.push(String(error)); continue; }
           for (const delegate of ["GPU", "CPU"] as const) {
             if (!this.hands) {
-              try { this.hands = await mod.HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: handUrl, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.55 }); handDelegate = delegate; }
+              try { this.hands = await mod.HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: handUrl, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.42, minHandPresenceConfidence: 0.42, minTrackingConfidence: 0.45 }); handDelegate = delegate; }
               catch (error) { failures.push("hand " + delegate + ": " + String(error)); }
             }
             if (!this.pose) {
-              try { this.pose = await mod.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: poseUrl, delegate }, runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: 0.52, minPosePresenceConfidence: 0.52, minTrackingConfidence: 0.55 }); poseDelegate = delegate; }
+              try { this.pose = await mod.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: poseUrl, delegate }, runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: 0.45, minPosePresenceConfidence: 0.45, minTrackingConfidence: 0.45 }); poseDelegate = delegate; }
               catch (error) { failures.push("pose " + delegate + ": " + String(error)); }
             }
             if (this.hands && this.pose) break;
@@ -766,18 +766,23 @@ class Tracker {
         const modelForward = depthFresh && slot.depthForward > 0.014;
         const landmarkForward = mpForward > 0.012;
 
-        // A real reach is required, but thresholds are deliberately tolerant
-        // of camera distance, handedness and modest webcam frame rates.
-        const reaching = h.ext >= 1.025 && (slot.extVel > 0.025 / sens || extDelta > 0.0035);
-        const fastReach = h.ext >= 1.015 && (slot.extVel > 0.055 / sens || extDelta > 0.004) && slot.speed > 0.55 / sens;
-        const forwardConfirmed = landmarkForward || modelForward || fastReach;
+        // Multi-signal punch recognition: apparent hand expansion, forward
+        // landmark/depth movement, and a fast wrist snap are independent cues.
+        // The wrist-snap fallback keeps punches detectable on webcams where
+        // MediaPipe depth is noisy or the hand-size baseline is imperfect.
+        const wristMotion = slot.speed > 0.82 / sens && Math.hypot(dx, dy) > 0.012;
+        const reaching = h.ext >= 1.005 && (slot.extVel > 0.018 / sens || extDelta > 0.0022);
+        const fastReach = slot.speed > 0.42 / sens && (extDelta > 0.0012 || h.ext >= 1.0);
+        const forwardConfirmed = landmarkForward || modelForward || fastReach || wristMotion;
 
-        if (!slot.punchArmed && h.ext < 1.025) slot.punchArmed = true;
-        if (slot.punchArmed && (reaching || fastReach) && forwardConfirmed && now - slot.lastPunch > 220 && dt < 0.35) {
+        // Re-arm after the hand settles, even if its apparent size never
+        // returns below the old fixed threshold (common with auto-calibration).
+        if (!slot.punchArmed && (h.ext < 1.01 || (now - slot.lastPunch > 360 && slot.speed < 0.32))) slot.punchArmed = true;
+        if (slot.punchArmed && (reaching || fastReach || wristMotion) && forwardConfirmed && now - slot.lastPunch > 260 && dt < 0.35) {
           slot.lastPunch = now;
           slot.punchArmed = false;
           const depthPower = Math.max(modelForward ? slot.depthForward / 0.045 : 0, landmarkForward ? mpForward / 0.07 : 0);
-          const punchSpeed = Math.max(0.65, Math.min(1.5, slot.extVel / 1.0 + depthPower * 0.2));
+          const punchSpeed = Math.max(0.65, Math.min(1.5, slot.extVel / 0.85 + slot.speed * 0.12 + depthPower * 0.2));
           const power = Math.min(1.5, Math.max(0.5, punchSpeed));
           this.punches.push({ hand: s === 0 ? "L" : "R", power: power * (0.85 + 0.3 * h.fist), t: now });
           if (this.punches.length > 20) this.punches.shift();

@@ -32,6 +32,10 @@ export class RealisticOpponent {
     try { this.animation.play(motion); } catch { /* retain guard if an optional clip is absent */ }
   }
 
+  defend(action: "Block" | "Duck" | "Lean") {
+    this.defense?.respond(action);
+  }
+
   hit(power = 0.5, hand: "L" | "R" = "L") {
     const force = THREE.MathUtils.clamp(power, 0.2, 1.25);
     const side = hand === "L" ? 1 : -1;

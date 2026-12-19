@@ -335,7 +335,7 @@ class Session {
       const first = Math.random() < 0.5 ? "L" : "R";
       const steps: Step[] = [];
       for (let i = 0; i < n; i++) steps.push((i % 2 === 0 ? first : first === "L" ? "R" : "L") as Step);
-      const lbl = n === 1 ? (steps[0] === "L" ? "JAB LEFT" : "CROSS RIGHT") : "COMBO  " + steps.join(" - ");
+      const lbl = n === 1 ? (steps[0] === "L" ? "PUNCH LEFT" : "PUNCH RIGHT") : "COMBO  " + steps.join(" - ");
       return base(steps, "punch", lbl, "Opponent is open. Punch the target!", t.punchWin + (n - 1) * 0.8, false);
     };
     const dodge = (kind?: "L" | "R" | "D"): IP => {

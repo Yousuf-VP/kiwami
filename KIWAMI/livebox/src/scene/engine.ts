@@ -55,6 +55,8 @@ class Engine {
   private cheerSfxT = 0;
   private camLean = 0;
   private camDuck = 0;
+  private stepT = 0;
+  private stepSide: -1 | 1 = 1;
   private fpsShown = 60;
 
   mount(container: HTMLElement) {
@@ -190,6 +192,9 @@ class Engine {
     const rm = settingsStore.get().reducedMotion;
     switch (e.t) {
       case "attack":
+        // Short alternating lead-foot lunge, shared by keyboard and camera punches.
+        this.stepT = 0.24;
+        this.stepSide = this.stepSide === 1 ? -1 : 1;
         b.punch(e.hand, e.style, e.windup, e.strike, e.style === "hook" ? 1.05 : 1);
         this.realistic.play(e.style === "hook" ? (e.hand === "L" ? "HookL" : "HookR") : e.hand === "L" ? "JabL" : "CrossR");
         break;
@@ -338,6 +343,7 @@ class Engine {
       }
     }
     this.screenT += dt;
+    this.stepT = Math.max(0, this.stepT - dt);
     this.damageVignette = Math.max(0, this.damageVignette - dt * 1.65);
     if (this.damageOverlay) this.damageOverlay.style.opacity = String(this.damageVignette * 0.92);
     // sustained camera damping after transition into the ring
@@ -418,10 +424,12 @@ class Engine {
       // Give body movement a visible, useful response while keeping the camera inside the ring.
       const lateral = Math.max(-0.48, Math.min(0.48, this.camLean * 0.48));
       const crouch = Math.max(0, Math.min(0.58, this.camDuck * 0.58));
+      const stepProgress = this.stepT > 0 ? 1 - this.stepT / 0.24 : 1;
+      const step = this.stepT > 0 ? Math.sin(stepProgress * Math.PI) : 0;
       pos.set(
-        lateral + Math.sin(t * 1.1) * 0.012 * sway,
-        RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway,
-        1.8 + Math.sin(t * 0.7) * 0.008 * sway
+        lateral + Math.sin(t * 1.1) * 0.012 * sway + this.stepSide * step * 0.025,
+        RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway + step * 0.025,
+        1.8 + Math.sin(t * 0.7) * 0.008 * sway - step * 0.16
       );
       if (this.shake > 0) {
         const impact = this.shake;

@@ -139,9 +139,9 @@ export class BoxerInjurySystem {
     const cut = hitType === 'sharp' && force >= 0.65;
     const slant = Math.random() - 0.5;
     this.paintAt(uv.x, uv.y, radius * 1.5, (x, y) => {
-      radial(this.color.ctx, x, y, radius, [[0, '#732738'], [0.48, '#a4484c'], [1, '#a4484c00']], 0.35 + 0.5 * severity);
+      radial(this.color.ctx, x, y, radius, [[0, '#652035'], [0.55, '#913444'], [1, '#91344400']], 0.49 + 0.43 * severity);
       radial(this.color.ctx, x - radius * 0.12, y, radius * 0.74,
-        [[0, '#353053'], [0.55, '#57345e90'], [1, '#57345e00']], severity);
+        [[0, '#352343'], [0.55, '#513354b0'], [1, '#51335400']], 0.18 + 0.76 * severity);
       radial(this.rough.ctx, x, y, radius, [[0, '#383838'], [0.42, '#404040'], [1, '#40404000']]);
       if (!cut) return;
       const points = [[-0.67, 0.13], [-0.3, -0.08], [0, 0], [0.22, -0.17], [0.62, -0.06]]

@@ -82,7 +82,7 @@ export class OpponentInjuries {
       this.effect = new BoxerInjurySystem({ mesh, scene: this.scene, floorY: RING.platY,
         baseImage: material.map?.image as CanvasImageSource | undefined, skinColor: `#${material.color.getHexString()}`,
         size: this.imported ? 1024 : 512, flipY: material.map?.flipY ?? true,
-        brushScale: this.imported ? 0.48 : 0.9, bumpScale: 0.006,
+        brushScale: this.imported ? 0.70 : 1.05, bumpScale: 0.006,
         zones: this.zones, maxDrops: 48, maxDecals: 64 });
     }
     // Sync parent bones before sampling vertices, even when multiple hits are

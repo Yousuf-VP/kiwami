@@ -46,11 +46,14 @@ function stroke(ctx, points, width, color, offset = 0) {
 /** Owns one skin material and bounded particle pools. Supply a world-aligned effects parent. */
 export class BoxerInjurySystem {
   constructor({ mesh, scene, size = 1024, skinColor = '#c78d6e', baseImage,
-    floorY = 0, wrapU = false, zones = [], flowAtUV, maxDrops = 96, maxDecals = 128 }) {
+    floorY = 0, wrapU = false, flipY = true, brushScale = 1, bumpScale = 0.022,
+    zones = [], flowAtUV, maxDrops = 96, maxDecals = 128 }) {
     this.mesh = mesh;
     this.size = size;
     this.floorY = floorY;
     this.wrapU = wrapU;
+    this.flipY = flipY;
+    this.brushScale = brushScale;
     this.zones = zones.map(zone => ({ ...zone, damage: 0 }));
     this.flowAtUV = flowAtUV;
     this.uv = mesh.geometry.getAttribute('uv');
@@ -61,11 +64,15 @@ export class BoxerInjurySystem {
     this.color = surface(size, skinColor, baseImage, THREE.SRGBColorSpace);
     this.rough = surface(size, '#8c8c8c');
     this.bump = surface(size, '#808080');
-    if (wrapU) for (const map of [this.color, this.rough, this.bump]) map.texture.wrapS = THREE.RepeatWrapping;
+    for (const map of [this.color, this.rough, this.bump]) {
+      map.texture.flipY = flipY;
+      if (wrapU) map.texture.wrapS = THREE.RepeatWrapping;
+    }
     this.material = this.original.clone();
     Object.assign(this.material, { map: this.color.texture, roughnessMap: this.rough.texture,
-      bumpMap: this.bump.texture, normalMap: null, bumpScale: 0.022, roughness: 1, metalness: 0 });
-    this.material.color.set(0xffffff);
+      bumpMap: this.bump.texture, normalMap: null, bumpScale, roughness: 1, metalness: 0 });
+    // A textured GLTF skin may also use a material tint.
+    if (!baseImage) this.material.color.set(0xffffff);
     mesh.material = this.material;
     this.damage = new Map();
     this.drips = [];
@@ -106,7 +113,7 @@ export class BoxerInjurySystem {
 
   // Paint the matching edge of a continuous cylindrical UV seam when needed.
   paintAt(u, v, extent, paint) {
-    const x = u * this.size, y = (1 - v) * this.size;
+    const x = u * this.size, y = (this.flipY ? 1 - v : v) * this.size;
     paint(x, y);
     if (this.wrapU && x < extent) paint(x + this.size, y);
     if (this.wrapU && x > this.size - extent) paint(x - this.size, y);
@@ -122,13 +129,13 @@ export class BoxerInjurySystem {
       const dx = Math.abs(uv.x - u);
       return Math.hypot(this.wrapU ? Math.min(dx, 1 - dx) : dx, uv.y - v);
     };
-    let bin = [...this.damage.values()].find(cell => distance(cell.x, cell.y) < 0.033);
+    let bin = [...this.damage.values()].find(cell => distance(cell.x, cell.y) < 0.033 * this.brushScale);
     if (!bin) {
       bin = { x: uv.x, y: uv.y, severity: 0 };
       this.damage.set(bin, bin);
     }
     const severity = bin.severity = Math.min(1, bin.severity + force * 0.32);
-    const radius = this.size * (0.018 + 0.019 * force + 0.018 * severity);
+    const radius = this.size * this.brushScale * (0.018 + 0.019 * force + 0.018 * severity);
     const cut = hitType === 'sharp' && force >= 0.65;
     const slant = Math.random() - 0.5;
     this.paintAt(uv.x, uv.y, radius * 1.5, (x, y) => {
@@ -197,7 +204,7 @@ export class BoxerInjurySystem {
         const width = Math.max(0.7, drip.width * wet);
         const dryChannel = Math.round(55 + (1 - wet) * 60);
         this.paintAt(drip.uv.x, drip.uv.y, width + Math.abs(next.x - drip.uv.x) * this.size, (x, y) => {
-          const path = [[x, y], [x + (next.x - drip.uv.x) * this.size, y - (next.y - drip.uv.y) * this.size]];
+          const path = [[x, y], [x + (next.x - drip.uv.x) * this.size, y + (next.y - drip.uv.y) * this.size * (this.flipY ? -1 : 1)]];
           stroke(this.color.ctx, path, width, wet > 0.45 ? '#650e22' : '#542634');
           stroke(this.rough.ctx, path, width, `rgb(${dryChannel},${dryChannel},${dryChannel})`);
         });

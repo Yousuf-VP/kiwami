@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { loadBoxer } from "../boxer-kit/boxer-model";
 import { BoxerDefenseController } from "../boxer-kit/boxer-defense-controller";
+import { OpponentInjuries } from "./opponentInjuries";
 import type { BoxerAnimationController, Motion } from "../boxer-kit/boxer-animation-controller";
 
 export class RealisticOpponent {
@@ -8,6 +9,7 @@ export class RealisticOpponent {
   animation: BoxerAnimationController | null = null;
   defense: BoxerDefenseController | null = null;
   ready = false;
+  injuries: OpponentInjuries | null = null;
   private recoilX = 0;
   private recoilV = 0;
   private twist = 0;
@@ -23,6 +25,12 @@ export class RealisticOpponent {
     fighter.scene.position.set(0, y, z);
     fighter.scene.rotation.y = 0;
     fighter.scene.scale.setScalar(1);
+    fighter.scene.traverse(object => {
+      if (!this.injuries && object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial
+        && object.material.name === "Skin" && object.geometry.hasAttribute("uv")) {
+        this.injuries = new OpponentInjuries(object, parent, true);
+      }
+    });
     parent.add(fighter.scene);
     this.ready = true;
   }

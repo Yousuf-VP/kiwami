@@ -8,6 +8,7 @@ import { appStore, hudStore, settingsStore, type Graphics } from "../game/store"
 import { input } from "../game/input";
 import { session, type SessionEvent } from "../game/session";
 import { audio } from "../game/audio";
+import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
 
 const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
@@ -26,6 +27,7 @@ class Engine {
   arena!: Arena;
   boxer = new Boxer();
   realistic = new RealisticOpponent();
+  private fallbackInjuries = new OpponentInjuries(this.boxer.faceMesh, this.scene, false);
   arms = new PlayerArms();
   fx = new Particles();
   markers = new TargetMarkers();
@@ -90,6 +92,7 @@ class Engine {
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
     void this.realistic.load(this.scene, RING.platY, -0.4).then(() => {
+      this.fallbackInjuries.reset();
       this.boxer.root.visible = false;
     }).catch((error) => console.error("LIVEBOX realistic opponent failed to load:", error));
     // camera + first person arms
@@ -186,6 +189,11 @@ class Engine {
     this.camera.updateProjectionMatrix();
   }
 
+  private resetInjuries() {
+    this.fallbackInjuries.reset();
+    this.realistic.injuries?.reset();
+  }
+
   /* ---------- session events ---------- */
   private onEvent(e: SessionEvent) {
     const b = this.boxer;
@@ -219,6 +227,10 @@ class Engine {
         // Play the matching first-person glove animation when a punch is accepted.
         this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
+        if (settingsStore.get().impactEffects) {
+          const injuries = this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries;
+          injuries?.hit(e.power, e.hand, rm);
+        }
         this.realistic.hit(e.power, e.hand);
         this.arena.crowd.react(0.25);
         this.arena.flash(0.15);
@@ -246,9 +258,7 @@ class Engine {
         b.punch(Math.random() < 0.5 ? "L" : "R", "straight", 0.18, 0.14, 0.5);
         break;
       case "phase":
-        if (e.phase === "countdown") {
-          b.resetDamage();
-        }
+        if (e.phase === "countdown" && e.round === 1) this.resetInjuries();
         if (e.phase === "rest") {
           b.openT = 0.35;
           b.moveT = Math.random() < 0.5 ? -0.9 : 0.9;
@@ -327,7 +337,6 @@ class Engine {
       this.lastScreen = screen;
       this.screenT = 0;
       if (inGame && prev !== "paused" && prev !== "playing") {
-        b.resetDamage();
         this.lamb = 2.2;
         b.autoIdle = false;
         b.victoryT = 0;
@@ -335,6 +344,7 @@ class Engine {
         this.camLean = this.camDuck = 0;
       }
       if (!inGame) {
+        if (screen === "menu" || screen === "select" || screen === "stats") this.resetInjuries();
         b.autoIdle = screen !== "results";
         b.victoryT = screen === "results" ? 1 : 0;
         b.openT = 0;
@@ -380,6 +390,9 @@ class Engine {
     }
     if (!(screen === "paused")) b.update(dt, this.time);
     if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    if (playing || screen === "results") {
+      (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
+    }
 
     // marker + camera
     this.markers.update(this.time, playing ? session.target : null, b.headWorld(this.tmpV), this.camera);

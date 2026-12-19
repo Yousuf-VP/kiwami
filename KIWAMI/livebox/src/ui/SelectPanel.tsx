@@ -86,9 +86,9 @@ export default function SelectPanel() {
           <div className="panel w-full max-w-md border border-white/15 bg-[#08111f] p-5 shadow-2xl sm:p-7">
             <div className="font-display text-xs font-bold uppercase tracking-[0.32em] text-cyan-300">Match visual settings</div>
             <h3 id="impact-choice-title" className="mt-2 font-display text-3xl font-extrabold uppercase text-white">Impact effects?</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">Choose whether subtle, non-graphic impact marks appear during this match. No blood or graphic injury effects are included. You can change this choice the next time you enter the ring.</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">Choose whether bruising and swelling appear on your opponent. Strong punches can also cause cuts, blood drips, and marks on the ring canvas. You can change this choice the next time you enter the ring.</p>
             <div className="mt-5 grid gap-2">
-              <Btn big variant="primary" onClick={() => { settingsStore.set({ impactEffects: true }); setShowImpactChoice(false); startMode(mode); }}>YES · Impact marks</Btn>
+              <Btn big variant="primary" onClick={() => { settingsStore.set({ impactEffects: true }); setShowImpactChoice(false); startMode(mode); }}>YES · Injuries and blood</Btn>
               <Btn big variant="ghost" onClick={() => { settingsStore.set({ impactEffects: false }); setShowImpactChoice(false); startMode(mode); }}>NO · Clean visuals</Btn>
               <button onClick={() => setShowImpactChoice(false)} className="py-2 text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-white">Go back</button>
             </div>

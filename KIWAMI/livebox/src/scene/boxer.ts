@@ -57,6 +57,7 @@ export class Boxer {
   private readonly armSystem = new LiveboxArmSystem({ mode: "procedural", glove: { primary: "#b3131b", label: "LIVEBOX" } });
   j: Record<string, THREE.Object3D> = {};
   chestMesh: THREE.Object3D | null = null;
+  faceMesh!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   speed = 1;
   autoIdle = true;
   // targets & smoothed params
@@ -137,9 +138,9 @@ export class Boxer {
     }
 
     const buckets = new Map<string, { joint: string; mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
-    const put = (joint: string, mk: keyof typeof M, geo: THREE.BufferGeometry, p: V3t = [0, 0, 0], r: R3 = [0, 0, 0], s: V3t = [1, 1, 1]) => {
+    const put = (joint: string, mk: keyof typeof M, geo: THREE.BufferGeometry, p: V3t = [0, 0, 0], r: R3 = [0, 0, 0], s: V3t = [1, 1, 1], part = "") => {
       geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...s)));
-      const key = joint + "|" + mk;
+      const key = joint + "|" + mk + part;
       if (!buckets.has(key)) buckets.set(key, { joint, mat: M[mk], geos: [] });
       buckets.get(key)!.geos.push(geo);
     };
@@ -162,7 +163,7 @@ export class Boxer {
     put("chest", "skin", cap(0.045, 0.1), [-0.09, 0.36, -0.005], [0, 0, -1.15]);
     put("neck", "skin", cyl(0.053, 0.064, 0.16, 14), [0, 0.04, 0]);
     // head
-    put("head", "skin", sph(0.1, 24, 18), [0, 0.12, 0], [0, 0, 0], [0.9, 1.15, 1]);
+    put("head", "skin", sph(0.1, 24, 18), [0, 0.12, 0], [0, 0, 0], [0.9, 1.15, 1], "|face");
     put("head", "skin", sph(0.075, 18, 12), [0, 0.06, 0.028], [0, 0, 0], [1, 0.85, 1]);
     put("head", "skin", sph(0.04, 12, 8), [0, 0.035, 0.066]);
     put("head", "skin", cap(0.014, 0.034), [0, 0.1, 0.098], [-0.35, 0, 0]);
@@ -208,13 +209,14 @@ export class Boxer {
       put("ft" + n, "dark", new THREE.BoxGeometry(0.115, 0.028, 0.31), [0, -0.07, 0.075]);
       put("ft" + n, "white", new THREE.BoxGeometry(0.05, 0.01, 0.1), [0, 0.012, 0.09], [-0.5, 0, 0]);
     }
-    for (const b of buckets.values()) {
+    for (const [key, b] of buckets) {
       const merged = mergeGeometries(b.geos)!;
       const m = new THREE.Mesh(merged, b.mat);
       m.castShadow = true;
       m.receiveShadow = true;
       this.j[b.joint].add(m);
       if (b.joint === "chest") this.chestMesh = m;
+      if (key === "head|skin|face") this.faceMesh = m as typeof this.faceMesh;
     }
     // shoes sit within ft joint; waist etc fine
     this.root.traverse((o) => (o.frustumCulled = false));
@@ -245,10 +247,6 @@ export class Boxer {
       local.z = 0.16 * Math.sqrt(Math.max(0.12, 1 - nx * nx - ny * ny)) + 0.004;
     }
     return joint.localToWorld(local.clone());
-  }
-
-  resetDamage() {
-    // Impact feedback is transient; no persistent surface marks are retained.
   }
 
   /* ---------- commands ---------- */

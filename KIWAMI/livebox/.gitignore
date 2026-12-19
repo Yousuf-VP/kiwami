@@ -1,2 +1,4 @@
 /node_modules/
 /dist/
+# Extracted from ../assets/realistic-hand-glove-system.zip by the game build.
+/src/livebox/arms/

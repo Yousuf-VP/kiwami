@@ -76,7 +76,7 @@ class Engine {
     container.appendChild(r.domElement);
     const damage = document.createElement("div");
     damage.setAttribute("aria-hidden", "true");
-    damage.style.cssText = "position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity 90ms linear;background:radial-gradient(ellipse at center, transparent 42%, rgba(150,0,12,0.12) 62%, rgba(190,0,18,0.72) 100%),linear-gradient(0deg,rgba(120,0,10,0.12),rgba(120,0,10,0.12));";
+    damage.style.cssText = "position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity 90ms linear;background:radial-gradient(ellipse at center, transparent 48%, rgba(34,211,238,0.08) 72%, rgba(34,211,238,0.28) 100%),linear-gradient(0deg,rgba(34,211,238,0.035),rgba(34,211,238,0.035));";
     container.appendChild(damage);
     this.damageOverlay = damage;
     this.arena = new Arena(this.scene, r);
@@ -214,8 +214,11 @@ class Engine {
         this.camera.updateMatrixWorld(true);
         const playerGlove = (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
         const impact = settingsStore.get().impactEffects ? b.addDamageAt(playerGlove, e.power) : playerGlove;
-        this.fx.burst(impact, 18, e.hand === "L" ? 0x22d3ee : 0xfb923c, 2.6, 4, 0.55);
-        this.fx.burst(impact, 8, 0xffffff, 1.6, 3, 0.4);
+        const power = Math.max(0.45, Math.min(1.5, e.power));
+        const accent = e.hand === "L" ? 0x22d3ee : 0xfb923c;
+        // Short-lived, pooled sparks communicate impact without leaving marks on the model.
+        this.fx.burst(impact, Math.round(12 + power * 10), accent, 2.0 + power * 0.9, 4.2, 0.34 + power * 0.12, 0.8);
+        this.fx.burst(impact, Math.round(5 + power * 4), 0xffffff, 1.3 + power * 0.35, 3.2, 0.22 + power * 0.08, 0.55);
         this.arena.crowd.react(0.25);
         this.arena.flash(0.15);
         this.shake = rm ? 0 : Math.max(this.shake, 1.35);

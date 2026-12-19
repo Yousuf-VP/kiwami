@@ -43,7 +43,8 @@ class Engine {
   private damageVignette = 0;
   private damageOverlay: HTMLDivElement | null = null;
   private fpBlend = 0;
-  // Start auto mode at medium on desktop, then scale up only when frame time allows.\n  private tier: "low" | "medium" | "high" = "medium";
+  // Start auto mode at medium on desktop, then scale up only when frame time allows.
+  private tier: "low" | "medium" | "high" = "medium";
   private scale = 1;
   private fpsAcc = 0;
   private fpsN = 0;

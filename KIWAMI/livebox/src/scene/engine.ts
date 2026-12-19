@@ -214,7 +214,12 @@ class Engine {
         // Play the matching first-person glove animation when a punch is accepted.
         this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
-        this.realistic.hit();
+        this.realistic.hit(e.power, e.hand);
+        if (this.realistic.scene) {
+          const impact = this.realistic.scene.position.clone().add(new THREE.Vector3(e.hand === "L" ? -0.16 : 0.16, 1.48, 0.12));
+          const force = THREE.MathUtils.clamp(e.power, 0.2, 1.25);
+          this.fx.burst(impact, Math.round(10 + force * 16), 0xffd166, 1.8 + force * 1.4, 2.8, 0.38 + force * 0.18, 0.65);
+        }
         this.arena.crowd.react(0.25);
         this.arena.flash(0.15);
         this.shake = rm ? 0 : Math.max(this.shake, 1.35);

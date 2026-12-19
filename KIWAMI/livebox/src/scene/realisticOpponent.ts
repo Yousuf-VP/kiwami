@@ -3,6 +3,8 @@ import { loadBoxer } from "../boxer-kit/boxer-model";
 import { BoxerDefenseController } from "../boxer-kit/boxer-defense-controller";
 import type { BoxerAnimationController, Motion } from "../boxer-kit/boxer-animation-controller";
 
+type ImpactMark = { mesh: THREE.Mesh; life: number; maxLife: number };
+
 export class RealisticOpponent {
   scene: THREE.Object3D | null = null;
   animation: BoxerAnimationController | null = null;
@@ -14,6 +16,12 @@ export class RealisticOpponent {
   private twistV = 0;
   private pitch = 0;
   private pitchV = 0;
+  private impactMarks: ImpactMark[] = [];
+  private impactGeometry = new THREE.TorusGeometry(0.105, 0.012, 6, 24);
+  private impactMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffb45e, transparent: true, opacity: 0.82,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
 
   async load(parent: THREE.Scene, y: number, z: number) {
     const fighter = await loadBoxer(new URL("Models/boxer-red.glb", document.baseURI).href);
@@ -36,6 +44,24 @@ export class RealisticOpponent {
     this.defense?.respond(action);
   }
 
+  private showImpact(power: number, hand: "L" | "R") {
+    if (!this.scene) return;
+    // A temporary, stylized impact ripple communicates contact without graphic injury detail.
+    const mark = new THREE.Mesh(this.impactGeometry, this.impactMaterial.clone());
+    const side = hand === "L" ? -1 : 1;
+    const height = 1.15 + Math.random() * 0.55;
+    mark.position.set(side * (0.12 + Math.random() * 0.2), height, 0.39);
+    mark.rotation.set(Math.random() * 0.35, 0, (Math.random() - 0.5) * 0.5);
+    mark.scale.setScalar(0.65 + Math.min(1, power) * 0.35);
+    this.scene.add(mark);
+    this.impactMarks.push({ mesh: mark, life: 0.34, maxLife: 0.34 });
+    if (this.impactMarks.length > 8) {
+      const oldest = this.impactMarks.shift()!;
+      oldest.mesh.removeFromParent();
+      (oldest.mesh.material as THREE.Material).dispose();
+    }
+  }
+
   hit(power = 0.5, hand: "L" | "R" = "L") {
     const force = THREE.MathUtils.clamp(power, 0.2, 1.25);
     const side = hand === "L" ? 1 : -1;
@@ -43,6 +69,7 @@ export class RealisticOpponent {
     this.twistV += side * (0.9 + force * 1.15);
     this.pitchV -= 0.45 + force * 0.7;
     this.defense?.respond("Lean");
+    this.showImpact(force, hand);
   }
 
   update(dt: number, x: number, z: number) {
@@ -50,7 +77,6 @@ export class RealisticOpponent {
     const baseX = this.scene.position.x - this.recoilX;
     this.scene.position.x = baseX + (x - baseX) * Math.min(1, dt * 8);
     this.scene.position.z += (z - this.scene.position.z) * Math.min(1, dt * 8);
-    // Spring-damped impact recoil: fast snap, then a short controlled recovery.
     const spring = 52;
     const damping = Math.exp(-11 * dt);
     this.recoilV += -this.recoilX * spring * dt;
@@ -65,6 +91,18 @@ export class RealisticOpponent {
     this.scene.position.x += this.recoilX;
     this.scene.rotation.z = this.twist;
     this.scene.rotation.x = this.pitch;
+    for (let i = this.impactMarks.length - 1; i >= 0; i--) {
+      const item = this.impactMarks[i];
+      item.life -= dt;
+      const progress = Math.max(0, item.life / item.maxLife);
+      item.mesh.scale.multiplyScalar(1 + dt * 1.6);
+      (item.mesh.material as THREE.MeshBasicMaterial).opacity = 0.82 * progress;
+      if (item.life <= 0) {
+        item.mesh.removeFromParent();
+        (item.mesh.material as THREE.Material).dispose();
+        this.impactMarks.splice(i, 1);
+      }
+    }
     this.animation.update(dt);
   }
 }

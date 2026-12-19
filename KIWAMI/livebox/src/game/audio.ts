@@ -153,13 +153,16 @@ class AudioEngine {
     } else this.tone(440, 0.18, "square", 0.1);
   }
   punch(power = 1) {
-    // Layered glove impact: a short contact snap over a compact body thud.
-    // Keep the transient tight so repeated punches sound physical, not explosive.
+    // Deep, close-miked glove impact: muted contact snap, chesty mid-thud,
+    // and a short sub-bass body pulse. Small pitch variation avoids a repeated synth feel.
     const strength = Math.max(0.35, Math.min(1.2, power));
-    this.noiseHit(0.055, 0.22 * strength, 1250, 0.85, "bandpass", 0, 0.002);
-    this.noiseHit(0.115, 0.32 * strength, 210, 0.8, "lowpass", 0.006, 0.003);
-    this.tone(118, 0.12, "sine", 0.28 * strength, 0.004, this.sfxBus, 58);
-    this.tone(760, 0.035, "triangle", 0.055 * strength, 0.001, this.sfxBus, 390);
+    const variation = 0.94 + Math.random() * 0.12;
+    this.noiseHit(0.045, 0.14 * strength, 980, 0.9, "bandpass", 0, 0.0015);
+    this.noiseHit(0.14, 0.38 * strength, 145, 0.75, "lowpass", 0.004, 0.002);
+    this.noiseHit(0.19, 0.16 * strength, 82, 0.65, "lowpass", 0.008, 0.004);
+    this.tone(88 * variation, 0.16, "sine", 0.34 * strength, 0.003, this.sfxBus, 39);
+    this.tone(54 * variation, 0.11, "sine", 0.13 * strength, 0.012, this.sfxBus, 31);
+    this.tone(620, 0.028, "triangle", 0.025 * strength, 0.001, this.sfxBus, 330);
   }
   whoosh() {
     this.noiseHit(0.22, 0.12, 1800, 0.8, "bandpass", 0, 0.09);

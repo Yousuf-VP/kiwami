@@ -16,17 +16,19 @@ export class RealisticPlayer {
   rig: BoxerRig | null = null;
   animation: BoxerAnimationController | null = null;
   ready = false;
+  private floorY = 1.2;
   private tracker = new BoxerTrackingAdapter({
     minConfidence: 0.5,
     smoothingSeconds: 0.035,
     toWorld: (sample) => new THREE.Vector3(
       THREE.MathUtils.clamp(-sample.x * 0.43, -0.78, 0.78),
-      THREE.MathUtils.clamp(1.48 - sample.y * 0.45, 0.62, 2.05),
+      THREE.MathUtils.clamp(this.floorY + 1.48 - sample.y * 0.45, this.floorY + 0.62, this.floorY + 2.05),
       THREE.MathUtils.clamp(0.74 - (sample.z - 1) * 0.52, -0.15, 1.12),
     ),
   });
 
   async load(parent: THREE.Scene, floorY: number, z: number) {
+    this.floorY = floorY;
     const fighter = await loadBoxer("/Models/boxer-blue.glb");
     this.scene = fighter.scene;
     this.rig = fighter.rig;

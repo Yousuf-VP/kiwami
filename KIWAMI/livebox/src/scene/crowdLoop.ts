@@ -1,85 +1,80 @@
 import * as THREE from "three";
 
-/** Lightweight 360-degree 3D spectator bowl.
- * Instanced geometry guarantees the audience is visible immediately; no external
- * image/GIF request is required. A few hundred spectators render in three draw calls. */
+/** Animated panoramic spectator GIF mapped around the inside of the arena bowl. */
 export class CrowdLoop {
   group = new THREE.Group();
   boost = 0;
-  private bodies: THREE.InstancedMesh;
-  private heads: THREE.InstancedMesh;
-  private arms: THREE.InstancedMesh;
-  private bodyBase: THREE.Matrix4[] = [];
-  private armBase: THREE.Matrix4[] = [];
-  private clock = 0;
+  private texture: THREE.CanvasTexture;
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private image = new Image();
+  private ready = false;
+  private elapsed = 0;
+  private pulse = 0;
 
-  constructor(radius = 18.7, centerY = 3.45, height = 4.6) {
-    const rows = 7;
-    const around = 88;
-    const count = rows * around;
-    const bodyGeo = new THREE.CapsuleGeometry(0.17, 0.48, 2, 7);
-    const headGeo = new THREE.SphereGeometry(0.145, 8, 6);
-    const armGeo = new THREE.CapsuleGeometry(0.055, 0.34, 2, 5);
-    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.02 });
-    const headMat = new THREE.MeshStandardMaterial({ color: 0xd1a17f, roughness: 0.92 });
-    const armMat = new THREE.MeshStandardMaterial({ roughness: 0.9 });
-    this.bodies = new THREE.InstancedMesh(bodyGeo, bodyMat, count);
-    this.heads = new THREE.InstancedMesh(headGeo, headMat, count);
-    this.arms = new THREE.InstancedMesh(armGeo, armMat, count * 2);
-    this.bodies.frustumCulled = this.heads.frustumCulled = this.arms.frustumCulled = false;
+  constructor(radius = 18.8, centerY = 3.35, height = 4.5) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = 768;
+    this.canvas.height = 252;
+    const context = this.canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("Could not create spectator canvas");
+    this.ctx = context;
+    this.ctx.fillStyle = "#101827";
+    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    const palette = [0x172b49, 0xe5e7eb, 0x9f2636, 0x087e8b, 0xc56b24, 0x64748b, 0x111827, 0x176b59, 0xb99a54, 0x284b9b, 0x713b4b, 0x475569];
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    let index = 0;
-    for (let row = 0; row < rows; row++) {
-      const y = centerY - height * 0.5 + 0.45 + row * (height / rows);
-      const ringRadius = radius - row * 0.045;
-      for (let j = 0; j < around; j++) {
-        const angle = (j / around) * Math.PI * 2;
-        const x = Math.sin(angle) * ringRadius;
-        const z = Math.cos(angle) * ringRadius;
-        const yaw = Math.atan2(-x, -z);
-        const scale = 0.82 + Math.random() * 0.32;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.wrapS = THREE.RepeatWrapping;
+    this.texture.wrapT = THREE.ClampToEdgeWrapping;
+    this.texture.anisotropy = 2;
 
-        dummy.position.set(x, y + 0.48 * scale, z);
-        dummy.rotation.set(0, yaw, (Math.random() - 0.5) * 0.08);
-        dummy.scale.set(scale, scale, scale);
-        dummy.updateMatrix();
-        this.bodies.setMatrixAt(index, dummy.matrix);
-        this.bodies.setColorAt(index, color.setHex(palette[Math.floor(Math.random() * palette.length)]));
+    // A cylinder with its inner face visible creates one continuous 360° crowd band.
+    const geometry = new THREE.CylinderGeometry(radius, radius, height, 160, 1, true);
+    const material = new THREE.MeshBasicMaterial({
+      map: this.texture,
+      side: THREE.BackSide,
+      color: 0xffffff,
+      toneMapped: false,
+    });
+    const band = new THREE.Mesh(geometry, material);
+    band.position.y = centerY;
+    band.renderOrder = 2;
+    band.frustumCulled = false;
+    this.group.add(band);
 
-        dummy.position.set(x, y + 1.12 * scale, z);
-        dummy.rotation.set(0, yaw, 0);
-        dummy.scale.setScalar(scale);
-        dummy.updateMatrix();
-        this.heads.setMatrixAt(index, dummy.matrix);
+    // The source is a tiny animated GIF stored as base64 text in /public.
+    // Decode locally so no third-party host or large network asset is needed.
+    void fetch("./crowd-loop.gif.b64")
+      .then((response) => {
+        if (!response.ok) throw new Error(`Crowd asset request failed: ${response.status}`);
+        return response.text();
+      })
+      .then((encoded) => {
+        const binary = atob(encoded.trim());
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: "image/gif" });
+        const url = URL.createObjectURL(blob);
+        this.image.onload = () => {
+          this.ready = true;
+          this.drawFrame();
+          URL.revokeObjectURL(url);
+        };
+        this.image.onerror = () => {
+          URL.revokeObjectURL(url);
+          console.error("LIVEBOX spectator GIF could not be decoded");
+        };
+        this.image.src = url;
+      })
+      .catch((error) => console.error("LIVEBOX spectator GIF failed to load:", error));
+  }
 
-        // Alternate a few raised-arm silhouettes through the stands.
-        for (let side = 0; side < 2; side++) {
-          const armIndex = index * 2 + side;
-          const raised = Math.random() < 0.24;
-          const sideX = side === 0 ? -0.23 : 0.23;
-          dummy.position.set(
-            x + Math.cos(yaw) * sideX * scale,
-            y + (raised ? 1.02 : 0.58) * scale,
-            z - Math.sin(yaw) * sideX * scale
-          );
-          dummy.rotation.set(raised ? -0.35 : 0.15, yaw, raised ? (side === 0 ? -0.48 : 0.48) : (side === 0 ? -0.28 : 0.28));
-          dummy.scale.setScalar(scale);
-          dummy.updateMatrix();
-          this.arms.setMatrixAt(armIndex, dummy.matrix);
-          this.arms.setColorAt(armIndex, color.setHex(palette[Math.floor(Math.random() * palette.length)]));
-        }
-        index++;
-      }
-    }
-    this.bodies.instanceMatrix.needsUpdate = true;
-    this.heads.instanceMatrix.needsUpdate = true;
-    this.arms.instanceMatrix.needsUpdate = true;
-    if (this.bodies.instanceColor) this.bodies.instanceColor.needsUpdate = true;
-    if (this.arms.instanceColor) this.arms.instanceColor.needsUpdate = true;
-    this.group.add(this.bodies, this.heads, this.arms);
+  private drawFrame() {
+    if (!this.ready) return;
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    // Drawing the animated Image repeatedly samples its current GIF frame.
+    this.ctx.drawImage(this.image, 0, 0, this.canvas.width, this.canvas.height);
+    this.texture.needsUpdate = true;
   }
 
   react(amount: number) {
@@ -87,7 +82,12 @@ export class CrowdLoop {
   }
 
   update(dt: number, _time: number, _intensity: number) {
-    this.clock += dt;
+    this.elapsed += dt;
     this.boost = Math.max(0, this.boost - dt * 0.55);
+    // Upload at 5 FPS to keep the animated panorama inexpensive.
+    if (this.elapsed >= 0.2) {
+      this.elapsed = 0;
+      this.drawFrame();
+    }
   }
 }

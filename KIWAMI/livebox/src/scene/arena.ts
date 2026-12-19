@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { BOWL, Crowd, crowdPositions, rowHeight } from "./crowd";
+import { BOWL, rowHeight } from "./crowd";
+import { CrowdLoop } from "./crowdLoop";
 import { bannerTexture, floorTexture, ledTexture, ScreenPainter, skyTexture } from "./textures";
 import { RING } from "./ring";
 import { buildHyperRing } from "./hyperRing";
@@ -15,7 +16,7 @@ export interface QualityCfg {
 export class Arena {
   scene: THREE.Scene;
   ring = buildHyperRing();
-  crowd: Crowd;
+  crowd: CrowdLoop;
   painter = new ScreenPainter();
   led: THREE.Texture;
   key!: THREE.SpotLight;
@@ -237,12 +238,11 @@ export class Arena {
     scene.add(this.dust);
 
     // crowd
-    this.crowd = new Crowd(crowdPositions());
+    this.crowd = new CrowdLoop(rEnd - 0.3, 3.35, 4.5);
     scene.add(this.crowd.group);
   }
 
   setQuality(q: QualityCfg, renderer: THREE.WebGLRenderer) {
-    this.crowd.setCount(q.crowd);
     renderer.shadowMap.enabled = q.shadow > 0;
     this.key.castShadow = q.shadow > 0;
     if (q.shadow > 0 && this.key.shadow.mapSize.x !== q.shadow) {

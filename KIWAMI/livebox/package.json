@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:injury": "vite --config vite.injury.config.js --host 0.0.0.0",
+    "build:injury": "vite build --config vite.injury.config.js",
+    "test:injury": "node --test src/injury/BoxerInjurySystem.test.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",

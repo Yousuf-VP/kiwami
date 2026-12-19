@@ -92,7 +92,9 @@ export class TargetMarkers {
       g.visible = target === side;
       if (!g.visible) continue;
       // "L" is the player's left hand => target on the player's left side of the opponent (-x)
-      g.position.set(head.x + (side === "L" ? -0.1 : 0.1), head.y - 0.02, head.z + 0.1);
+      // Put the active target on the opponent's midsection so the player
+      // can clearly aim body shots instead of being forced to target the head.
+      g.position.set(head.x + (side === "L" ? -0.1 : 0.1), head.y - 0.48, head.z + 0.1);
       g.quaternion.copy(camera.quaternion);
       const s = 1 + Math.sin(time * 12) * 0.12;
       g.scale.setScalar(s);

@@ -8,5 +8,5 @@ unzip -o assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d livebox
 cd livebox
 npm run build
 cp dist/index.template.html index.html
-if [ -f dist/crowd-loop.gif.b64 ]; then cp dist/crowd-loop.gif.b64 crowd-loop.gif.b64; fi
+if [ -f dist/crowd-loop.gif ]; then cp dist/crowd-loop.gif crowd-loop.gif; fi
 if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi

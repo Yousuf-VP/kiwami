@@ -10,12 +10,11 @@ export class CrowdLoop {
   private image = new Image();
   private ready = false;
   private elapsed = 0;
-  private pulse = 0;
 
   constructor(radius = 18.8, centerY = 3.35, height = 4.5) {
     this.canvas = document.createElement("canvas");
     this.canvas.width = 768;
-    this.canvas.height = 252;
+    this.canvas.height = 288;
     const context = this.canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("Could not create spectator canvas");
     this.ctx = context;
@@ -42,37 +41,21 @@ export class CrowdLoop {
     band.frustumCulled = false;
     this.group.add(band);
 
-    // The source is a tiny animated GIF stored as base64 text in /public.
-    // Decode locally so no third-party host or large network asset is needed.
-    void fetch("./crowd-loop.gif.b64")
-      .then((response) => {
-        if (!response.ok) throw new Error(`Crowd asset request failed: ${response.status}`);
-        return response.text();
-      })
-      .then((encoded) => {
-        const binary = atob(encoded.trim());
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        const blob = new Blob([bytes], { type: "image/gif" });
-        const url = URL.createObjectURL(blob);
-        this.image.onload = () => {
-          this.ready = true;
-          this.drawFrame();
-          URL.revokeObjectURL(url);
-        };
-        this.image.onerror = () => {
-          URL.revokeObjectURL(url);
-          console.error("LIVEBOX spectator GIF could not be decoded");
-        };
-        this.image.src = url;
-      })
-      .catch((error) => console.error("LIVEBOX spectator GIF failed to load:", error));
+    // Load the real GIF asset directly. Vite serves /public assets from the site root.
+    this.image.onload = () => {
+      this.ready = true;
+      this.drawFrame();
+    };
+    this.image.onerror = () => {
+      console.error("LIVEBOX spectator GIF could not be loaded: ./crowd-loop.gif");
+    };
+    this.image.src = "./crowd-loop.gif";
   }
 
   private drawFrame() {
     if (!this.ready) return;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    // Drawing the animated Image repeatedly samples its current GIF frame.
+    // Sampling the animated HTMLImageElement advances the GIF on each texture refresh.
     this.ctx.drawImage(this.image, 0, 0, this.canvas.width, this.canvas.height);
     this.texture.needsUpdate = true;
   }

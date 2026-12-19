@@ -43,8 +43,7 @@ class Engine {
   private damageVignette = 0;
   private damageOverlay: HTMLDivElement | null = null;
   private fpBlend = 0;
-  // Start auto mode at medium on desktop, then scale up only when frame time allows.
-  private tier: "low" | "medium" | "high" = "medium";
+  private tier: "low" | "medium" | "high" = "high";
   private scale = 1;
   private fpsAcc = 0;
   private fpsN = 0;
@@ -53,9 +52,6 @@ class Engine {
   private perfT = 0;
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
-  private tmpTarget = new THREE.Vector3();
-  private tmpQ1 = new THREE.Quaternion();
-  private tmpQ2 = new THREE.Quaternion();
   private cheerSfxT = 0;
   private camLean = 0;
   private camDuck = 0;
@@ -411,7 +407,7 @@ class Engine {
     let targetOff = 0;
     const wide = (this.container?.clientWidth || innerWidth) > 900;
     const pos = this.tmpV2;
-    const tgt = this.tmpTarget;
+    const tgt = new THREE.Vector3();
     let roll = 0;
     if (inGame) {
       const sm = 1 - Math.exp(-dt * 12);

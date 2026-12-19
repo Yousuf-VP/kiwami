@@ -70,7 +70,7 @@ class Engine {
     }
     const r = this.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.05;
+    r.toneMappingExposure = 0.92;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
     container.appendChild(r.domElement);

@@ -9,6 +9,7 @@ import { input } from "../game/input";
 import { session, type SessionEvent } from "../game/session";
 import { audio } from "../game/audio";
 import { RealisticOpponent } from "./realisticOpponent";
+import { RealisticPlayer } from "./realisticPlayer";
 
 const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
   low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 0.8, aa: false },
@@ -26,6 +27,7 @@ class Engine {
   arena!: Arena;
   boxer = new Boxer();
   realistic = new RealisticOpponent();
+  player = new RealisticPlayer();
   arms = new PlayerArms();
   fx = new Particles();
   markers = new TargetMarkers();
@@ -85,7 +87,8 @@ class Engine {
     this.scene.add(this.boxer.root);
     void this.realistic.load(this.scene, RING.platY, -0.7).then(() => {
       this.boxer.root.visible = false;
-    }).catch((error) => console.error("LIVEBOX realistic boxer failed to load:", error));
+    }).catch((error) => console.error("LIVEBOX realistic opponent failed to load:", error));
+    void this.player.load(this.scene, RING.platY, 1.18).catch((error) => console.error("LIVEBOX realistic player failed to load:", error));
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
@@ -206,11 +209,12 @@ class Engine {
         }
         break;
       case "hit": {
-        this.arms.triggerPunch(e.hand, e.power);
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
         this.realistic.hit();
         this.camera.updateMatrixWorld(true);
-        const playerGlove = (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
+        const playerGlove = this.player.ready
+          ? this.player.gloveWorld(e.hand, new THREE.Vector3())
+          : (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
         const impact = settingsStore.get().impactEffects ? b.addDamageAt(playerGlove, e.power) : playerGlove;
         this.fx.burst(impact, 18, e.hand === "L" ? 0x22d3ee : 0xfb923c, 2.6, 4, 0.55);
         this.fx.burst(impact, 8, 0xffffff, 1.6, 3, 0.4);
@@ -362,15 +366,14 @@ class Engine {
     }
     if (!(screen === "paused")) b.update(dt, this.time);
     if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    if (this.player.ready && screen !== "paused") this.player.update(dt, f.left, f.right);
 
     // marker + camera
     this.markers.update(this.time, playing ? session.target : null, b.headWorld(this.tmpV), this.camera);
     this.updateCamera(dt, screen, inGame, rm);
 
-    // arms
-    const armsVisible = inGame && this.fpBlend > 0.85;
-    this.arms.setVisible(armsVisible);
-    if (armsVisible && screen !== "paused") this.arms.update(dt, f.left, f.right, set.camSens, !rm);
+    // The full-body blue GLB is now the player; legacy first-person arms stay hidden.
+    this.arms.setVisible(false);
 
     // arena + crowd
     const hud = hudStore.get();
@@ -410,9 +413,9 @@ class Engine {
       const t = this.time;
       const sway = rm ? 0 : 1;
       pos.set(
-        this.camLean * 0.95 + Math.sin(t * 1.1) * 0.012 * sway,
-        RING.platY + 1.68 - this.camDuck * 0.62 + Math.sin(t * 1.7) * 0.01 * sway,
-        1.45 + Math.sin(t * 0.7) * 0.01 * sway
+        0.75 + this.camLean * 0.42 + Math.sin(t * 1.1) * 0.012 * sway,
+        RING.platY + 2.65 - this.camDuck * 0.38 + Math.sin(t * 1.7) * 0.01 * sway,
+        5.25 + Math.sin(t * 0.7) * 0.01 * sway
       );
       if (this.shake > 0) {
         const impact = this.shake;
@@ -422,7 +425,7 @@ class Engine {
         roll += Math.sin(phase * 0.72) * 0.03 * impact;
         this.shake = Math.max(0, impact - dt * 4.0);
       }
-      tgt.set(this.camLean * 0.52, RING.platY + 1.5 - this.camDuck * 0.24, -0.7);
+      tgt.set(this.camLean * 0.2, RING.platY + 1.45 - this.camDuck * 0.18, -0.45);
       roll = -this.camLean * (rm ? 0.06 : 0.17);
       targetFov = 66 + (rm ? 0 : this.shake * 2);
     } else {

@@ -135,11 +135,12 @@ class Input {
       f.left.y += 0.0;
     }
     // hysteresis states
-    const lt = 0.55;
+    // More forgiving thresholds: ordinary webcam lean/crouch movements should register.
+    const lt = this.source === "camera" ? 0.30 : 0.55;
     if (f.leanState === 0) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
-    else if (Math.abs(f.lean) < 0.32 || Math.sign(f.lean) !== f.leanState) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
-    // Fast to engage, slightly slower to release so a short crouch is not missed.
-    f.duckState = f.duckState ? f.duck > 0.2 : f.duck > 0.34;
+    else if (Math.abs(f.lean) < (this.source === "camera" ? 0.16 : 0.32) || Math.sign(f.lean) !== f.leanState) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
+    // Webcam crouches are subtle in a 2D camera; use a lower engage threshold with hysteresis.
+    f.duckState = f.duckState ? f.duck > 0.12 : f.duck > (this.source === "camera" ? 0.20 : 0.34);
   }
   drainPunches(): PunchEvent[] {
     if (!this.punches.length) return this.punches;

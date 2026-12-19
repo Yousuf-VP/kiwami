@@ -43,7 +43,7 @@ export class Arena {
     // floor
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(40, 64),
-      new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.22, metalness: 0.55, envMapIntensity: 0.8 })
+      new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.38, metalness: 0.3, envMapIntensity: 0.65 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;

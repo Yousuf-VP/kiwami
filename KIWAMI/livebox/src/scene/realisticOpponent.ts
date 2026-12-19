@@ -43,7 +43,8 @@ export class RealisticOpponent {
 
   update(dt: number, x: number, z: number) {
     if (!this.scene || !this.animation) return;
-    this.scene.position.x += (x - this.scene.position.x) * Math.min(1, dt * 8);
+    const baseX = this.scene.position.x - this.recoilX;
+    this.scene.position.x = baseX + (x - baseX) * Math.min(1, dt * 8);
     this.scene.position.z += (z - this.scene.position.z) * Math.min(1, dt * 8);
     // Spring-damped impact recoil: fast snap, then a short controlled recovery.
     const spring = 52;

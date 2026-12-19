@@ -10,7 +10,7 @@ export class RealisticOpponent {
   ready = false;
 
   async load(parent: THREE.Scene, y: number, z: number) {
-    const fighter = await loadBoxer("/Models/boxer-red.glb");
+    const fighter = await loadBoxer(new URL("Models/boxer-red.glb", document.baseURI).href);
     this.scene = fighter.scene;
     this.animation = fighter.animation;
     this.defense = new BoxerDefenseController(fighter.rig, fighter.animation);

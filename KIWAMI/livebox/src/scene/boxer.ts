@@ -87,7 +87,8 @@ export class Boxer {
       if (this.j[key]) this.j[key].visible = false;
     }
     this.armSystem.group.name = "LIVEBOX_Opponent_Realistic_Arms";
-    this.armSystem.group.position.set(0, 1.23, 0.1);
+    // Align the replacement guard rig with the opponent's shoulder line (not the waist).
+    this.armSystem.group.position.set(0, 1.48, 0.1);
     this.armSystem.group.rotation.y = Math.PI;
     this.root.add(this.armSystem.group);
   }

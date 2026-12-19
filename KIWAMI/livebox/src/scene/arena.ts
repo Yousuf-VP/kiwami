@@ -239,7 +239,7 @@ export class Arena {
 
     // crowd
     // Keep the GIF band just inside the first seating tier; the outer radius is hidden behind the opaque bowl mesh.
-    this.crowd = new CrowdLoop(BOWL.r0 - 0.25, 3.35, 4.5);
+    this.crowd = new CrowdLoop(BOWL.r0 - 0.35, 3.15, 2.8);
     scene.add(this.crowd.group);
   }
 

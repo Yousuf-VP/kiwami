@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: kiwami-livebox
+    runtime: static
+    rootDir: KIWAMI
+    buildCommand: cd livebox && npm ci && cd .. && bash build-livebox.sh
+    staticPublishPath: ./livebox

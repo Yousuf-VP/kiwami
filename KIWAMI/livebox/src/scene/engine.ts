@@ -42,6 +42,7 @@ class Engine {
   private shake = 0;
   private damageVignette = 0;
   private damageOverlay: HTMLDivElement | null = null;
+  private cinematicOverlay: HTMLDivElement | null = null;
   private fpBlend = 0;
   private tier: "low" | "medium" | "high" = "high";
   private scale = 1;
@@ -79,6 +80,11 @@ class Engine {
     damage.style.cssText = "position:absolute;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity 90ms linear;background:radial-gradient(ellipse at center, transparent 48%, rgba(34,211,238,0.08) 72%, rgba(34,211,238,0.28) 100%),linear-gradient(0deg,rgba(34,211,238,0.035),rgba(34,211,238,0.035));";
     container.appendChild(damage);
     this.damageOverlay = damage;
+    const cinematic = document.createElement("div");
+    cinematic.setAttribute("aria-hidden", "true");
+    cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,0.2) 100%),linear-gradient(180deg,rgba(0,0,0,0.12),transparent 16%,transparent 84%,rgba(0,0,0,0.16));";
+    container.appendChild(cinematic);
+    this.cinematicOverlay = cinematic;
     this.arena = new Arena(this.scene, r);
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
@@ -416,7 +422,7 @@ class Engine {
       const lateral = Math.max(-0.48, Math.min(0.48, this.camLean * 0.48));
       const crouch = Math.max(0, Math.min(0.58, this.camDuck * 0.58));
       pos.set(
-        lateral + Math.sin(t * 1.1) * 0.008 * sway,
+        lateral + Math.sin(t * 1.1) * 0.012 * sway,
         RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway,
         1.8 + Math.sin(t * 0.7) * 0.008 * sway
       );

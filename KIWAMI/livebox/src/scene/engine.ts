@@ -214,6 +214,9 @@ class Engine {
         this.camera.updateMatrixWorld(true);
         const playerGlove = (e.hand === "L" ? this.arms.left.glove : this.arms.right.glove).getWorldPosition(new THREE.Vector3());
         const impact = settingsStore.get().impactEffects ? b.addDamageAt(playerGlove, e.power) : playerGlove;
+        if (settingsStore.get().impactEffects && this.realistic.ready) {
+          this.realistic.impactAt(playerGlove, e.power, e.hand);
+        }
         const power = Math.max(0.45, Math.min(1.5, e.power));
         const accent = e.hand === "L" ? 0x22d3ee : 0xfb923c;
         // Short-lived, pooled sparks communicate impact without leaving marks on the model.
@@ -242,7 +245,10 @@ class Engine {
         b.punch(Math.random() < 0.5 ? "L" : "R", "straight", 0.18, 0.14, 0.5);
         break;
       case "phase":
-        if (e.phase === "countdown") b.resetDamage();
+        if (e.phase === "countdown") {
+          b.resetDamage();
+          this.realistic.resetImpactFeedback();
+        }
         if (e.phase === "rest") {
           b.openT = 0.35;
           b.moveT = Math.random() < 0.5 ? -0.9 : 0.9;

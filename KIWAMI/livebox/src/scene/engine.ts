@@ -87,10 +87,8 @@ class Engine {
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
-    void this.realistic.load(this.scene, RING.platY, -0.4).then(() => {
-      this.fallbackInjuries.reset();
-      this.boxer.root.visible = false;
-    }).catch((error) => console.error("LIVEBOX realistic opponent failed to load:", error));
+    // The long-running original slim boxer is the default opponent.
+    this.boxer.root.visible = true;
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
@@ -333,8 +331,10 @@ class Engine {
       this.screenT = 0;
       if (screen === "calibration" || screen === "playing") {
         const opponentDifficulty = screen === "calibration" ? settingsStore.get().difficulty : session.diff;
-        void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty)
-          .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
+        if (set.experimentalOpponent !== "legacy") {
+          void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, `${set.experimentalOpponent}.glb`)
+            .catch((error) => console.error("LIVEBOX developer opponent preview failed:", error));
+        }
       }
       if (inGame && prev !== "paused" && prev !== "playing") {
         this.lamb = 2.2;
@@ -386,10 +386,18 @@ class Engine {
     } else {
       b.baseZ = -0.7;
     }
+    const useExperimentalOpponent = set.experimentalOpponent !== "legacy";
+    b.root.visible = !useExperimentalOpponent;
+    if (this.realistic.scene) this.realistic.scene.visible = useExperimentalOpponent && this.realistic.loadedModel === `${set.experimentalOpponent}.glb`;
     if (!(screen === "paused")) b.update(dt, this.time);
-    if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    if (useExperimentalOpponent && this.realistic.loadedModel !== `${set.experimentalOpponent}.glb`) {
+      const opponentDifficulty = screen === "calibration" ? set.difficulty : session.diff;
+      void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, `${set.experimentalOpponent}.glb`)
+        .catch((error) => console.error("LIVEBOX developer opponent preview failed:", error));
+    }
+    if (this.realistic.ready && useExperimentalOpponent) this.realistic.update(dt, b.root.position.x, b.root.position.z);
     if (playing || screen === "results") {
-      (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
+      (useExperimentalOpponent ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
     }
 
     // marker + camera

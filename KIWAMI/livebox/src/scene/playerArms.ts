@@ -39,6 +39,7 @@ export class PlayerArms {
   private idle: THREE.AnimationAction | null = null;
   private activeMove: THREE.AnimationAction | null = null;
   private armChains = new Map<Side, { upper: THREE.Object3D; forearm: THREE.Object3D; shoulder: THREE.Object3D; elbow: THREE.Object3D; hand: THREE.Object3D }>();
+  private readonly preIkRotations = new Map<THREE.Object3D, THREE.Quaternion>();
 
   constructor() {
     this.group.name = "LIVEBOX_Player_Realistic_Arms";
@@ -113,11 +114,19 @@ export class PlayerArms {
     this.feed("left", left);
     this.feed("right", right);
     this.system.update(dt);
+    // Restore the animation pose from before the previous frame's IK so the
+    // solver never accumulates rotations or slowly twists the wrists over time.
+    for (const [bone, rotation] of this.preIkRotations) bone.quaternion.copy(rotation);
     this.mixer?.update(dt);
     // Animation clips provide natural hand shape and punch timing. CCD then
     // steers the authored shoulder/elbow chain to the live webcam wrist target.
     if (this.model) {
       this.model.updateMatrixWorld(true);
+      this.preIkRotations.clear();
+      for (const chain of this.armChains.values()) {
+        this.preIkRotations.set(chain.upper, chain.upper.quaternion.clone());
+        this.preIkRotations.set(chain.forearm, chain.forearm.quaternion.clone());
+      }
       if (left.present) this.solveArm("left", left);
       if (right.present) this.solveArm("right", right);
       this.model.updateMatrixWorld(true);
@@ -135,7 +144,7 @@ export class PlayerArms {
       THREE.MathUtils.clamp(glove.x, side === "left" ? -0.48 : -0.08, side === "left" ? 0.08 : 0.48),
       THREE.MathUtils.clamp(glove.y, -0.42, 0.18),
       -0.72 - depth * 0.32,
-    ).sub(modelPosition);
+    ).sub(modelPosition).divideScalar(this.model.scale.x);
     this.model.updateMatrixWorld(true);
     chain.shoulder.getWorldPosition(this.current);
     const upperLength = chain.shoulder.getWorldPosition(this.desired).distanceTo(chain.elbow.getWorldPosition(this.wrist));
@@ -164,8 +173,8 @@ export class PlayerArms {
     to.normalize();
     this.deltaWorld.setFromUnitVectors(from, to);
     bone.parent?.getWorldQuaternion(this.parentWorld);
-    this.inverseParent.copy(this.parentWorld).invert();
-    const localDelta = this.inverseParent.multiply(this.deltaWorld).multiply(this.parentWorld);
+    this.inverseParentWorld.copy(this.parentWorld).invert();
+    const localDelta = this.inverseParentWorld.multiply(this.deltaWorld).multiply(this.parentWorld);
     bone.quaternion.premultiply(localDelta);
     this.model!.updateMatrixWorld(true);
   }

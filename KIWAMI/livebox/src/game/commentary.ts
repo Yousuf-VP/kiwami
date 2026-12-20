@@ -2,6 +2,7 @@ import type { SessionEvent } from "./session";
 import { settingsStore } from "./store";
 import punch1 from "../../../assets/punch1.mp3?url";
 import punch2 from "../../../assets/punch2.mp3?url";
+import punch3 from "../../../assets/punch3.mp3?url";
 import block from "../../../assets/block1.mp3?url";
 import dodge from "../../../assets/dodge1.mp3?url";
 import start from "../../../assets/start.mp3?url";
@@ -18,7 +19,7 @@ class Commentary {
     const now = performance.now();
     if (typeof Audio === "undefined" || !commentary || mute || !master || !sfx || now < this.nextAt) return;
     const src = cue === "punch"
-      ? (Math.random() < 0.5 ? punch1 : punch2)
+      ? ([punch1, punch2, punch3][Math.floor(Math.random() * 3)])
       : cue === "block" ? block : cue === "dodge" ? dodge : start;
     const player = this.player ??= new Audio();
     if (!player.paused && !player.ended) return;

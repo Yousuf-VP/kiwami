@@ -9,6 +9,13 @@ for source in /tmp/livebox-boxer/LIVEBOX/Source/*.ts; do
   if [ ! -f "$target" ]; then cp "$source" "$target"; fi
 done
 cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb livebox/public/Models/
+# Install the authored first-person player arms and embedded PBR materials/animations.
+if [ -f assets/player-arms.glb ]; then
+  cp assets/player-arms.glb livebox/public/Models/player-arms.glb
+else
+  echo "Missing player arm model: assets/player-arms.glb" >&2
+  exit 1
+fi
 # Install the four difficulty-specific opponent models uploaded to KIWAMI/assets.
 for i in 1 2 3 4; do
   if [ -f "assets/boxer${i}.glb" ]; then

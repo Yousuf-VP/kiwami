@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Glove } from "../game/input";
+import { settingsStore } from "../game/store";
 import { LiveboxArmSystem } from "../livebox/arms";
 
 type Side = "left" | "right";
@@ -82,7 +83,9 @@ export class PlayerArms {
     for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
     this.idle = this.actions.get("Idle Guard") ?? null;
     this.idle?.reset().fadeIn(0.18).play();
-    this.system.group.visible = false;
+    const useExperimental = settingsStore.get().experimentalGloves;
+    this.system.group.visible = !useExperimental;
+    model.visible = useExperimental;
     model.updateMatrixWorld(true);
     console.info("[LIVEBOX] PBR player arms loaded", {
       animationClips: gltf.animations.map((clip) => clip.name),
@@ -113,6 +116,9 @@ export class PlayerArms {
     this.feed("left", left);
     this.feed("right", right);
     this.system.update(dt);
+    const useExperimental = settingsStore.get().experimentalGloves;
+    this.system.group.visible = !useExperimental;
+    if (this.model) this.model.visible = useExperimental;
     // Restore the animation pose from before the previous frame's IK so the
     // solver never accumulates rotations or slowly twists the wrists over time.
     for (const [bone, rotation] of this.preIkRotations) bone.quaternion.copy(rotation);

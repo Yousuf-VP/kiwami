@@ -67,7 +67,6 @@ export class PlayerArms {
     this.system.punch(hand === "L" ? "left" : "right", hand === "L" ? "jab" : "cross", {
       power: THREE.MathUtils.clamp(power, 0.25, 1.25),
     });
-    this.play(hand === "L" ? "Left Jab" : "Right Cross", power);
   }
 
   triggerMove(hand: "L" | "R", style: MoveStyle) {

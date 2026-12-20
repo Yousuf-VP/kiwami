@@ -351,13 +351,13 @@ class Session {
     };
     if (m === "play") {
       const lastTwo = this.lastKinds.slice(-2);
-      let wantDodge = Math.random() < 0.5;
+      let wantDodge = Math.random() < 0.62;
       if (lastTwo.length === 2 && lastTwo[0] === lastTwo[1]) wantDodge = lastTwo[0] !== "dodge";
       p = wantDodge ? dodge() : punchCombo(1 + Math.floor(Math.random() * t.comboMax) % (this.diff === "easy" ? 1 : t.comboMax));
       if (!wantDodge && this.diff !== "easy" && Math.random() < 0.55) p = punchCombo(2 + (Math.random() < 0.4 && t.comboMax > 2 ? 1 : 0));
       this.lastKinds.push(p.dodge ? "dodge" : "punch");
     } else if (m === "endurance") {
-      p = Math.random() < 0.7 ? punchCombo(Math.random() < 0.5 ? 1 : 2) : dodge(pick(["L", "R"] as const));
+      p = Math.random() < 0.55 ? punchCombo(Math.random() < 0.5 ? 1 : 2) : dodge(pick(["L", "R"] as const));
     } else if (m === "reaction") {
       const k = pick(["PL", "PR", "LL", "LR", "D", "PL", "PR"] as const);
       const w = t.dodgeWin * 0.95;
@@ -377,7 +377,7 @@ class Session {
     } else if (m === "circuit") {
       const st = STATIONS[this.station];
       if (st.kind === "dodge") p = dodge(pick(["L", "R"] as const));
-      else if (st.kind === "weave") p = Math.random() < 0.5 ? dodge("D") : dodge(pick(["L", "R"] as const));
+      else if (st.kind === "weave") p = Math.random() < 0.25 ? dodge("D") : dodge(pick(["L", "R"] as const));
       else if (st.kind === "power") p = punchCombo(Math.min(t.comboMax, 3));
     }
     if (!p) return;

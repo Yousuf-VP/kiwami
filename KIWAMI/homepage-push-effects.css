@@ -1,0 +1,80 @@
+/* KIWAMI homepage tactile push depth — additive layer.
+   Uses individual transform properties so existing 3D tilt/parallax transforms remain intact. */
+:root {
+  --kwm-push-ease: cubic-bezier(.2,.8,.2,1);
+}
+#gamesViewport .game-card,
+.experience-card,
+.studio-panel,
+.developer-card,
+.home-player-card,
+.cta-panel {
+  transform-origin: center center;
+  transition:
+    translate .24s var(--kwm-push-ease),
+    scale .24s var(--kwm-push-ease),
+    box-shadow .24s var(--kwm-push-ease),
+    filter .24s var(--kwm-push-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  #gamesViewport .game-card:hover,
+  .experience-card:hover,
+  .studio-panel:hover,
+  .developer-card:hover,
+  .home-player-card:hover,
+  .cta-panel:hover {
+    translate: 0 -5px;
+    scale: 1.008;
+  }
+}
+#gamesViewport .game-card.is-push-pressed,
+.experience-card.is-push-pressed,
+.studio-panel.is-push-pressed,
+.developer-card.is-push-pressed,
+.home-player-card.is-push-pressed,
+.cta-panel.is-push-pressed,
+#gamesViewport .game-card:active,
+.experience-card:active,
+.studio-panel:active,
+.developer-card:active,
+.home-player-card:active,
+.cta-panel:active {
+  translate: 0 2px;
+  scale: .985;
+  filter: brightness(.96) saturate(1.04);
+  box-shadow:
+    0 9px 22px rgba(0,0,0,.38),
+    inset 0 2px 8px rgba(0,0,0,.2),
+    inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+#gamesViewport .game-card.is-push-pressed .game-art,
+.experience-card.is-push-pressed .experience-art,
+.studio-panel.is-push-pressed .studio-visual,
+.developer-card.is-push-pressed .developer-visual,
+.cta-panel.is-push-pressed > * {
+  filter: brightness(.97);
+}
+@media (hover: none), (pointer: coarse) {
+  #gamesViewport .game-card:active,
+  .experience-card:active,
+  .studio-panel:active,
+  .developer-card:active,
+  .home-player-card:active,
+  .cta-panel:active {
+    translate: 0 2px;
+    scale: .99;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gamesViewport .game-card,
+  .experience-card,
+  .studio-panel,
+  .developer-card,
+  .home-player-card,
+  .cta-panel {
+    transition: none !important;
+    translate: none !important;
+    scale: none !important;
+  }
+}

@@ -53,8 +53,8 @@ export class PlayerArms {
     model.name = "LIVEBOX_Player_Arms_PBR";
     // The source GLB is authored around its own origin. Move it below the
     // camera centre and slightly forward so it reads as the player's forearms.
-    model.position.set(0, -0.32, -0.58);
-    model.scale.setScalar(0.9);
+    model.position.set(0, -0.43, -0.88);
+    model.scale.setScalar(0.58);
     model.traverse((node) => {
       if (node instanceof THREE.Mesh) {
         node.frustumCulled = false;
@@ -96,18 +96,17 @@ export class PlayerArms {
     this.trails.visible = visible;
   }
 
-  triggerPunch(hand: "L" | "R", power: number) {
-    this.system.punch(hand === "L" ? "left" : "right", hand === "L" ? "jab" : "cross", {
-      power: THREE.MathUtils.clamp(power, 0.25, 1.25),
-    });
+  triggerPunch(_hand: "L" | "R", _power: number) {
+    // The old tracked arm controller starts the movement on the attack event.
+    // Hit confirmation must not restart the same animation a second time.
   }
 
   triggerMove(hand: "L" | "R", style: MoveStyle) {
-    const side = hand === "L" ? "Left" : "Right";
-    const name = style === "straight"
-      ? (hand === "L" ? "Left Jab" : "Right Cross")
-      : style === "hook" ? side + " Hook" : side + " Uppercut";
-    this.play(name, 1);
+    const side = hand === "L" ? "left" : "right";
+    // Reuse the original LIVEBOX arm motion controller for the new PBR mesh.
+    // Its smooth guard/punch/recovery trajectory becomes the IK target.
+    const motion = hand === "L" ? "jab" : "cross";
+    this.system.punch(side, motion, { power: style === "straight" ? 1 : 1.08 });
   }
 
   update(dt: number, left: Glove, right: Glove, _camSens: number, _trails: boolean) {
@@ -136,15 +135,12 @@ export class PlayerArms {
   private solveArm(side: Side, glove: Glove) {
     const chain = this.armChains.get(side);
     if (!chain || !this.model) return;
-    const modelPosition = this.model.position;
-    const depth = THREE.MathUtils.clamp((-glove.z - 0.72) / 1.13, 0, 1);
-    // Keep webcam depth in a reachable first-person range instead of allowing
-    // noisy landmarks to pull the gloves through or behind the camera.
-    this.target.set(
-      THREE.MathUtils.clamp(glove.x, side === "left" ? -0.48 : -0.08, side === "left" ? 0.08 : 0.48),
-      THREE.MathUtils.clamp(glove.y, -0.42, 0.18),
-      -0.72 - depth * 0.32,
-    ).sub(modelPosition).divideScalar(this.model.scale.x);
+    // Follow the legacy arm controller's smoothed fist trajectory rather than
+    // raw webcam coordinates. This restores the old guard/punch/recovery feel
+    // while the new GLB supplies the realistic skin and glove appearance.
+    const fist = side === "left" ? this.left.glove : this.right.glove;
+    fist.getWorldPosition(this.target);
+    this.model.worldToLocal(this.target);
     this.model.updateMatrixWorld(true);
     chain.shoulder.getWorldPosition(this.current);
     const upperLength = chain.shoulder.getWorldPosition(this.desired).distanceTo(chain.elbow.getWorldPosition(this.wrist));

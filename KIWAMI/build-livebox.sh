@@ -5,6 +5,15 @@ if [ -f assets/spectators.gif ]; then mkdir -p livebox/public/assets && cp asset
 unzip -o realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
 cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts livebox/src/boxer-kit/
 cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb livebox/public/Models/
+# Install the four difficulty-specific opponent models uploaded to KIWAMI/assets.
+for i in 1 2 3 4; do
+  if [ -f "assets/boxer${i}.glb" ]; then
+    cp "assets/boxer${i}.glb" "livebox/public/Models/boxer${i}.glb"
+  else
+    echo "Missing opponent model: assets/boxer${i}.glb" >&2
+    exit 1
+  fi
+done
 unzip -o assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d livebox
 cd livebox
 npm run build

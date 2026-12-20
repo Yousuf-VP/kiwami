@@ -329,6 +329,11 @@ class Engine {
       const prev = this.lastScreen;
       this.lastScreen = screen;
       this.screenT = 0;
+      if (screen === "calibration" || screen === "playing") {
+        const opponentDifficulty = screen === "calibration" ? settingsStore.get().difficulty : session.diff;
+        void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty)
+          .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
+      }
       if (inGame && prev !== "paused" && prev !== "playing") {
         this.lamb = 2.2;
         b.autoIdle = false;

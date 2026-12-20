@@ -4,6 +4,10 @@ import { openSettings, startMode } from "../game/flow";
 import { Btn, NavGroup, Toggle, cx } from "./common";
 import { audio } from "../game/audio";
 
+const OPPONENTS: Record<Difficulty, string> = {
+  easy: "Adrian Cross", normal: "Marcus Vale", hard: "Luca Reyes", impossible: "Victor Kane",
+};
+
 const DIFF: { v: Difficulty; l: string; sub: string; detail: string }[] = [
   { v: "easy", l: "Easy", sub: "Slower opponent", detail: "Slower opponent animation, long recovery, widest reaction windows, single-move prompts with clear hints." },
   { v: "normal", l: "Normal", sub: "Balanced", detail: "Balanced pace, moderate reaction windows, mixed combos and dodges." },
@@ -71,6 +75,7 @@ export default function SelectPanel() {
             ))}
           </NavGroup>
           <p className="mt-2 text-xs text-slate-400">{DIFF.find((d) => d.v === diff)!.detail}</p>
+          <div className="mt-3 border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-xs uppercase tracking-[0.18em] text-cyan-200">Opponent selected · {OPPONENTS[diff]}</div>
         </div>
 
         <Toggle value={kb} onChange={(v) => appStore.set({ fallbackKeyboard: v })} label="No camera? Keyboard fallback" desc="Test-input mode: F/J punch, A/D lean, S duck, Space guard. Clearly marked as keyboard input in your results." />

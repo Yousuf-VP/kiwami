@@ -4,12 +4,25 @@ import { BoxerDefenseController } from "../boxer-kit/boxer-defense-controller";
 import { OpponentInjuries } from "./opponentInjuries";
 import type { BoxerAnimationController, Motion } from "../boxer-kit/boxer-animation-controller";
 
+export type OpponentDifficulty = "easy" | "normal" | "hard" | "impossible";
+
+const MODEL_BY_DIFFICULTY: Record<OpponentDifficulty, string> = {
+  easy: "boxer1.glb",
+  normal: "boxer2.glb",
+  hard: "boxer3.glb",
+  impossible: "boxer4.glb",
+};
+
 export class RealisticOpponent {
   scene: THREE.Object3D | null = null;
   animation: BoxerAnimationController | null = null;
   defense: BoxerDefenseController | null = null;
   ready = false;
   injuries: OpponentInjuries | null = null;
+  loadedDifficulty: OpponentDifficulty | null = null;
+  private loadingDifficulty: OpponentDifficulty | null = null;
+  private loadToken = 0;
+  private disposeFighter: (() => void) | null = null;
   private recoilX = 0;
   private recoilV = 0;
   private twist = 0;
@@ -19,25 +32,48 @@ export class RealisticOpponent {
   private baseY = 0;
   private duckDrop = 0;
 
-  async load(parent: THREE.Scene, y: number, z: number) {
-    const fighter = await loadBoxer(new URL("Models/boxer-red.glb", document.baseURI).href);
-    this.scene = fighter.scene;
-    this.animation = fighter.animation;
-    this.defense = new BoxerDefenseController(fighter.rig, fighter.animation);
-    fighter.scene.position.set(0, y, z);
-    this.baseY = y;
-    fighter.scene.rotation.y = 0;
-    fighter.scene.scale.setScalar(1);
-    let skin: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
-    const garments: THREE.Mesh[] = [];
-    fighter.scene.traverse(object => {
-      if (!(object instanceof THREE.Mesh) || !(object.material instanceof THREE.MeshStandardMaterial)) return;
-      if (object.material.name === "Skin") skin ??= object;
-      if (object.material.name === "Jersey") garments.push(object);
-    });
-    if (skin) this.injuries = new OpponentInjuries(skin, garments, true, Math.random, parent);
-    parent.add(fighter.scene);
-    this.ready = true;
+  async load(parent: THREE.Scene, y: number, z: number, difficulty: OpponentDifficulty = "normal") {
+    if (this.loadedDifficulty === difficulty || this.loadingDifficulty === difficulty) return;
+    const token = ++this.loadToken;
+    this.loadingDifficulty = difficulty;
+    try {
+      const filename = MODEL_BY_DIFFICULTY[difficulty];
+      const fighter = await loadBoxer(new URL(`Models/${filename}`, document.baseURI).href);
+      if (token !== this.loadToken) {
+        fighter.dispose();
+        return;
+      }
+
+      this.injuries?.reset();
+      if (this.scene) parent.remove(this.scene);
+      this.disposeFighter?.();
+      this.injuries = null;
+
+      this.scene = fighter.scene;
+      this.animation = fighter.animation;
+      this.defense = new BoxerDefenseController(fighter.rig, fighter.animation);
+      fighter.scene.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(fighter.scene);
+      const floorOffset = Number.isFinite(bounds.min.y) ? bounds.min.y : 0;
+      fighter.scene.position.set(0, y - floorOffset, z);
+      this.baseY = y - floorOffset;
+      fighter.scene.rotation.y = 0;
+      fighter.scene.scale.setScalar(1);
+      let skin: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+      const garments: THREE.Mesh[] = [];
+      fighter.scene.traverse(object => {
+        if (!(object instanceof THREE.Mesh) || !(object.material instanceof THREE.MeshStandardMaterial)) return;
+        if (object.material.name === "Skin") skin ??= object as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+        if (object.material.name === "Satin" || object.material.name === "Leather") garments.push(object);
+      });
+      if (skin) this.injuries = new OpponentInjuries(skin, garments, true, Math.random, parent);
+      parent.add(fighter.scene);
+      this.disposeFighter = fighter.dispose;
+      this.loadedDifficulty = difficulty;
+      this.ready = true;
+    } finally {
+      if (token === this.loadToken) this.loadingDifficulty = null;
+    }
   }
 
   play(motion: Motion) {
@@ -63,11 +99,9 @@ export class RealisticOpponent {
     const baseX = this.scene.position.x - this.recoilX;
     this.scene.position.x = baseX + (x - baseX) * Math.min(1, dt * 8);
     this.scene.position.z += (z - this.scene.position.z) * Math.min(1, dt * 8);
-    // Add a small extra body drop to make the Duck response clearly evade high punches.
-    const duckTarget = this.animation.motion === "Duck" ? 0.24 : 0;
+    const duckTarget = this.animation.motion === "Duck" || this.animation.motion === "Crouch" ? 0.24 : 0;
     this.duckDrop += (duckTarget - this.duckDrop) * Math.min(1, dt * 12);
     this.scene.position.y = this.baseY - this.duckDrop;
-    // Spring-damped impact recoil: fast snap, then a short controlled recovery.
     const spring = 52;
     const damping = Math.exp(-11 * dt);
     this.recoilV += -this.recoilX * spring * dt;

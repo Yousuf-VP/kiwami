@@ -195,21 +195,6 @@ class AudioEngine {
   recover() {
     this.tone(330, 0.3, "sine", 0.12, 0, this.sfxBus, 247);
   }
-  speak(text: string) {
-    const s = settingsStore.get();
-    if (s.mute || !("speechSynthesis" in window)) return;
-    try {
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.95;
-      u.pitch = 0.6;
-      u.volume = Math.min(1, s.master * s.sfx);
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-    } catch {
-      /* ignore */
-    }
-  }
-
   /* ---------- music scheduler ---------- */
   private tick() {
     const ctx = this.ctx;

@@ -29,9 +29,13 @@ jobs:
       - name: Install boxer character kit
         run: |
           mkdir -p KIWAMI/livebox/src/boxer-kit KIWAMI/livebox/public/Models
-          unzip -o KIWAMI/realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
-          cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts KIWAMI/livebox/src/boxer-kit/
+          unzip -o KIWAMI/realistic-boxer-character-system.zip 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
           cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb KIWAMI/livebox/public/Models/
+          # Keep the committed LIVEBOX animation adapters; install the four named opponents.
+          for i in 1 2 3 4; do
+            test -s "KIWAMI/assets/boxer${i}.glb"
+            cp "KIWAMI/assets/boxer${i}.glb" "KIWAMI/livebox/public/Models/boxer${i}.glb"
+          done
           unzip -o KIWAMI/assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d KIWAMI/livebox
       - name: Install dependencies
         working-directory: KIWAMI/livebox
@@ -47,7 +51,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add KIWAMI/livebox/index.html KIWAMI/livebox/src/boxer-kit KIWAMI/livebox/public/Models
+          git add KIWAMI/livebox/index.html KIWAMI/livebox/public/Models
           if git diff --cached --quiet; then
             echo "LIVEBOX build is already current."
           else

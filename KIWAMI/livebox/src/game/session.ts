@@ -583,7 +583,9 @@ class Session {
           audio.beep(true);
           audio.bell(1);
           audio.cheer(1);
-          audio.speak(this.mode === "free" ? "Free training. Go!" : this.round === 1 ? "Round one. Fight!" : `Round ${this.round}. Fight!`);
+          if (!settingsStore.get().commentary) {
+            audio.speak(this.mode === "free" ? "Free training. Go!" : this.round === 1 ? "Round one. Fight!" : `Round ${this.round}. Fight!`);
+          }
           this.on({ t: "cheer", s: 1 });
         }
       }

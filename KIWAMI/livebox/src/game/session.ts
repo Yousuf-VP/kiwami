@@ -9,6 +9,7 @@ export type SessionEvent =
   | { t: "open"; dur: number }
   | { t: "closeGuard" }
   | { t: "resolve"; ok: boolean }
+  | { t: "guardHeld" }
   | { t: "hit"; hand: "L" | "R"; power: number; scored: boolean }
   | { t: "slip" }
   | { t: "cheer"; s: number }
@@ -461,6 +462,7 @@ class Session {
       else if (p.armed) success = true;
     }
     if (!success) return;
+    if (step === "GUARD") this.on({ t: "guardHeld" });
     // The opponent occasionally reads and defends a punch; the cooldown prevents
     // every punch in a rapid combo from being cancelled.
     if ((step === "L" || step === "R" || step.endsWith("HOLD")) && this.tryOpponentDefense()) return;
@@ -670,6 +672,7 @@ class Session {
           const prog = Math.floor(this.guardAcc);
           if (prog !== this.roundProg) {
             this.roundProg = prog;
+            this.on({ t: "guardHeld" });
             this.checkObjective();
           }
         }

@@ -87,8 +87,11 @@ class Engine {
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
-    // The long-running original slim boxer is the default opponent.
-    this.boxer.root.visible = true;
+    // Restore the long-running original slim GLB boxer as the default opponent.
+    void this.realistic.load(this.scene, RING.platY, -0.4, "normal", "boxer-red.glb").then(() => {
+      this.fallbackInjuries.reset();
+      this.boxer.root.visible = false;
+    }).catch((error) => console.error("LIVEBOX original slim opponent failed to load:", error));
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
@@ -331,10 +334,9 @@ class Engine {
       this.screenT = 0;
       if (screen === "calibration" || screen === "playing") {
         const opponentDifficulty = screen === "calibration" ? settingsStore.get().difficulty : session.diff;
-        if (set.experimentalOpponent !== "legacy") {
-          void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, `${set.experimentalOpponent}.glb`)
-            .catch((error) => console.error("LIVEBOX developer opponent preview failed:", error));
-        }
+        const selectedModel = set.experimentalOpponent === "legacy" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+        void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, selectedModel)
+          .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
       }
       if (inGame && prev !== "paused" && prev !== "playing") {
         this.lamb = 2.2;
@@ -386,18 +388,19 @@ class Engine {
     } else {
       b.baseZ = -0.7;
     }
-    const useExperimentalOpponent = set.experimentalOpponent !== "legacy";
-    b.root.visible = !useExperimentalOpponent;
-    if (this.realistic.scene) this.realistic.scene.visible = useExperimentalOpponent && this.realistic.loadedModel === `${set.experimentalOpponent}.glb`;
+    const activeOpponentModel = set.experimentalOpponent === "legacy" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+    const usingLegacySlimBoxer = set.experimentalOpponent === "legacy";
+    if (this.realistic.scene) this.realistic.scene.visible = this.realistic.loadedModel === activeOpponentModel;
+    b.root.visible = !this.realistic.ready;
     if (!(screen === "paused")) b.update(dt, this.time);
-    if (useExperimentalOpponent && this.realistic.loadedModel !== `${set.experimentalOpponent}.glb`) {
+    if (this.realistic.loadedModel !== activeOpponentModel) {
       const opponentDifficulty = screen === "calibration" ? set.difficulty : session.diff;
-      void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, `${set.experimentalOpponent}.glb`)
-        .catch((error) => console.error("LIVEBOX developer opponent preview failed:", error));
+      void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, activeOpponentModel)
+        .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
     }
-    if (this.realistic.ready && useExperimentalOpponent) this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
     if (playing || screen === "results") {
-      (useExperimentalOpponent ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
+      (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
     }
 
     // marker + camera

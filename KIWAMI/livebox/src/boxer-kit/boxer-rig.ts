@@ -1,9 +1,7 @@
 import { Bone, Object3D, Vector3 } from "three";
 export type Side = "L" | "R";
-
 export class BoxerRig {
   readonly bones = new Map<string, Bone>();
-
   constructor(readonly root: Object3D) {
     root.traverse((o) => {
       if (o instanceof Bone) this.bones.set(o.name, o);
@@ -11,24 +9,14 @@ export class BoxerRig {
     for (const name of ["Hips", "Chest", "Head", "Hand_L", "Hand_R"])
       this.bone(name);
   }
-
   bone(name: string) {
-    const direct = this.bones.get(name);
-    if (direct) return direct;
-    const compact = name.endsWith("_L")
-      ? name.slice(0, -2) + "L"
-      : name.endsWith("_R")
-        ? name.slice(0, -2) + "R"
-        : name;
-    const aliased = this.bones.get(compact);
-    if (!aliased) throw Error(`Missing bone: ${name} (also checked ${compact})`);
-    return aliased;
+    const b = this.bones.get(name);
+    if (!b) throw Error(`Missing bone: ${name}`);
+    return b;
   }
-
   point(name: string, offset = new Vector3()) {
     return this.bone(name).localToWorld(offset.clone());
   }
-
   glove(side: Side) {
     return this.point(
       `Hand_${side}`,

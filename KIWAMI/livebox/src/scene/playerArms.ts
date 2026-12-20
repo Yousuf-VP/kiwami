@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Glove } from "../game/input";
-import { settingsStore } from "../game/store";
 import { LiveboxArmSystem } from "../livebox/arms";
 
 type Side = "left" | "right";
@@ -48,50 +47,10 @@ export class PlayerArms {
   }
 
   async load() {
-    const loader = new GLTFLoader();
-    const gltf = await loader.loadAsync(new URL("Models/player-arms.glb", document.baseURI).href);
-    const model = gltf.scene;
-    model.name = "LIVEBOX_Player_Arms_PBR";
-    // The source GLB is authored around its own origin. Move it below the
-    // camera centre and slightly forward so it reads as the player's forearms.
-    model.position.set(0, -0.43, -0.88);
-    model.scale.setScalar(0.58);
-    model.traverse((node) => {
-      if (node instanceof THREE.Mesh) {
-        node.frustumCulled = false;
-        node.castShadow = false;
-        node.receiveShadow = false;
-      }
-    });
-    this.group.add(model);
-    this.model = model;
-    const chains = [
-      { side: "left" as const, upper: "L_UpperArm", forearm: "L_Forearm", shoulder: "L_Shoulder", elbow: "L_Elbow", hand: "L_Hand" },
-      { side: "right" as const, upper: "R_UpperArm", forearm: "R_Forearm", shoulder: "R_Shoulder", elbow: "R_Elbow", hand: "R_Hand" },
-    ];
-    for (const chain of chains) {
-      const upper = model.getObjectByName(chain.upper);
-      const forearm = model.getObjectByName(chain.forearm);
-      const shoulder = model.getObjectByName(chain.shoulder);
-      const elbow = model.getObjectByName(chain.elbow);
-      const hand = model.getObjectByName(chain.hand);
-      if (upper && forearm && shoulder && elbow && hand) {
-        this.armChains.set(chain.side, { upper, forearm, shoulder, elbow, hand });
-      }
-    }
-    this.mixer = new THREE.AnimationMixer(model);
-    for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
-    this.idle = this.actions.get("Idle Guard") ?? null;
-    this.idle?.reset().fadeIn(0.18).play();
-    const useExperimental = settingsStore.get().experimentalGloves;
-    this.system.group.visible = !useExperimental;
-    model.visible = useExperimental;
-    model.updateMatrixWorld(true);
-    console.info("[LIVEBOX] PBR player arms loaded", {
-      animationClips: gltf.animations.map((clip) => clip.name),
-      trackedArmChains: this.armChains.size,
-      cameraOffset: model.position.toArray(),
-    });
+    // Keep the original LIVEBOX tracked glove system active. The experimental
+    // player-arms GLB is intentionally not loaded in the production game.
+    this.system.group.visible = true;
+    console.info("[LIVEBOX] Original tracked gloves active; experimental hand GLB disabled.");
   }
 
   setVisible(visible: boolean) {
@@ -116,9 +75,6 @@ export class PlayerArms {
     this.feed("left", left);
     this.feed("right", right);
     this.system.update(dt);
-    const useExperimental = settingsStore.get().experimentalGloves;
-    this.system.group.visible = !useExperimental;
-    if (this.model) this.model.visible = useExperimental;
     // Restore the animation pose from before the previous frame's IK so the
     // solver never accumulates rotations or slowly twists the wrists over time.
     for (const [bone, rotation] of this.preIkRotations) bone.quaternion.copy(rotation);

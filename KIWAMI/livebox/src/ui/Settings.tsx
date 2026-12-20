@@ -112,9 +112,20 @@ export default function Settings() {
           )}
           {tab === "Developer" && (
             <>
-              <Label>Experimental player equipment</Label>
-              <Toggle value={s.experimentalGloves} onChange={(v) => up({ experimentalGloves: v })} label="Use new realistic GLB gloves" desc="Developer preview only. Off by default: normal gameplay uses the original LIVEBOX gloves and their original movement. Turn on to preview the imported realistic glove model." />
-              <p className="border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100">Experimental assets may have unfinished proportions or animation behaviour. This setting does not change opponent characters.</p>
+              <Label>Default opponent</Label>
+              <Seg value={s.experimentalOpponent} options={[
+                { v: "legacy", l: "Original slim boxer", sub: "Restore the classic LIVEBOX opponent" },
+                { v: "boxer1", l: "Adrian Cross", sub: "Experimental model 1" },
+                { v: "boxer2", l: "Marcus Vale", sub: "Experimental model 2" },
+                { v: "boxer3", l: "Luca Reyes", sub: "Experimental model 3" },
+                { v: "boxer4", l: "Victor Kane", sub: "Experimental model 4" },
+              ]} onChange={(v) => up({ experimentalOpponent: v })} label="Developer opponent model" />
+              <p className="text-xs text-slate-400">The original slim boxer is selected by default. Choose one of the four imported GLB characters to preview it in the ring. The selection is saved on this device.</p>
+              <div className="mt-3 border-t border-white/10 pt-3">
+                <Label>Experimental player equipment</Label>
+                <Toggle value={s.experimentalGloves} onChange={(v) => up({ experimentalGloves: v })} label="Use new realistic GLB gloves" desc="Developer preview only. Off by default: normal gameplay uses the original LIVEBOX gloves and their original movement." />
+              </div>
+              <p className="border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100">Experimental opponent models may have unfinished proportions or animation behaviour. Keep Original slim boxer selected for normal gameplay.</p>
             </>
           )}
           {tab === "Audio" && (

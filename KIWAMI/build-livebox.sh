@@ -3,7 +3,11 @@ set -euo pipefail
 mkdir -p livebox/src/boxer-kit livebox/public/Models
 if [ -f assets/spectators.gif ]; then mkdir -p livebox/public/assets && cp assets/spectators.gif livebox/public/assets/spectators.gif; fi
 unzip -o realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
-cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts livebox/src/boxer-kit/
+# Keep committed boxer-kit sources authoritative; only fill files that are not already present.
+for source in /tmp/livebox-boxer/LIVEBOX/Source/*.ts; do
+  target="livebox/src/boxer-kit/$(basename "$source")"
+  if [ ! -f "$target" ]; then cp "$source" "$target"; fi
+done
 cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb livebox/public/Models/
 # Install the four difficulty-specific opponent models uploaded to KIWAMI/assets.
 for i in 1 2 3 4; do

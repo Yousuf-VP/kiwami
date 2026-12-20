@@ -389,9 +389,8 @@ class Engine {
       b.baseZ = -0.7;
     }
     const activeOpponentModel = set.experimentalOpponent === "legacy" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
-    const usingLegacySlimBoxer = set.experimentalOpponent === "legacy";
     if (this.realistic.scene) this.realistic.scene.visible = this.realistic.loadedModel === activeOpponentModel;
-    b.root.visible = !this.realistic.ready;
+    b.root.visible = !this.realistic.ready || this.realistic.loadedModel !== activeOpponentModel;
     if (!(screen === "paused")) b.update(dt, this.time);
     if (this.realistic.loadedModel !== activeOpponentModel) {
       const opponentDifficulty = screen === "calibration" ? set.difficulty : session.diff;

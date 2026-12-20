@@ -12,6 +12,7 @@ on:
       - "KIWAMI/livebox/package-lock.json"
       - "KIWAMI/livebox/vite.config.ts"
       - "KIWAMI/livebox/tsconfig.json"
+      - "KIWAMI/assets/player-arms.glb"
 permissions:
   contents: write
 jobs:
@@ -31,6 +32,8 @@ jobs:
           mkdir -p KIWAMI/livebox/src/boxer-kit KIWAMI/livebox/public/Models
           unzip -o KIWAMI/realistic-boxer-character-system.zip 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
           cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb KIWAMI/livebox/public/Models/
+          test -s KIWAMI/assets/player-arms.glb
+          cp KIWAMI/assets/player-arms.glb KIWAMI/livebox/public/Models/player-arms.glb
           # Keep the committed LIVEBOX animation adapters; install the four named opponents.
           for i in 1 2 3 4; do
             test -s "KIWAMI/assets/boxer${i}.glb"

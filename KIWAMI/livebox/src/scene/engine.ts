@@ -8,6 +8,7 @@ import { appStore, hudStore, settingsStore, type Graphics } from "../game/store"
 import { input } from "../game/input";
 import { session, type SessionEvent } from "../game/session";
 import { audio } from "../game/audio";
+import { commentary } from "../game/commentary";
 import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
 
@@ -190,6 +191,7 @@ class Engine {
 
   /* ---------- session events ---------- */
   private onEvent(e: SessionEvent) {
+    commentary.say(e);
     const b = this.boxer;
     const rm = settingsStore.get().reducedMotion;
     switch (e.t) {

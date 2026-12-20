@@ -5,6 +5,7 @@ import { CrowdLoop } from "./crowdLoop";
 import { bannerTexture, floorTexture, ledTexture, ScreenPainter, skyTexture } from "./textures";
 import { RING } from "./ring";
 import { buildHyperRing } from "./hyperRing";
+import { arenaFloorMaterial } from "./ringMaterials";
 
 export interface QualityCfg {
   shadow: number;
@@ -44,8 +45,8 @@ export class Arena {
 
     // floor
     const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(40, 64),
-      new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.38, metalness: 0.3, envMapIntensity: 0.65 })
+      new THREE.CircleGeometry(40, 128),
+      arenaFloorMaterial()
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;

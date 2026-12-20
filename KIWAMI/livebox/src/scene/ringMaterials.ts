@@ -37,6 +37,26 @@ function folds(c: Ctx, w: number, h: number, n: number) {
     soft(c, 0, 0, 1, "rgba(0,0,0,.28)"); soft(c, 1.1, 0, 1, "rgba(255,255,255,.16)"); c.restore();
   }
 }
+/** Neutral textile floor matching the light woven canvas used by the HyperRing remake. */
+export function arenaFloorMaterial() {
+  const cloth = paint(2048, 2048, c => {
+    c.fillStyle = "#b9c0c9";
+    c.fillRect(0, 0, 2048, 2048);
+    for (let i = 0; i < 2200; i++) soft(c, Math.random() * 2048, Math.random() * 2048, Math.random() * 100, "#2225300b");
+    c.globalAlpha = .38;
+    folds(c, 2048, 2048, 115);
+    c.globalAlpha = 1;
+    grain(c, 41, true);
+  });
+  const weave = paint(256, 256, c => {
+    c.fillStyle = "#888";
+    c.fillRect(0, 0, 256, 256);
+    grain(c, 86, true);
+  }, true);
+  weave.repeat.set(24, 24);
+  return new T.MeshStandardMaterial({ map: cloth, roughness: .9, bumpMap: weave, bumpScale: .0008, metalness: 0 });
+}
+
 export function surfaces() {
   const mat = (p: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial(p);
   const brushed = paint(512, 512, c => {

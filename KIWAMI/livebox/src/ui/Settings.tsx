@@ -6,7 +6,7 @@ import { audio } from "../game/audio";
 import { Btn, NavGroup, Seg, Slider, Toggle, cx } from "./common";
 import { useStore } from "../game/store";
 
-const TABS = ["Graphics", "Camera", "Gameplay", "Audio", "Accessibility"] as const;
+const TABS = ["Graphics", "Camera", "Gameplay", "Audio", "Accessibility", "Developer"] as const;
 type Tab = (typeof TABS)[number];
 const up = (p: Partial<typeof DEFAULT_SETTINGS>) => settingsStore.set(p);
 
@@ -108,6 +108,13 @@ export default function Settings() {
               <p className="-mt-2 text-xs text-slate-400">Scales how far your gloves travel for a given hand movement.</p>
               <Slider label="Movement sensitivity" value={s.moveSens} min={0.5} max={1.6} step={0.05} onChange={(v) => up({ moveSens: v })} fmt={(v) => v.toFixed(2) + "×"} />
               <p className="-mt-2 text-xs text-slate-400">Higher = punches, leans and ducks trigger with smaller movements.</p>
+            </>
+          )}
+          {tab === "Developer" && (
+            <>
+              <Label>Experimental player equipment</Label>
+              <Toggle value={s.experimentalGloves} onChange={(v) => up({ experimentalGloves: v })} label="Use new realistic GLB gloves" desc="Developer preview only. Off by default: normal gameplay uses the original LIVEBOX gloves and their original movement. Turn on to preview the imported realistic glove model." />
+              <p className="border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100">Experimental assets may have unfinished proportions or animation behaviour. This setting does not change opponent characters.</p>
             </>
           )}
           {tab === "Audio" && (

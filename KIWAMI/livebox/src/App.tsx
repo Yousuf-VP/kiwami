@@ -30,7 +30,12 @@ export default function App() {
     input.attachKeys();
     (window as unknown as Record<string, unknown>).__livebox = { engine, session, tracker, input, appStore, flow, settingsStore };
     const unlock = () => {
+      // Browsers only allow audible autoplay after a user gesture.
+      // Unlock the audio engine and explicitly resume the menu track on the
+      // first interaction anywhere in the app, not only when PLAY is pressed.
       audio.init();
+      const currentScreen = appStore.get().screen;
+      audio.setMusic(currentScreen === "playing" || currentScreen === "paused" ? "game" : "menu");
     };
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);

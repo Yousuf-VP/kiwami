@@ -43,6 +43,7 @@ export interface Settings {
   music: number;
   sfx: number;
   mute: boolean;
+  commentary: boolean;
   reducedMotion: boolean;
   uiScale: number;
   highContrast: boolean;
@@ -66,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.5,
   sfx: 0.8,
   mute: false,
+  commentary: false,
   reducedMotion: false,
   uiScale: 1,
   highContrast: false,

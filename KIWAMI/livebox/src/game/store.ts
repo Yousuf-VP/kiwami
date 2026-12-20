@@ -49,6 +49,7 @@ export interface Settings {
   highContrast: boolean;
   clearIndicators: boolean;
   impactEffects: boolean;
+  experimentalGloves: boolean;
   playerName: string;
 }
 
@@ -73,6 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
   highContrast: false,
   clearIndicators: false,
   impactEffects: false,
+  experimentalGloves: false,
   playerName: "PLAYER ONE",
 };
 

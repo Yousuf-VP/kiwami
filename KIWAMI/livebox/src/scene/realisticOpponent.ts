@@ -16,6 +16,8 @@ export class RealisticOpponent {
   private twistV = 0;
   private pitch = 0;
   private pitchV = 0;
+  private baseY = 0;
+  private duckDrop = 0;
 
   async load(parent: THREE.Scene, y: number, z: number) {
     const fighter = await loadBoxer(new URL("Models/boxer-red.glb", document.baseURI).href);
@@ -23,6 +25,7 @@ export class RealisticOpponent {
     this.animation = fighter.animation;
     this.defense = new BoxerDefenseController(fighter.rig, fighter.animation);
     fighter.scene.position.set(0, y, z);
+    this.baseY = y;
     fighter.scene.rotation.y = 0;
     fighter.scene.scale.setScalar(1);
     let skin: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
@@ -60,6 +63,10 @@ export class RealisticOpponent {
     const baseX = this.scene.position.x - this.recoilX;
     this.scene.position.x = baseX + (x - baseX) * Math.min(1, dt * 8);
     this.scene.position.z += (z - this.scene.position.z) * Math.min(1, dt * 8);
+    // Add a small extra body drop to make the Duck response clearly evade high punches.
+    const duckTarget = this.animation.motion === "Duck" ? 0.24 : 0;
+    this.duckDrop += (duckTarget - this.duckDrop) * Math.min(1, dt * 12);
+    this.scene.position.y = this.baseY - this.duckDrop;
     // Spring-damped impact recoil: fast snap, then a short controlled recovery.
     const spring = 52;
     const damping = Math.exp(-11 * dt);

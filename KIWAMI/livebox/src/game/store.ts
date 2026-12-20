@@ -50,6 +50,7 @@ export interface Settings {
   clearIndicators: boolean;
   impactEffects: boolean;
   experimentalGloves: boolean;
+  experimentalOpponent: "legacy" | "boxer1" | "boxer2" | "boxer3" | "boxer4";
   playerName: string;
 }
 
@@ -75,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clearIndicators: false,
   impactEffects: false,
   experimentalGloves: false,
+  experimentalOpponent: "legacy",
   playerName: "PLAYER ONE",
 };
 

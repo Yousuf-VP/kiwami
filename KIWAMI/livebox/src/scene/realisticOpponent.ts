@@ -20,7 +20,8 @@ export class RealisticOpponent {
   ready = false;
   injuries: OpponentInjuries | null = null;
   loadedDifficulty: OpponentDifficulty | null = null;
-  private loadingDifficulty: OpponentDifficulty | null = null;
+  loadedModel: string | null = null;
+  private loadingModel: string | null = null;
   private loadToken = 0;
   private disposeFighter: (() => void) | null = null;
   private recoilX = 0;
@@ -32,12 +33,12 @@ export class RealisticOpponent {
   private baseY = 0;
   private duckDrop = 0;
 
-  async load(parent: THREE.Scene, y: number, z: number, difficulty: OpponentDifficulty = "normal") {
-    if (this.loadedDifficulty === difficulty || this.loadingDifficulty === difficulty) return;
+  async load(parent: THREE.Scene, y: number, z: number, difficulty: OpponentDifficulty = "normal", model = MODEL_BY_DIFFICULTY[difficulty]) {
+    if (this.loadedModel === model || this.loadingModel === model) return;
     const token = ++this.loadToken;
-    this.loadingDifficulty = difficulty;
+    this.loadingModel = model;
     try {
-      const filename = MODEL_BY_DIFFICULTY[difficulty];
+      const filename = model;
       const fighter = await loadBoxer(new URL(`Models/${filename}`, document.baseURI).href);
       if (token !== this.loadToken) {
         fighter.dispose();
@@ -70,9 +71,10 @@ export class RealisticOpponent {
       parent.add(fighter.scene);
       this.disposeFighter = fighter.dispose;
       this.loadedDifficulty = difficulty;
+      this.loadedModel = filename;
       this.ready = true;
     } finally {
-      if (token === this.loadToken) this.loadingDifficulty = null;
+      if (token === this.loadToken) this.loadingModel = null;
     }
   }
 

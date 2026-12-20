@@ -94,6 +94,7 @@ class Engine {
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
+    void this.arms.load().catch((error) => console.error("LIVEBOX player arm GLB failed to load; keeping tracked fallback:", error));
     this.scene.add(this.fx.points, this.markers.group);
     // First-person gloves are gameplay-only; menus use the arena presentation.
     this.arms.setVisible(false);
@@ -196,6 +197,7 @@ class Engine {
     const rm = settingsStore.get().reducedMotion;
     switch (e.t) {
       case "attack":
+        this.arms.triggerMove(e.hand, e.style);
         // Short alternating lead-foot lunge, shared by keyboard and camera punches.
         this.stepT = 0.24;
         this.stepSide = this.stepSide === 1 ? -1 : 1;

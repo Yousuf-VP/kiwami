@@ -7,10 +7,10 @@ import type { BoxerAnimationController, Motion } from "../boxer-kit/boxer-animat
 export type OpponentDifficulty = "easy" | "normal" | "hard" | "impossible";
 
 const MODEL_BY_DIFFICULTY: Record<OpponentDifficulty, string> = {
-  easy: "boxer1.glb",
+  easy: "boxer2.glb",
   normal: "boxer2.glb",
-  hard: "boxer3.glb",
-  impossible: "boxer4.glb",
+  hard: "boxer2.glb",
+  impossible: "boxer2.glb",
 };
 
 export class RealisticOpponent {

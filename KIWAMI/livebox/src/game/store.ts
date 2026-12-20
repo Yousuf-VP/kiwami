@@ -49,7 +49,6 @@ export interface Settings {
   highContrast: boolean;
   clearIndicators: boolean;
   impactEffects: boolean;
-  experimentalGloves: boolean;
   experimentalOpponent: "legacy" | "boxer1" | "boxer2" | "boxer3" | "boxer4";
   playerName: string;
 }
@@ -75,7 +74,6 @@ export const DEFAULT_SETTINGS: Settings = {
   highContrast: false,
   clearIndicators: false,
   impactEffects: false,
-  experimentalGloves: false,
   experimentalOpponent: "legacy",
   playerName: "PLAYER ONE",
 };

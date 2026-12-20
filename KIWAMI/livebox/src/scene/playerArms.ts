@@ -16,7 +16,7 @@ class FistWorldProxy extends THREE.Object3D {
   }
 }
 
-/** Authored first-person arms with a procedural tracking fallback. */
+/** First-person arms with camera-space wrist tracking and an animated fallback. */
 export class PlayerArms {
   readonly system = new LiveboxArmSystem({
     mode: "tracked",
@@ -27,10 +27,18 @@ export class PlayerArms {
   readonly left = { glove: new FistWorldProxy((p) => this.system.getFistWorldPosition("left", p)) };
   readonly right = { glove: new FistWorldProxy((p) => this.system.getFistWorldPosition("right", p)) };
   private readonly wrist = new THREE.Vector3();
+  private readonly target = new THREE.Vector3();
+  private readonly current = new THREE.Vector3();
+  private readonly desired = new THREE.Vector3();
+  private readonly deltaWorld = new THREE.Quaternion();
+  private readonly parentWorld = new THREE.Quaternion();
+  private readonly inverseParentWorld = new THREE.Quaternion();
   private mixer: THREE.AnimationMixer | null = null;
+  private model: THREE.Object3D | null = null;
   private actions = new Map<string, THREE.AnimationAction>();
   private idle: THREE.AnimationAction | null = null;
   private activeMove: THREE.AnimationAction | null = null;
+  private armChains = new Map<Side, { upper: THREE.Object3D; forearm: THREE.Object3D; shoulder: THREE.Object3D; elbow: THREE.Object3D; hand: THREE.Object3D }>();
 
   constructor() {
     this.group.name = "LIVEBOX_Player_Realistic_Arms";
@@ -42,6 +50,10 @@ export class PlayerArms {
     const gltf = await loader.loadAsync(new URL("Models/player-arms.glb", document.baseURI).href);
     const model = gltf.scene;
     model.name = "LIVEBOX_Player_Arms_PBR";
+    // The source GLB is authored around its own origin. Move it below the
+    // camera centre and slightly forward so it reads as the player's forearms.
+    model.position.set(0, -0.32, -0.58);
+    model.scale.setScalar(0.9);
     model.traverse((node) => {
       if (node instanceof THREE.Mesh) {
         node.frustumCulled = false;
@@ -50,12 +62,32 @@ export class PlayerArms {
       }
     });
     this.group.add(model);
+    this.model = model;
+    const chains = [
+      { side: "left" as const, upper: "L_UpperArm", forearm: "L_Forearm", shoulder: "L_Shoulder", elbow: "L_Elbow", hand: "L_Hand" },
+      { side: "right" as const, upper: "R_UpperArm", forearm: "R_Forearm", shoulder: "R_Shoulder", elbow: "R_Elbow", hand: "R_Hand" },
+    ];
+    for (const chain of chains) {
+      const upper = model.getObjectByName(chain.upper);
+      const forearm = model.getObjectByName(chain.forearm);
+      const shoulder = model.getObjectByName(chain.shoulder);
+      const elbow = model.getObjectByName(chain.elbow);
+      const hand = model.getObjectByName(chain.hand);
+      if (upper && forearm && shoulder && elbow && hand) {
+        this.armChains.set(chain.side, { upper, forearm, shoulder, elbow, hand });
+      }
+    }
     this.mixer = new THREE.AnimationMixer(model);
     for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
     this.idle = this.actions.get("Idle Guard") ?? null;
     this.idle?.reset().fadeIn(0.18).play();
     this.system.group.visible = false;
-    console.info("[LIVEBOX] PBR player arms loaded", { animationClips: gltf.animations.map((clip) => clip.name) });
+    model.updateMatrixWorld(true);
+    console.info("[LIVEBOX] PBR player arms loaded", {
+      animationClips: gltf.animations.map((clip) => clip.name),
+      trackedArmChains: this.armChains.size,
+      cameraOffset: model.position.toArray(),
+    });
   }
 
   setVisible(visible: boolean) {
@@ -82,6 +114,60 @@ export class PlayerArms {
     this.feed("right", right);
     this.system.update(dt);
     this.mixer?.update(dt);
+    // Animation clips provide natural hand shape and punch timing. CCD then
+    // steers the authored shoulder/elbow chain to the live webcam wrist target.
+    if (this.model) {
+      this.model.updateMatrixWorld(true);
+      if (left.present) this.solveArm("left", left);
+      if (right.present) this.solveArm("right", right);
+      this.model.updateMatrixWorld(true);
+    }
+  }
+
+  private solveArm(side: Side, glove: Glove) {
+    const chain = this.armChains.get(side);
+    if (!chain || !this.model) return;
+    const modelPosition = this.model.position;
+    const depth = THREE.MathUtils.clamp((-glove.z - 0.72) / 1.13, 0, 1);
+    // Keep webcam depth in a reachable first-person range instead of allowing
+    // noisy landmarks to pull the gloves through or behind the camera.
+    this.target.set(
+      THREE.MathUtils.clamp(glove.x, side === "left" ? -0.48 : -0.08, side === "left" ? 0.08 : 0.48),
+      THREE.MathUtils.clamp(glove.y, -0.42, 0.18),
+      -0.72 - depth * 0.32,
+    ).sub(modelPosition);
+    this.model.updateMatrixWorld(true);
+    chain.shoulder.getWorldPosition(this.current);
+    const upperLength = chain.shoulder.getWorldPosition(this.desired).distanceTo(chain.elbow.getWorldPosition(this.wrist));
+    chain.elbow.getWorldPosition(this.desired);
+    chain.hand.getWorldPosition(this.wrist);
+    const forearmLength = this.desired.distanceTo(this.wrist);
+    const maxReach = Math.max(0.08, (upperLength + forearmLength) * 0.97);
+    const offset = this.target.clone().sub(this.current);
+    if (offset.length() > maxReach) this.target.copy(this.current).add(offset.setLength(maxReach));
+
+    // Two-link cyclic-coordinate descent. Apply rotations in world space but
+    // convert them back into each bone's parent-local coordinate system.
+    for (let iteration = 0; iteration < 3; iteration++) {
+      this.rotateJointToward(chain.forearm, chain.elbow, chain.hand);
+      this.rotateJointToward(chain.upper, chain.shoulder, chain.hand);
+    }
+  }
+
+  private rotateJointToward(bone: THREE.Object3D, joint: THREE.Object3D, end: THREE.Object3D) {
+    joint.getWorldPosition(this.current);
+    end.getWorldPosition(this.desired);
+    const from = this.desired.sub(this.current);
+    const to = this.target.clone().applyMatrix4(this.model!.matrixWorld).sub(this.current);
+    if (from.lengthSq() < 1e-6 || to.lengthSq() < 1e-6) return;
+    from.normalize();
+    to.normalize();
+    this.deltaWorld.setFromUnitVectors(from, to);
+    bone.parent?.getWorldQuaternion(this.parentWorld);
+    this.inverseParent.copy(this.parentWorld).invert();
+    const localDelta = this.inverseParent.multiply(this.deltaWorld).multiply(this.parentWorld);
+    bone.quaternion.premultiply(localDelta);
+    this.model!.updateMatrixWorld(true);
   }
 
   private play(name: string, power: number) {

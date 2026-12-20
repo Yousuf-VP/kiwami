@@ -7,7 +7,6 @@ import { RING } from "./ring";
 import { appStore, hudStore, settingsStore, type Graphics } from "../game/store";
 import { input } from "../game/input";
 import { session, type SessionEvent } from "../game/session";
-import { commentary } from "../game/commentary";
 import { audio } from "../game/audio";
 import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
@@ -106,18 +105,11 @@ class Engine {
     this.resize();
     window.addEventListener("resize", () => this.resize());
     session.on = (e) => this.onEvent(e);
-    let commentaryScreen = appStore.get().screen;
-    appStore.subscribe(() => {
-      const screen = appStore.get().screen;
-      if (screen !== commentaryScreen) commentary.stop();
-      commentaryScreen = screen;
-    });
     this.ok = true;
     this.clock.connect(document);
     r.setAnimationLoop(() => this.frame());
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) commentary.stop();
-      else this.clock.update();
+      if (!document.hidden) this.clock.update();
     });
   }
 
@@ -200,8 +192,6 @@ class Engine {
   private onEvent(e: SessionEvent) {
     const b = this.boxer;
     const rm = settingsStore.get().reducedMotion;
-    if (appStore.get().screen === "playing") commentary.say(e);
-    if (e.t === "phase" && e.phase !== "work") commentary.stop();
     switch (e.t) {
       case "attack":
         // Short alternating lead-foot lunge, shared by keyboard and camera punches.

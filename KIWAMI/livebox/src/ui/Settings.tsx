@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { appStore, DEFAULT_SETTINGS, go, settingsStore, useApp, useSettings, type Graphics } from "../game/store";
 import { closeSettings } from "../game/flow";
 import { tracker, trackStore } from "../game/tracking";
-import { commentary } from "../game/commentary";
 import { audio } from "../game/audio";
 import { Btn, NavGroup, Seg, Slider, Toggle, cx } from "./common";
 import { useStore } from "../game/store";
@@ -117,8 +116,6 @@ export default function Settings() {
               <Slider label="Master volume" value={s.master} min={0} max={1} step={0.05} onChange={(v) => up({ master: v })} fmt={(v) => Math.round(v * 100) + "%"} />
               <p className="text-xs text-slate-400">Background music is disabled. Arena ambience, bells, crowd reactions and impact effects remain controlled by Effects volume.</p>
               <Slider label="Effects volume" value={s.sfx} min={0} max={1} step={0.05} onChange={(v) => up({ sfx: v })} fmt={(v) => Math.round(v * 100) + "%"} />
-              <Toggle value={s.commentary} onChange={(v) => up({ commentary: v })} label="Fight commentary" desc="Recorded calls for punches, blocks, dodges, and big crowd moments." />
-              {commentary.available ? <Btn variant="ghost" onClick={() => commentary.preview()}>Test commentary</Btn> : <p className="text-xs text-slate-400">This browser doesn’t support audio playback.</p>}
               <div className="flex gap-2"><Btn variant="ghost" onClick={() => audio.bell(2)}>Test bell</Btn><Btn variant="ghost" onClick={() => audio.cheer(1)}>Test crowd</Btn><Btn variant="ghost" onClick={() => audio.punch(1)}>Test punch</Btn></div>
             </>
           )}

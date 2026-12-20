@@ -651,7 +651,7 @@ class Tracker {
       // Ducking is a whole-upper-body drop, not a head nod. Ignore the old
       // head-to-shoulder-only signal, which falsely triggered while standing.
       const duckRaw = Math.max(0, shoulderDrop * 0.82 + headDrop * 0.18);
-      const lt = 0.28 / sens;
+      const lt = 0.34 / sens;
       const duckDeadzone = 0.075;
       const dt = 0.30 / sens;
       const cleanLean = Math.abs(leanRaw) < 0.045 ? 0 : Math.sign(leanRaw) * (Math.abs(leanRaw) - 0.045);

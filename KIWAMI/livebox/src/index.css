@@ -12,10 +12,10 @@
 }
 
 html, body, #root { height: 100%; margin: 0; background: #03060d; overflow: hidden; }
-/* Keep the UI in its own top layer. Apply monochrome to each UI screen only,
-   never to the root, canvas host, or shared compositor containing the 3D arena. */
+/* Keep the UI in its own top layer without applying a global visual filter.
+   Camera previews, tracking diagnostics, and HUD accents must retain their colors. */
 .livebox-ui-theme { position: absolute; inset: 0; z-index: 20; isolation: isolate; pointer-events: none; }
-.livebox-ui-theme > * { filter: grayscale(1) contrast(1.06); pointer-events: auto; }
+.livebox-ui-theme > * { pointer-events: auto; }
 body { font-family: var(--font-body); color: #e8edf5; -webkit-font-smoothing: antialiased; user-select: none; }
 button { font-family: inherit; }
 

@@ -85,11 +85,26 @@ export class PlayerArms {
       for (const side of ["left", "right"] as const) {
         const source = gltf.scene.getObjectByName(side === "right" ? "Glove_Right" : "Glove_Left");
         if (!source) continue;
+
+        // Preserve the authored GLB world orientation, but express it in the
+        // LIVEBOX hand-bone's local space. Cloning only the named child drops
+        // its parent transforms, which is what made the glove roll sideways.
+        gltf.scene.updateMatrixWorld(true);
+        const hand = this.system.getRig(side).hand;
+        hand.updateWorldMatrix(true, false);
+        const sourceWorldQ = source.getWorldQuaternion(new THREE.Quaternion());
+        const handWorldQ = hand.getWorldQuaternion(new THREE.Quaternion());
+        const sourceWorldScale = source.getWorldScale(new THREE.Vector3());
+        const handWorldScale = hand.getWorldScale(new THREE.Vector3());
         const glove = source.clone(true);
-        // The source nodes include a forearm-length X offset. The LIVEBOX hand
-        // bone is already at the wrist, so remove that offset and preserve scale.
         glove.matrixAutoUpdate = true;
         glove.position.set(0, 0, 0);
+        glove.quaternion.copy(handWorldQ.invert().multiply(sourceWorldQ));
+        glove.scale.set(
+          sourceWorldScale.x / Math.max(handWorldScale.x, 1e-5),
+          sourceWorldScale.y / Math.max(handWorldScale.y, 1e-5),
+          sourceWorldScale.z / Math.max(handWorldScale.z, 1e-5),
+        );
         glove.updateMatrix();
         glove.traverse((node) => {
           if (node instanceof THREE.Mesh) {

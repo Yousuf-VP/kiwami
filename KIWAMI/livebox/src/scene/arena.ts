@@ -33,8 +33,8 @@ export class Arena {
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     this.scene = scene;
-    scene.background = new THREE.Color(0x03060d);
-    scene.fog = new THREE.FogExp2(0x050a16, 0.017);
+    scene.background = new THREE.Color(0x010207);
+    scene.fog = new THREE.FogExp2(0x02040a, 0.024);
     const pm = new THREE.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.22;
@@ -52,7 +52,7 @@ export class Arena {
     scene.add(floor);
 
     // sky/roof dome
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 24, 16), new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false }));
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 24, 16), new THREE.MeshBasicMaterial({ map: skyTexture(), color: 0x111827, side: THREE.BackSide, fog: false }));
     scene.add(sky);
 
     // stepped bowl (one lathe)
@@ -154,7 +154,7 @@ export class Arena {
     }
 
     // lights
-    scene.add(new THREE.HemisphereLight(0x9bb8e8, 0x080d18, 0.38));
+    scene.add(new THREE.HemisphereLight(0x35415e, 0x010207, 0.16));
     this.key = new THREE.SpotLight(0xfff0dc, 920, 34, 0.58, 0.42, 2);
     this.key.position.set(2.2, ty - 0.3, 3.4);
     this.key.target.position.set(0, RING.platY + 0.6, -0.5);

@@ -90,6 +90,7 @@ export default function App() {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#03060d] text-white">
       <div ref={host} className="absolute inset-0" />
+      {showLoading && <LoadingScreen onComplete={finishLoading} />}
       <div className="livebox-ui-theme">
         {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
         {screen === "menu" && <Menu />}

@@ -177,7 +177,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Keep one authoritative set of cards; clones only create the seamless loop.
     gamesTrack.querySelectorAll("[data-marquee-clone]").forEach(clone => clone.remove());
     const originalCards = Array.from(gamesTrack.querySelectorAll(".game-card"));
-    const clones = originalCards.map(card => {
+    const mobileCarousel = window.matchMedia("(max-width: 760px)").matches;
+    const clones = mobileCarousel ? [] : originalCards.map(card => {
       const clone = card.cloneNode(true);
       clone.setAttribute("data-marquee-clone", "true");
       clone.setAttribute("aria-hidden", "true");
@@ -225,6 +226,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const step = first.getBoundingClientRect().width +
         (parseFloat(window.getComputedStyle(first).marginRight) || 0);
       if (!step) return;
+      if (mobileCarousel) {
+        gamesViewport.scrollBy({ left: direction * step, behavior: "smooth" });
+        return;
+      }
       offset = ((offset + direction * step) % Math.max(cycleWidth, 1) + Math.max(cycleWidth, 1)) % Math.max(cycleWidth, 1);
       pauseUntil = performance.now() + 1800;
       renderTrack();
@@ -261,7 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       lastMotionFrame = now;
 
-      if (!reduceGameMotion && !focused && !pointerInsideCarousel && now >= pauseUntil && cycleWidth > 0) {
+      if (!mobileCarousel && !reduceGameMotion && !focused && !pointerInsideCarousel && now >= pauseUntil && cycleWidth > 0) {
         offset = (offset + pixelsPerSecond * delta) % cycleWidth;
         renderTrack();
       }
@@ -287,7 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    if (!reduceGameMotion) frameRequest = requestAnimationFrame(animate);
+    if (!mobileCarousel && !reduceGameMotion) frameRequest = requestAnimationFrame(animate);
   }
 
   /* SHARED 3D PANEL INPUT: mouse, hand tracking, and touch */

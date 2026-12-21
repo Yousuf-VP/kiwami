@@ -98,6 +98,12 @@ export default function App() {
         {screen === "stats" && <Stats />}
         {screen === "settings" && <Settings />}
       </div>
+      <div
+        className="livebox-copyright"
+        aria-label="Copyright notice"
+      >
+        © 2026 KIWAMI. All rights reserved.
+      </div>
     </div>
   );
 }

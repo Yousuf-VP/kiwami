@@ -7,10 +7,10 @@ import type { BoxerAnimationController, Motion } from "../boxer-kit/boxer-animat
 export type OpponentDifficulty = "easy" | "normal" | "hard" | "impossible";
 
 const MODEL_BY_DIFFICULTY: Record<OpponentDifficulty, string> = {
-  easy: "boxer2.glb",
+  easy: "boxer1.glb",
   normal: "boxer2.glb",
-  hard: "boxer2.glb",
-  impossible: "boxer2.glb",
+  hard: "boxer3.glb",
+  impossible: "boxer4.glb",
 };
 
 export class RealisticOpponent {
@@ -38,8 +38,7 @@ export class RealisticOpponent {
     const token = ++this.loadToken;
     this.loadingModel = model;
     try {
-      const filename = model;
-      const fighter = await loadBoxer(new URL(`Models/${filename}`, document.baseURI).href);
+      const fighter = await loadBoxer(new URL(`Models/${model}`, document.baseURI).href);
       if (token !== this.loadToken) {
         fighter.dispose();
         return;
@@ -71,8 +70,9 @@ export class RealisticOpponent {
       parent.add(fighter.scene);
       this.disposeFighter = fighter.dispose;
       this.loadedDifficulty = difficulty;
-      this.loadedModel = filename;
+      this.loadedModel = model;
       this.ready = true;
+      console.info(`[LIVEBOX] Loaded ${model} (${difficulty}) with ${fighter.animation.clips.length} animation clips.`);
     } finally {
       if (token === this.loadToken) this.loadingModel = null;
     }

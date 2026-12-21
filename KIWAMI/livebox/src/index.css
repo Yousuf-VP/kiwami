@@ -12,8 +12,9 @@
 }
 
 html, body, #root { height: 100%; margin: 0; background: #03060d; overflow: hidden; }
-/* LIVEBOX visual identity: strict monochrome across menus, HUD and 3D arena. */
-#root { filter: grayscale(1) contrast(1.06); }
+/* Monochrome treatment is limited to React UI overlays; the Three.js arena stays in full color. */
+.livebox-ui-theme { position: absolute; inset: 0; filter: grayscale(1) contrast(1.06); pointer-events: none; }
+.livebox-ui-theme > * { pointer-events: auto; }
 body { font-family: var(--font-body); color: #e8edf5; -webkit-font-smoothing: antialiased; user-select: none; }
 button { font-family: inherit; }
 

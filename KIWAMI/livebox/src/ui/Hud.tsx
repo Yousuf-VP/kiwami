@@ -107,7 +107,7 @@ export default function Hud() {
           <div className="font-display text-3xl font-extrabold tabular-nums leading-none text-white sm:text-5xl">{h.score.toLocaleString()}</div>
           <div className="mt-1 font-display text-xs font-bold uppercase tracking-widest text-cyan-200 sm:text-sm">Punches <span className="ml-1 text-lg text-white sm:text-xl">{h.punchCount}</span></div>
           <div className="mt-1 flex items-center justify-end gap-3">
-            {h.combo > 1 && <span className="font-display text-lg font-bold text-amber-300">x{h.combo}</span>}
+            {h.hitCombo > 1 && <span key={h.hitCombo} className="anim-pop font-display text-lg font-extrabold text-amber-300">{h.hitCombo} HIT COMBO</span>}
             {!free && (
               <span className="flex items-center gap-1 font-display text-sm font-bold uppercase tracking-wider text-slate-300">
                 Rating <span className={cx("text-3xl font-extrabold leading-none", RATING_COLOR[h.rating])}>{h.rating}</span>

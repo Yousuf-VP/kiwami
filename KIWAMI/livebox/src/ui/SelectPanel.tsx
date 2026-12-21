@@ -59,48 +59,47 @@ export default function SelectPanel() {
         </header>
 
         {cinematic ? (
-          <div className="relative flex min-h-0 flex-1 items-center">
-            <section className="relative z-20 flex h-full w-full max-w-[520px] flex-col justify-center py-5 sm:py-8">
-              <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.35em] text-red-400"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> Choose your opponent</div>
-              <div key={fighter.v} className="livebox-fighter-copy">
-                <div className="font-display text-xs font-bold uppercase tracking-[0.4em] text-cyan-300">{fighter.alias} · 0{index + 1} / 04</div>
-                <h1 className="mt-2 font-display text-6xl font-black uppercase italic leading-[0.88] text-white drop-shadow-[0_8px_30px_rgba(0,0,0,.55)] sm:text-7xl lg:text-8xl">{fighter.name.split(" ")[0]}<br/><span className="text-white/75">{fighter.name.split(" ")[1]}</span></h1>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <span className="border border-cyan-300/40 bg-cyan-300/10 px-3 py-1 font-display text-lg font-bold uppercase tracking-widest text-cyan-200">{fighter.l}</span>
-                  <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{fighter.style}</span>
+          <div className="livebox-difficulty-layout relative flex min-h-0 flex-1 items-center">
+            <section className="livebox-difficulty-panel relative z-20 flex h-full w-full max-w-[480px] flex-col justify-between px-5 py-5 sm:px-9 sm:py-8 lg:w-[42%]">
+              <div>
+                <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.38em] text-white/55">KIWAMI / LIVEBOX</div>
+                <div key={fighter.v} className="livebox-fighter-copy">
+                  <div className="font-display text-5xl font-black uppercase italic leading-none text-white sm:text-6xl">{fighter.l}</div>
+                  <div className="mt-6 text-[11px] font-bold uppercase tracking-[0.32em] text-white/50">{fighter.alias} · 0{index + 1} / 04</div>
+                  <h1 className="mt-2 font-display text-5xl font-black uppercase leading-[0.88] text-white sm:text-6xl">{fighter.name.split(" ")[0]}<br/><span className="text-white/65">{fighter.name.split(" ")[1]}</span></h1>
+                  <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/65">{fighter.detail}</p>
                 </div>
-                <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-300 sm:text-base">{fighter.detail}</p>
-              </div>
-
-              <div key={fighter.v + "-stats"} className="livebox-stats mt-6 grid max-w-[390px] grid-cols-3 gap-4 border-y border-white/15 bg-[#050912]/45 px-4 py-4 backdrop-blur-md">
-                <Meter label="Pace" value={fighter.pace} />
-                <Meter label="Pressure" value={fighter.pressure} />
-                <Meter label="Defence" value={fighter.defence} />
-              </div>
-
-              <div className="mt-5 flex max-w-[390px] items-center gap-3">
-                <button aria-label="Previous opponent" onClick={() => choose(index - 1)} className="livebox-arrow group"><span>‹</span></button>
-                <div className="flex flex-1 items-center justify-center gap-2">
-                  {DIFF.map((d, i) => <button key={d.v} aria-label={"Select " + d.l} aria-pressed={i === index} onClick={() => choose(i)} className={cx("h-1.5 flex-1 transition-all", i === index ? "bg-cyan-300 shadow-[0_0_12px_#22d3ee]" : "bg-white/20 hover:bg-white/50")} />)}
+                <div className="mt-7 max-w-[340px]">
+                  <div className="mb-2 flex items-center justify-between font-display text-sm font-bold uppercase tracking-[0.2em] text-white"><span>Power</span><span>{fighter.pace}%</span></div>
+                  <div className="h-[5px] w-full bg-white/15"><div className="h-full bg-white transition-[width] duration-500" style={{ width: fighter.pace + "%" }} /></div>
+                  <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4">
+                    <Meter label="Pressure" value={fighter.pressure} />
+                    <Meter label="Defence" value={fighter.defence} />
+                  </div>
                 </div>
-                <button aria-label="Next opponent" onClick={() => choose(index + 1)} className="livebox-arrow group"><span>›</span></button>
               </div>
-
-              <div className="mt-5 flex max-w-[390px] flex-col gap-2 sm:flex-row">
-                <Btn big variant="primary" onClick={() => setShowImpactChoice(true)} sub={kb ? "Keyboard controls enabled" : "Next: camera setup & calibration"}>ENTER THE RING</Btn>
-                <Btn variant="ghost" onClick={() => openSettings("select")}>Settings</Btn>
+              <div className="max-w-[340px]">
+                <div className="mb-4 flex items-center gap-3">
+                  <button aria-label="Previous opponent" onClick={() => choose(index - 1)} className="livebox-arrow"><span>‹</span></button>
+                  <div className="flex flex-1 items-center justify-center gap-2">
+                    {DIFF.map((d, i) => <button key={d.v} aria-label={"Select " + d.l} aria-pressed={i === index} onClick={() => choose(i)} className={cx("h-1.5 flex-1 transition-all", i === index ? "bg-white" : "bg-white/25 hover:bg-white/60")} />)}
+                  </div>
+                  <button aria-label="Next opponent" onClick={() => choose(index + 1)} className="livebox-arrow"><span>›</span></button>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Btn big variant="primary" onClick={() => setShowImpactChoice(true)} sub={kb ? "Keyboard controls enabled" : "Camera setup & calibration"}>FIGHT</Btn>
+                  <Btn variant="ghost" onClick={() => openSettings("select")}>Settings</Btn>
+                </div>
+                <div className="mt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">Use ← → to change opponent</div>
               </div>
-              <div className="mt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">Use ← → to browse fighters</div>
             </section>
-            <div className="pointer-events-none absolute inset-y-0 right-[-8vw] hidden w-[68%] lg:block">
-              <div className="absolute inset-0 bg-gradient-to-r from-[#03060d] via-transparent to-transparent" />
-              <div className="absolute bottom-[8%] right-[12%] h-[72%] w-[58%] border-r border-t border-cyan-200/10" />
-              <div className="absolute bottom-[6%] right-[8%] font-display text-[clamp(5rem,15vw,15rem)] font-black italic leading-none text-white/[0.035]">LIVE</div>
-              <div className="absolute right-[10%] top-[14%] text-right font-display text-xs font-bold uppercase tracking-[0.4em] text-white/35">LIVEBOX ARENA<br/>FIGHTER INTRODUCTION</div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[60%] lg:block">
+              <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-transparent to-transparent" />
+              <div className="absolute bottom-[5%] right-[4%] font-display text-[clamp(5rem,14vw,14rem)] font-black italic leading-none text-white/[0.035]">LIVEBOX</div>
+              <div className="absolute right-[7%] top-[7%] text-right font-display text-[10px] font-bold uppercase tracking-[0.38em] text-white/35">OFFICIAL FIGHTER<br/>ROSTER</div>
             </div>
-            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#03060d] to-transparent" />
           </div>
-        ) : (
+
           <>
             <h2 className="font-display text-5xl font-extrabold italic text-white">{category === "training" ? "TRAINING" : "FITNESS CHALLENGES"}</h2>
             {modes.length > 1 && <NavGroup className="grid gap-2">{modes.map((x) => <Btn key={x.id} active={x.id === mode} onClick={() => appStore.set({ mode: x.id as ModeId })} sub={x.skills.join(" · ")}>{x.name}</Btn>)}</NavGroup>}

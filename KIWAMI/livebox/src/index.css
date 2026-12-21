@@ -69,8 +69,9 @@ select { color-scheme: dark; }
 .livebox-main-menu-vignette::before {
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(ellipse at center, transparent 24%, rgba(0,0,0,.18) 43%, rgba(0,0,0,.58) 73%, rgba(0,0,0,.88) 100%),
-    linear-gradient(180deg, rgba(0,0,0,.22), transparent 24%, transparent 70%, rgba(0,0,0,.38));
+    radial-gradient(ellipse at 52% 46%, transparent 14%, rgba(0,0,0,.22) 38%, rgba(0,0,0,.68) 69%, rgba(0,0,0,.96) 100%),
+    linear-gradient(90deg, rgba(0,0,0,.42), transparent 24%, transparent 76%, rgba(0,0,0,.48)),
+    linear-gradient(180deg, rgba(0,0,0,.38), transparent 22%, transparent 68%, rgba(0,0,0,.62));
 }
 .livebox-main-menu-vignette > * { position: relative; z-index: 1; }
 

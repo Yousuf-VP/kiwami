@@ -398,7 +398,14 @@ class Engine {
       b.root.position.x = screen === "select" && app.category === "play" ? 1.55 : 0;
     }
     const selectedDifficulty = screen === "select" || screen === "calibration" ? set.difficulty : session.diff;
-    const activeOpponentModel = set.experimentalOpponent === "auto" ? ({ easy: "boxer1.glb", normal: "boxer2.glb", hard: "boxer3.glb", impossible: "boxer4.glb" } as const)[selectedDifficulty] : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+    const difficultyRosterModel = ({ easy: "boxer1.glb", normal: "boxer2.glb", hard: "boxer3.glb", impossible: "boxer4.glb" } as const)[selectedDifficulty];
+    // The cinematic play selector must always preview the model for the
+    // currently highlighted difficulty. Developer model overrides are for
+    // gameplay/testing and must never pin the menu preview to Normal.
+    const isDifficultyShowcase = screen === "select" && app.category === "play";
+    const activeOpponentModel = isDifficultyShowcase || set.experimentalOpponent === "auto"
+      ? difficultyRosterModel
+      : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
     if (this.realistic.scene) this.realistic.scene.visible = this.realistic.loadedModel === activeOpponentModel;
     b.root.visible = !this.realistic.ready || this.realistic.loadedModel !== activeOpponentModel;
     if (!(screen === "paused")) b.update(dt, this.time);

@@ -17,25 +17,8 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
   const [selected, setSelected] = useState(() => {
     try { return localStorage.getItem("livebox.selectedGlove") || "dragonfire"; } catch { return "dragonfire"; }
   });
-  const [equipped, setEquipped] = useState(() => {
-    try { return localStorage.getItem("livebox.equippedGlove") || "dragonfire"; } catch { return ""; }
-  });
   const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
   const item = ITEMS.find((v) => v[0] === selected) || ITEMS[0];
-
-  const equipSelected = () => {
-    try {
-      localStorage.setItem("livebox.equippedGlove", selected);
-      setEquipped(selected);
-      setStatus(item[1] + " saved. It will appear when you enter gameplay.");
-      window.dispatchEvent(new CustomEvent("livebox:glove-equipped", { detail: { id: selected } }));
-      console.info("[LIVEBOX] Equip requested:", selected);
-    } catch (cause) {
-      console.error("[LIVEBOX] Could not save equipped glove:", cause);
-      setStatus("Could not save this glove. Check browser storage permissions.");
-    }
-  };
 
   useEffect(() => {
     const el = host.current;
@@ -119,7 +102,7 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
     <div className="shrink-0 border-t border-white/10 bg-black/80 px-3 py-3 sm:px-7 sm:py-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div><div className="text-[9px] font-bold tracking-[.25em] text-white/40">SELECT DESIGN</div><div className="mt-1 text-sm font-black tracking-wider" style={{color:item[2]}}>{item[1]} <span className="ml-2 text-[9px] text-white/45">{item[3]}</span></div></div>
-        <div className="flex items-center gap-2"><span className="hidden text-[9px] text-white/40 sm:inline">{equipped===selected ? "CURRENTLY EQUIPPED" : "NOT EQUIPPED"}</span><button type="button" onClick={() => equipSelected()} className={"rounded-lg px-4 py-2.5 text-[10px] font-black tracking-[.18em] transition "+(equipped===selected ? "border border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : "bg-cyan-300 text-black hover:bg-cyan-200")}>{equipped===selected ? "SAVED ✓" : "EQUIP GLOVE"}</button></div>
+        <div className="text-[9px] font-bold tracking-[.2em] text-cyan-300">DEVELOPER PREVIEW ONLY</div>
       </div>
       {status && <div role="status" aria-live="polite" className="mb-2 text-center text-[10px] font-semibold text-emerald-300">{status}</div>}\n      <div className="grid grid-cols-4 gap-2 sm:grid-cols-8 sm:gap-3">
         {ITEMS.map((v,i)=><button key={v[0]} onClick={()=>setSelected(v[0])} aria-pressed={selected===v[0]} className={"relative flex min-w-0 flex-col items-center overflow-hidden rounded-lg border p-1.5 transition sm:p-2 "+(selected===v[0]?"border-white bg-white/10":"border-white/10 bg-white/[.025] hover:border-white/40")}>

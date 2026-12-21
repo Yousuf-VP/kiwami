@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const ITEMS = [
@@ -34,7 +35,7 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
     renderer.domElement.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
     el.appendChild(renderer.domElement);
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new THREE.RoomEnvironment();
+    const room = new RoomEnvironment();
     const env = pmrem.fromScene(room);
     scene.environment = env.texture;
     scene.environmentIntensity = 0.65;

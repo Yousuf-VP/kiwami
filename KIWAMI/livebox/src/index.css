@@ -247,3 +247,79 @@ select { color-scheme: dark; }
  .livebox-auth-brand h1{font-size:34px}
  .livebox-auth-description{font-size:9px}
 }
+
+
+/* Main menu refinement — premium broadcast / performance-console layout. */
+.livebox-pro-menu { color:#f5f5f5; }
+.livebox-pro-menu::before { background:
+  radial-gradient(ellipse at 58% 44%,rgba(255,255,255,.055),transparent 38%),
+  linear-gradient(90deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.78) 35%,rgba(0,0,0,.22) 72%,rgba(0,0,0,.68) 100%),
+  linear-gradient(180deg,rgba(0,0,0,.5),transparent 24%,transparent 76%,rgba(0,0,0,.85)); }
+.livebox-menu-layout { width:100%; max-width:1600px; margin:0 auto; box-sizing:border-box; }
+.livebox-menu-primary { width:min(100%,480px); gap:clamp(16px,2.5vh,28px); }
+.livebox-menu-brand { padding-left:2px; }
+.livebox-menu-overline { display:flex; align-items:center; gap:10px; margin-bottom:13px; color:rgba(255,255,255,.58); font:800 9px/1 var(--font-body); letter-spacing:.28em; }
+.livebox-menu-overline > span:first-child { width:7px; height:7px; border-radius:50%; background:#fff; box-shadow:0 0 12px rgba(255,255,255,.8); }
+.livebox-menu-overline-line { width:34px; height:1px; background:rgba(255,255,255,.3); }
+.livebox-menu-brand .font-display { font-size:clamp(54px,6vw,82px); }
+.livebox-menu-brand .font-display + div { margin-top:5px; font-size:13px; letter-spacing:.34em; }
+.livebox-menu-brand .font-display + div span:first-child { width:22px; height:2px; background:#fff; }
+.livebox-menu-headline { margin:18px 0 5px; font:900 clamp(30px,3.2vw,43px)/.95 var(--font-display); letter-spacing:.045em; }
+.livebox-menu-headline span { color:#aaa; }
+.livebox-menu-intro { max-width:380px; margin:9px 0 0; color:rgba(255,255,255,.62); font:400 12px/1.65 var(--font-body); letter-spacing:.015em; }
+.livebox-menu-nav { gap:9px; }
+.livebox-menu-nav button { min-height:58px; padding:12px 20px; border:1px solid rgba(255,255,255,.13); border-left:2px solid rgba(255,255,255,.42); border-radius:3px; background:linear-gradient(105deg,rgba(255,255,255,.12),rgba(255,255,255,.035) 65%,rgba(0,0,0,.18)); box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter:blur(12px); }
+.livebox-menu-nav button:hover { border-color:rgba(255,255,255,.6); border-left-color:#fff; background:linear-gradient(105deg,rgba(255,255,255,.2),rgba(255,255,255,.06)); transform:translateX(4px); }
+.livebox-menu-nav button:first-child { min-height:76px; border:1px solid rgba(255,255,255,.8); border-left:4px solid #fff; background:linear-gradient(105deg,#f4f4f4,#cfcfcf); color:#090909; box-shadow:0 10px 35px rgba(255,255,255,.1); }
+.livebox-menu-nav button:first-child:hover { background:#fff; }
+.livebox-menu-nav button:first-child span span { font-size:34px; letter-spacing:.06em; }
+.livebox-menu-nav button:first-child span span span { font-size:10px; }
+.livebox-menu-nav button:not(:first-child) { font-size:18px; }
+.livebox-menu-nav button .font-body { font-size:10px; }
+.livebox-menu-nav > div button { min-height:46px; font-size:15px; }
+.livebox-menu-aside { width:min(34vw,370px); gap:14px; }
+.livebox-menu-feature,.livebox-menu-training { width:100%; border:1px solid rgba(255,255,255,.18); border-radius:3px; background:linear-gradient(145deg,rgba(8,8,8,.84),rgba(0,0,0,.58)); box-shadow:0 18px 50px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.09); backdrop-filter:blur(12px); }
+.livebox-menu-feature { border-right:2px solid #fff; padding:20px; }
+.livebox-menu-feature .font-display.text-2xl { font-size:28px; letter-spacing:.025em; }
+.livebox-menu-feature .text-red-400 { color:#ddd; }
+.livebox-menu-training { padding:17px; }
+.livebox-menu-training .text-cyan-300 { color:#fff; }
+.livebox-menu-training .grid > div { border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.045); padding:10px 3px; }
+.livebox-menu-training .font-display.text-3xl { font-size:30px; }
+.livebox-menu-training .bg-amber-400 { background:#ddd; }
+.livebox-menu-ticker { border-color:rgba(255,255,255,.16); background:rgba(0,0,0,.76); color:rgba(255,255,255,.72); }
+.livebox-pro-menu > .grid { background:rgba(0,0,0,.88); border-color:rgba(255,255,255,.12); color:rgba(255,255,255,.72); }
+@media(max-width:1023px) {
+ .livebox-menu-layout { padding:clamp(18px,5vw,38px); }
+ .livebox-menu-primary { width:min(100%,500px); margin:auto; }
+ .livebox-menu-brand .font-display { font-size:clamp(48px,12vw,72px); }
+ .livebox-menu-headline { font-size:clamp(27px,6vw,38px); }
+ .livebox-menu-intro { max-width:440px; }
+}
+@media(max-height:760px) and (min-width:1024px) {
+ .livebox-menu-primary { gap:14px; }
+ .livebox-menu-headline { margin-top:10px; font-size:32px; }
+ .livebox-menu-intro { margin-top:5px; }
+ .livebox-menu-nav button { min-height:48px; padding:9px 17px; }
+ .livebox-menu-nav button:first-child { min-height:62px; }
+ .livebox-menu-aside { gap:9px; }
+ .livebox-menu-feature { padding:14px; }
+ .livebox-menu-training { padding:12px; }
+}
+@media(max-width:560px) {
+ .livebox-menu-layout { padding:16px 14px 12px; }
+ .livebox-menu-primary { gap:13px; }
+ .livebox-menu-overline { margin-bottom:7px; font-size:7px; }
+ .livebox-menu-brand .font-display { font-size:52px; }
+ .livebox-menu-brand .font-display + div { font-size:10px; }
+ .livebox-menu-headline { margin-top:10px; font-size:28px; }
+ .livebox-menu-intro { font-size:10px; line-height:1.45; }
+ .livebox-menu-nav { gap:7px; }
+ .livebox-menu-nav button { min-height:47px; padding:9px 14px; font-size:16px; }
+ .livebox-menu-nav button:first-child { min-height:60px; }
+ .livebox-menu-nav button:first-child span span { font-size:28px; }
+ .livebox-menu-nav button:not(:first-child) { font-size:15px; }
+ .livebox-menu-nav > div button { min-height:40px; font-size:13px; }
+ .livebox-menu-ticker { font-size:9px; letter-spacing:.2em; }
+}
+@media(prefers-reduced-motion:reduce) { .livebox-menu-nav button { transition:none; } }

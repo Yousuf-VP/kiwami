@@ -298,12 +298,12 @@ class Engine {
       return;
     }
     if (screen === "select" && appStore.get().category === "play") {
-      // Locked-off selector shot: the boxer idles, but the camera never tracks,
-      // pushes in, zooms, or drifts toward the model.
-      // Fixed, wider selector composition: keep the model fully in frame on
-      // the right side of the UI, with no camera movement or push-in.
-      pos.set(3.6, RING.platY + 1.85, 3.35);
-      target.set(-1.05, RING.platY + 1.35, -0.4);
+      // Locked-off, tight half-body portrait. The camera is composed around
+      // the opponent's upper body (head through waist), not the full ring or
+      // full-body character. The UI name remains on the left; boxer fills the
+      // right side. This is a fixed shot, not an animated push-in.
+      pos.set(2.55, RING.platY + 1.62, 1.18);
+      target.set(1.12, RING.platY + 1.38, -0.4);
       return;
     }
     const D = 11;
@@ -526,7 +526,7 @@ class Engine {
       targetFov = 66;
     } else {
       this.shotPose(screen, this.time, pos, tgt);
-      targetFov = screen === "results" ? 46 : lockedSelector ? 44 : 50;
+      targetFov = screen === "results" ? 46 : lockedSelector ? 34 : 50;
       targetOff = lockedSelector ? 0 : wide ? 0.17 : 0;
     }
     const k = lockedSelector ? 1 : 1 - Math.exp(-dt * this.lamb);

@@ -64,11 +64,13 @@ select { color-scheme: dark; }
 ::-webkit-scrollbar-thumb { background: #243553; border-radius: 4px; }
 
 
-/* Main menu: subtle black edge vignette for a darker cinematic frame. */
+/* Main menu: stronger cinematic black vignette, with a clear focal area. */
 .livebox-main-menu-vignette { position: absolute; isolation: isolate; }
 .livebox-main-menu-vignette::before {
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 38%, rgba(0,0,0,.22) 68%, rgba(0,0,0,.62) 100%);
+  background:
+    radial-gradient(ellipse at center, transparent 24%, rgba(0,0,0,.18) 43%, rgba(0,0,0,.58) 73%, rgba(0,0,0,.88) 100%),
+    linear-gradient(180deg, rgba(0,0,0,.22), transparent 24%, transparent 70%, rgba(0,0,0,.38));
 }
 .livebox-main-menu-vignette > * { position: relative; z-index: 1; }
 

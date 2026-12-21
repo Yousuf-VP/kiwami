@@ -87,15 +87,17 @@ export default function App() {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#03060d] text-white">
       <div ref={host} className="absolute inset-0" />
-      {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
-      {screen === "menu" && <Menu />}
-      {screen === "select" && <SelectPanel />}
-      {screen === "calibration" && <Calibration />}
-      {(screen === "playing" || screen === "paused") && <Hud />}
-      {screen === "paused" && <Pause />}
-      {screen === "results" && <Results />}
-      {screen === "stats" && <Stats />}
-      {screen === "settings" && <Settings />}
+      <div className="livebox-ui-theme">
+        {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
+        {screen === "menu" && <Menu />}
+        {screen === "select" && <SelectPanel />}
+        {screen === "calibration" && <Calibration />}
+        {(screen === "playing" || screen === "paused") && <Hud />}
+        {screen === "paused" && <Pause />}
+        {screen === "results" && <Results />}
+        {screen === "stats" && <Stats />}
+        {screen === "settings" && <Settings />}
+      </div>
     </div>
   );
 }

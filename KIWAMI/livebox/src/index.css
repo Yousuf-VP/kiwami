@@ -75,46 +75,39 @@ select { color-scheme: dark; }
 }
 .livebox-main-menu-vignette > * { position: relative; z-index: 1; }
 
-/* Clean, solid difficulty selector. The 3D arena remains visible on the right;
-   all information and controls sit on a fully opaque black panel. */
-.livebox-select {
-  background:linear-gradient(90deg,#050505 0%,#050505 39%,#080808 45%,rgba(0,0,0,0) 62%);
+/* LIVEBOX fighter select: fixed camera composition, pure black UI. */
+.livebox-select { background:#000 !important; }
+.livebox-select-grid { display:none !important; }
+.livebox-select-header { position:absolute; top:20px; left:28px; right:28px; }
+.livebox-difficulty-layout { position:absolute; inset:0; width:100%; height:100%; }
+.livebox-fighter-info { width:min(48vw,720px); }
+.livebox-fighter-copy { animation:liveboxFighterIn .28s ease-out both; }
+@keyframes liveboxFighterIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:none; } }
+.livebox-edge-arrow {
+  position:absolute; z-index:35; top:50%; transform:translateY(-50%);
+  display:grid; place-items:center; width:clamp(58px,6vw,92px); height:clamp(100px,17vh,170px);
+  border:0; background:transparent; color:#fff;
+  font-family:var(--font-display); font-size:clamp(76px,9vw,132px); font-weight:300; line-height:1;
+  transition:opacity .16s ease, transform .16s ease;
 }
-.livebox-select-grid { display:none; }
-.livebox-difficulty-layout { width:100%; }
-.livebox-difficulty-panel {
-  width: min(44%, 500px);
-  min-width: 410px;
-  background:#050505;
-  border-right:1px solid #292929;
-}
-.livebox-fighter-copy { animation: liveboxFighterIn .38s ease-out both; }
-.livebox-stats { animation: liveboxStatsIn .4s ease-out both; }
-@keyframes liveboxFighterIn { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:none; } }
-@keyframes liveboxStatsIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-.livebox-arrow {
-  display:grid; place-items:center; width:42px; height:42px;
-  border:1px solid #555; background:#111; color:#fff;
-  font-family:var(--font-display); font-size:38px; line-height:1;
-  transition:transform .16s ease,border-color .16s ease,background .16s ease;
-}
-.livebox-arrow:hover { transform:scale(1.06); border-color:#fff; background:#242424; }
-.livebox-arrow:active { transform:scale(.95); }
-@media (max-width: 1023px) {
-  .livebox-select { background:#050505; }
-  .livebox-difficulty-layout { align-items:flex-end; }
-  .livebox-difficulty-panel {
-    position:absolute; inset:auto 0 0; width:100%; min-width:0; height:62%;
-    padding:18px 22px; border-right:0; border-top:1px solid #333;
-    background:#050505;
-  }
+.livebox-edge-arrow:hover { opacity:.65; transform:translateY(-50%) scale(1.08); }
+.livebox-edge-arrow:active { transform:translateY(-50%) scale(.94); }
+.livebox-edge-arrow-left { left:0; }
+.livebox-edge-arrow-right { right:0; }
+.livebox-select-actions button:first-child { min-width:220px; }
+@media (max-width: 900px) {
+  .livebox-select-header { top:12px; left:16px; right:16px; }
+  .livebox-fighter-info { left:8% !important; top:36% !important; width:72vw; transform:translateY(-50%); }
+  .livebox-fighter-info h1 { font-size:clamp(3rem,12vw,6rem); }
+  .livebox-edge-arrow { top:58%; width:48px; height:100px; font-size:76px; }
+  .livebox-select-actions { bottom:4%; }
 }
 @media (max-width: 560px) {
-  .livebox-difficulty-panel { height:70%; padding:14px 16px; }
-  .livebox-difficulty-panel h1 { font-size:2.7rem; }
-  .livebox-difficulty-panel .livebox-arrow { width:36px; height:36px; }
+  .livebox-fighter-info { left:7% !important; top:34% !important; width:82vw; }
+  .livebox-fighter-info h1 { font-size:clamp(2.8rem,13vw,4.8rem); }
+  .livebox-edge-arrow { top:57%; width:38px; font-size:64px; }
+  .livebox-select-actions button:first-child { min-width:190px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .livebox-fighter-copy,.livebox-stats { animation:none; }
-  .livebox-arrow { transition:none; }
+  .livebox-fighter-copy,.livebox-edge-arrow { animation:none; transition:none; }
 }

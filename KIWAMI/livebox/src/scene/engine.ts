@@ -65,6 +65,7 @@ class Engine {
   private arenaBackground: THREE.Color | THREE.Texture | null = null;
   private arenaFog: THREE.Fog | THREE.FogExp2 | null = null;
   private selectorVisibility = new Map<THREE.Object3D, boolean>();
+  private selectorBackground: THREE.Texture | null = null;
 
   mount(container: HTMLElement) {
     if (this.container === container) return;
@@ -90,6 +91,12 @@ class Engine {
     this.arena = new Arena(this.scene, r);
     this.arenaBackground = this.scene.background as THREE.Color | THREE.Texture | null;
     this.arenaFog = this.scene.fog;
+    // Load the user-provided selector backdrop independently of the arena.
+    new THREE.TextureLoader().load("/assets/backdrop.jpg", (texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      this.selectorBackground = texture;
+      if (this.selectorStageOnly) this.scene.background = texture;
+    }, undefined, (error) => console.warn("[LIVEBOX] Selector backdrop failed to load; using black fallback:", error));
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
@@ -338,7 +345,7 @@ class Engine {
     const selectorStageOnly = screen === "select" && app.category === "play";
     if (selectorStageOnly !== this.selectorStageOnly) {
       this.selectorStageOnly = selectorStageOnly;
-      this.scene.background = selectorStageOnly ? new THREE.Color(0x000000) : this.arenaBackground;
+      this.scene.background = selectorStageOnly ? (this.selectorBackground ?? new THREE.Color(0x000000)) : this.arenaBackground;
       this.scene.fog = selectorStageOnly ? null : this.arenaFog;
       if (selectorStageOnly) {
         // The fighter selector is an isolated character showcase: hide every

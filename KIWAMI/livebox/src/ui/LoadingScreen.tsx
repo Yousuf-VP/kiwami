@@ -13,13 +13,13 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     const mount = mountRef.current;
     if (!mount) return;
     document.getElementById("livebox-boot-splash")?.remove();
+    let cancelled = false;
     const introStartedAt = performance.now();
     const finishIntro = () => {
       const remaining = Math.max(0, 2200 - (performance.now() - introStartedAt));
       window.setTimeout(() => { if (!cancelled) onComplete(); }, remaining);
     };
 
-    let cancelled = false;
     let frame = 0;
     let cycleTimer = 0;
     let current = 0;

@@ -527,7 +527,7 @@ class Engine {
     } else {
       this.shotPose(screen, this.time, pos, tgt);
       targetFov = screen === "results" ? 46 : lockedSelector ? 44 : 50;
-      targetOff = wide ? 0.17 : 0;
+      targetOff = lockedSelector ? 0 : wide ? 0.17 : 0;
     }
     const k = lockedSelector ? 1 : 1 - Math.exp(-dt * this.lamb);
     if (lockedSelector) cam.position.copy(pos);
@@ -551,8 +551,13 @@ class Engine {
       this.punchShakeAge += dt;
       if (this.punchShakeAge >= 0.22) this.punchShake = 0;
     }
-    this.fov += (targetFov - this.fov) * Math.min(1, dt * 2.5);
-    this.offX += (targetOff - this.offX) * Math.min(1, dt * 2.5);
+    if (lockedSelector) {
+      this.fov = targetFov;
+      this.offX = 0;
+    } else {
+      this.fov += (targetFov - this.fov) * Math.min(1, dt * 2.5);
+      this.offX += (targetOff - this.offX) * Math.min(1, dt * 2.5);
+    }
     this.updateView(Math.abs(this.offX) < 0.001);
     // first-person blend metric
     this.fpBlend = inGame ? Math.max(0, 1 - cam.position.distanceTo(pos) / 1.5) : Math.max(0, this.fpBlend - dt * 4);

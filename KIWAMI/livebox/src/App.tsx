@@ -17,11 +17,14 @@ import Results from "./ui/Results";
 import Stats from "./ui/Stats";
 import Settings from "./ui/Settings";
 import LoadingScreen from "./ui/LoadingScreen";
+import AuthGate from "./ui/AuthGate";
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null);
   const [showLoading, setShowLoading] = useState(true);
-  const finishLoading = useCallback(() => setShowLoading(false), []);
+  const [showAuthGate, setShowAuthGate] = useState(false);
+  const finishLoading = useCallback(() => { setShowLoading(false); setShowAuthGate(true); }, []);
+  const finishAuth = useCallback(() => setShowAuthGate(false), []);
   const screen = useApp((s) => s.screen);
   const gpuWarn = useApp((s) => s.gpuWarn);
   const ui = useSettings((s) => s.uiScale);
@@ -92,6 +95,7 @@ export default function App() {
     <div className="relative h-full w-full overflow-hidden bg-[#03060d] text-white">
       <div ref={host} className="absolute inset-0" />
       {showLoading && <LoadingScreen onComplete={finishLoading} />}
+      {showAuthGate && <AuthGate onAuthenticated={finishAuth} onContinueOffline={finishAuth} />}
       <div className="livebox-ui-theme">
         {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
         {screen === "menu" && <Menu />}

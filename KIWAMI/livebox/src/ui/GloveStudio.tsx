@@ -17,8 +17,17 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
   const [selected, setSelected] = useState(() => {
     try { return localStorage.getItem("livebox.selectedGlove") || "dragonfire"; } catch { return "dragonfire"; }
   });
+  const [equipped, setEquipped] = useState(() => {
+    try { return localStorage.getItem("livebox.equippedGlove") || ""; } catch { return ""; }
+  });
   const [error, setError] = useState("");
   const item = ITEMS.find((v) => v[0] === selected) || ITEMS[0];
+
+  const equipSelected = () => {
+    try { localStorage.setItem("livebox.equippedGlove", selected); } catch { /* optional */ }
+    setEquipped(selected);
+    window.dispatchEvent(new CustomEvent("livebox:glove-equipped", { detail: { id: selected } }));
+  };
 
   useEffect(() => {
     const el = host.current;
@@ -89,7 +98,7 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
 
   return <div className="fixed inset-0 z-[120] flex flex-col bg-[#050608] text-white" role="dialog" aria-modal="true" aria-label="LIVEBOX glove preview">
     <header className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3 sm:px-7">
-      <div><div className="text-[9px] font-black tracking-[.32em] text-white/45">KIWAMI STUDIOS · LIVEBOX</div><h2 className="mt-1 font-display text-2xl font-black tracking-wider sm:text-3xl">GLOVE PREVIEW</h2></div>
+      <div><div className="text-[9px] font-black tracking-[.32em] text-white/45">KIWAMI STUDIOS · LIVEBOX</div><h2 className="mt-1 font-display text-2xl font-black tracking-wider sm:text-3xl">GLOVE STUDIO</h2></div>
       <button onClick={onClose} className="rounded-full border border-white/20 px-4 py-2 text-xs font-bold tracking-widest hover:bg-white/10">CLOSE ✕</button>
     </header>
     <div className="relative min-h-0 flex-1">
@@ -100,10 +109,13 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
       {error && <div className="absolute bottom-12 left-1/2 -translate-x-1/2 rounded-lg border border-red-400/30 bg-red-950/80 px-4 py-2 text-xs text-red-200">{error}</div>}
     </div>
     <div className="shrink-0 border-t border-white/10 bg-black/80 px-3 py-3 sm:px-7 sm:py-4">
-      <div className="mb-3 flex items-center justify-between"><div><div className="text-[9px] font-bold tracking-[.25em] text-white/40">SELECT DESIGN</div><div className="mt-1 text-sm font-black tracking-wider" style={{color:item[2]}}>{item[1]} <span className="ml-2 text-[9px] text-white/45">{item[3]}</span></div></div><div className="text-[10px] text-white/35">0{ITEMS.findIndex(v=>v[0]===selected)+1} / 08</div></div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div><div className="text-[9px] font-bold tracking-[.25em] text-white/40">SELECT DESIGN</div><div className="mt-1 text-sm font-black tracking-wider" style={{color:item[2]}}>{item[1]} <span className="ml-2 text-[9px] text-white/45">{item[3]}</span></div></div>
+        <div className="flex items-center gap-2"><span className="hidden text-[9px] text-white/40 sm:inline">{equipped===selected ? "CURRENTLY EQUIPPED" : "NOT EQUIPPED"}</span><button onClick={equipSelected} className={"rounded-lg px-4 py-2.5 text-[10px] font-black tracking-[.18em] transition "+(equipped===selected ? "border border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : "bg-cyan-300 text-black hover:bg-cyan-200")}>{equipped===selected ? "EQUIPPED ✓" : "EQUIP GLOVE"}</button></div>
+      </div>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-8 sm:gap-3">
         {ITEMS.map((v,i)=><button key={v[0]} onClick={()=>setSelected(v[0])} aria-pressed={selected===v[0]} className={"relative flex min-w-0 flex-col items-center overflow-hidden rounded-lg border p-1.5 transition sm:p-2 "+(selected===v[0]?"border-white bg-white/10":"border-white/10 bg-white/[.025] hover:border-white/40")}>
-          <img src={"/GloveThumbnails/"+v[0]+".png"} alt="" className="h-12 w-full object-contain sm:h-16"/><span className="mt-1 w-full truncate text-center text-[8px] font-bold tracking-wide sm:text-[9px]">{v[1]}</span><span className="absolute left-1 top-1 text-[8px] text-white/35">0{i+1}</span>
+          <img src={"/GloveThumbnails/"+v[0]+".png"} alt="" className="h-12 w-full object-contain sm:h-16"/><span className="mt-1 w-full truncate text-center text-[8px] font-bold tracking-wide sm:text-[9px]">{v[1]}</span><span className="absolute left-1 top-1 text-[8px] text-white/35">0{i+1}</span>{equipped===v[0]&&<span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-400"/>}
         </button>)}
       </div>
     </div>

@@ -55,7 +55,7 @@ export default function Menu() {
   void bestFor;
 
   return (
-    <div className="absolute inset-0 flex flex-col vignette-menu">
+    <div className="absolute inset-0 flex flex-col vignette-menu livebox-main-menu-vignette">
       <div className="flex min-h-0 flex-1 flex-col justify-end gap-4 p-4 sm:justify-center sm:p-8 lg:flex-row lg:items-stretch lg:justify-between lg:p-12">
         {/* LEFT */}
         <div className="anim-in flex flex-col justify-end gap-5 sm:justify-center lg:w-[440px]">

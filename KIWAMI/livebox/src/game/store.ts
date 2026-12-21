@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraId: "",
   mirror: true,
   showPiP: true,
-  difficulty: "normal",
+  difficulty: "easy",
   sessionSec: 60,
   restSec: 20,
   rounds: 3,

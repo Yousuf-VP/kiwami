@@ -13,10 +13,10 @@ on:
       - "KIWAMI/livebox/vite.config.ts"
       - "KIWAMI/livebox/tsconfig.json"
       - "KIWAMI/assets/player-arms.glb"
-      - "KIWAMI/assets/boxer1.glb"
-      - "KIWAMI/assets/boxer2.glb"
-      - "KIWAMI/assets/boxer3.glb"
-      - "KIWAMI/assets/boxer4.glb"
+      - "KIWAMI/assets/live1.glb"
+      - "KIWAMI/assets/live2.glb"
+      - "KIWAMI/assets/live3.glb"
+      - "KIWAMI/assets/live4.glb"
 permissions:
   contents: write
 jobs:
@@ -38,10 +38,10 @@ jobs:
           cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb KIWAMI/livebox/public/Models/
           test -s KIWAMI/assets/player-arms.glb
           cp KIWAMI/assets/player-arms.glb KIWAMI/livebox/public/Models/player-arms.glb
-          # The four current generated opponents in KIWAMI/assets are canonical.
+          # The four newly uploaded LIVEBOX models are canonical.
           for i in 1 2 3 4; do
-            test -s "KIWAMI/assets/boxer${i}.glb"
-            cp "KIWAMI/assets/boxer${i}.glb" "KIWAMI/livebox/public/Models/boxer${i}.glb"
+            test -s "KIWAMI/assets/live${i}.glb"
+            cp "KIWAMI/assets/live${i}.glb" "KIWAMI/livebox/public/Models/boxer${i}.glb"
           done
           unzip -o KIWAMI/assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d KIWAMI/livebox
       - name: Install dependencies

@@ -17,7 +17,6 @@ const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: bo
   medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.0, aa: true },
   high: { shadow: 2048, crowd: 1200, sweeps: true, dust: true, pr: 1.75, aa: true },
 };
-const TIER_ORDER: ("low" | "medium" | "high")[] = ["low", "medium", "high"];
 
 const isMobile = () => matchMedia("(pointer: coarse)").matches || innerWidth < 720;
 

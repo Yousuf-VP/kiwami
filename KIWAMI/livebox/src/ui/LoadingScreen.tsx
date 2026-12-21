@@ -1,0 +1,155 @@
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import { loadBoxer } from "./boxer-kit/boxer-model";
+
+const ROSTER = ["boxer1.glb", "boxer2.glb", "boxer3.glb", "boxer4.glb"];
+
+type LoadedFighter = Awaited<ReturnType<typeof loadBoxer>>;
+
+export default function LoadingScreen({ onComplete }: { onComplete: () => void }) {
+  const mountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount) return;
+
+    let cancelled = false;
+    let frame = 0;
+    let cycleTimer = 0;
+    let current = 0;
+    let fadeTimer = 0;
+    const fighters: LoadedFighter[] = [];
+    const groups: THREE.Group[] = [];
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+    camera.position.set(0, 1.55, 4.8);
+    camera.lookAt(0, 1.05, 0);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x202020, 2.1));
+    const key = new THREE.DirectionalLight(0xffffff, 3.2);
+    key.position.set(-3, 5, 4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xb8c8ff, 1.8);
+    rim.position.set(3, 3, -3);
+    scene.add(rim);
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: !matchMedia("(pointer: coarse)").matches, alpha: false });
+    } catch (error) {
+      console.error("[LIVEBOX] Loading-screen WebGL unavailable:", error);
+      onComplete();
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(mount.clientWidth || innerWidth, mount.clientHeight || innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
+    mount.appendChild(renderer.domElement);
+
+    const resize = () => {
+      if (!mount || cancelled) return;
+      const width = mount.clientWidth || innerWidth;
+      const height = mount.clientHeight || innerHeight;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      camera.position.z = width / height < 0.75 ? 5.7 : 4.8;
+    };
+    window.addEventListener("resize", resize);
+
+    const clock = new THREE.Clock();
+    const render = () => {
+      if (cancelled) return;
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const active = groups[current];
+      if (active) {
+        const animation = fighters[current]?.animation;
+        animation?.update(dt);
+        active.rotation.y = Math.sin(clock.elapsedTime * 0.32) * 0.035;
+      }
+      renderer.render(scene, camera);
+      frame = requestAnimationFrame(render);
+    };
+    render();
+
+    const showRoster = () => {
+      if (cancelled || groups.length === 0) return;
+      groups.forEach((group, index) => { group.visible = index === current; });
+      cycleTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        current += 1;
+        if (current < groups.length) {
+          showRoster();
+        } else {
+          // Give the final fighter a full showcase beat before opening the menu.
+          cycleTimer = window.setTimeout(() => { if (!cancelled) onComplete(); }, 1250);
+        }
+      }, 1450);
+    };
+
+    const loadRoster = async () => {
+      for (const model of ROSTER) {
+        if (cancelled) return;
+        try {
+          const fighter = await loadBoxer(new URL(`Models/${model}`, document.baseURI).href);
+          if (cancelled) {
+            fighter.dispose();
+            return;
+          }
+          const bounds = new THREE.Box3().setFromObject(fighter.scene);
+          const size = bounds.getSize(new THREE.Vector3());
+          const center = bounds.getCenter(new THREE.Vector3());
+          fighter.scene.position.x -= center.x;
+          fighter.scene.position.z -= center.z;
+          fighter.scene.position.y -= bounds.min.y;
+          const height = Math.max(size.y, 1);
+          const scale = Math.min(1.95 / height, 1.15);
+          fighter.scene.scale.setScalar(scale);
+          const group = new THREE.Group();
+          group.add(fighter.scene);
+          group.position.y = -0.12;
+          group.visible = false;
+          scene.add(group);
+          fighters.push(fighter);
+          groups.push(group);
+          camera.position.y = Math.max(1.15, height * scale * 0.53);
+          camera.lookAt(0, height * scale * 0.48, 0);
+        } catch (error) {
+          console.error(`[LIVEBOX] Loading-screen model failed: ${model}`, error);
+        }
+      }
+      if (cancelled) return;
+      if (groups.length) showRoster();
+      else onComplete();
+    };
+
+    resize();
+    void loadRoster();
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(cycleTimer);
+      window.clearTimeout(fadeTimer);
+      window.removeEventListener("resize", resize);
+      for (const fighter of fighters) fighter.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [onComplete]);
+
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "hidden", background: "#000", color: "#fff" }}>
+      <div ref={mountRef} style={{ position: "absolute", inset: 0 }} />
+      <div style={{
+        position: "absolute", top: "7%", left: 0, right: 0, textAlign: "center",
+        fontFamily: "Impact, 'Arial Narrow', sans-serif", fontSize: "clamp(3.4rem, 9vw, 7.5rem)",
+        fontWeight: 900, letterSpacing: ".16em", lineHeight: 1, color: "#fff",
+        textShadow: "0 5px 28px rgba(255,255,255,.12)", pointerEvents: "none"
+      }}>LIVEBOX</div>
+    </div>
+  );
+}

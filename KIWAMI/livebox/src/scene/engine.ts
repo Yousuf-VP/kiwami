@@ -292,10 +292,9 @@ class Engine {
       return;
     }
     if (screen === "select" && appStore.get().category === "play") {
-      // Tight three-quarter portrait framing: head, shoulders and upper torso
-      // fill the right-side showcase while the idle GLB animation keeps moving.
-      const drift = rm ? 0 : Math.sin(tt * 0.32) * 0.07;
-      pos.set(3.45 + drift, RING.platY + 1.92 + Math.sin(tt * 0.45) * 0.025, 2.75);
+      // Locked-off selector shot: the boxer idles, but the camera never tracks,
+      // pushes in, zooms, or drifts toward the model.
+      pos.set(3.45, RING.platY + 1.92, 2.75);
       target.set(1.55, RING.platY + 1.48, -0.4);
       return;
     }
@@ -488,13 +487,16 @@ class Engine {
       targetFov = screen === "results" ? 46 : 50;
       targetOff = wide ? 0.17 : 0;
     }
-    const k = 1 - Math.exp(-dt * this.lamb);
-    cam.position.lerp(pos, k);
+    const lockedSelector = screen === "select" && appStore.get().category === "play";
+    const k = lockedSelector ? 1 : 1 - Math.exp(-dt * this.lamb);
+    if (lockedSelector) cam.position.copy(pos);
+    else cam.position.lerp(pos, k);
     const prevQ = cam.quaternion.clone();
     cam.lookAt(tgt);
     cam.rotateZ(roll);
     const desiredQ = cam.quaternion.clone();
-    cam.quaternion.copy(prevQ).slerp(desiredQ, k);
+    if (lockedSelector) cam.quaternion.copy(desiredQ);
+    else cam.quaternion.copy(prevQ).slerp(desiredQ, k);
     this.camera.position.copy(cam.position);
     this.camera.quaternion.copy(cam.quaternion);
     // Apply to the rendered camera only, so recoil never feeds the follow rig.

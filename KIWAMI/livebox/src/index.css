@@ -64,6 +64,14 @@ select { color-scheme: dark; }
 ::-webkit-scrollbar-thumb { background: #243553; border-radius: 4px; }
 
 
+/* Main menu: subtle black edge vignette for a darker cinematic frame. */
+.livebox-main-menu-vignette { position: absolute; isolation: isolate; }
+.livebox-main-menu-vignette::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 38%, rgba(0,0,0,.22) 68%, rgba(0,0,0,.62) 100%);
+}
+.livebox-main-menu-vignette > * { position: relative; z-index: 1; }
+
 /* Cinematic opponent selection */
 .livebox-select {
   /* Keep the left information column readable while exposing the live

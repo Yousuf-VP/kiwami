@@ -16,10 +16,17 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     let cancelled = false;
     let studioFinished = false;
     let studioTimer = 0;
+    let completionStarted = false;
     const introStartedAt = performance.now();
+    const completeWithFade = () => {
+      if (cancelled || completionStarted) return;
+      completionStarted = true;
+      mount.parentElement?.classList.add("is-exiting");
+      window.setTimeout(() => { if (!cancelled) onComplete(); }, 850);
+    };
     const finishIntro = () => {
       const remaining = Math.max(0, 3000 - (performance.now() - introStartedAt));
-      window.setTimeout(() => { if (!cancelled) onComplete(); }, remaining);
+      window.setTimeout(completeWithFade, remaining);
     };
 
     let frame = 0;
@@ -55,7 +62,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
-    renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 260ms ease";
+    renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 700ms cubic-bezier(.22,.7,.2,1)";
     mount.appendChild(renderer.domElement);
 
     const resize = () => {
@@ -98,7 +105,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
             showRoster();
           } else {
             // Fade the final fighter out before opening the menu.
-            fadeTimer = window.setTimeout(() => { if (!cancelled) onComplete(); }, 260);
+            fadeTimer = window.setTimeout(completeWithFade, 700);
           }
         }, 270);
       }, 1450);
@@ -170,8 +177,8 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
   }, [onComplete]);
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "hidden", background: "#000", color: "#fff" }}>
-      <style>{`@keyframes kwmLogoIn{0%{opacity:0;transform:translateY(18px) scale(.94);filter:blur(12px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes kwmLightSweep{0%{transform:translateX(-130%) skewX(-20deg);opacity:0}25%{opacity:.9}100%{transform:translateX(130%) skewX(-20deg);opacity:0}}@keyframes kwmStudioFade{to{opacity:0;visibility:hidden}}.livebox-studio-intro{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#000;overflow:hidden;transition:opacity .8s ease,visibility .8s ease}.livebox-studio-intro:before{content:"";position:absolute;top:0;bottom:0;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);filter:blur(8px);animation:kwmLightSweep 2.1s .25s ease-in-out both}.livebox-studio-intro img{position:relative;width:clamp(116px,18vw,210px);height:auto;max-height:26vh;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,255,255,.18));animation:kwmLogoIn 1.2s .25s both}.livebox-studio-intro span{position:relative;font:600 10px/1.4 Inter,Arial,sans-serif;letter-spacing:.48em;color:rgba(255,255,255,.72);text-transform:uppercase;animation:kwmLogoIn 1s .75s both}.livebox-studio-intro.is-done{opacity:0;visibility:hidden;pointer-events:none}@media(prefers-reduced-motion:reduce){.livebox-studio-intro:before{animation:none}.livebox-studio-intro img,.livebox-studio-intro span{animation:none;opacity:1}}`}</style>
+    <div className="livebox-loading-screen" style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "hidden", background: "#000", color: "#fff", opacity: 1, transition: "opacity 850ms ease" }}>
+      <style>{`@keyframes kwmLogoIn{0%{opacity:0;transform:translateY(18px) scale(.94);filter:blur(12px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes kwmLightSweep{0%{transform:translateX(-130%) skewX(-20deg);opacity:0}25%{opacity:.9}100%{transform:translateX(130%) skewX(-20deg);opacity:0}}@keyframes kwmStudioFade{to{opacity:0;visibility:hidden}}.livebox-studio-intro{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#000;overflow:hidden;transition:opacity .8s ease,visibility .8s ease}.livebox-studio-intro:before{content:"";position:absolute;top:0;bottom:0;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);filter:blur(8px);animation:kwmLightSweep 2.1s .25s ease-in-out both}.livebox-studio-intro img{position:relative;width:clamp(116px,18vw,210px);height:auto;max-height:26vh;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,255,255,.18));animation:kwmLogoIn 1.2s .25s both}.livebox-studio-intro span{position:relative;font:600 10px/1.4 Inter,Arial,sans-serif;letter-spacing:.48em;color:rgba(255,255,255,.72);text-transform:uppercase;animation:kwmLogoIn 1s .75s both}.livebox-studio-intro.is-done{opacity:0;visibility:hidden;pointer-events:none}.livebox-loading-screen.is-exiting{opacity:0;pointer-events:none}@media(prefers-reduced-motion:reduce){.livebox-studio-intro:before{animation:none}.livebox-studio-intro img,.livebox-studio-intro span{animation:none;opacity:1}}`}</style>
       <div ref={mountRef} style={{ position: "absolute", inset: 0 }} />
       <div className="livebox-studio-intro" aria-label="A KIWAMI Studios production"><img src="/assets/kiwami-logo.png" alt="KIWAMI Studios" /><span>A KIWAMI STUDIOS PRODUCTION</span></div>
       <div style={{

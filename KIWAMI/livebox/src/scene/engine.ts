@@ -415,7 +415,10 @@ class Engine {
     b.root.visible = false;
     if (!(screen === "paused")) b.update(dt, this.time);
     if (this.realistic.loadedModel !== activeOpponentModel) {
-      const opponentDifficulty = screen === "select" || screen === "calibration" ? set.difficulty : session.diff;
+      // Keep the difficulty metadata passed to the loader aligned with
+      // the actual roster model. The main menu uses saved settings; gameplay
+      // uses the difficulty locked into the active session.
+      const opponentDifficulty = isMatchScreen ? session.diff : set.difficulty;
       void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, activeOpponentModel)
         .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
     }

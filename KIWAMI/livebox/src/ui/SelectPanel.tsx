@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { appStore, bestFor, go, MODES, modeById, settingsStore, useApp, useSettings, type Difficulty, type ModeId } from "../game/store";
 import { openSettings, startMode } from "../game/flow";
 import { Btn, NavGroup, Toggle, cx } from "./common";
@@ -39,6 +39,15 @@ export default function SelectPanel() {
     settingsStore.set({ difficulty: item.v });
   };
   const cinematic = category === "play";
+  useEffect(() => {
+    if (!cinematic) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") { event.preventDefault(); choose(DIFF.findIndex((d) => d.v === settingsStore.get().difficulty) - 1); }
+      if (event.key === "ArrowRight") { event.preventDefault(); choose(DIFF.findIndex((d) => d.v === settingsStore.get().difficulty) + 1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cinematic]);
 
   return (
     <div className={cx("absolute inset-0 overflow-hidden", cinematic ? "livebox-select" : "flex vignette-menu")}>

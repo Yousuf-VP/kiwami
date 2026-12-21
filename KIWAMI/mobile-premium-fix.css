@@ -1,0 +1,181 @@
+/* KIWAMI mobile premium correction — final override layer */
+@media (max-width: 760px) {
+  .site-header {
+    z-index: 1000 !important;
+    isolation: isolate;
+    pointer-events: auto !important;
+  }
+  .site-header .navbar {
+    position: relative !important;
+    z-index: 1001 !important;
+    isolation: isolate;
+  }
+  .menu-toggle {
+    position: relative !important;
+    z-index: 1004 !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .menu-toggle::before,
+  .menu-toggle::after { pointer-events: none !important; }
+  .nav-links {
+    position: absolute !important;
+    z-index: 1003 !important;
+    top: calc(100% + 10px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-height: min(70svh, 440px);
+    overflow-y: auto;
+    pointer-events: none;
+    transform: translateY(-8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+  }
+  .nav-links.open {
+    display: flex !important;
+    pointer-events: auto !important;
+    transform: translateY(0);
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* One premium vertical game card per swipe — no desktop split layout. */
+  .games-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+  .carousel-controls {
+    display: flex !important;
+    align-items: center;
+    gap: 8px !important;
+  }
+  .circle-control {
+    display: inline-grid !important;
+    place-items: center;
+    width: 40px !important;
+    height: 40px !important;
+    flex: 0 0 40px;
+    border: 1px solid rgba(174,155,255,.34) !important;
+    border-radius: 50% !important;
+    background: rgba(16,17,38,.82) !important;
+    color: #f4f1ff !important;
+    font-size: 19px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.12);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .games-viewport {
+    width: calc(100% + 15px) !important;
+    margin-right: -15px !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    padding: 5px 15px 25px 1px !important;
+    scroll-snap-type: x mandatory !important;
+    scroll-padding-left: 1px !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .games-viewport::-webkit-scrollbar { display: none; }
+  .games-track {
+    display: flex !important;
+    width: max-content !important;
+    gap: 15px !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .games-track > .game-card,
+  .games-track > .game-card[data-marquee-clone] {
+    display: flex !important;
+    flex: 0 0 min(82vw, 370px) !important;
+    flex-direction: column !important;
+    width: min(82vw, 370px) !important;
+    min-width: 0 !important;
+    max-width: min(82vw, 370px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border-radius: 22px !important;
+    transform: none !important;
+    scroll-snap-align: start !important;
+    scroll-snap-stop: always;
+    background: linear-gradient(155deg, rgba(17,20,45,.97), rgba(5,7,17,.98)) !important;
+  }
+  .games-track > [data-marquee-clone] { display: none !important; }
+  .games-track > .game-card .game-art {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 1.42 / 1 !important;
+    flex: 0 0 auto !important;
+    overflow: hidden !important;
+    transform: none !important;
+  }
+  .games-track > .game-card .game-art img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    object-fit: cover !important;
+    object-position: center 35% !important;
+    transform: none !important;
+  }
+  .games-track > .game-card .game-card-content {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 19px !important;
+    gap: 12px !important;
+    transform: none !important;
+  }
+  .games-track > .game-card .game-card-topline {
+    width: 100%;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 7px !important;
+  }
+  .games-track > .game-card h3 {
+    margin: 2px 0 0 !important;
+    font-size: clamp(21px, 6vw, 26px) !important;
+    line-height: 1.08 !important;
+  }
+  .games-track > .game-card p {
+    margin: 0 !important;
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+  }
+  .games-track > .game-card .game-link {
+    margin-top: 4px !important;
+    min-height: 46px !important;
+    padding: 0 17px !important;
+    align-self: stretch !important;
+    justify-content: space-between !important;
+    border-radius: 12px !important;
+  }
+}
+@media (max-width: 390px) {
+  .games-track > .game-card,
+  .games-track > .game-card[data-marquee-clone] {
+    flex-basis: 86vw !important;
+    width: 86vw !important;
+    max-width: 86vw !important;
+  }
+  .menu-toggle { width: 42px !important; height: 42px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-links { transition: none !important; }
+}

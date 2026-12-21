@@ -99,7 +99,7 @@ export default function SelectPanel() {
               <div className="absolute right-[7%] top-[7%] text-right font-display text-[10px] font-bold uppercase tracking-[0.38em] text-white/35">OFFICIAL FIGHTER<br/>ROSTER</div>
             </div>
           </div>
-
+        ) : (
           <>
             <h2 className="font-display text-5xl font-extrabold italic text-white">{category === "training" ? "TRAINING" : "FITNESS CHALLENGES"}</h2>
             {modes.length > 1 && <NavGroup className="grid gap-2">{modes.map((x) => <Btn key={x.id} active={x.id === mode} onClick={() => appStore.set({ mode: x.id as ModeId })} sub={x.skills.join(" · ")}>{x.name}</Btn>)}</NavGroup>}

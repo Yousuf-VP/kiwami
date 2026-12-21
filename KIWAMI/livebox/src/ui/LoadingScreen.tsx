@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
-import { loadBoxer } from "./boxer-kit/boxer-model";
+import { loadBoxer } from "../boxer-kit/boxer-model";
 
 const ROSTER = ["boxer1.glb", "boxer2.glb", "boxer3.glb", "boxer4.glb"];
 
@@ -12,6 +12,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
+    document.getElementById("livebox-boot-splash")?.remove();
 
     let cancelled = false;
     let frame = 0;

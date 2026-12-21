@@ -181,3 +181,69 @@ select { color-scheme: dark; }
 .livebox-auth-copyright{color:rgba(255,255,255,.42)}
 @media(max-width:760px){.livebox-auth-gate{place-items:center start}.livebox-auth-content{width:min(450px,calc(100% - 28px));margin-left:14px;padding:20px 0 48px;gap:14px}.livebox-auth-brand{padding:0 8px}.livebox-auth-brand h1{font-size:clamp(42px,11vw,58px)}.livebox-auth-card{padding:22px;border-radius:25px}.livebox-auth-card h2{font-size:28px}.livebox-auth-copyright{left:14px;bottom:8px}}
 @media(max-height:680px) and (min-width:761px){.livebox-auth-content{gap:10px;padding:14px 0}.livebox-auth-card{padding:18px 24px}.livebox-auth-card h2{margin-bottom:10px}.livebox-auth-form{gap:8px}.livebox-auth-form input{height:40px}.livebox-auth-primary,.livebox-auth-google{min-height:40px}.livebox-auth-divider{margin:8px 0}.livebox-auth-message{min-height:20px;margin:6px 0 0}}
+
+
+/* Final auth viewport correction: keep the entire sign-in experience inside one screen. */
+.livebox-auth-gate{overflow:hidden;min-height:100svh;min-height:100dvh}
+.livebox-auth-backdrop{filter:brightness(.72) contrast(1.06) !important}
+.livebox-auth-shade{background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.3) 48%,rgba(0,0,0,.04) 100%),linear-gradient(0deg,rgba(0,0,0,.34),transparent 45%,rgba(0,0,0,.08)) !important}
+.livebox-auth-content{box-sizing:border-box;width:min(440px,calc(100vw - 48px));max-height:calc(100dvh - 56px);margin-left:clamp(18px,5vw,76px);padding:12px 0;gap:clamp(8px,1.6vh,16px);overflow:visible}
+.livebox-auth-brand{padding:0 10px}
+.livebox-auth-eyebrow{margin-bottom:7px;font-size:8px}
+.livebox-auth-brand h1{font-size:clamp(38px,4.7vw,58px);line-height:.88}
+.livebox-auth-brand h1 span{margin-top:5px;font-size:8px}
+.livebox-auth-description{margin-top:7px;font-size:11px;line-height:1.4}
+.livebox-auth-card{padding:clamp(16px,2.1vh,23px) clamp(18px,2.3vw,26px);border-radius:26px}
+.livebox-auth-kicker{font-size:8px}
+.livebox-auth-card h2{margin:5px 0 9px;font-size:clamp(23px,2.3vw,29px)}
+.livebox-auth-tabs{gap:20px;margin-bottom:10px}
+.livebox-auth-tabs button{padding:5px 0 7px;font-size:8px}
+.livebox-auth-form{gap:8px}
+.livebox-auth-form label{gap:4px;font-size:7px}
+.livebox-auth-form input{height:39px;padding:0 14px;font-size:12px}
+.livebox-auth-primary,.livebox-auth-google{min-height:39px;font-size:8px}
+.livebox-auth-primary{margin-top:1px}
+.livebox-auth-divider{margin:8px 0;font-size:8px}
+.livebox-auth-google svg{width:15px;height:15px}
+.livebox-auth-message{min-height:18px;margin:7px 0 0;font-size:9px;line-height:1.3}
+.livebox-auth-offline{min-height:32px;padding:0 14px;font-size:8px}
+.livebox-auth-footnote{margin-top:5px;font-size:7px}
+.livebox-auth-copyright{bottom:7px;font-size:7px}
+@media(max-width:760px){
+ .livebox-auth-gate{place-items:center start}
+ .livebox-auth-content{width:min(410px,calc(100vw - 28px));max-height:calc(100dvh - 34px);margin-left:14px;padding:8px 0 18px;gap:8px}
+ .livebox-auth-brand{padding:0 7px}
+ .livebox-auth-eyebrow{margin-bottom:5px;font-size:7px}
+ .livebox-auth-brand h1{font-size:clamp(34px,9vw,48px)}
+ .livebox-auth-brand h1 span{font-size:7px}
+ .livebox-auth-description{margin-top:5px;font-size:10px}
+ .livebox-auth-card{padding:15px 17px;border-radius:22px}
+ .livebox-auth-card h2{font-size:24px;margin-bottom:7px}
+ .livebox-auth-tabs{margin-bottom:8px}
+ .livebox-auth-form{gap:7px}
+ .livebox-auth-form input{height:36px}
+ .livebox-auth-primary,.livebox-auth-google{min-height:36px}
+ .livebox-auth-divider{margin:6px 0}
+ .livebox-auth-message{min-height:15px;margin-top:5px;font-size:8px}
+ .livebox-auth-offline{min-height:29px}
+ .livebox-auth-footnote{margin-top:4px}
+}
+@media(max-height:700px){
+ .livebox-auth-content{gap:7px;padding:5px 0}
+ .livebox-auth-brand h1{font-size:clamp(32px,4vw,46px)}
+ .livebox-auth-description{margin-top:4px}
+ .livebox-auth-card{padding:13px 18px}
+ .livebox-auth-card h2{font-size:23px;margin-bottom:6px}
+ .livebox-auth-form{gap:6px}
+ .livebox-auth-form input{height:34px}
+ .livebox-auth-primary,.livebox-auth-google{min-height:34px}
+ .livebox-auth-divider{margin:5px 0}
+ .livebox-auth-message{min-height:13px;margin-top:4px}
+ .livebox-auth-offline{min-height:27px}
+}
+@media(max-width:390px){
+ .livebox-auth-content{width:calc(100vw - 20px);margin-left:10px;gap:6px}
+ .livebox-auth-card{padding:12px 14px}
+ .livebox-auth-brand h1{font-size:34px}
+ .livebox-auth-description{font-size:9px}
+}

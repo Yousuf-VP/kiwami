@@ -1,6 +1,7 @@
 import { addRecord, appStore, bestFor, EMPTY_HUD, hudStore, modeById, settingsStore, type Difficulty, type HudState, type ModeId, type Prompt, type SessionRecord } from "./store";
 import { input } from "./input";
 import { audio } from "./audio";
+import { submitLiveboxScore } from "./kiwami-supabase";
 
 type Step = "L" | "R" | "LEAN_L" | "LEAN_R" | "DUCK" | "GUARD" | "L_HOLD" | "R_HOLD";
 
@@ -276,7 +277,26 @@ class Session {
     const prev = bestFor(this.mode);
     if (dur >= 4) {
       addRecord(rec);
-      appStore.set({ result: { record: rec, personalBest: rec.score > prev && rec.score > 0, previousBest: prev }, screen: "results" });
+      appStore.set({ result: { record: rec, personalBest: rec.score > prev && rec.score > 0, previousBest: prev, cloudSave: "pending" }, screen: "results" });
+      void submitLiveboxScore({
+        score: rec.score,
+        mode: rec.mode,
+        difficulty: rec.difficulty,
+        durationSec: rec.durationSec,
+        rounds: rec.rounds,
+        accuracy: rec.accuracy,
+        coordination: rec.coordination,
+        reactionMs: rec.reactionMs,
+        input: rec.input,
+        challengeDone: rec.challengeDone,
+      }).then((result) => {
+        const current = appStore.get().result;
+        if (current?.record.id === rec.id) appStore.set({ result: { ...current, cloudSave: result.saved ? "saved" : "sign-in-required" } });
+      }).catch((error) => {
+        console.warn("[LIVEBOX] KIWAMI cloud score save failed:", error);
+        const current = appStore.get().result;
+        if (current?.record.id === rec.id) appStore.set({ result: { ...current, cloudSave: "error" } });
+      });
       audio.fanfare();
       this.on({ t: "victory" });
     } else {

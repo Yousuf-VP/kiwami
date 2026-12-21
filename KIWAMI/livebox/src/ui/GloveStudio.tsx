@@ -21,6 +21,7 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
     try { return localStorage.getItem("livebox.equippedGlove") || "dragonfire"; } catch { return ""; }
   });
   const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
   const item = ITEMS.find((v) => v[0] === selected) || ITEMS[0];
 
   const equipSelected = () => {

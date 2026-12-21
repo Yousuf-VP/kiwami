@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { appStore, go, useApp, useSettings } from "./game/store";
 import { engine } from "./scene/engine";
 import { audio } from "./game/audio";
@@ -16,9 +16,12 @@ import Pause from "./ui/Pause";
 import Results from "./ui/Results";
 import Stats from "./ui/Stats";
 import Settings from "./ui/Settings";
+import LoadingScreen from "./ui/LoadingScreen";
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null);
+  const [showLoading, setShowLoading] = useState(true);
+  const finishLoading = useCallback(() => setShowLoading(false), []);
   const screen = useApp((s) => s.screen);
   const gpuWarn = useApp((s) => s.gpuWarn);
   const ui = useSettings((s) => s.uiScale);

@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../shoot-streak/supabase-config
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 export function getPlayerLevel(totalXp=0){return Math.max(1,Math.floor(Math.sqrt(Math.max(0,Number(totalXp)||0)/100)));}
 export async function submitGameScore(gameId,score,details={}){
- const allowed=new Set(["dodge-core","hand-ninja","spell-realm","hand-labs"]);
+ const allowed=new Set(["dodge-core","hand-ninja","spell-realm","hand-labs","livebox"]);
  if(!allowed.has(gameId))throw new Error("Unknown KIWAMI game.");
  const value=Number(score);if(!Number.isSafeInteger(value)||value<0)throw new Error("Score must be a non-negative whole number.");
  const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;

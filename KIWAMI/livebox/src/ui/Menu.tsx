@@ -3,6 +3,7 @@ import { appStore, bestFor, computeChallenges, historyStore, settingsStore, useA
 import { trackStore } from "../game/tracking";
 import { openSettings } from "../game/flow";
 import { Btn, Dot, Logo, NavGroup, cx } from "./common";
+import GloveStudio from "./GloveStudio";
 
 const NEWS = [
   ["TONIGHT · LIVE", "LIVEBOX WORLD SERIES OF FITNESS"],
@@ -36,6 +37,7 @@ export default function Menu() {
   const list = useStore(historyStore, (s) => s.list);
   const gpuWarn = useApp((s) => s.gpuWarn);
   const [n, setN] = useState(0);
+  const [showGloveStudio, setShowGloveStudio] = useState(false);
   useEffect(() => {
     const id = setInterval(() => setN((x) => (x + 1) % NEWS.length), 4200);
     return () => clearInterval(id);
@@ -71,6 +73,7 @@ export default function Menu() {
               <Btn onClick={() => appStore.set({ screen: "stats", settingsFrom: "menu" })}>Statistics</Btn>
               <Btn onClick={() => openSettings("menu")}>Settings</Btn>
             </div>
+            <Btn onClick={() => setShowGloveStudio(true)} sub="Preview all 8 3D glove designs">Glove Preview</Btn>
           </NavGroup>
           {gpuWarn && <p className="max-w-[420px] border border-red-500/50 bg-red-950/70 p-3 text-sm text-red-200">{gpuWarn}</p>}
         </div>
@@ -117,6 +120,7 @@ export default function Menu() {
         </div>
       </div>
       <StatusBar />
+      {showGloveStudio && <GloveStudio onClose={() => setShowGloveStudio(false)} />}
     </div>
   );
 }

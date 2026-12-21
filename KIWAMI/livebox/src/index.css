@@ -76,7 +76,7 @@ select { color-scheme: dark; }
 .livebox-main-menu-vignette > * { position: relative; z-index: 1; }
 
 /* LIVEBOX fighter select: fixed camera composition, pure black UI. */
-.livebox-select { background:#000 !important; }
+.livebox-select { background:transparent !important; }
 .livebox-select-grid { display:none !important; }
 .livebox-select-header { position:absolute; top:20px; left:28px; right:28px; }
 .livebox-difficulty-layout { position:absolute; inset:0; width:100%; height:100%; }

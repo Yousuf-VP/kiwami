@@ -32,6 +32,12 @@ export class RealisticOpponent {
   private pitchV = 0;
   private baseY = 0;
   private duckDrop = 0;
+  private headBone: THREE.Bone | null = null;
+  private chestBone: THREE.Bone | null = null;
+  private headKick = 0;
+  private headKickV = 0;
+  private chestKick = 0;
+  private chestKickV = 0;
 
   async load(parent: THREE.Scene, y: number, z: number, difficulty: OpponentDifficulty = "normal", model = MODEL_BY_DIFFICULTY[difficulty]) {
     if (this.loadedModel === model || this.loadingModel === model) return;
@@ -52,6 +58,9 @@ export class RealisticOpponent {
       this.scene = fighter.scene;
       this.animation = fighter.animation;
       this.defense = new BoxerDefenseController(fighter.rig, fighter.animation);
+      this.headBone = fighter.rig.bone("Head");
+      this.chestBone = fighter.rig.bone("Chest");
+      this.headKick = this.headKickV = this.chestKick = this.chestKickV = 0;
       fighter.scene.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(fighter.scene);
       const floorOffset = Number.isFinite(bounds.min.y) ? bounds.min.y : 0;
@@ -93,6 +102,9 @@ export class RealisticOpponent {
     this.recoilV += side * (0.75 + force * 1.1);
     this.twistV += side * (0.9 + force * 1.15);
     this.pitchV -= 0.45 + force * 0.7;
+    // Add a small, purely visual head-and-shoulder recoil on accepted game hits.
+    this.headKickV -= 0.9 + force * 0.75;
+    this.chestKickV -= 0.28 + force * 0.22;
     this.defense?.respond("Lean");
   }
 
@@ -119,5 +131,18 @@ export class RealisticOpponent {
     this.scene.rotation.z = this.twist;
     this.scene.rotation.x = this.pitch;
     this.animation.update(dt);
+
+    // Apply additive bone offsets after the GLB animation mixer so the
+    // reaction layers over the current guard/idle clip without replacing it.
+    const spring = 64;
+    const damping = Math.exp(-13 * dt);
+    this.headKickV += -this.headKick * spring * dt;
+    this.headKickV *= damping;
+    this.headKick += this.headKickV * dt;
+    this.chestKickV += -this.chestKick * spring * dt;
+    this.chestKickV *= damping;
+    this.chestKick += this.chestKickV * dt;
+    if (this.headBone) this.headBone.rotation.x += this.headKick;
+    if (this.chestBone) this.chestBone.rotation.x += this.chestKick;
   }
 }

@@ -459,7 +459,13 @@ class Engine {
         this.realistic.scene.visible = true;
         this.realistic.scene.traverse((node) => { node.visible = true; });
       }
-      this.realistic.update(dt, b.root.position.x, b.root.position.z);
+      // The hidden procedural boxer still runs its own idle simulation in
+      // menus. Never use its animated root position to drive the GLB preview:
+      // that leaked tiny legacy movements into the selector and made the
+      // character visibly jitter. The selector uses a constant stage anchor.
+      const previewX = selectorStageOnly ? 1.55 : b.root.position.x;
+      const previewZ = selectorStageOnly ? -0.4 : b.root.position.z;
+      this.realistic.update(dt, previewX, previewZ);
     }
     if (playing || screen === "results") {
       (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);

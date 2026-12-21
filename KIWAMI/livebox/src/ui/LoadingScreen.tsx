@@ -46,7 +46,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
-    renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
+    renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 260ms ease";
     mount.appendChild(renderer.domElement);
 
     const resize = () => {
@@ -78,15 +78,20 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     const showRoster = () => {
       if (cancelled || groups.length === 0) return;
       groups.forEach((group, index) => { group.visible = index === current; });
+      requestAnimationFrame(() => { if (!cancelled) renderer.domElement.style.opacity = "1"; });
       cycleTimer = window.setTimeout(() => {
         if (cancelled) return;
-        current += 1;
-        if (current < groups.length) {
-          showRoster();
-        } else {
-          // Give the final fighter a full showcase beat before opening the menu.
-          cycleTimer = window.setTimeout(() => { if (!cancelled) onComplete(); }, 1250);
-        }
+        renderer.domElement.style.opacity = "0";
+        fadeTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          current += 1;
+          if (current < groups.length) {
+            showRoster();
+          } else {
+            // Fade the final fighter out before opening the menu.
+            fadeTimer = window.setTimeout(() => { if (!cancelled) onComplete(); }, 260);
+          }
+        }, 270);
       }, 1450);
     };
 

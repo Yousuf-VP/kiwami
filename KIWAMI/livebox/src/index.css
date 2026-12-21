@@ -141,3 +141,43 @@ select { color-scheme: dark; }
 @media(max-width:760px){.livebox-auth-content{grid-template-columns:1fr;gap:24px;width:min(460px,calc(100% - 32px));padding:30px 0 54px}.livebox-auth-copy h1{font-size:clamp(52px,14vw,78px);margin:12px 0}.livebox-auth-description{font-size:12px;line-height:1.6}.livebox-auth-points{margin-top:15px;gap:8px 14px;font-size:8px}.livebox-auth-card{padding:20px}.livebox-auth-card h2{font-size:30px}.livebox-auth-copyright{left:14px;bottom:8px}}
 @media(max-height:720px) and (min-width:761px){.livebox-auth-content{padding:24px 0;gap:30px}.livebox-auth-copy h1{font-size:clamp(58px,7vw,92px)}.livebox-auth-card{padding:20px}.livebox-auth-form{gap:9px}.livebox-auth-form input{padding:11px}}
 @media(prefers-reduced-motion:reduce){.livebox-auth-loader{animation:none}}
+
+
+/* LIVEBOX auth refresh: left-aligned glass panel, open right side, curved pill controls. */
+.livebox-auth-gate{place-items:center start}
+.livebox-auth-backdrop{filter:brightness(.48) contrast(1.12)}
+.livebox-auth-shade{background:linear-gradient(90deg,rgba(0,0,0,.68) 0%,rgba(0,0,0,.38) 42%,rgba(0,0,0,.06) 78%,rgba(0,0,0,.12) 100%),linear-gradient(0deg,rgba(0,0,0,.56),transparent 42%,rgba(0,0,0,.18))}
+.livebox-auth-content{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:18px;width:min(470px,calc(100% - 48px));margin-left:clamp(24px,7vw,112px);padding:32px 0}
+.livebox-auth-brand{padding:0 12px}
+.livebox-auth-eyebrow{margin:0 0 12px;font-size:9px;letter-spacing:.32em;color:rgba(255,255,255,.68)}
+.livebox-auth-brand h1{margin:0;font-family:var(--font-display);font-size:clamp(46px,5.4vw,72px);font-weight:900;line-height:.9;letter-spacing:.015em}
+.livebox-auth-brand h1 span{display:block;margin-top:8px;font-family:var(--font-body);font-size:9px;font-weight:700;letter-spacing:.28em;color:rgba(255,255,255,.58)}
+.livebox-auth-description{margin:12px 0 0;font-size:12px;color:rgba(255,255,255,.72)}
+.livebox-auth-card{position:relative;overflow:hidden;box-sizing:border-box;width:100%;padding:28px;border:1px solid rgba(255,255,255,.2);border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 42%,rgba(0,0,0,.22));backdrop-filter:blur(24px) saturate(125%);-webkit-backdrop-filter:blur(24px) saturate(125%);box-shadow:0 26px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06)}
+.livebox-auth-card::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.92),rgba(255,255,255,.24),transparent);opacity:.9;pointer-events:none}
+.livebox-auth-card::after{content:"";position:absolute;top:-55%;left:-35%;width:78%;height:65%;transform:rotate(-18deg);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.025),transparent);filter:blur(12px);pointer-events:none}
+.livebox-auth-heading,.livebox-auth-tabs,.livebox-auth-form,.livebox-auth-divider,.livebox-auth-google,.livebox-auth-message,.livebox-auth-offline,.livebox-auth-footnote{position:relative;z-index:1}
+.livebox-auth-kicker{margin:0;color:rgba(255,255,255,.58);font-size:9px;letter-spacing:.28em}
+.livebox-auth-card h2{margin:7px 0 18px;font-size:32px;letter-spacing:.04em}
+.livebox-auth-tabs{display:flex;gap:24px;margin:0 0 18px;border:0}
+.livebox-auth-tabs button{padding:8px 0 10px;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;color:rgba(255,255,255,.48);font-size:9px;letter-spacing:.15em}
+.livebox-auth-tabs button.active{color:#fff;border-color:rgba(255,255,255,.9)}
+.livebox-auth-form{gap:13px}
+.livebox-auth-form label{gap:6px;color:rgba(255,255,255,.65);font-size:8px;letter-spacing:.18em}
+.livebox-auth-form input{height:46px;padding:0 17px;border:1px solid rgba(255,255,255,.19);border-radius:999px;background:rgba(0,0,0,.23);color:#fff;box-shadow:inset 0 1px 5px rgba(0,0,0,.2);transition:border-color .2s,background .2s,box-shadow .2s}
+.livebox-auth-form input:focus{border-color:rgba(255,255,255,.78);background:rgba(255,255,255,.08);box-shadow:0 0 0 3px rgba(255,255,255,.07),inset 0 1px 5px rgba(0,0,0,.16)}
+.livebox-auth-primary,.livebox-auth-google,.livebox-auth-offline{min-height:46px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(255,255,255,.92);color:#080808;box-shadow:0 5px 20px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.95);font-size:9px;font-weight:900;letter-spacing:.13em;transition:transform .2s,background .2s,border-color .2s}
+.livebox-auth-primary{display:flex;align-items:center;justify-content:space-between;padding:0 19px}
+.livebox-auth-primary:hover,.livebox-auth-google:hover{transform:translateY(-1px);background:#fff}
+.livebox-auth-primary span{font-size:17px}
+.livebox-auth-divider{margin:15px 0;color:rgba(255,255,255,.48)}
+.livebox-auth-divider span{background:rgba(255,255,255,.2)}
+.livebox-auth-google{display:flex;justify-content:center;align-items:center;gap:11px;width:100%;padding:0 16px;background:rgba(10,10,10,.2);color:#fff;border-color:rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.13)}
+.livebox-auth-google:hover{background:rgba(255,255,255,.12)}
+.livebox-auth-message{min-height:28px;margin:12px 0 2px;color:rgba(255,255,255,.72);font-size:10px}
+.livebox-auth-offline{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:38px;padding:0 18px;border-color:rgba(255,255,255,.18);background:transparent;color:rgba(255,255,255,.72);box-shadow:none;font-size:8px}
+.livebox-auth-offline:hover{border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.07);color:#fff}
+.livebox-auth-footnote{margin:8px 0 0;color:rgba(255,255,255,.42);font-size:8px}
+.livebox-auth-copyright{color:rgba(255,255,255,.42)}
+@media(max-width:760px){.livebox-auth-gate{place-items:center start}.livebox-auth-content{width:min(450px,calc(100% - 28px));margin-left:14px;padding:20px 0 48px;gap:14px}.livebox-auth-brand{padding:0 8px}.livebox-auth-brand h1{font-size:clamp(42px,11vw,58px)}.livebox-auth-card{padding:22px;border-radius:25px}.livebox-auth-card h2{font-size:28px}.livebox-auth-copyright{left:14px;bottom:8px}}
+@media(max-height:680px) and (min-width:761px){.livebox-auth-content{gap:10px;padding:14px 0}.livebox-auth-card{padding:18px 24px}.livebox-auth-card h2{margin-bottom:10px}.livebox-auth-form{gap:8px}.livebox-auth-form input{height:40px}.livebox-auth-primary,.livebox-auth-google{min-height:40px}.livebox-auth-divider{margin:8px 0}.livebox-auth-message{min-height:20px;margin:6px 0 0}}

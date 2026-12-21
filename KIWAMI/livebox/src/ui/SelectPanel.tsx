@@ -77,7 +77,6 @@ export default function SelectPanel() {
               <button onClick={() => openSettings("select")} className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/50 transition hover:text-white">Settings</button>
             </div>
           </div>
-        ) : (iv>
         ) : (
           <>
             <h2 className="font-display text-5xl font-extrabold italic text-white">{category === "training" ? "TRAINING" : "FITNESS CHALLENGES"}</h2>

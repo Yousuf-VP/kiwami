@@ -14,9 +14,11 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     if (!mount) return;
     document.getElementById("livebox-boot-splash")?.remove();
     let cancelled = false;
+    let studioFinished = false;
+    let studioTimer = 0;
     const introStartedAt = performance.now();
     const finishIntro = () => {
-      const remaining = Math.max(0, 2200 - (performance.now() - introStartedAt));
+      const remaining = Math.max(0, 3000 - (performance.now() - introStartedAt));
       window.setTimeout(() => { if (!cancelled) onComplete(); }, remaining);
     };
 
@@ -83,7 +85,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     render();
 
     const showRoster = () => {
-      if (cancelled || groups.length === 0) return;
+      if (cancelled || !studioFinished || groups.length === 0) return;
       groups.forEach((group, index) => { group.visible = index === current; });
       requestAnimationFrame(() => { if (!cancelled) renderer.domElement.style.opacity = "1"; });
       cycleTimer = window.setTimeout(() => {
@@ -101,6 +103,13 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
         }, 270);
       }, 1450);
     };
+
+    studioTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      studioFinished = true;
+      mount.querySelector(".livebox-studio-intro")?.classList.add("is-done");
+      if (groups.length) showRoster();
+    }, 2850);
 
     const loadRoster = async () => {
       for (const model of ROSTER) {
@@ -136,7 +145,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       if (cancelled) return;
       if (groups.length) {
         console.info(`[LIVEBOX] Startup showcase ready: ${groups.length}/4 boxer models loaded.`);
-        showRoster();
+        if (studioFinished) showRoster();
       }
       else {
         console.error("[LIVEBOX] No boxer models loaded for the startup showcase. Check /Models/boxer1.glb through /Models/boxer4.glb.");
@@ -152,6 +161,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       cancelAnimationFrame(frame);
       window.clearTimeout(cycleTimer);
       window.clearTimeout(fadeTimer);
+      window.clearTimeout(studioTimer);
       window.removeEventListener("resize", resize);
       for (const fighter of fighters) fighter.dispose();
       renderer.dispose();
@@ -161,7 +171,9 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "hidden", background: "#000", color: "#fff" }}>
+      <style>{`@keyframes kwmLogoIn{0%{opacity:0;transform:translateY(18px) scale(.94);filter:blur(12px)}65%{opacity:1;filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes kwmLightSweep{0%{transform:translateX(-130%) skewX(-20deg);opacity:0}25%{opacity:.9}100%{transform:translateX(130%) skewX(-20deg);opacity:0}}@keyframes kwmStudioFade{to{opacity:0;visibility:hidden}}.livebox-studio-intro{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#000;overflow:hidden;transition:opacity .8s ease,visibility .8s ease}.livebox-studio-intro:before{content:"";position:absolute;top:0;bottom:0;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);filter:blur(8px);animation:kwmLightSweep 2.1s .25s ease-in-out both}.livebox-studio-intro img{position:relative;width:clamp(116px,18vw,210px);height:auto;max-height:26vh;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,255,255,.18));animation:kwmLogoIn 1.2s .25s both}.livebox-studio-intro span{position:relative;font:600 10px/1.4 Inter,Arial,sans-serif;letter-spacing:.48em;color:rgba(255,255,255,.72);text-transform:uppercase;animation:kwmLogoIn 1s .75s both}.livebox-studio-intro.is-done{opacity:0;visibility:hidden;pointer-events:none}@media(prefers-reduced-motion:reduce){.livebox-studio-intro:before{animation:none}.livebox-studio-intro img,.livebox-studio-intro span{animation:none;opacity:1}}`}</style>
       <div ref={mountRef} style={{ position: "absolute", inset: 0 }} />
+      <div className="livebox-studio-intro" aria-label="A KIWAMI Studios production"><img src="/assets/kiwami-logo.png" alt="KIWAMI Studios" /><span>A KIWAMI STUDIOS PRODUCTION</span></div>
       <div style={{
         position: "absolute", top: "7%", left: 0, right: 0, textAlign: "center",
         fontFamily: "Impact, 'Arial Narrow', sans-serif", fontSize: "clamp(3.4rem, 9vw, 7.5rem)",

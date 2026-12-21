@@ -18,7 +18,7 @@ export default function GloveStudio({ onClose }: { onClose: () => void }) {
     try { return localStorage.getItem("livebox.selectedGlove") || "dragonfire"; } catch { return "dragonfire"; }
   });
   const [equipped, setEquipped] = useState(() => {
-    try { return localStorage.getItem("livebox.equippedGlove") || ""; } catch { return ""; }
+    try { return localStorage.getItem("livebox.equippedGlove") || "dragonfire"; } catch { return ""; }
   });
   const [error, setError] = useState("");
   const item = ITEMS.find((v) => v[0] === selected) || ITEMS[0];

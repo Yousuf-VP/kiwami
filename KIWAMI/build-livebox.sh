@@ -29,6 +29,14 @@ for i in 1 2 3 4; do
   fi
 done
 unzip -o assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d livebox
+# Extract the eight authored cosmetic glove GLBs and preview thumbnails.
+rm -rf /tmp/livebox-glove-pack
+mkdir -p /tmp/livebox-glove-pack livebox/public/Gloves livebox/public/GloveThumbnails
+unzip -o assets/3d-boxing-glove-generation.zip 'public/GLB/*' 'public/THUMBNAILS/*' -d /tmp/livebox-glove-pack
+cp /tmp/livebox-glove-pack/public/GLB/*.glb livebox/public/Gloves/
+cp /tmp/livebox-glove-pack/public/THUMBNAILS/*.png livebox/public/GloveThumbnails/
+echo "[LIVEBOX] Cosmetic glove models extracted: 8"
+echo "[LIVEBOX] Glove preview thumbnails extracted: 8"
 cd livebox
 npm run build
 # Keep the user-provided panoramic crowd GIF in the Vite output even when
@@ -49,3 +57,5 @@ if [ -f dist/assets/backdrop.jpg ]; then mkdir -p assets && cp dist/assets/backd
 if [ -f public/assets/kiwami-logo.png ]; then mkdir -p assets && cp public/assets/kiwami-logo.png assets/kiwami-logo.png; fi
 if [ -f dist/assets/liveboxin.jpg ]; then mkdir -p assets && cp dist/assets/liveboxin.jpg assets/liveboxin.jpg; fi
 if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi
+if [ -d dist/Gloves ]; then mkdir -p Gloves && cp -R dist/Gloves/. Gloves/; fi
+if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/GloveThumbnails/. GloveThumbnails/; fi

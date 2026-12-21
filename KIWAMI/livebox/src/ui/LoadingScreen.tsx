@@ -13,6 +13,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     const mount = mountRef.current;
     if (!mount) return;
     document.getElementById("livebox-boot-splash")?.remove();
+    document.getElementById("livebox-boot-splash")?.remove();
 
     let cancelled = false;
     let frame = 0;

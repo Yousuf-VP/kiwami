@@ -134,13 +134,13 @@ export class RealisticOpponent {
 
     // Apply additive bone offsets after the GLB animation mixer so the
     // reaction layers over the current guard/idle clip without replacing it.
-    const spring = 64;
-    const damping = Math.exp(-13 * dt);
-    this.headKickV += -this.headKick * spring * dt;
-    this.headKickV *= damping;
+    const hitSpring = 64;
+    const hitDamping = Math.exp(-13 * dt);
+    this.headKickV += -this.headKick * hitSpring * dt;
+    this.headKickV *= hitDamping;
     this.headKick += this.headKickV * dt;
-    this.chestKickV += -this.chestKick * spring * dt;
-    this.chestKickV *= damping;
+    this.chestKickV += -this.chestKick * hitSpring * dt;
+    this.chestKickV *= hitDamping;
     this.chestKick += this.chestKickV * dt;
     if (this.headBone) this.headBone.rotation.x += this.headKick;
     if (this.chestBone) this.chestBone.rotation.x += this.chestKick;

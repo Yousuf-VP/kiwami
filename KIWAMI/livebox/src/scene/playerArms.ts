@@ -6,6 +6,12 @@ import { LiveboxArmSystem } from "../livebox/arms";
 type Side = "left" | "right";
 type MoveStyle = "straight" | "hook" | "uppercut";
 
+const COSMETIC_GLOVES = new Set([
+  "dragonfire", "phantom", "frostbite", "inferno",
+  "venom", "golden-titan", "cyber-strike", "blood-moon",
+]);
+const cosmeticLoader = new GLTFLoader();
+
 class FistWorldProxy extends THREE.Object3D {
   constructor(private readWorldPosition: (target: THREE.Vector3) => THREE.Vector3) {
     super();
@@ -40,6 +46,13 @@ export class PlayerArms {
   private activeMove: THREE.AnimationAction | null = null;
   private armChains = new Map<Side, { upper: THREE.Object3D; forearm: THREE.Object3D; shoulder: THREE.Object3D; elbow: THREE.Object3D; hand: THREE.Object3D }>();
   private readonly preIkRotations = new Map<THREE.Object3D, THREE.Quaternion>();
+  private cosmeticReady = false;
+  private cosmeticRequest = 0;
+  private equippedCosmetics = new Map<Side, THREE.Object3D>();
+  private readonly onCosmeticEquip = (event: Event) => {
+    const id = (event as CustomEvent<{ id?: string }>).detail?.id;
+    if (id) void this.equipCosmeticGlove(id);
+  };
 
   constructor() {
     this.group.name = "LIVEBOX_Player_Realistic_Arms";
@@ -47,10 +60,59 @@ export class PlayerArms {
   }
 
   async load() {
-    // Keep the original LIVEBOX tracked glove system active. The experimental
-    // player-arms GLB is intentionally not loaded in the production game.
+    // Replace only the procedural glove shells with the selected cosmetic GLBs.
+    // The tracked arm rig, wrist targets and animation controller remain unchanged.
+    if (!this.cosmeticReady) {
+      this.system.rebuild({ glove: { enabled: false } });
+      this.cosmeticReady = true;
+    }
     this.system.group.visible = true;
-    console.info("[LIVEBOX] Original tracked gloves active; experimental hand GLB disabled.");
+    window.removeEventListener("livebox:glove-equipped", this.onCosmeticEquip);
+    window.addEventListener("livebox:glove-equipped", this.onCosmeticEquip);
+    let equipped = "dragonfire";
+    try { equipped = localStorage.getItem("livebox.equippedGlove") || equipped; } catch { /* optional */ }
+    await this.equipCosmeticGlove(equipped);
+    console.info("[LIVEBOX] Equipped cosmetic glove:", equipped);
+  }
+
+  private async equipCosmeticGlove(id: string) {
+    if (!COSMETIC_GLOVES.has(id)) return;
+    const request = ++this.cosmeticRequest;
+    try {
+      const gltf = await cosmeticLoader.loadAsync("/Gloves/" + id + ".glb");
+      if (request !== this.cosmeticRequest) return;
+      const next = new Map<Side, THREE.Object3D>();
+      for (const side of ["left", "right"] as const) {
+        const source = gltf.scene.getObjectByName(side === "right" ? "Glove_Right" : "Glove_Left");
+        if (!source) continue;
+        const glove = source.clone(true);
+        // The source nodes include a forearm-length X offset. The LIVEBOX hand
+        // bone is already at the wrist, so remove that offset and preserve scale.
+        glove.matrixAutoUpdate = true;
+        glove.position.set(0, 0, 0);
+        glove.updateMatrix();
+        glove.traverse((node) => {
+          if (node instanceof THREE.Mesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+          }
+        });
+        next.set(side, glove);
+      }
+      if (next.size !== 2) {
+        console.warn("[LIVEBOX] Cosmetic glove model is missing a left/right node:", id);
+        return;
+      }
+      for (const side of ["left", "right"] as const) {
+        const previous = this.equippedCosmetics.get(side);
+        if (previous) previous.removeFromParent();
+        this.system.getRig(side).hand.add(next.get(side)!);
+        this.equippedCosmetics.set(side, next.get(side)!);
+      }
+      console.info("[LIVEBOX] Cosmetic glove equipped on both player hands:", id);
+    } catch (error) {
+      console.error("[LIVEBOX] Could not load cosmetic glove:", id, error);
+    }
   }
 
   setVisible(visible: boolean) {
@@ -65,8 +127,6 @@ export class PlayerArms {
 
   triggerMove(hand: "L" | "R", style: MoveStyle) {
     const side = hand === "L" ? "left" : "right";
-    // Reuse the original LIVEBOX arm motion controller for the new PBR mesh.
-    // Its smooth guard/punch/recovery trajectory becomes the IK target.
     const motion = hand === "L" ? "jab" : "cross";
     this.system.punch(side, motion, { power: style === "straight" ? 1 : 1.08 });
   }
@@ -75,12 +135,8 @@ export class PlayerArms {
     this.feed("left", left);
     this.feed("right", right);
     this.system.update(dt);
-    // Restore the animation pose from before the previous frame's IK so the
-    // solver never accumulates rotations or slowly twists the wrists over time.
     for (const [bone, rotation] of this.preIkRotations) bone.quaternion.copy(rotation);
     this.mixer?.update(dt);
-    // Animation clips provide natural hand shape and punch timing. CCD then
-    // steers the authored shoulder/elbow chain to the live webcam wrist target.
     if (this.model) {
       this.model.updateMatrixWorld(true);
       this.preIkRotations.clear();
@@ -97,9 +153,6 @@ export class PlayerArms {
   private solveArm(side: Side, glove: Glove) {
     const chain = this.armChains.get(side);
     if (!chain || !this.model) return;
-    // Follow the legacy arm controller's smoothed fist trajectory rather than
-    // raw webcam coordinates. This restores the old guard/punch/recovery feel
-    // while the new GLB supplies the realistic skin and glove appearance.
     const fist = side === "left" ? this.left.glove : this.right.glove;
     fist.getWorldPosition(this.target);
     this.model.worldToLocal(this.target);
@@ -112,9 +165,6 @@ export class PlayerArms {
     const maxReach = Math.max(0.08, (upperLength + forearmLength) * 0.97);
     const offset = this.target.clone().sub(this.current);
     if (offset.length() > maxReach) this.target.copy(this.current).add(offset.setLength(maxReach));
-
-    // Two-link cyclic-coordinate descent. Apply rotations in world space but
-    // convert them back into each bone's parent-local coordinate system.
     for (let iteration = 0; iteration < 3; iteration++) {
       this.rotateJointToward(chain.forearm, chain.elbow, chain.hand);
       this.rotateJointToward(chain.upper, chain.shoulder, chain.hand);

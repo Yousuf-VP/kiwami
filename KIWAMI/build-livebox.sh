@@ -41,4 +41,7 @@ if [ -f public/assets/backdrop.jpg ]; then
 fi
 cp dist/index.template.html index.html
 if [ -f dist/assets/spectators.gif ]; then mkdir -p assets && cp dist/assets/spectators.gif assets/spectators.gif; fi
+# Render publishes ./livebox as the site root, so copy the selector backdrop
+# from Vite output into the root-level assets directory used by /assets/... .
+if [ -f dist/assets/backdrop.jpg ]; then mkdir -p assets && cp dist/assets/backdrop.jpg assets/backdrop.jpg; fi
 if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi

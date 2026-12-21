@@ -339,14 +339,9 @@ class Engine {
       this.selectorStageOnly = selectorStageOnly;
       this.scene.background = selectorStageOnly ? new THREE.Color(0x000000) : this.arenaBackground;
       this.scene.fog = selectorStageOnly ? null : this.arenaFog;
-      // In the selector, retain only the roster boxer, camera and arena lights.
-      // This produces a genuinely black stage without changing the fighter model.
-      for (const child of this.scene.children) {
-        child.visible = !selectorStageOnly ||
-          child === this.realistic.scene ||
-          child === this.camera ||
-          child instanceof THREE.Light;
-      }
+      // Keep the arena and all 3D scene objects alive in the selector.
+      // Only the clear color/fog changes; hiding scene children also hid the
+      // ring, floor, lights and could leave a completely empty preview.
     }
     const playing = screen === "playing";
     const inGame = playing || screen === "paused";
@@ -492,6 +487,9 @@ class Engine {
     const pos = this.tmpV2;
     const tgt = new THREE.Vector3();
     let roll = 0;
+    // Declare before the screen branch: using this below its declaration
+    // triggers a temporal-dead-zone ReferenceError and stops the render loop.
+    const lockedSelector = screen === "select" && appStore.get().category === "play";
     if (inGame) {
       const sm = 1 - Math.exp(-dt * 12);
       this.camLean += (f.lean - this.camLean) * sm;
@@ -516,7 +514,6 @@ class Engine {
       targetFov = screen === "results" ? 46 : lockedSelector ? 44 : 50;
       targetOff = wide ? 0.17 : 0;
     }
-    const lockedSelector = screen === "select" && appStore.get().category === "play";
     const k = lockedSelector ? 1 : 1 - Math.exp(-dt * this.lamb);
     if (lockedSelector) cam.position.copy(pos);
     else cam.position.lerp(pos, k);

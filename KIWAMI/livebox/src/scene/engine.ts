@@ -44,13 +44,17 @@ class Engine {
   private fpBlend = 0;
   private tier: "low" | "medium" | "high" = "high";
   private scale = 1;
-  private frameTimeAcc = 0;
+  private fpsAcc = 0;
   private fpsN = 0;
   private fpsT = 0;
   private goodT = 0;
   private perfT = 0;
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
+  private cameraTarget = new THREE.Vector3();
+  private previousCameraQuaternion = new THREE.Quaternion();
+  private desiredCameraQuaternion = new THREE.Quaternion();
+  private lastPixelRatio = 0;
   private cheerSfxT = 0;
   private camLean = 0;
   private punchShake = 0;
@@ -137,7 +141,11 @@ class Engine {
     const c = this.cfg();
     this.arena.setQuality(c, this.renderer);
     const dpr = Math.min(window.devicePixelRatio || 1, c.pr) * (g === "auto" ? this.scale : 1);
-    this.renderer.setPixelRatio(Math.max(0.4, dpr));
+    const nextPixelRatio = Math.max(0.4, dpr);
+    if (Math.abs(nextPixelRatio - this.lastPixelRatio) > 0.001) {
+      this.lastPixelRatio = nextPixelRatio;
+      this.renderer.setPixelRatio(nextPixelRatio);
+    }
     this.resize();
     appStore.set({ perf: { ...appStore.get().perf, quality: g === "auto" ? `AUTO·${this.tier.toUpperCase()}` : g.toUpperCase(), scale: Math.round(dpr * 100) / 100 } });
   }
@@ -333,6 +341,11 @@ class Engine {
 
   /* ---------- main loop ---------- */
   private frame() {
+    // Skip GPU work while the tab is hidden; update the timer so resume has no giant delta.
+    if (document.hidden) {
+      this.clock.update();
+      return;
+    }
     this.clock.update();
     let dt = this.clock.getDelta();
     dt = Math.min(dt, 0.1);
@@ -512,7 +525,7 @@ class Engine {
     let targetOff = 0;
     const wide = (this.container?.clientWidth || innerWidth) > 900;
     const pos = this.tmpV2;
-    const tgt = new THREE.Vector3();
+    const tgt = this.cameraTarget;
     let roll = 0;
     // Declare before the screen branch: using this below its declaration
     // triggers a temporal-dead-zone ReferenceError and stops the render loop.
@@ -544,10 +557,10 @@ class Engine {
     const k = lockedSelector ? 1 : 1 - Math.exp(-dt * this.lamb);
     if (lockedSelector) cam.position.copy(pos);
     else cam.position.lerp(pos, k);
-    const prevQ = cam.quaternion.clone();
+    const prevQ = this.previousCameraQuaternion.copy(cam.quaternion);
     cam.lookAt(tgt);
     cam.rotateZ(roll);
-    const desiredQ = cam.quaternion.clone();
+    const desiredQ = this.desiredCameraQuaternion.copy(cam.quaternion);
     if (lockedSelector) cam.quaternion.copy(desiredQ);
     else cam.quaternion.copy(prevQ).slerp(desiredQ, k);
     this.camera.position.copy(cam.position);

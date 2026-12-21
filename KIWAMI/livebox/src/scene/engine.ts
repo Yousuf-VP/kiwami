@@ -395,12 +395,15 @@ class Engine {
       // Stage the real opponent on the right side of the cinematic selector.
       b.root.position.x = screen === "select" && app.category === "play" ? 1.55 : 0;
     }
-    const selectedDifficulty = screen === "select" || screen === "calibration" ? set.difficulty : session.diff;
+    // Menu/showcase screens follow the difficulty saved in Settings. Only an
+    // active match uses session.diff, so returning to the main menu cannot
+    // leave the previous match's opponent on the arena stage.
+    const isMatchScreen = playing || screen === "paused" || screen === "results";
+    const selectedDifficulty = isMatchScreen ? session.diff : set.difficulty;
     const difficultyRosterModel = ({ easy: "boxer1.glb", normal: "boxer2.glb", hard: "boxer3.glb", impossible: "boxer4.glb" } as const)[selectedDifficulty];
-    // The cinematic play selector must always preview the model for the
-    // currently highlighted difficulty. Developer model overrides are for
-    // gameplay/testing and must never pin the menu preview to Normal.
-    const isDifficultyShowcase = screen === "select" && app.category === "play";
+    // The main-menu arena and cinematic selector always showcase the saved
+    // difficulty roster model. Developer overrides are gameplay/testing only.
+    const isDifficultyShowcase = screen === "menu" || (screen === "select" && app.category === "play") || screen === "calibration";
     const activeOpponentModel = isDifficultyShowcase || set.experimentalOpponent === "auto"
       ? difficultyRosterModel
       : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;

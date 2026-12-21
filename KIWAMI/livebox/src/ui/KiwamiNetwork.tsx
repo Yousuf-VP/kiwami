@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { getKiwamiSupabase } from "../game/kiwami-supabase";
-import type { Session } from "@supabase/supabase-js";
 
 type LeaderboardRow = {
   rank: number;
@@ -23,7 +22,7 @@ const MODES = [
 export default function KiwamiNetwork() {
   const [open, setOpen] = useState(false);
   const [supabase, setSupabase] = useState<any>(null);
-  const [user, setUser] = useState<Session["user"] | null>(null);
+  const [user, setUser] = useState<any>(null);
   const [username, setUsername] = useState("PLAYER");
   const [mode, setMode] = useState("play");
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
@@ -47,7 +46,7 @@ export default function KiwamiNetwork() {
         setUser(data.session?.user ?? null);
         if (data.session?.user) await loadProfile(client, data.session.user.id);
       }
-      const { data: listener } = client.auth.onAuthStateChange((_event: string, session: Session | null) => {
+      const { data: listener } = client.auth.onAuthStateChange((_event: string, session: any) => {
         if (!active) return;
         setUser(session?.user ?? null);
         if (session?.user) window.setTimeout(() => { if (active) loadProfile(client, session.user.id); }, 0);

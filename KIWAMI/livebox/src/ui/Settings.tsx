@@ -114,14 +114,15 @@ export default function Settings() {
             <>
               <Label>Default opponent</Label>
               <Seg value={s.experimentalOpponent} options={[
-                { v: "legacy", l: "Original slim boxer", sub: "Restore the classic LIVEBOX opponent" },
+                { v: "auto", l: "Match difficulty", sub: "Easy → Adrian · Normal → Marcus · Hard → Luca · Impossible → Victor" },
+                { v: "classic", l: "Original slim boxer", sub: "Restore the classic LIVEBOX opponent" },
                 { v: "boxer1", l: "Adrian Cross", sub: "Experimental model 1" },
                 { v: "boxer2", l: "Marcus Vale", sub: "Experimental model 2" },
                 { v: "boxer3", l: "Luca Reyes", sub: "Experimental model 3" },
                 { v: "boxer4", l: "Victor Kane", sub: "Experimental model 4" },
               ]} onChange={(v) => up({ experimentalOpponent: v })} label="Developer opponent model" />
-              <p className="text-xs text-slate-400">The original slim boxer is selected by default. Choose one of the four imported GLB characters to preview it in the ring. The selection is saved on this device.</p>
-              <p className="border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100">Experimental opponent models may have unfinished proportions or animation behaviour. Keep Original slim boxer selected for normal gameplay.</p>
+              <p className="text-xs text-slate-400">Match difficulty is the default: each difficulty loads its own boxer. You can also preview the original slim boxer or force any imported model. The selection is saved on this device.</p>
+              <p className="border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100">Experimental opponent models may have unfinished proportions or animation behaviour.</p>
             </>
           )}
           {tab === "Audio" && (

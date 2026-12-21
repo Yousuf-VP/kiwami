@@ -29,6 +29,7 @@ export default function App() {
   const rm = useSettings((s) => s.reducedMotion);
 
   useEffect(() => {
+    if (showLoading) return;
     if (host.current) engine.mount(host.current);
     input.attachKeys();
     (window as unknown as Record<string, unknown>).__livebox = { engine, session, tracker, input, appStore, flow, settingsStore };
@@ -46,7 +47,7 @@ export default function App() {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
     };
-  }, []);
+  }, [showLoading]);
 
   useEffect(() => {
     document.documentElement.style.fontSize = 16 * ui + "px";

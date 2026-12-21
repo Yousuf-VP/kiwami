@@ -162,6 +162,7 @@ export interface ResultData {
   record: SessionRecord;
   personalBest: boolean;
   previousBest: number;
+  cloudSave?: "pending" | "saved" | "sign-in-required" | "error";
 }
 
 export interface Prompt {

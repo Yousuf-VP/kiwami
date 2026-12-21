@@ -512,7 +512,7 @@ class Session {
       this.roundProg++;
       this.target = null;
       audio.success(p.steps.length > 1 ? 2 : 1);
-      this.feedback(p.dodge ? "DODGED!" : p.steps.length > 2 ? "GOOD COORDINATION" : "MOVEMENT DETECTED", p.steps.length > 2 ? "great" : "good");
+      this.feedback(p.dodge ? "DODGED!" : p.kind === "punch" ? "CLEAN PUNCH" : "GOOD COORDINATION", p.kind === "punch" || p.steps.length > 2 ? "great" : "good");
       if (p.steps.length > 2 || this.combo % 6 === 0) this.on({ t: "cheer", s: 0.6 });
       if (p.dodge) {
         // A clean dodge immediately beats the incoming strike; do not wait for
@@ -678,7 +678,7 @@ class Session {
           this.combo++;
           this.checkObjective();
         }
-        if (punches.length && this.roundProg % 8 === 0) this.feedback("MOVEMENT DETECTED", "good");
+        if (punches.length && this.roundProg % 8 === 0) this.feedback("CLEAN PUNCH", "great");
         this.objectiveDoneTrack();
         return;
       }

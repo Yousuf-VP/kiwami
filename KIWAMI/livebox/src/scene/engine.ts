@@ -64,6 +64,7 @@ class Engine {
   private selectorStageOnly = false;
   private arenaBackground: THREE.Color | THREE.Texture | null = null;
   private arenaFog: THREE.Fog | THREE.FogExp2 | null = null;
+  private selectorVisibility = new Map<THREE.Object3D, boolean>();
 
   mount(container: HTMLElement) {
     if (this.container === container) return;
@@ -339,9 +340,23 @@ class Engine {
       this.selectorStageOnly = selectorStageOnly;
       this.scene.background = selectorStageOnly ? new THREE.Color(0x000000) : this.arenaBackground;
       this.scene.fog = selectorStageOnly ? null : this.arenaFog;
-      // Keep the arena and all 3D scene objects alive in the selector.
-      // Only the clear color/fog changes; hiding scene children also hid the
-      // ring, floor, lights and could leave a completely empty preview.
+      if (selectorStageOnly) {
+        // The fighter selector is an isolated character showcase: hide every
+        // arena prop, ring, floor, crowd, banner, screen and particle layer.
+        // Preserve scene lights, camera and the selected GLB so the model
+        // remains fully lit against a genuinely black background.
+        this.selectorVisibility.clear();
+        for (const child of this.scene.children) {
+          this.selectorVisibility.set(child, child.visible);
+          child.visible = child === this.camera || child instanceof THREE.Light || child === this.realistic.scene;
+        }
+      } else {
+        // Restore the complete arena exactly as it was before entering select.
+        for (const [child, wasVisible] of this.selectorVisibility) {
+          if (child.parent === this.scene) child.visible = wasVisible;
+        }
+        this.selectorVisibility.clear();
+      }
     }
     const playing = screen === "playing";
     const inGame = playing || screen === "paused";

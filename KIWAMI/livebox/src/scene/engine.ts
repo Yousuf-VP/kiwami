@@ -87,11 +87,9 @@ class Engine {
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
-    // Restore the long-running original slim GLB boxer as the default opponent.
-    void this.realistic.load(this.scene, RING.platY, -0.4, "normal", "boxer-red.glb").then(() => {
-      this.fallbackInjuries.reset();
-      this.boxer.root.visible = false;
-    }).catch((error) => console.error("LIVEBOX original slim opponent failed to load:", error));
+    // Keep the procedural legacy boxer out of the character showcase.
+    // The selected GLB is loaded on demand when the menu/game screen determines
+    // the active difficulty, avoiding a flash of the old raw figure.
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
@@ -406,8 +404,11 @@ class Engine {
     const activeOpponentModel = isDifficultyShowcase || set.experimentalOpponent === "auto"
       ? difficultyRosterModel
       : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
-    if (this.realistic.scene) this.realistic.scene.visible = this.realistic.loadedModel === activeOpponentModel;
-    b.root.visible = !this.realistic.ready || this.realistic.loadedModel !== activeOpponentModel;
+    // Never expose the old procedural/raw boxer while a roster GLB is loading.
+    // Keep the currently loaded GLB visible until its replacement is ready, so
+    // switching difficulty cannot flash the legacy figure or briefly go blank.
+    if (this.realistic.scene) this.realistic.scene.visible = true;
+    b.root.visible = false;
     if (!(screen === "paused")) b.update(dt, this.time);
     if (this.realistic.loadedModel !== activeOpponentModel) {
       const opponentDifficulty = screen === "select" || screen === "calibration" ? set.difficulty : session.diff;

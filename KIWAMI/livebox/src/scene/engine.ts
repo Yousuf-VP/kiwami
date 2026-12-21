@@ -45,7 +45,7 @@ class Engine {
   private fpBlend = 0;
   private tier: "low" | "medium" | "high" = "high";
   private scale = 1;
-  private fpsAcc = 0;
+  private frameTimeAcc = 0;
   private fpsN = 0;
   private fpsT = 0;
   private goodT = 0;
@@ -450,7 +450,7 @@ class Engine {
     // switching difficulty cannot flash the legacy figure or briefly go blank.
     if (this.realistic.scene) this.realistic.scene.visible = true;
     b.root.visible = false;
-    if (!(screen === "paused")) b.update(dt, this.time);
+    // The legacy procedural boxer is hidden; only simulate it in screens that\n    // still consume its movement/head transforms.\n    if (playing || screen === "results") b.update(dt, this.time);
     if (this.realistic.loadedModel !== activeOpponentModel) {
       // Keep the difficulty metadata passed to the loader aligned with
       // the actual roster model. The main menu uses saved settings; gameplay

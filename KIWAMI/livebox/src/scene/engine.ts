@@ -299,8 +299,10 @@ class Engine {
     if (screen === "select" && appStore.get().category === "play") {
       // Locked-off selector shot: the boxer idles, but the camera never tracks,
       // pushes in, zooms, or drifts toward the model.
-      pos.set(3.45, RING.platY + 1.92, 2.75);
-      target.set(1.55, RING.platY + 1.48, -0.4);
+      // Fixed, wider selector composition: keep the model fully in frame on
+      // the right side of the UI, with no camera movement or push-in.
+      pos.set(3.6, RING.platY + 1.85, 3.35);
+      target.set(-1.05, RING.platY + 1.35, -0.4);
       return;
     }
     const D = 11;
@@ -440,7 +442,15 @@ class Engine {
       void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, activeOpponentModel)
         .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
     }
-    if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    if (this.realistic.ready) {
+      // GLB assets can be added after the selector's one-time scene isolation.
+      // Reassert visibility so the selected roster model never remains hidden.
+      if (selectorStageOnly && this.realistic.scene) {
+        this.realistic.scene.visible = true;
+        this.realistic.scene.traverse((node) => { node.visible = true; });
+      }
+      this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    }
     if (playing || screen === "results") {
       (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
     }
@@ -503,7 +513,7 @@ class Engine {
       targetFov = 66;
     } else {
       this.shotPose(screen, this.time, pos, tgt);
-      targetFov = screen === "results" ? 46 : 50;
+      targetFov = screen === "results" ? 46 : lockedSelector ? 44 : 50;
       targetOff = wide ? 0.17 : 0;
     }
     const lockedSelector = screen === "select" && appStore.get().category === "play";

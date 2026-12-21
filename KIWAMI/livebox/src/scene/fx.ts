@@ -37,7 +37,7 @@ export class Particles {
       this.vel[i * 3] = Math.sin(ph) * Math.cos(th) * s * spread;
       this.vel[i * 3 + 1] = Math.abs(Math.cos(ph)) * s + speed * 0.2;
       this.vel[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * s * spread;
-      this.life[i] = this.max[i] = life * (0.6 + Math.random() * 0.6);
+      if (this.life[i] <= 0) this.active.add(i);\n      this.life[i] = this.max[i] = life * (0.6 + Math.random() * 0.6);
       this.base[i * 3] = c.r;
       this.base[i * 3 + 1] = c.g;
       this.base[i * 3 + 2] = c.b;
@@ -45,17 +45,20 @@ export class Particles {
     }
   }
   update(dt: number) {
-    for (let i = 0; i < this.limit; i++) {
+    if (this.active.size === 0) return;
+    for (const i of this.active) {
+      this.life[i] -= dt;
       if (this.life[i] <= 0) {
+        this.life[i] = 0;
         this.col[i * 3] = this.col[i * 3 + 1] = this.col[i * 3 + 2] = 0;
+        this.active.delete(i);
         continue;
       }
-      this.life[i] -= dt;
       this.vel[i * 3 + 1] -= this.grav[i] * dt;
       this.pos[i * 3] += this.vel[i * 3] * dt;
       this.pos[i * 3 + 1] += this.vel[i * 3 + 1] * dt;
       this.pos[i * 3 + 2] += this.vel[i * 3 + 2] * dt;
-      const f = Math.max(0, this.life[i] / this.max[i]);
+      const f = this.life[i] / this.max[i];
       this.col[i * 3] = this.base[i * 3] * f;
       this.col[i * 3 + 1] = this.base[i * 3 + 1] * f;
       this.col[i * 3 + 2] = this.base[i * 3 + 2] * f;

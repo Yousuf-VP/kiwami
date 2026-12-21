@@ -525,7 +525,7 @@ class Session {
       this.roundProg++;
       this.target = null;
       audio.success(p.steps.length > 1 ? 2 : 1);
-      this.feedback(p.dodge ? "DODGED!" : p.kind === "punch" ? "CLEAN PUNCH" : "GOOD COORDINATION", p.kind === "punch" || p.steps.length > 2 ? "great" : "good");
+      this.feedback(p.dodge ? "DODGED!" : p.kind === "punch" ? (this.hitCombo > 1 ? `HIT!  ·  ${this.hitCombo} HIT COMBO` : "HIT!") : "GOOD COORDINATION", p.kind === "punch" || p.steps.length > 2 ? "great" : "good");
       if (p.steps.length > 2 || this.combo % 6 === 0) this.on({ t: "cheer", s: 0.6 });
       if (p.dodge) {
         // A clean dodge immediately beats the incoming strike; do not wait for

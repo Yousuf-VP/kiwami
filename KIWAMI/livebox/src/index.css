@@ -62,11 +62,12 @@ select { color-scheme: dark; }
 
 /* Cinematic opponent selection */
 .livebox-select {
+  /* Keep the left information column readable while exposing the live
+     Three.js arena and loaded GLB fighter through the entire right half. */
   background:
-    radial-gradient(ellipse at 76% 48%, rgba(16,72,105,.25), transparent 42%),
-    linear-gradient(90deg, rgba(2,5,12,.98) 0%, rgba(3,8,18,.92) 34%, rgba(3,8,18,.35) 68%, rgba(2,5,12,.5) 100%),
-    linear-gradient(180deg, rgba(2,5,12,.45), transparent 30%, rgba(2,5,12,.4)),
-    #03060d;
+    radial-gradient(ellipse at 78% 46%, rgba(16,72,105,.12), transparent 38%),
+    linear-gradient(90deg, rgba(2,5,12,.99) 0%, rgba(3,8,18,.96) 30%, rgba(3,8,18,.72) 43%, rgba(3,8,18,.18) 60%, transparent 78%),
+    linear-gradient(180deg, rgba(2,5,12,.32), transparent 25%, transparent 78%, rgba(2,5,12,.18));
 }
 .livebox-select-grid {
   position:absolute; inset:0; pointer-events:none; opacity:.22;

@@ -3,6 +3,7 @@ import { appStore, bestFor, computeChallenges, historyStore, settingsStore, useA
 import { trackStore } from "../game/tracking";
 import { openSettings } from "../game/flow";
 import { Btn, Dot, Logo, NavGroup, cx } from "./common";
+import KiwamiNetwork from "./KiwamiNetwork";
 
 const NEWS = [
   ["TONIGHT · LIVE", "LIVEBOX WORLD SERIES OF FITNESS"],
@@ -69,6 +70,7 @@ export default function Menu() {
               <Btn onClick={() => openSettings("menu")}>Settings</Btn>
             </div>
           </NavGroup>
+          <KiwamiNetwork />
           {gpuWarn && <p className="max-w-[420px] border border-red-500/50 bg-red-950/70 p-3 text-sm text-red-200">{gpuWarn}</p>}
         </div>
 

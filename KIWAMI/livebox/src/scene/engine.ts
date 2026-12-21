@@ -334,7 +334,7 @@ class Engine {
       this.screenT = 0;
       if (screen === "calibration" || screen === "playing") {
         const opponentDifficulty = screen === "calibration" ? settingsStore.get().difficulty : session.diff;
-        const selectedModel = set.experimentalOpponent === "legacy" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+        const selectedModel = set.experimentalOpponent === "auto" ? undefined : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
         void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, selectedModel)
           .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
       }
@@ -388,7 +388,7 @@ class Engine {
     } else {
       b.baseZ = -0.7;
     }
-    const activeOpponentModel = set.experimentalOpponent === "legacy" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+    const activeOpponentModel = set.experimentalOpponent === "auto" ? ({ easy: "boxer1.glb", normal: "boxer2.glb", hard: "boxer3.glb", impossible: "boxer4.glb" } as const)[screen === "calibration" ? set.difficulty : session.diff] : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
     if (this.realistic.scene) this.realistic.scene.visible = this.realistic.loadedModel === activeOpponentModel;
     b.root.visible = !this.realistic.ready || this.realistic.loadedModel !== activeOpponentModel;
     if (!(screen === "paused")) b.update(dt, this.time);

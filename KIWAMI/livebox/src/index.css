@@ -12,6 +12,8 @@
 }
 
 html, body, #root { height: 100%; margin: 0; background: #03060d; overflow: hidden; }
+/* LIVEBOX visual identity: strict monochrome across menus, HUD and 3D arena. */
+#root { filter: grayscale(1) contrast(1.06); }
 body { font-family: var(--font-body); color: #e8edf5; -webkit-font-smoothing: antialiased; user-select: none; }
 button { font-family: inherit; }
 
@@ -45,7 +47,7 @@ button { font-family: inherit; }
 .btn-shine::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent); transform: translateX(-120%) skewX(-20deg); }
 .btn-shine:hover::after, .btn-shine:focus-visible::after { animation: shine 0.8s ease; }
 
-:focus-visible { outline: 3px solid #67e8f9; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* reduced motion + high contrast */
 .rm *, .rm *::before, .rm *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
@@ -54,7 +56,7 @@ button { font-family: inherit; }
 .hc .muted { color: #e8edf5 !important; }
 .hc :focus-visible { outline-color: #fde047; outline-width: 4px; }
 
-input[type="range"] { accent-color: #22d3ee; }
+input[type="range"] { accent-color: #fff; }
 select { color-scheme: dark; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #243553; border-radius: 4px; }
@@ -87,7 +89,7 @@ select { color-scheme: dark; }
 .livebox-arrow:hover { transform:scale(1.08); border-color:rgba(103,232,249,.9); background:rgba(34,211,238,.18); box-shadow:0 0 24px rgba(34,211,238,.16); }
 .livebox-arrow:active { transform:scale(.94); }
 @media (max-width: 1023px) {
-  .livebox-select { background:radial-gradient(ellipse at 75% 40%,rgba(16,72,105,.18),transparent 50%),linear-gradient(90deg,rgba(2,5,12,.98),rgba(3,8,18,.82)),#03060d; }
+  .livebox-select { background:radial-gradient(ellipse at 75% 40%,rgba(255,255,255,.08),transparent 50%),linear-gradient(90deg,rgba(2,2,2,.98) 0%,rgba(3,3,3,.92) 42%,rgba(3,3,3,.22) 70%,transparent 100%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .livebox-fighter-copy,.livebox-stats { animation:none; }

@@ -525,18 +525,18 @@ class Engine {
       const t = this.time;
       const sway = rm ? 0 : 1;
       // Give body movement a visible, useful response while keeping the camera inside the ring.
-      const lateral = Math.max(-0.48, Math.min(0.48, this.camLean * 0.48));
-      const crouch = Math.max(0, Math.min(0.58, this.camDuck * 0.58));
+      const lateral = Math.max(-0.36, Math.min(0.36, this.camLean * 0.36));
+      const crouch = Math.max(0, Math.min(0.46, this.camDuck * 0.46));
       const stepProgress = this.stepT > 0 ? 1 - this.stepT / 0.24 : 1;
       const step = this.stepT > 0 ? Math.sin(stepProgress * Math.PI) : 0;
       pos.set(
         lateral + Math.sin(t * 1.1) * 0.012 * sway + this.stepSide * step * 0.025,
-        RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway + step * 0.025,
-        1.8 + Math.sin(t * 0.7) * 0.008 * sway - step * 0.16
+        RING.platY + 1.62 - crouch + Math.sin(t * 1.7) * 0.006 * sway + step * 0.02,
+        1.65 + Math.sin(t * 0.7) * 0.006 * sway - step * 0.12
       );
-      tgt.set(lateral * 0.55, RING.platY + 1.48 - crouch * 0.48, -0.4);
-      roll = -this.camLean * (rm ? 0.06 : 0.17);
-      targetFov = 66;
+      tgt.set(lateral * 0.42, RING.platY + 1.47 - crouch * 0.4, -0.55);
+      roll = -this.camLean * (rm ? 0.035 : 0.11);
+      targetFov = 64;
     } else {
       this.shotPose(screen, this.time, pos, tgt);
       targetFov = screen === "results" ? 46 : lockedSelector ? 34 : 50;

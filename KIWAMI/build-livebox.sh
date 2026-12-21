@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p livebox/src/boxer-kit livebox/public/Models livebox/public/assets
+if [ -f assets/kiwami-logo.png ]; then cp assets/kiwami-logo.png livebox/public/assets/kiwami-logo.png; else echo "Missing KIWAMI studio logo: assets/kiwami-logo.png" >&2; exit 1; fi
 if [ -f assets/backdrop.jpg ]; then cp assets/backdrop.jpg livebox/public/assets/backdrop.jpg; else echo "Missing selector backdrop: assets/backdrop.jpg" >&2; exit 1; fi
 if [ -f assets/spectators.gif ]; then mkdir -p livebox/public/assets && cp assets/spectators.gif livebox/public/assets/spectators.gif; fi
 unzip -o realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
@@ -44,4 +45,5 @@ if [ -f dist/assets/spectators.gif ]; then mkdir -p assets && cp dist/assets/spe
 # Render publishes ./livebox as the site root, so copy the selector backdrop
 # from Vite output into the root-level assets directory used by /assets/... .
 if [ -f dist/assets/backdrop.jpg ]; then mkdir -p assets && cp dist/assets/backdrop.jpg assets/backdrop.jpg; fi
+if [ -f public/assets/kiwami-logo.png ]; then mkdir -p assets && cp public/assets/kiwami-logo.png assets/kiwami-logo.png; fi
 if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi

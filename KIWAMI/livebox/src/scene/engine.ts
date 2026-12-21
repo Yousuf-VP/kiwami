@@ -292,10 +292,11 @@ class Engine {
       return;
     }
     if (screen === "select" && appStore.get().category === "play") {
-      // Three-quarter showcase angle: fighter stays to the right, leaving
-      // the left side clear for the cinematic opponent information panel.
-      pos.set(4.15, RING.platY + 2.05, 3.65);
-      target.set(1.55, RING.platY + 1.25, -0.4);
+      // Tight three-quarter portrait framing: head, shoulders and upper torso
+      // fill the right-side showcase while the idle GLB animation keeps moving.
+      const drift = rm ? 0 : Math.sin(tt * 0.32) * 0.07;
+      pos.set(3.45 + drift, RING.platY + 1.92 + Math.sin(tt * 0.45) * 0.025, 2.75);
+      target.set(1.55, RING.platY + 1.48, -0.4);
       return;
     }
     const D = 11;

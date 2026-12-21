@@ -1,16 +1,9 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Glove } from "../game/input";
 import { LiveboxArmSystem } from "../livebox/arms";
 
 type Side = "left" | "right";
 type MoveStyle = "straight" | "hook" | "uppercut";
-
-const COSMETIC_GLOVES = new Set([
-  "dragonfire", "phantom", "frostbite", "inferno",
-  "venom", "golden-titan", "cyber-strike", "blood-moon",
-]);
-const cosmeticLoader = new GLTFLoader();
 
 class FistWorldProxy extends THREE.Object3D {
   constructor(private readWorldPosition: (target: THREE.Vector3) => THREE.Vector3) {
@@ -46,13 +39,6 @@ export class PlayerArms {
   private activeMove: THREE.AnimationAction | null = null;
   private armChains = new Map<Side, { upper: THREE.Object3D; forearm: THREE.Object3D; shoulder: THREE.Object3D; elbow: THREE.Object3D; hand: THREE.Object3D }>();
   private readonly preIkRotations = new Map<THREE.Object3D, THREE.Quaternion>();
-  private cosmeticReady = false;
-  private cosmeticRequest = 0;
-  private equippedCosmetics = new Map<Side, THREE.Object3D>();
-  private readonly onCosmeticEquip = (event: Event) => {
-    const id = (event as CustomEvent<{ id?: string }>).detail?.id;
-    if (id) void this.equipCosmeticGlove(id);
-  };
 
   constructor() {
     this.group.name = "LIVEBOX_Player_Realistic_Arms";
@@ -60,74 +46,9 @@ export class PlayerArms {
   }
 
   async load() {
-    // Replace only the procedural glove shells with the selected cosmetic GLBs.
-    // The tracked arm rig, wrist targets and animation controller remain unchanged.
-    if (!this.cosmeticReady) {
-      this.system.rebuild({ glove: { enabled: false } });
-      this.cosmeticReady = true;
-    }
+    // Keep the original procedural LIVEBOX glove shells on the player rig.
+    // Cosmetic GLB models are preview-only in Settings > Developer.
     this.system.group.visible = true;
-    window.removeEventListener("livebox:glove-equipped", this.onCosmeticEquip);
-    window.addEventListener("livebox:glove-equipped", this.onCosmeticEquip);
-    let equipped = "dragonfire";
-    try { equipped = localStorage.getItem("livebox.equippedGlove") || equipped; } catch { /* optional */ }
-    await this.equipCosmeticGlove(equipped);
-    console.info("[LIVEBOX] Equipped cosmetic glove:", equipped);
-  }
-
-  private async equipCosmeticGlove(id: string) {
-    if (!COSMETIC_GLOVES.has(id)) return;
-    const request = ++this.cosmeticRequest;
-    try {
-      const gltf = await cosmeticLoader.loadAsync("/Gloves/" + id + ".glb");
-      if (request !== this.cosmeticRequest) return;
-      const next = new Map<Side, THREE.Object3D>();
-      for (const side of ["left", "right"] as const) {
-        const source = gltf.scene.getObjectByName(side === "right" ? "Glove_Right" : "Glove_Left");
-        if (!source) continue;
-
-        // Preserve the authored GLB world orientation, but express it in the
-        // LIVEBOX hand-bone's local space. Cloning only the named child drops
-        // its parent transforms, which is what made the glove roll sideways.
-        gltf.scene.updateMatrixWorld(true);
-        const hand = this.system.getRig(side).hand;
-        hand.updateWorldMatrix(true, false);
-        const sourceWorldQ = source.getWorldQuaternion(new THREE.Quaternion());
-        const handWorldQ = hand.getWorldQuaternion(new THREE.Quaternion());
-        const sourceWorldScale = source.getWorldScale(new THREE.Vector3());
-        const handWorldScale = hand.getWorldScale(new THREE.Vector3());
-        const glove = source.clone(true);
-        glove.matrixAutoUpdate = true;
-        glove.position.set(0, 0, 0);
-        glove.quaternion.copy(handWorldQ.invert().multiply(sourceWorldQ));
-        glove.scale.set(
-          sourceWorldScale.x / Math.max(handWorldScale.x, 1e-5),
-          sourceWorldScale.y / Math.max(handWorldScale.y, 1e-5),
-          sourceWorldScale.z / Math.max(handWorldScale.z, 1e-5),
-        );
-        glove.updateMatrix();
-        glove.traverse((node) => {
-          if (node instanceof THREE.Mesh) {
-            node.castShadow = true;
-            node.receiveShadow = true;
-          }
-        });
-        next.set(side, glove);
-      }
-      if (next.size !== 2) {
-        console.warn("[LIVEBOX] Cosmetic glove model is missing a left/right node:", id);
-        return;
-      }
-      for (const side of ["left", "right"] as const) {
-        const previous = this.equippedCosmetics.get(side);
-        if (previous) previous.removeFromParent();
-        this.system.getRig(side).hand.add(next.get(side)!);
-        this.equippedCosmetics.set(side, next.get(side)!);
-      }
-      console.info("[LIVEBOX] Cosmetic glove equipped on both player hands:", id);
-    } catch (error) {
-      console.error("[LIVEBOX] Could not load cosmetic glove:", id, error);
-    }
   }
 
   setVisible(visible: boolean) {

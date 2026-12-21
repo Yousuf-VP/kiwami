@@ -98,6 +98,8 @@ class Session {
   private lastKinds: string[] = [];
   private score = 0;
   private combo = 0;
+  private hitCombo = 0;
+  private lastHitAt = -Infinity;
   private done = 0;
   private missed = 0;
   private promptsTotal = 0;
@@ -146,6 +148,8 @@ class Session {
     this.stationCounted = false;
     this.score = 0;
     this.combo = 0;
+    this.hitCombo = 0;
+    this.lastHitAt = -Infinity;
     this.done = 0;
     this.missed = 0;
     this.promptsTotal = 0;
@@ -347,6 +351,14 @@ class Session {
     this.score += p;
   }
 
+  // Cosmetic streak feedback driven only by already-accepted game hit events.
+  private registerPunchHit() {
+    if (this.clock - this.lastHitAt > 2.0) this.hitCombo = 0;
+    this.hitCombo++;
+    this.lastHitAt = this.clock;
+    this.feedback(this.hitCombo > 1 ? `HIT!  ·  ${this.hitCombo} HIT COMBO` : "HIT!", "great");
+  }
+
   /* ---------- prompt creation ---------- */
   private spawnPrompt() {
     const t = this.tune;
@@ -501,6 +513,7 @@ class Session {
     if (step === "L" || step === "R" || step.endsWith("HOLD")) {
       const hand = step[0] as "L" | "R";
       this.on({ t: "hit", hand, power, scored: true });
+      this.registerPunchHit();
       audio.punch(Math.min(1.2, 0.6 + power * 0.4));
       this.oppEnergy = Math.max(0, this.oppEnergy - 0.09);
       this.target = p.idx < p.steps.length && p.kind === "punch" ? (p.steps[p.idx][0] as "L" | "R") : null;
@@ -656,6 +669,7 @@ class Session {
       // Free training still has readable defensive reactions, so repeated punches are not automatic hits.
       if (this.tryOpponentDefense()) continue;
       this.on({ t: "hit", hand: p.hand, power: p.power, scored: false });
+      this.registerPunchHit();
       audio.punch(Math.min(1.1, 0.5 + p.power * 0.5));
       this.freeHits++;
       this.addScore(10);
@@ -674,6 +688,7 @@ class Session {
           this.roundProg++;
           this.addScore(Math.round(25 * (0.6 + p.power * 0.4)));
           this.on({ t: "hit", hand: p.hand, power: p.power, scored: true });
+          this.registerPunchHit();
           audio.punch(0.7);
           this.combo++;
           this.checkObjective();
@@ -724,6 +739,7 @@ class Session {
         if (this.tryOpponentDefense()) continue;
         this.addScore(5);
         this.on({ t: "hit", hand: pu.hand, power: pu.power, scored: false });
+        this.registerPunchHit();
         audio.punch(0.5);
       }
       this.gapT -= dt;
@@ -821,6 +837,7 @@ class Session {
       ratingPct: Math.round(r.pct),
       sessionProgress: total ? Math.min(1, this.elapsed / total) : 0,
       combo: this.combo,
+      hitCombo: this.hitCombo,
       punchCount: this.punches.L + this.punches.R,
       accuracy: Math.round(this.accuracy()),
       coordination: Math.round(this.coordination()),

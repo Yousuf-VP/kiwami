@@ -13,6 +13,7 @@ export class Particles {
   private base = new Float32Array(N * 3);
   private grav = new Float32Array(N);
   private head = 0;
+  private active = new Set<number>();
   limit = N;
   constructor() {
     const g = new THREE.BufferGeometry();
@@ -37,7 +38,8 @@ export class Particles {
       this.vel[i * 3] = Math.sin(ph) * Math.cos(th) * s * spread;
       this.vel[i * 3 + 1] = Math.abs(Math.cos(ph)) * s + speed * 0.2;
       this.vel[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * s * spread;
-      if (this.life[i] <= 0) this.active.add(i);\n      this.life[i] = this.max[i] = life * (0.6 + Math.random() * 0.6);
+      if (this.life[i] <= 0) this.active.add(i);
+      this.life[i] = this.max[i] = life * (0.6 + Math.random() * 0.6);
       this.base[i * 3] = c.r;
       this.base[i * 3 + 1] = c.g;
       this.base[i * 3 + 2] = c.b;

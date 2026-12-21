@@ -13,7 +13,11 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     const mount = mountRef.current;
     if (!mount) return;
     document.getElementById("livebox-boot-splash")?.remove();
-    document.getElementById("livebox-boot-splash")?.remove();
+    const introStartedAt = performance.now();
+    const finishIntro = () => {
+      const remaining = Math.max(0, 2200 - (performance.now() - introStartedAt));
+      window.setTimeout(() => { if (!cancelled) finishIntro(); }, remaining);
+    };
 
     let cancelled = false;
     let frame = 0;
@@ -24,8 +28,8 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     const groups: THREE.Group[] = [];
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
-    camera.position.set(0, 1.55, 4.8);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
+    camera.position.set(0, 1.5, 4.35);
     camera.lookAt(0, 1.05, 0);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x202020, 2.1));
     const key = new THREE.DirectionalLight(0xffffff, 3.2);
@@ -40,7 +44,8 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       renderer = new THREE.WebGLRenderer({ antialias: !matchMedia("(pointer: coarse)").matches, alpha: false });
     } catch (error) {
       console.error("[LIVEBOX] Loading-screen WebGL unavailable:", error);
-      onComplete();
+      console.warn("[LIVEBOX] Using 2D startup fallback because WebGL is unavailable.");
+      finishIntro();
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -58,7 +63,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      camera.position.z = width / height < 0.75 ? 5.7 : 4.8;
+      camera.position.z = width / height < 0.75 ? 5.25 : 4.35;
     };
     window.addEventListener("resize", resize);
 
@@ -129,8 +134,14 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
         }
       }
       if (cancelled) return;
-      if (groups.length) showRoster();
-      else onComplete();
+      if (groups.length) {
+        console.info(`[LIVEBOX] Startup showcase ready: ${groups.length}/4 boxer models loaded.`);
+        showRoster();
+      }
+      else {
+        console.error("[LIVEBOX] No boxer models loaded for the startup showcase. Check /Models/boxer1.glb through /Models/boxer4.glb.");
+        finishIntro();
+      }
     };
 
     resize();

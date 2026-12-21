@@ -16,7 +16,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     const introStartedAt = performance.now();
     const finishIntro = () => {
       const remaining = Math.max(0, 2200 - (performance.now() - introStartedAt));
-      window.setTimeout(() => { if (!cancelled) finishIntro(); }, remaining);
+      window.setTimeout(() => { if (!cancelled) onComplete(); }, remaining);
     };
 
     let cancelled = false;

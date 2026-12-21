@@ -293,6 +293,13 @@ class Engine {
       target.set(0, RING.platY + 1.5, -0.7);
       return;
     }
+    if (screen === "select" && appStore.get().category === "play") {
+      // Three-quarter showcase angle: fighter stays to the right, leaving
+      // the left side clear for the cinematic opponent information panel.
+      pos.set(4.15, RING.platY + 2.05, 3.65);
+      target.set(1.55, RING.platY + 1.25, -0.4);
+      return;
+    }
     const D = 11;
     const idx = Math.floor(tt / D) % 4;
     const l = tt % D;
@@ -387,13 +394,16 @@ class Engine {
       b.baseZ = -0.4;
     } else {
       b.baseZ = -0.7;
+      // Stage the real opponent on the right side of the cinematic selector.
+      b.root.position.x = screen === "select" && app.category === "play" ? 1.55 : 0;
     }
-    const activeOpponentModel = set.experimentalOpponent === "auto" ? ({ easy: "boxer1.glb", normal: "boxer2.glb", hard: "boxer3.glb", impossible: "boxer4.glb" } as const)[screen === "calibration" ? set.difficulty : session.diff] : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+    const selectedDifficulty = screen === "select" || screen === "calibration" ? set.difficulty : session.diff;
+    const activeOpponentModel = set.experimentalOpponent === "auto" ? ({ easy: "boxer1.glb", normal: "boxer2.glb", hard: "boxer3.glb", impossible: "boxer4.glb" } as const)[selectedDifficulty] : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
     if (this.realistic.scene) this.realistic.scene.visible = this.realistic.loadedModel === activeOpponentModel;
     b.root.visible = !this.realistic.ready || this.realistic.loadedModel !== activeOpponentModel;
     if (!(screen === "paused")) b.update(dt, this.time);
     if (this.realistic.loadedModel !== activeOpponentModel) {
-      const opponentDifficulty = screen === "calibration" ? set.difficulty : session.diff;
+      const opponentDifficulty = screen === "select" || screen === "calibration" ? set.difficulty : session.diff;
       void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, activeOpponentModel)
         .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
     }

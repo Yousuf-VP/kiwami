@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import GloveStudio from "./GloveStudio";
 import { appStore, DEFAULT_SETTINGS, go, settingsStore, useApp, useSettings, type Graphics } from "../game/store";
 import { closeSettings } from "../game/flow";
 import { tracker, trackStore } from "../game/tracking";
@@ -12,6 +13,7 @@ const up = (p: Partial<typeof DEFAULT_SETTINGS>) => settingsStore.set(p);
 
 export default function Settings() {
   const [tab, setTab] = useState<Tab>("Graphics");
+  const [showGloveStudio, setShowGloveStudio] = useState(false);
   const s = useSettings((x) => x);
   const perf = useApp((x) => x.perf);
   const from = useApp((x) => x.settingsFrom);
@@ -123,6 +125,9 @@ export default function Settings() {
               ]} onChange={(v) => up({ experimentalOpponent: v })} label="Developer opponent model" />
               <p className="text-xs text-slate-400">Match difficulty is the default: each difficulty loads its own boxer. You can also preview the original slim boxer or force any imported model. The selection is saved on this device.</p>
               <p className="border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100">Experimental opponent models may have unfinished proportions or animation behaviour.</p>
+              <Label>Cosmetic glove preview</Label>
+              <p className="text-xs text-slate-400">Developer-only preview. These models are not equipped on the live player arms.</p>
+              <Btn onClick={() => setShowGloveStudio(true)} sub="Inspect the eight cosmetic GLB designs">Open glove preview</Btn>
             </>
           )}
           {tab === "Audio" && (
@@ -150,6 +155,7 @@ export default function Settings() {
           <Btn variant="ghost" onClick={() => settingsStore.set({ ...DEFAULT_SETTINGS, playerName: s.playerName })}>Reset to defaults</Btn>
         </div>
       </div>
+      {showGloveStudio && <GloveStudio onClose={() => setShowGloveStudio(false)} />}
     </div>
   );
 }

@@ -61,6 +61,9 @@ class Engine {
   private stepT = 0;
   private stepSide: -1 | 1 = 1;
   private fpsShown = 60;
+  private selectorStageOnly = false;
+  private arenaBackground: THREE.Color | THREE.Texture | null = null;
+  private arenaFog: THREE.Fog | THREE.FogExp2 | null = null;
 
   mount(container: HTMLElement) {
     if (this.container === container) return;
@@ -84,6 +87,8 @@ class Engine {
     cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,0.2) 100%),linear-gradient(180deg,rgba(0,0,0,0.12),transparent 16%,transparent 84%,rgba(0,0,0,0.16));";
     container.appendChild(cinematic);
     this.arena = new Arena(this.scene, r);
+    this.arenaBackground = this.scene.background as THREE.Color | THREE.Texture | null;
+    this.arenaFog = this.scene.fog;
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
@@ -327,6 +332,20 @@ class Engine {
     const rm = set.reducedMotion;
     const app = appStore.get();
     const screen = app.screen;
+    const selectorStageOnly = screen === "select" && app.category === "play";
+    if (selectorStageOnly !== this.selectorStageOnly) {
+      this.selectorStageOnly = selectorStageOnly;
+      this.scene.background = selectorStageOnly ? new THREE.Color(0x000000) : this.arenaBackground;
+      this.scene.fog = selectorStageOnly ? null : this.arenaFog;
+      // In the selector, retain only the roster boxer, camera and arena lights.
+      // This produces a genuinely black stage without changing the fighter model.
+      for (const child of this.scene.children) {
+        child.visible = !selectorStageOnly ||
+          child === this.realistic.scene ||
+          child === this.camera ||
+          child instanceof THREE.Light;
+      }
+    }
     const playing = screen === "playing";
     const inGame = playing || screen === "paused";
     // Never show the player's first-person arms in menus, setup, pause or results.

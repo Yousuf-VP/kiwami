@@ -49,7 +49,7 @@ export interface Settings {
   highContrast: boolean;
   clearIndicators: boolean;
   impactEffects: boolean;
-  experimentalOpponent: "legacy" | "boxer1" | "boxer2" | "boxer3" | "boxer4";
+  experimentalOpponent: "auto" | "classic" | "boxer1" | "boxer2" | "boxer3" | "boxer4";
   playerName: string;
 }
 
@@ -74,7 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
   highContrast: false,
   clearIndicators: false,
   impactEffects: false,
-  experimentalOpponent: "legacy",
+  experimentalOpponent: "auto",
   playerName: "PLAYER ONE",
 };
 
@@ -248,7 +248,7 @@ function save(key: string, v: unknown) {
   }
 }
 
-export const settingsStore = createStore<Settings>({ ...DEFAULT_SETTINGS, ...load<Partial<Settings>>("livebox.settings", {}) });
+export const settingsStore = createStore<Settings>({ ...DEFAULT_SETTINGS, ...(() => { const saved = load<Partial<Settings>>("livebox.settings", {}); return saved.experimentalOpponent === "legacy" ? { ...saved, experimentalOpponent: "auto" as const } : saved; })() });
 settingsStore.subscribe(() => save("livebox.settings", settingsStore.get()));
 export const useSettings = <R,>(sel: (s: Settings) => R) => useStore(settingsStore, sel);
 

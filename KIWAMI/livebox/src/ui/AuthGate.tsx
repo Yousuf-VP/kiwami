@@ -96,17 +96,16 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
       <div className="livebox-auth-backdrop" />
       <div className="livebox-auth-shade" />
       <section className="livebox-auth-content">
-        <div className="livebox-auth-copy">
+        <div className="livebox-auth-brand">
           <p className="livebox-auth-eyebrow">KIWAMI STUDIOS PRESENTS</p>
-          <h1>ENTER<br /><span>THE RING.</span></h1>
-          <p className="livebox-auth-description">Your fight starts here. Sign in with your KIWAMI ID to save your records, follow your rankings and carry your progress across KIWAMI games.</p>
-          <div className="livebox-auth-points"><span>01 / SAVE YOUR SCORES</span><span>02 / GLOBAL RANKINGS</span><span>03 / ONE KIWAMI ID</span></div>
+          <h1>LIVEBOX<span> / PLAYER ACCESS</span></h1>
+          <p className="livebox-auth-description">Sign in to save your scores and track your LIVEBOX rankings.</p>
         </div>
-
         <section className="livebox-auth-card" aria-labelledby="livebox-auth-title">
-          <p className="livebox-auth-kicker">PLAYER ACCESS / LIVEBOX</p>
-          <h2 id="livebox-auth-title">{authMode === "signup" ? "CREATE YOUR ID" : "WELCOME BACK"}</h2>
-          <p className="livebox-auth-subtitle">{authMode === "signup" ? "Create your KIWAMI account to get started." : "Sign in to continue your journey."}</p>
+          <div className="livebox-auth-heading">
+            <p className="livebox-auth-kicker">KIWAMI ID</p>
+            <h2 id="livebox-auth-title">{authMode === "signup" ? "CREATE ACCOUNT" : "WELCOME BACK"}</h2>
+          </div>
           <div className="livebox-auth-tabs">
             <button type="button" className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setMessage("Sign in to sync your KIWAMI ID, rankings and saved LIVEBOX scores."); }}>SIGN IN</button>
             <button type="button" className={authMode === "signup" ? "active" : ""} onClick={() => { setAuthMode("signup"); setMessage("Choose a player name and create your KIWAMI ID."); }}>CREATE ACCOUNT</button>
@@ -115,7 +114,7 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
             {authMode === "signup" && <label>PLAYER NAME<input value={playerName} onChange={(e) => setPlayerName(e.target.value)} minLength={3} maxLength={18} required placeholder="Your player name" autoComplete="nickname" /></label>}
             <label>EMAIL ADDRESS<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" autoComplete="email" /></label>
             <label>PASSWORD<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} placeholder="At least 8 characters" autoComplete={authMode === "signup" ? "new-password" : "current-password"} /></label>
-            <button className="livebox-auth-primary" disabled={busy || !supabase}>{busy ? "PLEASE WAIT…" : authMode === "signup" ? "CREATE KIWAMI ACCOUNT" : "SIGN IN WITH EMAIL"}</button>
+            <button className="livebox-auth-primary" disabled={busy || !supabase}>{busy ? "PLEASE WAIT…" : authMode === "signup" ? "CREATE KIWAMI ACCOUNT" : "SIGN IN WITH EMAIL"}<span>→</span></button>
           </form>
           <div className="livebox-auth-divider"><span />OR<span /></div>
           <button type="button" className="livebox-auth-google" disabled={busy || !supabase} onClick={googleSignIn}>
@@ -124,7 +123,7 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
           </button>
           <p className="livebox-auth-message" role="status" aria-live="polite">{message}</p>
           <button type="button" className="livebox-auth-offline" onClick={onContinueOffline}>CONTINUE OFFLINE <span>→</span></button>
-          <p className="livebox-auth-footnote">Offline play stays on this device. Sign in later to sync eligible scores.</p>
+          <p className="livebox-auth-footnote">You can connect your KIWAMI ID later.</p>
         </section>
       </section>
       <div className="livebox-auth-copyright">© 2026 KIWAMI STUDIOS · LIVEBOX</div>

@@ -75,34 +75,44 @@ select { color-scheme: dark; }
 }
 .livebox-main-menu-vignette > * { position: relative; z-index: 1; }
 
-/* Cinematic opponent selection */
+/* Clean, solid difficulty selector. The 3D arena remains visible on the right;
+   all information and controls sit on a fully opaque black panel. */
 .livebox-select {
-  /* Keep the left information column readable while exposing the live
-     Three.js arena and loaded GLB fighter through the entire right half. */
-  background:
-    radial-gradient(ellipse at 78% 46%, rgba(16,72,105,.12), transparent 38%),
-    linear-gradient(90deg, rgba(2,5,12,.99) 0%, rgba(3,8,18,.96) 30%, rgba(3,8,18,.72) 43%, rgba(3,8,18,.18) 60%, transparent 78%),
-    linear-gradient(180deg, rgba(2,5,12,.32), transparent 25%, transparent 78%, rgba(2,5,12,.18));
+  background:linear-gradient(90deg,#050505 0%,#050505 39%,#080808 45%,rgba(0,0,0,0) 62%);
 }
-.livebox-select-grid {
-  position:absolute; inset:0; pointer-events:none; opacity:.22;
-  background-image:linear-gradient(rgba(104,196,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(104,196,255,.08) 1px,transparent 1px);
-  background-size:64px 64px; mask-image:linear-gradient(90deg,#000,transparent 78%);
+.livebox-select-grid { display:none; }
+.livebox-difficulty-layout { width:100%; }
+.livebox-difficulty-panel {
+  width: min(44%, 500px);
+  min-width: 410px;
+  background:#050505;
+  border-right:1px solid #292929;
 }
-.livebox-fighter-copy { animation: liveboxFighterIn .62s cubic-bezier(.2,.8,.2,1) both; }
-.livebox-stats { animation: liveboxStatsIn .72s .08s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes liveboxFighterIn { from { opacity:0; transform:translateX(-28px) scale(.98); filter:blur(5px); } to { opacity:1; transform:none; filter:blur(0); } }
-@keyframes liveboxStatsIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+.livebox-fighter-copy { animation: liveboxFighterIn .38s ease-out both; }
+.livebox-stats { animation: liveboxStatsIn .4s ease-out both; }
+@keyframes liveboxFighterIn { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:none; } }
+@keyframes liveboxStatsIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
 .livebox-arrow {
-  display:grid; place-items:center; width:48px; height:48px; border:1px solid rgba(125,211,252,.3);
-  background:linear-gradient(145deg,rgba(34,211,238,.13),rgba(255,255,255,.025));
-  color:#cffafe; font-family:var(--font-display); font-size:42px; line-height:1;
-  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+  display:grid; place-items:center; width:42px; height:42px;
+  border:1px solid #555; background:#111; color:#fff;
+  font-family:var(--font-display); font-size:38px; line-height:1;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease;
 }
-.livebox-arrow:hover { transform:scale(1.08); border-color:rgba(103,232,249,.9); background:rgba(34,211,238,.18); box-shadow:0 0 24px rgba(34,211,238,.16); }
-.livebox-arrow:active { transform:scale(.94); }
+.livebox-arrow:hover { transform:scale(1.06); border-color:#fff; background:#242424; }
+.livebox-arrow:active { transform:scale(.95); }
 @media (max-width: 1023px) {
-  .livebox-select { background:radial-gradient(ellipse at 75% 40%,rgba(255,255,255,.08),transparent 50%),linear-gradient(90deg,rgba(2,2,2,.98) 0%,rgba(3,3,3,.92) 42%,rgba(3,3,3,.22) 70%,transparent 100%); }
+  .livebox-select { background:#050505; }
+  .livebox-difficulty-layout { align-items:flex-end; }
+  .livebox-difficulty-panel {
+    position:absolute; inset:auto 0 0; width:100%; min-width:0; height:62%;
+    padding:18px 22px; border-right:0; border-top:1px solid #333;
+    background:#050505;
+  }
+}
+@media (max-width: 560px) {
+  .livebox-difficulty-panel { height:70%; padding:14px 16px; }
+  .livebox-difficulty-panel h1 { font-size:2.7rem; }
+  .livebox-difficulty-panel .livebox-arrow { width:36px; height:36px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .livebox-fighter-copy,.livebox-stats { animation:none; }

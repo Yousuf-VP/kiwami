@@ -46,49 +46,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
   const siteHeader = document.getElementById("siteHeader");
-  const menuToggle = document.getElementById("menuToggle");
-  const navLinks = document.getElementById("navLinks");
-  const allNavLinks = document.querySelectorAll(".nav-link");
-
-  /* -------------------------
-     MOBILE NAVIGATION
-  ------------------------- */
-
-  function closeMenu() {
-    if (!navLinks || !menuToggle) return;
-
-    navLinks.classList.remove("open");
-    menuToggle.classList.remove("open");
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open navigation");
-  }
-
-  if (menuToggle && navLinks) {
-    menuToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-
-      menuToggle.classList.toggle("open", isOpen);
-      menuToggle.setAttribute("aria-expanded", String(isOpen));
-      menuToggle.setAttribute(
-        "aria-label",
-        isOpen ? "Close navigation" : "Open navigation"
-      );
-    });
-
-    allNavLinks.forEach(link => {
-      link.addEventListener("click", closeMenu);
-    });
-
-    document.addEventListener("click", event => {
-      if (
-        navLinks.classList.contains("open") &&
-        !navLinks.contains(event.target) &&
-        !menuToggle.contains(event.target)
-      ) {
-        closeMenu();
-      }
-    });
-  }
 
   /* -------------------------
      HEADER SCROLL EFFECT

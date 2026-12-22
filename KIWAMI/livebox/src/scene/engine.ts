@@ -13,11 +13,11 @@ import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
 
 const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
-  // Keep the render buffer at or above native CSS resolution. Auto mode
-  // reduces scene cost before it ever considers sacrificing image clarity.
+  // Preserve native-resolution rendering and character texture detail. Auto
+  // mode saves GPU time through shadows and arena effects before image clarity.
   low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 1.0, aa: false },
-  medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.25, aa: true },
-  high: { shadow: 2048, crowd: 1200, sweeps: true, dust: true, pr: 1.75, aa: true },
+  medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.15, aa: true },
+  high: { shadow: 1536, crowd: 900, sweeps: true, dust: true, pr: 1.5, aa: true },
 };
 
 const isMobile = () => matchMedia("(pointer: coarse)").matches || innerWidth < 720;
@@ -44,7 +44,7 @@ class Engine {
   private fov = 55;
   private offX = 0;
   private fpBlend = 0;
-  private tier: "low" | "medium" | "high" = "high";
+  private tier: "low" | "medium" | "high" = "medium";
   private scale = 1;
   private fpsAcc = 0;
   private fpsN = 0;
@@ -122,7 +122,7 @@ class Engine {
     this.camera.position.set(0, RING.platY + 1.65, 1.8);
     this.dcam.position.copy(this.camera.position);
 
-    this.tier = isMobile() ? "low" : "high";
+    this.tier = isMobile() ? "low" : "medium";
     this.applyQuality();
     settingsStore.subscribe(() => this.applyQuality());
     this.resize();
@@ -169,18 +169,19 @@ class Engine {
     this.fpsAcc = this.fpsN = 0;
     this.fpsT = 0;
     if (s.graphics !== "auto") return;
-    if (fps < 40) {
+    if (fps < 48) {
       this.goodT = 0;
-      // Step down visual workload (shadows, moving spotlights, dust), not
-      // resolution. This preserves sharp text, edges and character detail.
+      // Protect the 48 FPS floor by reducing costly arena effects first.
+      // Render resolution stays at native CSS resolution or above: no blur.
       if (this.tier !== "low") {
         this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) - 1];
         this.scale = 1;
         this.applyQuality();
       }
-    } else if (fps > 57) {
+    } else if (fps > 58) {
       this.goodT += 1.5;
-      if (this.goodT > 6) {
+      // Hysteresis prevents quality from oscillating around the target FPS.
+      if (this.goodT > 9) {
         this.goodT = 0;
         if (this.tier !== "high" && !isMobile()) {
           this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) + 1];
@@ -498,8 +499,9 @@ class Engine {
       // GLB assets can be added after the selector's one-time scene isolation.
       // Reassert visibility so the selected roster model never remains hidden.
       if (selectorStageOnly && this.realistic.scene) {
+        // Newly loaded GLB scenes are visible by default. Avoid traversing every
+        // mesh and bone on every render frame; the loader handles initial state.
         this.realistic.scene.visible = true;
-        this.realistic.scene.traverse((node) => { node.visible = true; });
       }
       // The hidden procedural boxer still runs its own idle simulation in
       // menus. Never use its animated root position to drive the GLB preview:

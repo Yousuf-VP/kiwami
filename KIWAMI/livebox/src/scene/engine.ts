@@ -71,6 +71,7 @@ class Engine {
   private arenaFog: THREE.Fog | THREE.FogExp2 | null = null;
   private selectorVisibility = new Map<THREE.Object3D, boolean>();
   private selectorBackground: THREE.Texture | null = null;
+  private cinematicShade: HTMLDivElement | null = null;
 
   mount(container: HTMLElement) {
     if (this.container === container) return;
@@ -91,7 +92,9 @@ class Engine {
     container.appendChild(r.domElement);
     const cinematic = document.createElement("div");
     cinematic.setAttribute("aria-hidden", "true");
-    cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,0.2) 100%),linear-gradient(180deg,rgba(0,0,0,0.12),transparent 16%,transparent 84%,rgba(0,0,0,0.16));";
+    cinematic.className = "livebox-cinematic-shade";
+    cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,0.42) 100%),linear-gradient(180deg,rgba(0,0,0,0.24),rgba(0,0,0,0.08) 35%,rgba(0,0,0,0.3));opacity:0;transition:opacity .2s ease;";
+    this.cinematicShade = cinematic;
     container.appendChild(cinematic);
     this.arena = new Arena(this.scene, r);
     this.arenaBackground = this.scene.background as THREE.Color | THREE.Texture | null;
@@ -319,8 +322,14 @@ class Engine {
       // the opponent's upper body (head through waist), not the full ring or
       // full-body character. The UI name remains on the left; boxer fills the
       // right side. This is a fixed shot, not an animated push-in.
-      pos.set(2.55, RING.platY + 1.62, 1.18);
-      target.set(1.12, RING.platY + 1.38, -0.4);
+      const viewportWidth = this.container?.clientWidth || window.innerWidth;
+      const viewportHeight = this.container?.clientHeight || window.innerHeight;
+      const portraitPhone = viewportWidth < 760 && viewportHeight > viewportWidth;
+      const compactPhone = viewportWidth < 760;
+      // On phones, shift the character further right and slightly higher in
+      // frame so the centered FIGHT action never covers the model.
+      pos.set(portraitPhone ? 2.9 : compactPhone ? 2.72 : 2.55, RING.platY + (portraitPhone ? 1.72 : 1.62), portraitPhone ? 1.5 : 1.18);
+      target.set(portraitPhone ? 0.82 : compactPhone ? 0.96 : 1.12, RING.platY + (portraitPhone ? 1.12 : 1.38), -0.4);
       return;
     }
     const D = 11;
@@ -362,6 +371,7 @@ class Engine {
       this.selectorStageOnly = selectorStageOnly;
       this.scene.background = selectorStageOnly ? (this.selectorBackground ?? new THREE.Color(0x000000)) : this.arenaBackground;
       this.scene.fog = selectorStageOnly ? null : this.arenaFog;
+      if (this.cinematicShade) this.cinematicShade.style.opacity = selectorStageOnly ? "1" : "0";
       if (selectorStageOnly) {
         // The fighter selector is an isolated character showcase: hide every
         // arena prop, ring, floor, crowd, banner, screen and particle layer.

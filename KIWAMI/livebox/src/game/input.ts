@@ -48,6 +48,8 @@ class Input {
   private kLean = 0;
   private kDuck = 0;
   private attached = false;
+  // Camera events get a second, game-side debounce so noisy tracker frames cannot spam hits.
+  private lastCameraPunchAt = -Infinity;
 
   attachKeys() {
     if (this.attached) return;
@@ -81,6 +83,7 @@ class Input {
     this.source = s;
     this.frame.source = s;
     this.keys.clear();
+    this.lastCameraPunchAt = -Infinity;
   }
 
   update(dt: number) {
@@ -116,7 +119,12 @@ class Input {
       f.moveDir = ft.moveDir;
       f.bodyOk = ft.body;
       const p = tracker.drain();
-      if (p.length) this.punches.push(...p);
+      // Keep this as an event-rate guard only; it does not alter webcam motion recognition.
+      for (const event of p) {
+        if (event.t - this.lastCameraPunchAt < 650) continue;
+        this.lastCameraPunchAt = event.t;
+        this.punches.push(event);
+      }
       if (this.punches.length > 30) this.punches.splice(0, this.punches.length - 30);
     } else {
       const k = this.keys;

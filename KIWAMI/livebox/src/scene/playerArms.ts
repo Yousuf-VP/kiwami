@@ -18,6 +18,12 @@ class FistWorldProxy extends THREE.Object3D {
 export class PlayerArms {
   readonly system = new LiveboxArmSystem({
     mode: "tracked",
+    // The game has already accepted the punch at this point: avoid a large
+    // second wind-up, then bring the glove smoothly back to guard.
+    punch: { styles: {
+      jab: { windupDepth: 0.025, windupTime: 0.025, strikeTime: 0.080, impactTime: 0.016, retractTime: 0.20 },
+      cross: { windupDepth: 0.045, windupTime: 0.038, strikeTime: 0.100, impactTime: 0.020, retractTime: 0.25 },
+    } },
     glove: { primary: "#087fa8", label: "LIVEBOX" },
   });
   readonly group = this.system.group;

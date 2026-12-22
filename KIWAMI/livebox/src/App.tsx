@@ -120,19 +120,17 @@ export default function App() {
       {showLoading && <LoadingScreen onComplete={finishLoading} />}
       {showAuthGate && <AuthGate onAuthenticated={finishAuth} onContinueOffline={finishAuth} />}
       <div className="livebox-ui-theme">
-        <div className={`livebox-mobile-fullscreen ${screen === "menu" ? "is-menu" : ""}`}>
+        <div className={`livebox-mobile-fullscreen ${screen === "menu" ? "is-menu" : ""} ${screen === "playing" || screen === "paused" ? "is-game" : ""}`}>
           <button
             type="button"
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            title={fullscreenMessage || (isFullscreen ? "Exit fullscreen" : "Enter fullscreen")}
           >
             {isFullscreen ? (
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3m13 5v-5h5" /></svg>
             ) : (
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" /></svg>
             )}
-            <span>{isFullscreen ? "EXIT" : "FULL"}</span>
           </button>
           {fullscreenMessage && <span className="livebox-fullscreen-message" role="status">{fullscreenMessage}</span>}
         </div>

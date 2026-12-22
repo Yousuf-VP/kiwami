@@ -1,85 +1,22 @@
-/* KIWAMI mobile navigation + carousel overflow correction */
+/* KIWAMI mobile correction — final overrides for all earlier responsive layers */
 @media (max-width: 760px) {
-  .site-header {
-    z-index: 1000 !important;
-    left: 0;
-    right: 0;
-    width: 100%;
-    padding-left: max(10px, env(safe-area-inset-left));
-    padding-right: max(10px, env(safe-area-inset-right));
-  }
-  .site-header .navbar {
-    position: relative;
-    z-index: 1001;
-    width: 100% !important;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-  .menu-toggle {
-    position: relative;
-    z-index: 1003 !important;
-    display: flex !important;
-    flex: 0 0 48px !important;
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
-    min-height: 48px !important;
-    cursor: pointer;
-    pointer-events: auto !important;
-  }
-  .nav-links {
-    position: absolute !important;
-    top: calc(100% + 9px) !important;
-    left: 0 !important;
-    right: 0 !important;
-    z-index: 1002 !important;
-    display: none !important;
-    width: 100% !important;
-    max-height: min(68dvh, 430px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-sizing: border-box;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  .nav-links.open { display: flex !important; }
-  .nav-links .nav-link { min-height: 48px !important; }
-  .games-viewport {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    padding: 4px 0 18px !important;
-    box-sizing: border-box;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    scroll-padding-left: 0;
-  }
-  .games-track {
-    gap: 12px !important;
-    width: max-content !important;
-  }
-  .games-track > .game-card {
-    flex: 0 0 100% !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box;
-    scroll-snap-align: start;
-  }
-  .carousel-controls { display: flex !important; gap: 8px; }
-  .carousel-controls .circle-control {
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
-@media (max-width: 380px) {
-  .games-track > .game-card {
-    flex-basis: 100% !important;
-    width: 100% !important;
-    max-width: 100% !important;
-  }
+  .site-header { z-index: 9999 !important; left: 0 !important; right: 0 !important; width: 100% !important; box-sizing: border-box !important; padding-left: max(10px, env(safe-area-inset-left)) !important; padding-right: max(10px, env(safe-area-inset-right)) !important; }
+  .site-header .navbar { width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; overflow: visible !important; }
+  .site-header .navbar::before { pointer-events: none !important; }
+  #menuToggle { display: block !important; position: relative !important; z-index: 10001 !important; flex: 0 0 48px !important; width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important; padding: 0 !important; pointer-events: auto !important; touch-action: manipulation !important; cursor: pointer !important; }
+  #navLinks { position: absolute !important; top: calc(100% + 10px) !important; left: 0 !important; right: 0 !important; z-index: 10000 !important; display: none !important; width: 100% !important; max-height: min(68dvh, 430px) !important; overflow-y: auto !important; box-sizing: border-box !important; visibility: visible !important; opacity: 1 !important; transform: none !important; background: rgba(7,11,24,.97) !important; -webkit-backdrop-filter: blur(22px) !important; backdrop-filter: blur(22px) !important; pointer-events: auto !important; }
+  #navLinks.open { display: flex !important; }
+  #navLinks .nav-link { display: flex !important; align-items: center !important; min-height: 48px !important; width: 100% !important; box-sizing: border-box !important; }
+  .games-section { min-width: 0 !important; }
+  .games-viewport { display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 6px 0 22px !important; box-sizing: border-box !important; overflow-x: auto !important; overflow-y: visible !important; scroll-snap-type: x mandatory !important; scroll-padding-inline: 0 !important; -webkit-overflow-scrolling: touch !important; overscroll-behavior-x: contain !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  .games-track { display: flex !important; width: max-content !important; min-width: 100% !important; gap: 12px !important; transform: none !important; transition: none !important; }
+  .games-track > .game-card, .games-track > .game-card[data-marquee-clone] { display: flex !important; flex: 0 0 calc(100vw - 36px) !important; width: calc(100vw - 36px) !important; max-width: calc(100vw - 36px) !important; min-width: 0 !important; height: auto !important; box-sizing: border-box !important; flex-direction: column !important; overflow: hidden !important; margin: 0 !important; transform: none !important; scroll-snap-align: start !important; }
+  .games-track > [data-marquee-clone] { display: none !important; }
+  .games-track > .game-card *, .games-track > .game-card *::before, .games-track > .game-card *::after { box-sizing: border-box !important; }
+  .games-track > .game-card .game-card-content { display: flex !important; flex: 1 1 auto !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; padding: 16px !important; overflow-wrap: anywhere !important; }
+  .games-track > .game-card .game-card-topline { width: 100% !important; min-width: 0 !important; flex-wrap: wrap !important; }
+  .games-track > .game-card p { width: 100% !important; max-width: 100% !important; white-space: normal !important; overflow-wrap: anywhere !important; }
+  .games-track > .game-card .game-link { display: flex !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; align-self: stretch !important; box-sizing: border-box !important; }
+  .carousel-controls { display: flex !important; }
+  .carousel-controls .circle-control { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
 }

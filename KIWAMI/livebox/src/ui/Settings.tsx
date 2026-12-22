@@ -52,8 +52,8 @@ export default function Settings() {
   ];
 
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-[#03060d]/88 backdrop-blur-[3px]">
-      <div className="mx-auto max-w-4xl p-4 sm:p-8">
+    <div className="livebox-screen-fit livebox-settings-screen absolute inset-0 bg-[#03060d]/88 backdrop-blur-[3px]">
+      <div className="livebox-screen-content livebox-settings-content mx-auto max-w-4xl p-4 sm:p-8">
         <button onClick={() => { audio.back(); closeSettings(); }} className="font-display text-sm font-bold uppercase tracking-[0.3em] text-slate-400 hover:text-cyan-300">◀ Back (Esc)</button>
         <h2 className="mb-4 font-display text-5xl font-extrabold italic">SETTINGS</h2>
         <NavGroup horizontal className="mb-5 flex flex-wrap gap-2">
@@ -63,7 +63,7 @@ export default function Settings() {
           ))}
         </NavGroup>
 
-        <div className="anim-up space-y-3" key={tab}>
+        <div className="livebox-settings-panel anim-up space-y-3" key={tab}>
           {tab === "Graphics" && (
             <>
               <Label>Quality preset</Label>

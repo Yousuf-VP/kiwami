@@ -38,6 +38,8 @@ export class RealisticOpponent {
   private headKickV = 0;
   private chestKick = 0;
   private chestKickV = 0;
+  private appliedHeadKick = 0;
+  private appliedChestKick = 0;
 
   async load(parent: THREE.Scene, y: number, z: number, difficulty: OpponentDifficulty = "normal", model = MODEL_BY_DIFFICULTY[difficulty]) {
     if (this.loadedModel === model || this.loadingModel === model) return;
@@ -61,6 +63,7 @@ export class RealisticOpponent {
       this.headBone = fighter.rig.bone("Head");
       this.chestBone = fighter.rig.bone("Chest");
       this.headKick = this.headKickV = this.chestKick = this.chestKickV = 0;
+      this.appliedHeadKick = this.appliedChestKick = 0;
       fighter.scene.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(fighter.scene);
       const floorOffset = Number.isFinite(bounds.min.y) ? bounds.min.y : 0;
@@ -105,8 +108,8 @@ export class RealisticOpponent {
     // Add a small, purely visual head-and-shoulder recoil on accepted game hits.
     this.headKickV -= 0.9 + force * 0.75;
     this.chestKickV -= 0.28 + force * 0.22;
-    // Keep the opponent in its current guard/defense animation; the additive
-    // recoil above supplies the visual hit reaction without forcing an extreme lean.
+    // Preserve the original Lean reaction; the animation controller returns to Guard.
+    this.defense?.respond("Lean");
   }
 
   update(dt: number, x: number, z: number) {
@@ -131,6 +134,11 @@ export class RealisticOpponent {
     this.scene.position.x += this.recoilX;
     this.scene.rotation.z = this.twist;
     this.scene.rotation.x = this.pitch;
+    // Remove last frame's additive offsets before the mixer evaluates the pose.
+    // This prevents visual recoil from accumulating permanently on the bones.
+    if (this.headBone) this.headBone.rotation.x -= this.appliedHeadKick;
+    if (this.chestBone) this.chestBone.rotation.x -= this.appliedChestKick;
+    this.appliedHeadKick = this.appliedChestKick = 0;
     this.animation.update(dt);
 
     // Apply additive bone offsets after the GLB animation mixer so the
@@ -143,7 +151,13 @@ export class RealisticOpponent {
     this.chestKickV += -this.chestKick * hitSpring * dt;
     this.chestKickV *= hitDamping;
     this.chestKick += this.chestKickV * dt;
-    if (this.headBone) this.headBone.rotation.x += this.headKick;
-    if (this.chestBone) this.chestBone.rotation.x += this.chestKick;
+    if (this.headBone) {
+      this.headBone.rotation.x += this.headKick;
+      this.appliedHeadKick = this.headKick;
+    }
+    if (this.chestBone) {
+      this.chestBone.rotation.x += this.chestKick;
+      this.appliedChestKick = this.chestKick;
+    }
   }
 }

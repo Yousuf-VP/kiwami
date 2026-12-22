@@ -1,0 +1,85 @@
+/* KIWAMI mobile navigation + carousel overflow correction */
+@media (max-width: 760px) {
+  .site-header {
+    z-index: 1000 !important;
+    left: 0;
+    right: 0;
+    width: 100%;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  .site-header .navbar {
+    position: relative;
+    z-index: 1001;
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .menu-toggle {
+    position: relative;
+    z-index: 1003 !important;
+    display: flex !important;
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    cursor: pointer;
+    pointer-events: auto !important;
+  }
+  .nav-links {
+    position: absolute !important;
+    top: calc(100% + 9px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 1002 !important;
+    display: none !important;
+    width: 100% !important;
+    max-height: min(68dvh, 430px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .nav-links.open { display: flex !important; }
+  .nav-links .nav-link { min-height: 48px !important; }
+  .games-viewport {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding: 4px 0 18px !important;
+    box-sizing: border-box;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-padding-left: 0;
+  }
+  .games-track {
+    gap: 12px !important;
+    width: max-content !important;
+  }
+  .games-track > .game-card {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+    scroll-snap-align: start;
+  }
+  .carousel-controls { display: flex !important; gap: 8px; }
+  .carousel-controls .circle-control {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 380px) {
+  .games-track > .game-card {
+    flex-basis: 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

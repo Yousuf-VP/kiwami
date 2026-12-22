@@ -13,8 +13,10 @@ import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
 
 const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
-  low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 0.8, aa: false },
-  medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.0, aa: true },
+  // Keep the render buffer at or above native CSS resolution. Auto mode
+  // reduces scene cost before it ever considers sacrificing image clarity.
+  low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 1.0, aa: false },
+  medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.25, aa: true },
   high: { shadow: 2048, crowd: 1200, sweeps: true, dust: true, pr: 1.75, aa: true },
 };
 
@@ -140,8 +142,11 @@ class Engine {
     const g = settingsStore.get().graphics;
     const c = this.cfg();
     this.arena.setQuality(c, this.renderer);
-    const dpr = Math.min(window.devicePixelRatio || 1, c.pr) * (g === "auto" ? this.scale : 1);
-    const nextPixelRatio = Math.max(0.4, dpr);
+    // Never dynamically undersample below native resolution: that made the
+    // scene look soft on low-end devices. Auto mode changes scene effects and
+    // shadow cost instead, while keeping a crisp 1x minimum render buffer.
+    const dpr = Math.min(window.devicePixelRatio || 1, c.pr);
+    const nextPixelRatio = Math.max(1, dpr);
     if (Math.abs(nextPixelRatio - this.lastPixelRatio) > 0.001) {
       this.lastPixelRatio = nextPixelRatio;
       this.renderer.setPixelRatio(nextPixelRatio);
@@ -162,20 +167,18 @@ class Engine {
     if (s.graphics !== "auto") return;
     if (fps < 40) {
       this.goodT = 0;
-      if (this.scale > 0.6) this.scale = Math.max(0.6, this.scale - 0.1);
-      else if (this.tier !== "low") {
+      // Step down visual workload (shadows, moving spotlights, dust), not
+      // resolution. This preserves sharp text, edges and character detail.
+      if (this.tier !== "low") {
         this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) - 1];
-        this.scale = 0.85;
+        this.scale = 1;
+        this.applyQuality();
       }
-      this.applyQuality();
     } else if (fps > 57) {
       this.goodT += 1.5;
       if (this.goodT > 6) {
         this.goodT = 0;
-        if (this.scale < 1) {
-          this.scale = Math.min(1, this.scale + 0.05);
-          this.applyQuality();
-        } else if (this.tier !== "high" && !isMobile()) {
+        if (this.tier !== "high" && !isMobile()) {
           this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) + 1];
           this.applyQuality();
         }

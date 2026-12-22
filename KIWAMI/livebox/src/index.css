@@ -989,3 +989,33 @@ html, body, #root { width:100%; height:100%; min-height:0; }
   .livebox-hud-top-centre .font-display.text-3xl { font-size: 18px; }
   .livebox-hud-top-centre .font-display.text-7xl { font-size: 38px; }
 }
+
+
+/* Mobile-only fullscreen control; desktop layout remains untouched. */
+.livebox-mobile-fullscreen{display:none}
+@media(max-width:767px){
+  .livebox-mobile-fullscreen{
+    position:absolute;z-index:120;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));
+    display:flex;align-items:center;gap:8px;pointer-events:auto
+  }
+  .livebox-mobile-fullscreen.is-menu{right:max(76px,calc(env(safe-area-inset-right) + 76px))}
+  .livebox-mobile-fullscreen button{
+    display:flex;align-items:center;justify-content:center;gap:7px;min-width:68px;height:40px;padding:0 11px;
+    border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(5,9,18,.78);
+    color:#fff;font:800 9px/1 var(--font-body);letter-spacing:.16em;
+    box-shadow:0 8px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);touch-action:manipulation
+  }
+  .livebox-mobile-fullscreen button:active{transform:scale(.96);background:rgba(255,255,255,.16)}
+  .livebox-mobile-fullscreen svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .livebox-fullscreen-message{
+    position:absolute;top:48px;right:0;width:max-content;max-width:min(260px,78vw);padding:8px 10px;
+    border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(5,9,18,.94);
+    color:#e8edf5;font-size:10px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.3)
+  }
+}
+@media(max-width:380px){
+  .livebox-mobile-fullscreen{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+  .livebox-mobile-fullscreen.is-menu{right:max(68px,calc(env(safe-area-inset-right) + 68px))}
+  .livebox-mobile-fullscreen button{height:36px;min-width:60px;padding:0 9px}
+}

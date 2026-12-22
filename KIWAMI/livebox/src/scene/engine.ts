@@ -554,30 +554,37 @@ class Engine {
     // triggers a temporal-dead-zone ReferenceError and stops the render loop.
     const lockedSelector = screen === "select" && appStore.get().category === "play";
     if (inGame) {
-      const sm = 1 - Math.exp(-dt * 12);
+      // Smooth only the rendered camera response. Input recognition and control values
+      // remain untouched; the camera simply follows them with softer body-like inertia.
+      const sm = 1 - Math.exp(-dt * 8.5);
       this.camLean += (f.lean - this.camLean) * sm;
       this.camDuck += (f.duck - this.camDuck) * sm;
       const t = this.time;
       const sway = rm ? 0 : 1;
-      // Give body movement a visible, useful response while keeping the camera inside the ring.
-      const lateral = Math.max(-0.36, Math.min(0.36, this.camLean * 0.36));
+      const lateral = Math.max(-0.36, Math.min(0.36, this.camLean * 0.34));
       const crouch = Math.max(0, Math.min(0.46, this.camDuck * 0.46));
       const stepProgress = this.stepT > 0 ? 1 - this.stepT / 0.24 : 1;
       const step = this.stepT > 0 ? Math.sin(stepProgress * Math.PI) : 0;
+      // Low-amplitude, layered idle motion avoids a perfectly mechanical viewpoint.
+      const breathe = Math.sin(t * 1.35) * 0.004 + Math.sin(t * 0.62) * 0.003;
+      const drift = Math.sin(t * 0.78 + 0.4) * 0.004;
       pos.set(
-        lateral + Math.sin(t * 1.1) * 0.012 * sway + this.stepSide * step * 0.025,
-        RING.platY + 1.62 - crouch + Math.sin(t * 1.7) * 0.006 * sway + step * 0.02,
-        1.65 + Math.sin(t * 0.7) * 0.006 * sway - step * 0.12
+        lateral + drift * sway + this.stepSide * step * 0.022,
+        RING.platY + 1.62 - crouch + breathe * sway + step * 0.016,
+        1.65 + Math.sin(t * 0.58) * 0.004 * sway - step * 0.09
       );
-      tgt.set(lateral * 0.42, RING.platY + 1.47 - crouch * 0.4, -0.55);
-      roll = -this.camLean * (rm ? 0.035 : 0.11);
+      tgt.set(lateral * 0.42, RING.platY + 1.47 - crouch * 0.4 + breathe * 0.25, -0.55);
+      // Keep the horizon composed: only a restrained amount of visual roll.
+      roll = -this.camLean * (rm ? 0.025 : 0.065);
       targetFov = 64;
     } else {
       this.shotPose(screen, this.time, pos, tgt);
       targetFov = screen === "results" ? 46 : lockedSelector ? 34 : 50;
       targetOff = lockedSelector ? 0 : wide ? 0.17 : 0;
     }
-    const k = lockedSelector ? 1 : 1 - Math.exp(-dt * this.lamb);
+    // A slightly slower follow on the gameplay camera gives movement a natural settle.
+    const followRate = inGame ? 8.5 : this.lamb;
+    const k = lockedSelector ? 1 : 1 - Math.exp(-dt * followRate);
     if (lockedSelector) cam.position.copy(pos);
     else cam.position.lerp(pos, k);
     const prevQ = this.previousCameraQuaternion.copy(cam.quaternion);

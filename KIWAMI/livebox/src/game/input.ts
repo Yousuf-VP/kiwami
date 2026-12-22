@@ -10,6 +10,7 @@ export interface Glove {
   ext: number;
   up: boolean;
   speed: number;
+  wristRoll: number; // visual palm-plane roll, radians
 }
 export interface InputFrame {
   left: Glove;
@@ -24,7 +25,7 @@ export interface InputFrame {
   source: "camera" | "keyboard";
 }
 
-const mkGlove = (): Glove => ({ present: false, x: 0, y: -0.12, z: -0.52, fist: 0, ext: 1, up: false, speed: 0 });
+const mkGlove = (): Glove => ({ present: false, x: 0, y: -0.12, z: -0.52, fist: 0, ext: 1, up: false, speed: 0, wristRoll: 0 });
 
 class Input {
   source: "camera" | "keyboard" = "camera";
@@ -105,6 +106,7 @@ class Input {
         g.ext = h.ext;
         g.up = h.up;
         g.speed = h.speed;
+        g.wristRoll = h.wristRoll;
       };
       apply(f.left, ft.left, -1);
       apply(f.right, ft.right, 1);

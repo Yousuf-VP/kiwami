@@ -30,6 +30,8 @@ export class Arena {
   hot = 0;
   private screenT = 0;
   private cheerLight = 0;
+  private dynamicLighting = true;
+  private paintInterval = 0.12;
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     this.scene = scene;
@@ -246,6 +248,11 @@ export class Arena {
   setQuality(q: QualityCfg, renderer: THREE.WebGLRenderer) {
     renderer.shadowMap.enabled = q.shadow > 0;
     this.key.castShadow = q.shadow > 0;
+    this.dynamicLighting = q.sweeps;
+    this.paintInterval = q.sweeps ? 0.12 : 0.24;
+    // Volumetric-style beam meshes are decorative and expensive overdraw.
+    // Keep the static arena lighting and disable only their animation/rendering.
+    this.beams.forEach((beam) => (beam.visible = q.sweeps));
     if (q.shadow > 0 && this.key.shadow.mapSize.x !== q.shadow) {
       this.key.shadow.mapSize.set(q.shadow, q.shadow);
       this.key.shadow.map?.dispose();
@@ -264,23 +271,26 @@ export class Arena {
     this.flashV = Math.max(0, this.flashV - dt * 2.2);
     this.cheerLight = this.crowd.boost;
     this.led.offset.x = (time * 0.02) % 1;
-    // spotlights wander slightly
-    this.ringSpots.forEach((s, i) => {
-      s.target.position.x = Math.sin(time * 0.5 + i * 2) * 0.7;
-      s.target.position.z = Math.cos(time * 0.4 + i * 1.7) * 0.7;
-      s.intensity = 520 * (1 + this.flashV * 0.45);
-    });
+    // On low quality, retain the same static lighting but skip per-frame
+    // spotlight target motion and beam updates to reduce CPU/GPU overhead.
+    if (this.dynamicLighting) {
+      this.ringSpots.forEach((s, i) => {
+        s.target.position.x = Math.sin(time * 0.5 + i * 2) * 0.7;
+        s.target.position.z = Math.cos(time * 0.4 + i * 1.7) * 0.7;
+        s.intensity = 520 * (1 + this.flashV * 0.45);
+      });
+      this.beams.forEach((b, i) => {
+        const l = i === 0 ? this.key : this.ringSpots[i - 1];
+        b.lookAt(l.target.position);
+        (b.material as THREE.MeshBasicMaterial).opacity = 0.06 + this.flashV * 0.05;
+      });
+      this.sweeps.forEach((s, i) => {
+        const a = time * (0.25 + i * 0.07) + i * 3.1;
+        s.target.position.set(Math.sin(a) * 14, 3 + Math.sin(a * 2) * 2, Math.cos(a) * 14);
+        s.intensity = 380 + this.cheerLight * 380 + this.flashV * 450;
+      });
+    }
     this.key.intensity = 920 * (1 + this.flashV * 0.35);
-    this.beams.forEach((b, i) => {
-      const l = i === 0 ? this.key : this.ringSpots[i - 1];
-      b.lookAt(l.target.position);
-      (b.material as THREE.MeshBasicMaterial).opacity = 0.06 + this.flashV * 0.05;
-    });
-    this.sweeps.forEach((s, i) => {
-      const a = time * (0.25 + i * 0.07) + i * 3.1;
-      s.target.position.set(Math.sin(a) * 14, 3 + Math.sin(a * 2) * 2, Math.cos(a) * 14);
-      s.intensity = 380 + this.cheerLight * 380 + this.flashV * 450;
-    });
     this.rims[0].intensity = 2.6 + this.flashV * 0.65;
     this.rims[1].intensity = 1.9 + this.flashV * 0.45;
     this.banners.forEach((b, i) => {
@@ -297,7 +307,7 @@ export class Arena {
     }
     this.screenT -= dt;
     if (this.screenT <= 0) {
-      this.screenT = 0.12;
+      this.screenT = this.paintInterval;
       this.painter.paint(time, { ...info, hot: Math.min(1, this.crowd.boost) });
     }
   }

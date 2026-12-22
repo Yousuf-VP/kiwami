@@ -23,6 +23,23 @@ export default function App() {
   const host = useRef<HTMLDivElement>(null);
   const [showLoading, setShowLoading] = useState(true);
   const [showAuthGate, setShowAuthGate] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenMessage, setFullscreenMessage] = useState("");
+  const toggleFullscreen = useCallback(async () => {
+    const root = document.querySelector(".livebox-app-shell") as HTMLElement | null;
+    if (!root) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (root.requestFullscreen) {
+        await root.requestFullscreen();
+      } else {
+        setFullscreenMessage("Fullscreen is not supported by this browser.");
+      }
+    } catch {
+      setFullscreenMessage("Allow fullscreen in your browser to continue.");
+    }
+  }, []);
   const finishLoading = useCallback(() => { setShowLoading(false); setShowAuthGate(true); }, []);
   const finishAuth = useCallback(() => setShowAuthGate(false), []);
   const screen = useApp((s) => s.screen);
@@ -51,6 +68,12 @@ export default function App() {
       window.removeEventListener("keydown", unlock);
     };
   }, [showLoading]);
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
 
   useEffect(() => {
     document.documentElement.style.fontSize = 16 * ui + "px";
@@ -97,6 +120,22 @@ export default function App() {
       {showLoading && <LoadingScreen onComplete={finishLoading} />}
       {showAuthGate && <AuthGate onAuthenticated={finishAuth} onContinueOffline={finishAuth} />}
       <div className="livebox-ui-theme">
+        <div className={`livebox-mobile-fullscreen ${screen === "menu" ? "is-menu" : ""}`}>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            title={fullscreenMessage || (isFullscreen ? "Exit fullscreen" : "Enter fullscreen")}
+          >
+            {isFullscreen ? (
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3m13 5v-5h5" /></svg>
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" /></svg>
+            )}
+            <span>{isFullscreen ? "EXIT" : "FULL"}</span>
+          </button>
+          {fullscreenMessage && <span className="livebox-fullscreen-message" role="status">{fullscreenMessage}</span>}
+        </div>
         {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
         {screen === "menu" && <Menu />}
         {screen === "select" && <SelectPanel />}

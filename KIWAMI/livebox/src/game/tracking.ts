@@ -834,6 +834,13 @@ class Tracker {
     for (const c of this.canvases) {
       const ctx = c.getContext("2d");
       if (!ctx) continue;
+      // Match the canvas backing dimensions to the real camera frame.
+      // This keeps the video and all MediaPipe landmarks in one undistorted
+      // coordinate space on desktop webcams with non-4:3 aspect ratios.
+      const sourceW = video.videoWidth || 640;
+      const sourceH = video.videoHeight || 480;
+      if (c.width !== sourceW) c.width = sourceW;
+      if (c.height !== sourceH) c.height = sourceH;
       const w = c.width;
       const h = c.height;
       ctx.save();

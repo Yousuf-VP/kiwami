@@ -42,12 +42,14 @@ export interface Settings {
   master: number;
   music: number;
   sfx: number;
+  commentary: boolean;
   mute: boolean;
   reducedMotion: boolean;
   uiScale: number;
   highContrast: boolean;
   clearIndicators: boolean;
   impactEffects: boolean;
+  experimentalOpponent: "auto" | "classic" | "boxer1" | "boxer2" | "boxer3" | "boxer4";
   playerName: string;
 }
 
@@ -56,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraId: "",
   mirror: true,
   showPiP: true,
-  difficulty: "normal",
+  difficulty: "easy",
   sessionSec: 60,
   restSec: 20,
   rounds: 3,
@@ -65,12 +67,14 @@ export const DEFAULT_SETTINGS: Settings = {
   master: 0.8,
   music: 0.5,
   sfx: 0.8,
+  commentary: true,
   mute: false,
   reducedMotion: false,
   uiScale: 1,
   highContrast: false,
   clearIndicators: false,
   impactEffects: false,
+  experimentalOpponent: "auto",
   playerName: "PLAYER ONE",
 };
 
@@ -158,6 +162,7 @@ export interface ResultData {
   record: SessionRecord;
   personalBest: boolean;
   previousBest: number;
+  cloudSave?: "pending" | "saved" | "sign-in-required" | "error";
 }
 
 export interface Prompt {
@@ -187,6 +192,7 @@ export interface HudState {
   ratingPct: number;
   sessionProgress: number;
   combo: number;
+  hitCombo: number;
   punchCount: number;
   accuracy: number;
   coordination: number;
@@ -215,6 +221,7 @@ export const EMPTY_HUD: HudState = {
   ratingPct: 0,
   sessionProgress: 0,
   combo: 0,
+  hitCombo: 0,
   punchCount: 0,
   accuracy: 100,
   coordination: 0,
@@ -244,7 +251,7 @@ function save(key: string, v: unknown) {
   }
 }
 
-export const settingsStore = createStore<Settings>({ ...DEFAULT_SETTINGS, ...load<Partial<Settings>>("livebox.settings", {}) });
+export const settingsStore = createStore<Settings>({ ...DEFAULT_SETTINGS, ...(() => { const saved = load<Partial<Settings>>("livebox.settings", {}); return saved.experimentalOpponent === "legacy" ? { ...saved, experimentalOpponent: "auto" as const } : saved; })() });
 settingsStore.subscribe(() => save("livebox.settings", settingsStore.get()));
 export const useSettings = <R,>(sel: (s: Settings) => R) => useStore(settingsStore, sel);
 

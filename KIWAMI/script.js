@@ -46,49 +46,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
   const siteHeader = document.getElementById("siteHeader");
-  const menuToggle = document.getElementById("menuToggle");
-  const navLinks = document.getElementById("navLinks");
-  const allNavLinks = document.querySelectorAll(".nav-link");
-
-  /* -------------------------
-     MOBILE NAVIGATION
-  ------------------------- */
-
-  function closeMenu() {
-    if (!navLinks || !menuToggle) return;
-
-    navLinks.classList.remove("open");
-    menuToggle.classList.remove("open");
-    menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open navigation");
-  }
-
-  if (menuToggle && navLinks) {
-    menuToggle.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("open");
-
-      menuToggle.classList.toggle("open", isOpen);
-      menuToggle.setAttribute("aria-expanded", String(isOpen));
-      menuToggle.setAttribute(
-        "aria-label",
-        isOpen ? "Close navigation" : "Open navigation"
-      );
-    });
-
-    allNavLinks.forEach(link => {
-      link.addEventListener("click", closeMenu);
-    });
-
-    document.addEventListener("click", event => {
-      if (
-        navLinks.classList.contains("open") &&
-        !navLinks.contains(event.target) &&
-        !menuToggle.contains(event.target)
-      ) {
-        closeMenu();
-      }
-    });
-  }
 
   /* -------------------------
      HEADER SCROLL EFFECT
@@ -177,7 +134,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // Keep one authoritative set of cards; clones only create the seamless loop.
     gamesTrack.querySelectorAll("[data-marquee-clone]").forEach(clone => clone.remove());
     const originalCards = Array.from(gamesTrack.querySelectorAll(".game-card"));
-    const clones = originalCards.map(card => {
+    const mobileCarousel = window.matchMedia("(max-width: 760px)").matches;
+    const clones = mobileCarousel ? [] : originalCards.map(card => {
       const clone = card.cloneNode(true);
       clone.setAttribute("data-marquee-clone", "true");
       clone.setAttribute("aria-hidden", "true");
@@ -225,6 +183,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const step = first.getBoundingClientRect().width +
         (parseFloat(window.getComputedStyle(first).marginRight) || 0);
       if (!step) return;
+      if (mobileCarousel) {
+        gamesViewport.scrollBy({ left: direction * step, behavior: "smooth" });
+        return;
+      }
       offset = ((offset + direction * step) % Math.max(cycleWidth, 1) + Math.max(cycleWidth, 1)) % Math.max(cycleWidth, 1);
       pauseUntil = performance.now() + 1800;
       renderTrack();
@@ -261,7 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       lastMotionFrame = now;
 
-      if (!reduceGameMotion && !focused && !pointerInsideCarousel && now >= pauseUntil && cycleWidth > 0) {
+      if (!mobileCarousel && !reduceGameMotion && !focused && !pointerInsideCarousel && now >= pauseUntil && cycleWidth > 0) {
         offset = (offset + pixelsPerSecond * delta) % cycleWidth;
         renderTrack();
       }
@@ -287,7 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    if (!reduceGameMotion) frameRequest = requestAnimationFrame(animate);
+    if (!mobileCarousel && !reduceGameMotion) frameRequest = requestAnimationFrame(animate);
   }
 
   /* SHARED 3D PANEL INPUT: mouse, hand tracking, and touch */

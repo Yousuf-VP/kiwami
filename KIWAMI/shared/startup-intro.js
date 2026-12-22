@@ -1,0 +1,1 @@
+(()=>{"use strict";const intro=document.getElementById("kiwami-startup-intro");if(!intro)return;const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;const hold=reduced?650:3300;const fade=reduced?250:850;window.setTimeout(()=>{intro.classList.add("is-leaving");window.setTimeout(()=>intro.remove(),fade+60)},hold);})();

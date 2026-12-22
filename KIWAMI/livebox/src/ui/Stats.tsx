@@ -28,8 +28,8 @@ export default function Stats() {
   const back = () => { audio.back(); if (from === "results") go("results"); else go("menu"); };
 
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-[#03060d]/88 backdrop-blur-[3px]">
-      <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-8">
+    <div className="livebox-screen-fit livebox-stats-screen absolute inset-0 bg-[#03060d]/88 backdrop-blur-[3px]">
+      <div className="livebox-screen-content livebox-stats-content mx-auto max-w-6xl space-y-4 p-4 sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <button onClick={back} className="font-display text-sm font-bold uppercase tracking-[0.3em] text-slate-400 hover:text-cyan-300">◀ Back</button>

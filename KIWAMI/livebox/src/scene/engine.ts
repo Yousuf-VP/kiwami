@@ -8,6 +8,7 @@ import { appStore, hudStore, settingsStore, type Graphics } from "../game/store"
 import { input } from "../game/input";
 import { session, type SessionEvent } from "../game/session";
 import { audio } from "../game/audio";
+import { commentary } from "../game/commentary";
 import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
 
@@ -16,7 +17,6 @@ const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: bo
   medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.0, aa: true },
   high: { shadow: 2048, crowd: 1200, sweeps: true, dust: true, pr: 1.75, aa: true },
 };
-const TIER_ORDER: ("low" | "medium" | "high")[] = ["low", "medium", "high"];
 
 const isMobile = () => matchMedia("(pointer: coarse)").matches || innerWidth < 720;
 
@@ -51,6 +51,10 @@ class Engine {
   private perfT = 0;
   private tmpV = new THREE.Vector3();
   private tmpV2 = new THREE.Vector3();
+  private cameraTarget = new THREE.Vector3();
+  private previousCameraQuaternion = new THREE.Quaternion();
+  private desiredCameraQuaternion = new THREE.Quaternion();
+  private lastPixelRatio = 0;
   private cheerSfxT = 0;
   private camLean = 0;
   private readonly punchRay = new THREE.Raycaster();
@@ -64,6 +68,11 @@ class Engine {
   private stepT = 0;
   private stepSide: -1 | 1 = 1;
   private fpsShown = 60;
+  private selectorStageOnly = false;
+  private arenaBackground: THREE.Color | THREE.Texture | null = null;
+  private arenaFog: THREE.Fog | THREE.FogExp2 | null = null;
+  private selectorVisibility = new Map<THREE.Object3D, boolean>();
+  private selectorBackground: THREE.Texture | null = null;
 
   mount(container: HTMLElement) {
     if (this.container === container) return;
@@ -87,16 +96,24 @@ class Engine {
     cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,0.2) 100%),linear-gradient(180deg,rgba(0,0,0,0.12),transparent 16%,transparent 84%,rgba(0,0,0,0.16));";
     container.appendChild(cinematic);
     this.arena = new Arena(this.scene, r);
+    this.arenaBackground = this.scene.background as THREE.Color | THREE.Texture | null;
+    this.arenaFog = this.scene.fog;
+    // Load the user-provided selector backdrop independently of the arena.
+    new THREE.TextureLoader().load("/assets/backdrop.jpg", (texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      this.selectorBackground = texture;
+      if (this.selectorStageOnly) this.scene.background = texture;
+    }, undefined, (error) => console.warn("[LIVEBOX] Selector backdrop failed to load; using black fallback:", error));
     // boxer
     this.boxer.root.position.set(0, RING.platY, this.boxer.baseZ);
     this.scene.add(this.boxer.root);
-    void this.realistic.load(this.scene, RING.platY, -0.4).then(() => {
-      this.fallbackInjuries.reset();
-      this.boxer.root.visible = false;
-    }).catch((error) => console.error("LIVEBOX realistic opponent failed to load:", error));
+    // Keep the procedural legacy boxer out of the character showcase.
+    // The selected GLB is loaded on demand when the menu/game screen determines
+    // the active difficulty, avoiding a flash of the old raw figure.
     // camera + first person arms
     this.scene.add(this.camera);
     this.camera.add(this.arms.group);
+    void this.arms.load().catch((error) => console.error("LIVEBOX player arm GLB failed to load; keeping tracked fallback:", error));
     this.scene.add(this.fx.points, this.markers.group);
     // First-person gloves are gameplay-only; menus use the arena presentation.
     this.arms.setVisible(false);
@@ -128,7 +145,11 @@ class Engine {
     const c = this.cfg();
     this.arena.setQuality(c, this.renderer);
     const dpr = Math.min(window.devicePixelRatio || 1, c.pr) * (g === "auto" ? this.scale : 1);
-    this.renderer.setPixelRatio(Math.max(0.4, dpr));
+    const nextPixelRatio = Math.max(0.4, dpr);
+    if (Math.abs(nextPixelRatio - this.lastPixelRatio) > 0.001) {
+      this.lastPixelRatio = nextPixelRatio;
+      this.renderer.setPixelRatio(nextPixelRatio);
+    }
     this.resize();
     appStore.set({ perf: { ...appStore.get().perf, quality: g === "auto" ? `AUTO·${this.tier.toUpperCase()}` : g.toUpperCase(), scale: Math.round(dpr * 100) / 100 } });
   }
@@ -194,10 +215,12 @@ class Engine {
 
   /* ---------- session events ---------- */
   private onEvent(e: SessionEvent) {
+    commentary.say(e);
     const b = this.boxer;
     const rm = settingsStore.get().reducedMotion;
     switch (e.t) {
       case "attack":
+        this.arms.triggerMove(e.hand, e.style);
         // Short alternating lead-foot lunge, shared by keyboard and camera punches.
         this.stepT = 0.24;
         this.stepSide = this.stepSide === 1 ? -1 : 1;
@@ -292,6 +315,15 @@ class Engine {
       target.set(0, RING.platY + 1.5, -0.7);
       return;
     }
+    if (screen === "select" && appStore.get().category === "play") {
+      // Locked-off, tight half-body portrait. The camera is composed around
+      // the opponent's upper body (head through waist), not the full ring or
+      // full-body character. The UI name remains on the left; boxer fills the
+      // right side. This is a fixed shot, not an animated push-in.
+      pos.set(2.55, RING.platY + 1.62, 1.18);
+      target.set(1.12, RING.platY + 1.38, -0.4);
+      return;
+    }
     const D = 11;
     const idx = Math.floor(tt / D) % 4;
     const l = tt % D;
@@ -313,6 +345,11 @@ class Engine {
 
   /* ---------- main loop ---------- */
   private frame() {
+    // Skip GPU work while the tab is hidden; update the timer so resume has no giant delta.
+    if (document.hidden) {
+      this.clock.update();
+      return;
+    }
     this.clock.update();
     let dt = this.clock.getDelta();
     dt = Math.min(dt, 0.1);
@@ -321,6 +358,29 @@ class Engine {
     const rm = set.reducedMotion;
     const app = appStore.get();
     const screen = app.screen;
+    const selectorStageOnly = screen === "select" && app.category === "play";
+    if (selectorStageOnly !== this.selectorStageOnly) {
+      this.selectorStageOnly = selectorStageOnly;
+      this.scene.background = selectorStageOnly ? (this.selectorBackground ?? new THREE.Color(0x000000)) : this.arenaBackground;
+      this.scene.fog = selectorStageOnly ? null : this.arenaFog;
+      if (selectorStageOnly) {
+        // The fighter selector is an isolated character showcase: hide every
+        // arena prop, ring, floor, crowd, banner, screen and particle layer.
+        // Preserve scene lights, camera and the selected GLB so the model
+        // remains fully lit against a genuinely black background.
+        this.selectorVisibility.clear();
+        for (const child of this.scene.children) {
+          this.selectorVisibility.set(child, child.visible);
+          child.visible = child === this.camera || child instanceof THREE.Light || child === this.realistic.scene;
+        }
+      } else {
+        // Restore the complete arena exactly as it was before entering select.
+        for (const [child, wasVisible] of this.selectorVisibility) {
+          if (child.parent === this.scene) child.visible = wasVisible;
+        }
+        this.selectorVisibility.clear();
+      }
+    }
     const playing = screen === "playing";
     const inGame = playing || screen === "paused";
     // Never show the player's first-person arms in menus, setup, pause or results.
@@ -331,6 +391,12 @@ class Engine {
       const prev = this.lastScreen;
       this.lastScreen = screen;
       this.screenT = 0;
+      if (screen === "calibration" || screen === "playing") {
+        const opponentDifficulty = screen === "calibration" ? settingsStore.get().difficulty : session.diff;
+        const selectedModel = set.experimentalOpponent === "auto" ? undefined : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+        void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, selectedModel)
+          .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
+      }
       if (inGame && prev !== "paused" && prev !== "playing") {
         this.lamb = 2.2;
         b.autoIdle = false;
@@ -381,9 +447,50 @@ class Engine {
       b.baseZ = -0.4;
     } else {
       b.baseZ = -0.7;
+      // Stage the real opponent on the right side of the cinematic selector.
+      b.root.position.x = screen === "select" && app.category === "play" ? 1.55 : 0;
     }
-    if (!(screen === "paused")) b.update(dt, this.time);
-    if (this.realistic.ready) this.realistic.update(dt, b.root.position.x, b.root.position.z);
+    // Menu/showcase screens follow the difficulty saved in Settings. Only an
+    // active match uses session.diff, so returning to the main menu cannot
+    // leave the previous match's opponent on the arena stage.
+    const isMatchScreen = playing || screen === "paused" || screen === "results";
+    const selectedDifficulty = isMatchScreen ? session.diff : set.difficulty;
+    const difficultyRosterModel = ({ easy: "boxer1.glb", normal: "boxer2.glb", hard: "boxer3.glb", impossible: "boxer4.glb" } as const)[selectedDifficulty];
+    // The main-menu arena and cinematic selector always showcase the saved
+    // difficulty roster model. Developer overrides are gameplay/testing only.
+    const isDifficultyShowcase = screen === "menu" || (screen === "select" && app.category === "play") || screen === "calibration";
+    const activeOpponentModel = isDifficultyShowcase || set.experimentalOpponent === "auto"
+      ? difficultyRosterModel
+      : set.experimentalOpponent === "classic" ? "boxer-red.glb" : `${set.experimentalOpponent}.glb`;
+    // Never expose the old procedural/raw boxer while a roster GLB is loading.
+    // Keep the currently loaded GLB visible until its replacement is ready, so
+    // switching difficulty cannot flash the legacy figure or briefly go blank.
+    if (this.realistic.scene) this.realistic.scene.visible = true;
+    b.root.visible = false;
+    // The legacy procedural boxer is hidden; only simulate it in screens that\n    // still consume its movement/head transforms.\n    if (playing || screen === "results") b.update(dt, this.time);
+    if (this.realistic.loadedModel !== activeOpponentModel) {
+      // Keep the difficulty metadata passed to the loader aligned with
+      // the actual roster model. The main menu uses saved settings; gameplay
+      // uses the difficulty locked into the active session.
+      const opponentDifficulty = isMatchScreen ? session.diff : set.difficulty;
+      void this.realistic.load(this.scene, RING.platY, -0.4, opponentDifficulty, activeOpponentModel)
+        .catch((error) => console.error("LIVEBOX opponent model load failed:", error));
+    }
+    if (this.realistic.ready) {
+      // GLB assets can be added after the selector's one-time scene isolation.
+      // Reassert visibility so the selected roster model never remains hidden.
+      if (selectorStageOnly && this.realistic.scene) {
+        this.realistic.scene.visible = true;
+        this.realistic.scene.traverse((node) => { node.visible = true; });
+      }
+      // The hidden procedural boxer still runs its own idle simulation in
+      // menus. Never use its animated root position to drive the GLB preview:
+      // that leaked tiny legacy movements into the selector and made the
+      // character visibly jitter. The selector uses a constant stage anchor.
+      const previewX = selectorStageOnly ? 1.55 : b.root.position.x;
+      const previewZ = selectorStageOnly ? -0.4 : b.root.position.z;
+      this.realistic.update(dt, previewX, previewZ);
+    }
     if (playing || screen === "results") {
       (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
     }
@@ -438,7 +545,7 @@ class Engine {
         const hit = hits.find(({ object }) => object.visible && object instanceof THREE.Mesh);
         if (!hit || !(hit.object instanceof THREE.Mesh)) return false;
         const name = hit.object.material?.name;
-        return name === "Skin" || name === "Hair" || name === "Eye" || name === "Iris" || name === "Jersey" || name === "Piping" || name === "Binding" || name === "Gold";
+        return name === "Skin" || name === "Hair" || name === "Eye" || name === "Eyes" || name === "Satin" || name === "Iris" || name === "Jersey" || name === "Piping" || name === "Binding" || name === "Gold";
       }
       this.punchSphere.set(this.boxer.headWorld(this.punchAim), 0.14);
       if (this.punchRay.ray.intersectsSphere(this.punchSphere)) return true;
@@ -454,8 +561,11 @@ class Engine {
     let targetOff = 0;
     const wide = (this.container?.clientWidth || innerWidth) > 900;
     const pos = this.tmpV2;
-    const tgt = new THREE.Vector3();
+    const tgt = this.cameraTarget;
     let roll = 0;
+    // Declare before the screen branch: using this below its declaration
+    // triggers a temporal-dead-zone ReferenceError and stops the render loop.
+    const lockedSelector = screen === "select" && appStore.get().category === "play";
     if (inGame) {
       const sm = 1 - Math.exp(-dt * 12);
       this.camLean += (f.lean - this.camLean) * sm;
@@ -463,30 +573,32 @@ class Engine {
       const t = this.time;
       const sway = rm ? 0 : 1;
       // Give body movement a visible, useful response while keeping the camera inside the ring.
-      const lateral = Math.max(-0.48, Math.min(0.48, this.camLean * 0.48));
-      const crouch = Math.max(0, Math.min(0.58, this.camDuck * 0.58));
+      const lateral = Math.max(-0.36, Math.min(0.36, this.camLean * 0.36));
+      const crouch = Math.max(0, Math.min(0.46, this.camDuck * 0.46));
       const stepProgress = this.stepT > 0 ? 1 - this.stepT / 0.24 : 1;
       const step = this.stepT > 0 ? Math.sin(stepProgress * Math.PI) : 0;
       pos.set(
         lateral + Math.sin(t * 1.1) * 0.012 * sway + this.stepSide * step * 0.025,
-        RING.platY + 1.65 - crouch + Math.sin(t * 1.7) * 0.008 * sway + step * 0.025,
-        1.8 + Math.sin(t * 0.7) * 0.008 * sway - step * 0.16
+        RING.platY + 1.62 - crouch + Math.sin(t * 1.7) * 0.006 * sway + step * 0.02,
+        1.65 + Math.sin(t * 0.7) * 0.006 * sway - step * 0.12
       );
-      tgt.set(lateral * 0.55, RING.platY + 1.48 - crouch * 0.48, -0.4);
-      roll = -this.camLean * (rm ? 0.06 : 0.17);
-      targetFov = 66;
+      tgt.set(lateral * 0.42, RING.platY + 1.47 - crouch * 0.4, -0.55);
+      roll = -this.camLean * (rm ? 0.035 : 0.11);
+      targetFov = 64;
     } else {
       this.shotPose(screen, this.time, pos, tgt);
-      targetFov = screen === "results" ? 46 : 50;
-      targetOff = wide ? 0.17 : 0;
+      targetFov = screen === "results" ? 46 : lockedSelector ? 34 : 50;
+      targetOff = lockedSelector ? 0 : wide ? 0.17 : 0;
     }
-    const k = 1 - Math.exp(-dt * this.lamb);
-    cam.position.lerp(pos, k);
-    const prevQ = cam.quaternion.clone();
+    const k = lockedSelector ? 1 : 1 - Math.exp(-dt * this.lamb);
+    if (lockedSelector) cam.position.copy(pos);
+    else cam.position.lerp(pos, k);
+    const prevQ = this.previousCameraQuaternion.copy(cam.quaternion);
     cam.lookAt(tgt);
     cam.rotateZ(roll);
-    const desiredQ = cam.quaternion.clone();
-    cam.quaternion.copy(prevQ).slerp(desiredQ, k);
+    const desiredQ = this.desiredCameraQuaternion.copy(cam.quaternion);
+    if (lockedSelector) cam.quaternion.copy(desiredQ);
+    else cam.quaternion.copy(prevQ).slerp(desiredQ, k);
     this.camera.position.copy(cam.position);
     this.camera.quaternion.copy(cam.quaternion);
     // Apply to the rendered camera only, so recoil never feeds the follow rig.
@@ -500,8 +612,13 @@ class Engine {
       this.punchShakeAge += dt;
       if (this.punchShakeAge >= 0.22) this.punchShake = 0;
     }
-    this.fov += (targetFov - this.fov) * Math.min(1, dt * 2.5);
-    this.offX += (targetOff - this.offX) * Math.min(1, dt * 2.5);
+    if (lockedSelector) {
+      this.fov = targetFov;
+      this.offX = 0;
+    } else {
+      this.fov += (targetFov - this.fov) * Math.min(1, dt * 2.5);
+      this.offX += (targetOff - this.offX) * Math.min(1, dt * 2.5);
+    }
     this.updateView(Math.abs(this.offX) < 0.001);
     // first-person blend metric
     this.fpBlend = inGame ? Math.max(0, 1 - cam.position.distanceTo(pos) / 1.5) : Math.max(0, this.fpBlend - dt * 4);

@@ -37,6 +37,30 @@ function folds(c: Ctx, w: number, h: number, n: number) {
     soft(c, 0, 0, 1, "rgba(0,0,0,.28)"); soft(c, 1.1, 0, 1, "rgba(255,255,255,.16)"); c.restore();
   }
 }
+/** Polished black-metal outer arena floor with subtle brushed microtexture. */
+export function arenaFloorMaterial() {
+  const brushed = paint(1024, 1024, c => {
+    c.fillStyle = "#777";
+    c.fillRect(0, 0, 1024, 1024);
+    for (let i = 0; i < 6200; i++) {
+      c.fillStyle = Math.random() > .5 ? "#ffffff16" : "#00000018";
+      c.fillRect(Math.random() * 1024, Math.random() * 1024, 90 + Math.random() * 260, .45 + Math.random() * .55);
+    }
+    grain(c, 10);
+  }, true);
+  brushed.repeat.set(5, 5);
+  return new T.MeshPhysicalMaterial({
+    color: 0x090c12,
+    roughness: .2,
+    metalness: .94,
+    bumpMap: brushed,
+    bumpScale: .00022,
+    clearcoat: .82,
+    clearcoatRoughness: .14,
+    envMapIntensity: 1.35
+  });
+}
+
 export function surfaces() {
   const mat = (p: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial(p);
   const brushed = paint(512, 512, c => {

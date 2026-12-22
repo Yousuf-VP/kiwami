@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { appStore, go, useApp, useSettings } from "./game/store";
 import { engine } from "./scene/engine";
 import { audio } from "./game/audio";
@@ -16,9 +16,15 @@ import Pause from "./ui/Pause";
 import Results from "./ui/Results";
 import Stats from "./ui/Stats";
 import Settings from "./ui/Settings";
+import LoadingScreen from "./ui/LoadingScreen";
+import AuthGate from "./ui/AuthGate";
 
 export default function App() {
   const host = useRef<HTMLDivElement>(null);
+  const [showLoading, setShowLoading] = useState(true);
+  const [showAuthGate, setShowAuthGate] = useState(false);
+  const finishLoading = useCallback(() => { setShowLoading(false); setShowAuthGate(true); }, []);
+  const finishAuth = useCallback(() => setShowAuthGate(false), []);
   const screen = useApp((s) => s.screen);
   const gpuWarn = useApp((s) => s.gpuWarn);
   const ui = useSettings((s) => s.uiScale);
@@ -26,11 +32,17 @@ export default function App() {
   const rm = useSettings((s) => s.reducedMotion);
 
   useEffect(() => {
+    if (showLoading) return;
     if (host.current) engine.mount(host.current);
     input.attachKeys();
     (window as unknown as Record<string, unknown>).__livebox = { engine, session, tracker, input, appStore, flow, settingsStore };
     const unlock = () => {
+      // Browsers only allow audible autoplay after a user gesture.
+      // Unlock the audio engine and explicitly resume the menu track on the
+      // first interaction anywhere in the app, not only when PLAY is pressed.
       audio.init();
+      const currentScreen = appStore.get().screen;
+      audio.setMusic(currentScreen === "playing" || currentScreen === "paused" ? "game" : "menu");
     };
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("keydown", unlock);
@@ -38,7 +50,7 @@ export default function App() {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
     };
-  }, []);
+  }, [showLoading]);
 
   useEffect(() => {
     document.documentElement.style.fontSize = 16 * ui + "px";
@@ -80,17 +92,27 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#03060d] text-white">
+    <div className="livebox-app-shell relative w-full overflow-hidden bg-[#03060d] text-white">
       <div ref={host} className="absolute inset-0" />
-      {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
-      {screen === "menu" && <Menu />}
-      {screen === "select" && <SelectPanel />}
-      {screen === "calibration" && <Calibration />}
-      {(screen === "playing" || screen === "paused") && <Hud />}
-      {screen === "paused" && <Pause />}
-      {screen === "results" && <Results />}
-      {screen === "stats" && <Stats />}
-      {screen === "settings" && <Settings />}
+      {showLoading && <LoadingScreen onComplete={finishLoading} />}
+      {showAuthGate && <AuthGate onAuthenticated={finishAuth} onContinueOffline={finishAuth} />}
+      <div className="livebox-ui-theme">
+        {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
+        {screen === "menu" && <Menu />}
+        {screen === "select" && <SelectPanel />}
+        {screen === "calibration" && <Calibration />}
+        {(screen === "playing" || screen === "paused") && <Hud />}
+        {screen === "paused" && <Pause />}
+        {screen === "results" && <Results />}
+        {screen === "stats" && <Stats />}
+        {screen === "settings" && <Settings />}
+      </div>
+      <div
+        className="livebox-copyright"
+        aria-label="Copyright notice"
+      >
+        © 2026 KIWAMI. All rights reserved.
+      </div>
     </div>
   );
 }

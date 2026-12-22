@@ -1,11 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p livebox/src/boxer-kit livebox/public/Models
+mkdir -p livebox/src/boxer-kit livebox/public/Models livebox/public/assets
+if [ -f assets/kiwami-logo.png ]; then cp assets/kiwami-logo.png livebox/public/assets/kiwami-logo.png; else echo "Missing KIWAMI studio logo: assets/kiwami-logo.png" >&2; exit 1; fi
+if [ -f assets/backdrop.jpg ]; then cp assets/backdrop.jpg livebox/public/assets/backdrop.jpg; else echo "Missing selector backdrop: assets/backdrop.jpg" >&2; exit 1; fi
+if [ -f assets/liveboxin.jpg ]; then cp assets/liveboxin.jpg livebox/public/assets/liveboxin.jpg; else echo "Missing LIVEBOX sign-in background: assets/liveboxin.jpg" >&2; exit 1; fi
 if [ -f assets/spectators.gif ]; then mkdir -p livebox/public/assets && cp assets/spectators.gif livebox/public/assets/spectators.gif; fi
 unzip -o realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
-cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts livebox/src/boxer-kit/
+# Keep committed boxer-kit sources authoritative; only fill files that are not already present.
+for source in /tmp/livebox-boxer/LIVEBOX/Source/*.ts; do
+  target="livebox/src/boxer-kit/$(basename "$source")"
+  if [ ! -f "$target" ]; then cp "$source" "$target"; fi
+done
 cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb livebox/public/Models/
+# Install the authored first-person player arms and embedded PBR materials/animations.
+if [ -f assets/player-arms.glb ]; then
+  cp assets/player-arms.glb livebox/public/Models/player-arms.glb
+else
+  echo "Missing player arm model: assets/player-arms.glb" >&2
+  exit 1
+fi
+# Install the four difficulty-specific opponent models uploaded to KIWAMI/assets.
+for i in 1 2 3 4; do
+  if [ -f "assets/boxer${i}.glb" ]; then
+    cp "assets/boxer${i}.glb" "livebox/public/Models/boxer${i}.glb"
+  else
+    echo "Missing opponent model: assets/boxer${i}.glb" >&2
+    exit 1
+  fi
+done
 unzip -o assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d livebox
+# Extract the eight authored cosmetic glove GLBs and preview thumbnails.
+rm -rf /tmp/livebox-glove-pack
+mkdir -p /tmp/livebox-glove-pack livebox/public/Gloves livebox/public/GloveThumbnails
+unzip -o assets/3d-boxing-glove-generation.zip 'public/GLB/*' 'public/THUMBNAILS/*' -d /tmp/livebox-glove-pack
+cp /tmp/livebox-glove-pack/public/GLB/*.glb livebox/public/Gloves/
+cp /tmp/livebox-glove-pack/public/THUMBNAILS/*.png livebox/public/GloveThumbnails/
+echo "[LIVEBOX] Cosmetic glove models extracted: 8"
+echo "[LIVEBOX] Glove preview thumbnails extracted: 8"
 cd livebox
 npm run build
 # Keep the user-provided panoramic crowd GIF in the Vite output even when
@@ -14,6 +45,17 @@ if [ -f public/assets/spectators.gif ]; then
   mkdir -p dist/assets
   cp public/assets/spectators.gif dist/assets/spectators.gif
 fi
+if [ -f public/assets/backdrop.jpg ]; then
+  mkdir -p dist/assets
+  cp public/assets/backdrop.jpg dist/assets/backdrop.jpg
+fi
 cp dist/index.template.html index.html
 if [ -f dist/assets/spectators.gif ]; then mkdir -p assets && cp dist/assets/spectators.gif assets/spectators.gif; fi
+# Render publishes ./livebox as the site root, so copy the selector backdrop
+# from Vite output into the root-level assets directory used by /assets/... .
+if [ -f dist/assets/backdrop.jpg ]; then mkdir -p assets && cp dist/assets/backdrop.jpg assets/backdrop.jpg; fi
+if [ -f public/assets/kiwami-logo.png ]; then mkdir -p assets && cp public/assets/kiwami-logo.png assets/kiwami-logo.png; fi
+if [ -f dist/assets/liveboxin.jpg ]; then mkdir -p assets && cp dist/assets/liveboxin.jpg assets/liveboxin.jpg; fi
 if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi
+if [ -d dist/Gloves ]; then mkdir -p Gloves && cp -R dist/Gloves/. Gloves/; fi
+if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/GloveThumbnails/. GloveThumbnails/; fi

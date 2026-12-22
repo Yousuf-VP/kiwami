@@ -1,0 +1,115 @@
+/* KIWAMI compact layout layer — preserves the existing visual identity. */
+:root { --kwm-page-gutter: clamp(18px, 4.2vw, 64px); }
+html { scroll-padding-top: 88px; }
+body { overflow-x: clip; }
+.section-shell { width: min(calc(100% - 2 * var(--kwm-page-gutter)), 1320px); }
+.site-header .navbar {
+  min-height: 64px;
+  padding: 8px clamp(12px, 1.8vw, 24px);
+  gap: clamp(12px, 1.8vw, 24px);
+}
+.brand-logo-image { width: clamp(30px, 2.4vw, 38px); height: clamp(30px, 2.4vw, 38px); }
+.brand-name { font-size: clamp(14px, 1.15vw, 18px); }
+.nav-links { gap: clamp(14px, 2vw, 28px); }
+.nav-link { font-size: 10px; }
+.nav-actions { gap: 8px; }
+.cursor-toggle { min-height: 42px; padding: 7px 10px; }
+.account-nav-link { min-height: 40px; padding: 0 13px; }
+.hero { min-height: min(760px, calc(100svh - 64px)); padding-top: clamp(100px, 13vh, 150px); padding-bottom: clamp(54px, 8vh, 90px); }
+.hero-title { font-size: clamp(42px, 5.2vw, 76px); line-height: .99; }
+.hero-description { max-width: 490px; font-size: clamp(13px, 1.05vw, 15px); line-height: 1.7; }
+.hero-actions { gap: 10px; margin-top: 22px; }
+.hero-actions .button { min-height: 46px; padding: 0 17px; font-size: 10px; }
+.hero-meta { margin-top: 24px; font-size: 8px; }
+.hero-art { max-width: min(39vw, 500px); }
+.home-player-card { max-width: 500px; margin-top: 20px; padding: 12px 14px; gap: 10px; }
+.section-space { padding-top: clamp(64px, 7vw, 104px); padding-bottom: clamp(64px, 7vw, 104px); }
+.section-heading { gap: 24px; margin-bottom: 26px; }
+.section-heading h2 { font-size: clamp(30px, 3.8vw, 52px); line-height: 1.05; }
+.section-intro { max-width: 390px; font-size: 13px; line-height: 1.7; }
+.games-toolbar { margin-bottom: 14px; }
+.toolbar-label { font-size: 9px; letter-spacing: .14em; }
+.circle-control { width: 42px; height: 42px; }
+.games-track { gap: clamp(14px, 1.7vw, 24px); }
+.game-card-content { padding: clamp(16px, 1.7vw, 23px); gap: 10px; }
+.game-card h3 { font-size: clamp(20px, 1.8vw, 26px); }
+.game-card p { font-size: 12px; line-height: 1.65; }
+.game-link { min-height: 42px; font-size: 9px; }
+.studio-panel { gap: clamp(24px, 4vw, 54px); padding: clamp(24px, 3vw, 42px); }
+.studio-content h2 { font-size: clamp(30px, 3.2vw, 46px); }
+.studio-content p, .developer-bio { font-size: 13px; line-height: 1.75; }
+.developer-info { padding: clamp(22px, 2.6vw, 36px); }
+.developer-info h3 { font-size: clamp(26px, 3vw, 40px); }
+.cta-panel { padding: clamp(26px, 3vw, 42px); }
+footer { padding-top: 34px; }
+.footer-main { gap: clamp(20px, 3vw, 42px); }
+.footer-bottom { padding-top: 18px; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+button, a { touch-action: manipulation; }
+a:focus-visible, button:focus-visible { outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .section-shell { width: calc(100% - 40px); }
+  .hero { min-height: auto; padding-top: 112px; padding-bottom: 66px; }
+  .hero-title { font-size: clamp(40px, 7vw, 62px); }
+  .hero-art { max-width: 34vw; }
+  .section-space { padding-top: 62px; padding-bottom: 62px; }
+}
+@media (max-width: 760px) {
+  :root { --kwm-page-gutter: 18px; }
+  .site-header { padding-top: env(safe-area-inset-top); }
+  .site-header .navbar { min-height: 56px; padding: 6px 10px; }
+  .brand-logo-image { width: 30px; height: 30px; }
+  .brand-name { font-size: 14px; }
+  .nav-links { padding: 10px; gap: 4px; }
+  .nav-links .nav-link { min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: 11px; }
+  .cursor-toggle { min-height: 40px; padding: 6px 8px; }
+  .cursor-toggle-copy { display: none; }
+  .account-nav-link { min-height: 40px; padding: 0 10px; font-size: 9px; }
+  .hero { padding-top: max(88px, calc(68px + env(safe-area-inset-top))); padding-bottom: 48px; }
+  .hero-title { font-size: clamp(34px, 9.2vw, 52px); line-height: 1.02; }
+  .hero-description { max-width: 520px; font-size: 13px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+  .hero-actions .button { min-height: 44px; padding: 0 13px; }
+  .hero-art { max-width: 100%; min-height: 125px; }
+  .hero-bottom-line { margin-top: 28px; }
+  .home-player-card { grid-template-columns: 38px minmax(0,1fr); width: 100%; margin-top: 18px; padding: 11px; gap: 9px; }
+  .home-player-avatar { width: 36px; height: 36px; border-radius: 11px; }
+  .home-player-action { min-height: 42px; }
+  .section-space { padding-top: 48px; padding-bottom: 48px; }
+  .section-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 20px; }
+  .section-heading h2 { font-size: clamp(28px, 7.8vw, 40px); }
+  .section-intro { font-size: 12px; }
+  .games-toolbar { margin-bottom: 8px; }
+  .circle-control { width: 44px; height: 44px; }
+  .games-track { gap: 12px !important; }
+  .games-track > .game-card { border-radius: 17px !important; }
+  .games-track > .game-card .game-art { aspect-ratio: 1.58 / 1 !important; }
+  .games-track > .game-card .game-card-content { padding: 15px !important; gap: 9px !important; }
+  .games-track > .game-card h3 { font-size: 21px !important; }
+  .games-track > .game-card p { font-size: 12px !important; line-height: 1.55 !important; }
+  .games-track > .game-card .game-link { min-height: 44px !important; }
+  .studio-panel { padding: 18px !important; gap: 18px !important; border-radius: 18px; }
+  .studio-visual { min-height: 170px !important; }
+  .developer-info { padding: 18px !important; }
+  .developer-info h3 { font-size: 26px !important; }
+  .cta-panel { padding: 22px 18px !important; }
+  .footer-main { gap: 20px 14px !important; }
+  .footer-bottom { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .section-shell { width: calc(100% - 28px) !important; }
+  .hero-title { font-size: 33px !important; }
+  .hero-actions { display: grid; grid-template-columns: 1fr; }
+  .hero-actions .button { width: 100%; }
+  .games-track > .game-card { flex-basis: 88vw !important; width: 88vw !important; max-width: 88vw !important; }
+  .account-nav-link { padding: 0 8px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero { min-height: auto; padding-top: 82px; padding-bottom: 32px; }
+  .hero-art { display: none; }
+  .hero-title { font-size: clamp(30px, 5vw, 46px); }
+  .section-space { padding-top: 38px; padding-bottom: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+}

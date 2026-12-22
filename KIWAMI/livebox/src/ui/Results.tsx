@@ -2,6 +2,8 @@ import { appStore, go, modeById, useApp } from "../game/store";
 import { exitToMenu, playAgain } from "../game/flow";
 import { Btn, NavGroup, fmtTime, useCount } from "./common";
 import { LineChart, Ring } from "./charts";
+import KiwamiNetwork from "./KiwamiNetwork";
+import { submitLiveboxScore } from "../game/kiwami-supabase";
 
 export default function Results() {
   const res = useApp((s) => s.result);
@@ -9,6 +11,19 @@ export default function Results() {
   if (!res) return null;
   const r = res.record;
   const m = modeById(r.mode);
+  const saveCloudScore = async () => {
+    if (!res) return;
+    appStore.set({ result: { ...res, cloudSave: "pending" } });
+    try {
+      const saved = await submitLiveboxScore({ score: r.score, mode: r.mode, difficulty: r.difficulty, durationSec: r.durationSec, rounds: r.rounds, accuracy: r.accuracy, coordination: r.coordination, reactionMs: r.reactionMs, input: r.input, challengeDone: r.challengeDone });
+      const current = appStore.get().result;
+      if (current?.record.id === r.id) appStore.set({ result: { ...current, cloudSave: saved.saved ? "saved" : "sign-in-required" } });
+    } catch (error) {
+      console.warn("[LIVEBOX] Manual KIWAMI score save failed:", error);
+      const current = appStore.get().result;
+      if (current?.record.id === r.id) appStore.set({ result: { ...current, cloudSave: "error" } });
+    }
+  };
   const done = r.objectivesTotal ? Math.round((r.objectivesDone / r.objectivesTotal) * 100) : r.mode === "free" ? 100 : 0;
   const target = r.mode === "circuit" ? 80 : 70;
   const tiles: [string, string][] = [
@@ -18,8 +33,8 @@ export default function Results() {
     ["Objectives", r.mode === "free" ? "—" : `${r.objectivesDone}/${r.objectivesTotal}`],
   ];
   return (
-    <div className="absolute inset-0 flex overflow-y-auto bg-gradient-to-r from-[#03060d]/95 via-[#03060d]/70 to-transparent">
-      <div className="anim-in flex w-full max-w-[600px] flex-col gap-4 p-4 sm:p-8">
+    <div className="livebox-screen-fit livebox-results-screen absolute inset-0 flex bg-gradient-to-r from-[#03060d]/95 via-[#03060d]/70 to-transparent">
+      <div className="livebox-screen-content livebox-results-content anim-in flex w-full max-w-[600px] flex-col gap-4 p-4 sm:p-8">
         <div>
           <div className="font-display text-sm font-bold uppercase tracking-[0.4em] text-cyan-300">Session complete</div>
           <h2 className="font-display text-5xl font-extrabold italic leading-none">{m.name}</h2>
@@ -34,6 +49,15 @@ export default function Results() {
           ) : (
             <div className="mt-2 text-xs uppercase tracking-widest text-slate-400">Personal best · {Math.max(res.previousBest, r.score).toLocaleString()}</div>
           )}
+        </div>
+
+        <div className="border border-cyan-300/20 bg-[#050912]/85 p-3">
+          <div className="font-display text-xs font-bold uppercase tracking-[0.25em] text-cyan-300">KIWAMI CLOUD RANKING</div>
+          {res.cloudSave === "saved" ? <p className="mt-1 text-xs text-emerald-300">✓ Score saved to your KIWAMI ID and LIVEBOX rankings.</p>
+            : res.cloudSave === "pending" ? <p className="mt-1 text-xs text-slate-300">Saving this session to Supabase…</p>
+            : res.cloudSave === "error" ? <p className="mt-1 text-xs text-amber-200">Cloud save failed. Check your connection and try again.</p>
+            : <p className="mt-1 text-xs text-slate-300">Sign in with your KIWAMI ID to save this result to global rankings.</p>}
+          {res.cloudSave !== "saved" && <div className="mt-3 flex flex-wrap items-center gap-2"><KiwamiNetwork />{res.cloudSave !== "pending" && <Btn onClick={saveCloudScore} disabled={res.cloudSave === "pending"}>Save this score</Btn>}</div>}
         </div>
 
         <div className="grid grid-cols-3 gap-2 border border-white/10 bg-[#050912]/85 p-4">

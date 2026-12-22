@@ -10,6 +10,7 @@ export interface Glove {
   ext: number;
   up: boolean;
   speed: number;
+  wristRoll: number; // visual palm-plane roll, radians
 }
 export interface InputFrame {
   left: Glove;
@@ -24,7 +25,7 @@ export interface InputFrame {
   source: "camera" | "keyboard";
 }
 
-const mkGlove = (): Glove => ({ present: false, x: 0, y: -0.12, z: -0.52, fist: 0, ext: 1, up: false, speed: 0 });
+const mkGlove = (): Glove => ({ present: false, x: 0, y: -0.12, z: -0.52, fist: 0, ext: 1, up: false, speed: 0, wristRoll: 0 });
 
 class Input {
   source: "camera" | "keyboard" = "camera";
@@ -107,6 +108,7 @@ class Input {
         g.ext = h.ext;
         g.up = h.up;
         g.speed = h.speed;
+        g.wristRoll = h.wristRoll;
       };
       apply(f.left, ft.left, -1);
       apply(f.right, ft.right, 1);
@@ -148,9 +150,9 @@ class Input {
     }
     // hysteresis states
     // More forgiving thresholds: ordinary webcam lean/crouch movements should register.
-    const lt = this.source === "camera" ? 0.30 : 0.55;
+    const lt = this.source === "camera" ? 0.38 : 0.55;
     if (f.leanState === 0) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
-    else if (Math.abs(f.lean) < (this.source === "camera" ? 0.16 : 0.32) || Math.sign(f.lean) !== f.leanState) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
+    else if (Math.abs(f.lean) < (this.source === "camera" ? 0.22 : 0.32) || Math.sign(f.lean) !== f.leanState) f.leanState = f.lean < -lt ? -1 : f.lean > lt ? 1 : 0;
     // Webcam crouches are subtle in a 2D camera; use a lower engage threshold with hysteresis.
     f.duckState = f.duckState ? f.duck > (this.source === "camera" ? 0.22 : 0.34) : f.duck > (this.source === "camera" ? 0.34 : 0.34);
   }

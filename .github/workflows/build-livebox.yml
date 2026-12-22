@@ -1,5 +1,5 @@
 name: Build LIVEBOX for KIWAMI
-# Rebuild static bundle when depth-aware tracking changes.
+# Rebuild the static game whenever LIVEBOX source or character assets change.
 on:
   push:
     branches: [main]
@@ -12,6 +12,11 @@ on:
       - "KIWAMI/livebox/package-lock.json"
       - "KIWAMI/livebox/vite.config.ts"
       - "KIWAMI/livebox/tsconfig.json"
+      - "KIWAMI/assets/player-arms.glb"
+      - "KIWAMI/assets/live1.glb"
+      - "KIWAMI/assets/live2.glb"
+      - "KIWAMI/assets/live3.glb"
+      - "KIWAMI/assets/live4.glb"
 permissions:
   contents: write
 jobs:
@@ -29,9 +34,15 @@ jobs:
       - name: Install boxer character kit
         run: |
           mkdir -p KIWAMI/livebox/src/boxer-kit KIWAMI/livebox/public/Models
-          unzip -o KIWAMI/realistic-boxer-character-system.zip 'LIVEBOX/Source/*' 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
-          cp /tmp/livebox-boxer/LIVEBOX/Source/*.ts KIWAMI/livebox/src/boxer-kit/
+          unzip -o KIWAMI/realistic-boxer-character-system.zip 'LIVEBOX/Models/*' -d /tmp/livebox-boxer
           cp /tmp/livebox-boxer/LIVEBOX/Models/*.glb KIWAMI/livebox/public/Models/
+          test -s KIWAMI/assets/player-arms.glb
+          cp KIWAMI/assets/player-arms.glb KIWAMI/livebox/public/Models/player-arms.glb
+          # The four newly uploaded LIVEBOX models are canonical.
+          for i in 1 2 3 4; do
+            test -s "KIWAMI/assets/live${i}.glb"
+            cp "KIWAMI/assets/live${i}.glb" "KIWAMI/livebox/public/Models/boxer${i}.glb"
+          done
           unzip -o KIWAMI/assets/realistic-hand-glove-system.zip 'src/livebox/arms/*' -d KIWAMI/livebox
       - name: Install dependencies
         working-directory: KIWAMI/livebox
@@ -47,7 +58,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add KIWAMI/livebox/index.html KIWAMI/livebox/src/boxer-kit KIWAMI/livebox/public/Models
+          git add KIWAMI/livebox/index.html KIWAMI/livebox/public/Models
           if git diff --cached --quiet; then
             echo "LIVEBOX build is already current."
           else

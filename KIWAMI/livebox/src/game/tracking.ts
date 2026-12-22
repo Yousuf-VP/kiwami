@@ -19,6 +19,7 @@ export interface HandFeat {
   open: boolean;
   up: boolean; // wrist above shoulder line
   speed: number; // shoulder-widths per second
+  wristRoll: number; // visual palm roll around the camera axis, radians
   lostMs: number;
 }
 export interface Feat {
@@ -56,7 +57,7 @@ export interface TrackStatus {
   deviceLabel: string;
 }
 
-const EMPTY_HAND = (): HandFeat => ({ present: false, source: "none", rx: 0, ry: 1.5, ext: 1, fist: 0, open: true, up: false, speed: 0, lostMs: 9999 });
+const EMPTY_HAND = (): HandFeat => ({ present: false, source: "none", rx: 0, ry: 1.5, ext: 1, fist: 0, open: true, up: false, speed: 0, wristRoll: 0, lostMs: 9999 });
 
 class OneEuro {
   x: number | undefined;
@@ -651,7 +652,7 @@ class Tracker {
       // Ducking is a whole-upper-body drop, not a head nod. Ignore the old
       // head-to-shoulder-only signal, which falsely triggered while standing.
       const duckRaw = Math.max(0, shoulderDrop * 0.82 + headDrop * 0.18);
-      const lt = 0.28 / sens;
+      const lt = 0.34 / sens;
       const duckDeadzone = 0.075;
       const dt = 0.30 / sens;
       const cleanLean = Math.abs(leanRaw) < 0.045 ? 0 : Math.sign(leanRaw) * (Math.abs(leanRaw) - 0.045);
@@ -694,6 +695,14 @@ class Tracker {
       }
       const w = h.source === "pose" ? p[poseWi] : slot.wrist;
       if (h.present && w) {
+        if (h.source === "hand") {
+          const indexBase = slot.lm[5];
+          const pinkyBase = slot.lm[17];
+          // Palm-line angle is used only to animate the avatar wrist visually.
+          h.wristRoll = Math.atan2(indexBase.y - pinkyBase.y, indexBase.x - pinkyBase.x);
+        } else {
+          h.wristRoll *= 0.85;
+        }
         const nn = n ?? { midX: 0.5, shY: 0.55, sw: 0.3, sizeL: 0.1, sizeR: 0.1, headX: 0.5, headY: 0.3 };
         const rxT = ((w.x - nn.midX) * this.aspect) / nn.sw;
         const ryT = (w.y - nn.shY) / nn.sw;

@@ -1,4 +1,5 @@
 import { settingsStore } from "./store";
+import liveboxTrack from "../../../assets/livebox.mp3?url";
 
 /** Fully synthesised sports-event audio (no external assets). */
 class AudioEngine {
@@ -25,8 +26,10 @@ class AudioEngine {
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
-    // No external music file is bundled; use the built-in synthesized soundtrack.
-    this.track = null;
+    // Use the supplied LIVEBOX music track; synthesized effects remain available for gameplay SFX.
+    this.track = new Audio(liveboxTrack);
+    this.track.loop = true;
+    this.track.preload = "auto";
     this.master = ctx.createGain();
     this.musicBus = ctx.createGain();
     this.sfxBus = ctx.createGain();

@@ -4,11 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LIVEBOX — Premium 3D Boxing Fitness</title>
-    <meta name="theme-color" content="#03060d" />
+    <meta name="theme-color" content="#000000" />
+    <style>#livebox-boot-splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;box-sizing:border-box;background:#000;color:#fff;font:700 11px/1.4 Inter,Arial,sans-serif;letter-spacing:.42em;text-transform:uppercase}#livebox-boot-splash:after{content:"KIWAMI STUDIOS";animation:kwmBootPulse 1.2s ease-in-out infinite alternate}@keyframes kwmBootPulse{from{opacity:.42;letter-spacing:.34em}to{opacity:1;letter-spacing:.48em}}@media(prefers-reduced-motion:reduce){#livebox-boot-splash:after{animation:none}}</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <div id="livebox-boot-splash" aria-label="KIWAMI Studios loading"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

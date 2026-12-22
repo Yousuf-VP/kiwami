@@ -55,12 +55,15 @@ export default function Menu() {
   void bestFor;
 
   return (
-    <div className="absolute inset-0 flex flex-col vignette-menu">
-      <div className="flex min-h-0 flex-1 flex-col justify-end gap-4 p-4 sm:justify-center sm:p-8 lg:flex-row lg:items-stretch lg:justify-between lg:p-12">
+    <div className="absolute inset-0 flex flex-col vignette-menu livebox-main-menu-vignette livebox-pro-menu">
+      <button type="button" className="livebox-menu-settings" aria-label="Open settings" title="Settings" onClick={() => openSettings("menu")}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2.4v-.2a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06A1.7 1.7 0 0 0 8.4 15a1.7 1.7 0 0 0-1.56-1.03H6v-2.4h.84A1.7 1.7 0 0 0 8.4 10a1.7 1.7 0 0 0-.34-1.88L8 8.06l1.7-1.7.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 12.67 5.2V5h2.4v.2a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06A1.7 1.7 0 0 0 19.34 10a1.7 1.7 0 0 0 1.56 1.03h.1v2.4h-.1A1.7 1.7 0 0 0 19.4 15Z" /></svg>
+      </button>
+      <div className="livebox-menu-layout flex min-h-0 flex-1 flex-col justify-end gap-4 p-4 sm:justify-center sm:p-8 lg:flex-row lg:items-center lg:justify-between lg:p-12">
         {/* LEFT */}
-        <div className="anim-in flex flex-col justify-end gap-5 sm:justify-center lg:w-[440px]">
-          <Logo />
-          <NavGroup className="flex w-full max-w-[420px] flex-col gap-2.5">
+        <div className="livebox-menu-primary anim-in flex flex-col justify-end gap-5 sm:justify-center lg:w-[440px]">
+          <div className="livebox-menu-brand"><div className="livebox-menu-overline"><span /> KIWAMI STUDIOS <span className="livebox-menu-overline-line" /> PLAYER ONE</div><Logo /><h1 className="livebox-menu-headline">OWN THE <span>ROUND.</span></h1><p className="livebox-menu-intro">A motion-powered boxing experience. Read the opponent. Move with intent. Make every round count.</p></div>
+          <NavGroup className="livebox-menu-nav flex w-full max-w-[420px] flex-col gap-2.5">
             <Btn big variant="primary" autoFocus onClick={() => go("play", "play")} sub="Face the AI boxer in a live fitness bout">PLAY</Btn>
             <Btn onClick={() => go("training", "free")} sub="Free · Reaction · Coordination · Endurance">Training</Btn>
             <Btn onClick={() => go("challenge", "circuit")} sub="Timed interval circuit">Fitness Challenges</Btn>
@@ -73,14 +76,14 @@ export default function Menu() {
         </div>
 
         {/* RIGHT */}
-        <div className="hidden flex-col items-end justify-start gap-3 lg:flex">
-          <div className="anim-up w-[340px] border-r-4 border-red-500 bg-[#03060d]/70 p-4 text-right backdrop-blur-[2px]">
+        <div className="livebox-menu-aside hidden flex-col items-end justify-center gap-3 lg:flex">
+          <div className="livebox-menu-feature anim-up w-[340px] border-r-4 border-white/70 bg-[#03060d]/70 p-4 text-right backdrop-blur-[2px]">
             <div key={n} className="anim-up">
               <div className="flex items-center justify-end gap-2 font-display text-sm font-bold uppercase tracking-[0.3em] text-red-400"><span className="blink inline-block h-2 w-2 rounded-full bg-red-500" />{NEWS[n][0]}</div>
               <div className="mt-1 font-display text-2xl font-bold uppercase leading-tight text-white">{NEWS[n][1]}</div>
             </div>
           </div>
-          <div className="anim-up w-[300px] border border-white/10 bg-[#03060d]/75 p-3 backdrop-blur-[2px]">
+          <div className="livebox-menu-training anim-up w-[340px] border border-white/10 bg-[#03060d]/75 p-4 backdrop-blur-[2px]">
             <div className="mb-2 font-display text-sm font-bold uppercase tracking-[0.3em] text-cyan-300">Current training status</div>
             <div className="grid grid-cols-3 gap-2 text-center">
               <Stat v={week.length} l="Sessions · 7d" />
@@ -104,7 +107,7 @@ export default function Menu() {
         </div>
       </div>
       {/* ticker */}
-      <div className="overflow-hidden border-y border-cyan-400/30 bg-[#0b1a33]/80 py-1 font-display text-sm font-bold uppercase tracking-[0.3em] text-cyan-200">
+      <div className="livebox-menu-ticker overflow-hidden border-y border-white/20 bg-black/80 py-2 font-display text-xs font-bold uppercase tracking-[0.3em] text-white">
         <div className="ticker flex w-max whitespace-nowrap">
           {[0, 1].map((k) => (
             <span key={k} className="px-6">

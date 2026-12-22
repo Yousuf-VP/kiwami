@@ -116,8 +116,8 @@ export default function Calibration() {
   };
 
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-[#03060d]/80 backdrop-blur-[3px]">
-      <div className="mx-auto flex min-h-full max-w-6xl flex-col gap-4 p-4 sm:p-8">
+    <div className="livebox-screen-fit livebox-calibration-screen absolute inset-0 bg-[#03060d]/80 backdrop-blur-[3px]">
+      <div className="livebox-screen-content livebox-calibration-content mx-auto flex min-h-0 max-w-6xl flex-col gap-4 p-4 sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <div className="font-display text-sm font-bold uppercase tracking-[0.4em] text-cyan-300">Pre-fight check</div>

@@ -1,6 +1,7 @@
 import { addRecord, appStore, bestFor, EMPTY_HUD, hudStore, modeById, settingsStore, type Difficulty, type HudState, type ModeId, type Prompt, type SessionRecord } from "./store";
 import { input } from "./input";
 import { audio } from "./audio";
+import { submitLiveboxScore } from "./kiwami-supabase";
 
 type Step = "L" | "R" | "LEAN_L" | "LEAN_R" | "DUCK" | "GUARD" | "L_HOLD" | "R_HOLD";
 
@@ -97,6 +98,8 @@ class Session {
   private lastKinds: string[] = [];
   private score = 0;
   private combo = 0;
+  private hitCombo = 0;
+  private lastHitAt = -Infinity;
   private done = 0;
   private missed = 0;
   private promptsTotal = 0;
@@ -145,6 +148,8 @@ class Session {
     this.stationCounted = false;
     this.score = 0;
     this.combo = 0;
+    this.hitCombo = 0;
+    this.lastHitAt = -Infinity;
     this.done = 0;
     this.missed = 0;
     this.promptsTotal = 0;
@@ -276,7 +281,26 @@ class Session {
     const prev = bestFor(this.mode);
     if (dur >= 4) {
       addRecord(rec);
-      appStore.set({ result: { record: rec, personalBest: rec.score > prev && rec.score > 0, previousBest: prev }, screen: "results" });
+      appStore.set({ result: { record: rec, personalBest: rec.score > prev && rec.score > 0, previousBest: prev, cloudSave: "pending" }, screen: "results" });
+      void submitLiveboxScore({
+        score: rec.score,
+        mode: rec.mode,
+        difficulty: rec.difficulty,
+        durationSec: rec.durationSec,
+        rounds: rec.rounds,
+        accuracy: rec.accuracy,
+        coordination: rec.coordination,
+        reactionMs: rec.reactionMs,
+        input: rec.input,
+        challengeDone: rec.challengeDone,
+      }).then((result) => {
+        const current = appStore.get().result;
+        if (current?.record.id === rec.id) appStore.set({ result: { ...current, cloudSave: result.saved ? "saved" : "sign-in-required" } });
+      }).catch((error) => {
+        console.warn("[LIVEBOX] KIWAMI cloud score save failed:", error);
+        const current = appStore.get().result;
+        if (current?.record.id === rec.id) appStore.set({ result: { ...current, cloudSave: "error" } });
+      });
       audio.fanfare();
       this.on({ t: "victory" });
     } else {
@@ -327,6 +351,14 @@ class Session {
     this.score += p;
   }
 
+  // Cosmetic streak feedback driven only by already-accepted game hit events.
+  private registerPunchHit() {
+    if (this.clock - this.lastHitAt > 2.0) this.hitCombo = 0;
+    this.hitCombo++;
+    this.lastHitAt = this.clock;
+    this.feedback(this.hitCombo > 1 ? `HIT!  ·  ${this.hitCombo} HIT COMBO` : "HIT!", "great");
+  }
+
   /* ---------- prompt creation ---------- */
   private spawnPrompt() {
     const t = this.tune;
@@ -351,13 +383,13 @@ class Session {
     };
     if (m === "play") {
       const lastTwo = this.lastKinds.slice(-2);
-      let wantDodge = Math.random() < 0.5;
+      let wantDodge = Math.random() < 0.62;
       if (lastTwo.length === 2 && lastTwo[0] === lastTwo[1]) wantDodge = lastTwo[0] !== "dodge";
       p = wantDodge ? dodge() : punchCombo(1 + Math.floor(Math.random() * t.comboMax) % (this.diff === "easy" ? 1 : t.comboMax));
       if (!wantDodge && this.diff !== "easy" && Math.random() < 0.55) p = punchCombo(2 + (Math.random() < 0.4 && t.comboMax > 2 ? 1 : 0));
       this.lastKinds.push(p.dodge ? "dodge" : "punch");
     } else if (m === "endurance") {
-      p = Math.random() < 0.7 ? punchCombo(Math.random() < 0.5 ? 1 : 2) : dodge(pick(["L", "R"] as const));
+      p = Math.random() < 0.55 ? punchCombo(Math.random() < 0.5 ? 1 : 2) : dodge(pick(["L", "R"] as const));
     } else if (m === "reaction") {
       const k = pick(["PL", "PR", "LL", "LR", "D", "PL", "PR"] as const);
       const w = t.dodgeWin * 0.95;
@@ -377,7 +409,7 @@ class Session {
     } else if (m === "circuit") {
       const st = STATIONS[this.station];
       if (st.kind === "dodge") p = dodge(pick(["L", "R"] as const));
-      else if (st.kind === "weave") p = Math.random() < 0.5 ? dodge("D") : dodge(pick(["L", "R"] as const));
+      else if (st.kind === "weave") p = Math.random() < 0.25 ? dodge("D") : dodge(pick(["L", "R"] as const));
       else if (st.kind === "power") p = punchCombo(Math.min(t.comboMax, 3));
     }
     if (!p) return;
@@ -482,6 +514,7 @@ class Session {
     if (step === "L" || step === "R" || step.endsWith("HOLD")) {
       const hand = step[0] as "L" | "R";
       this.on({ t: "hit", hand, power, scored: true });
+      this.registerPunchHit();
       audio.punch(Math.min(1.2, 0.6 + power * 0.4));
       this.oppEnergy = Math.max(0, this.oppEnergy - 0.09);
       this.target = p.idx < p.steps.length && p.kind === "punch" ? (p.steps[p.idx][0] as "L" | "R") : null;
@@ -493,7 +526,7 @@ class Session {
       this.roundProg++;
       this.target = null;
       audio.success(p.steps.length > 1 ? 2 : 1);
-      this.feedback(p.dodge ? "DODGED!" : p.steps.length > 2 ? "GOOD COORDINATION" : "MOVEMENT DETECTED", p.steps.length > 2 ? "great" : "good");
+      this.feedback(p.dodge ? "DODGED!" : p.kind === "punch" ? (this.hitCombo > 1 ? `HIT!  ·  ${this.hitCombo} HIT COMBO` : "HIT!") : "GOOD COORDINATION", p.kind === "punch" || p.steps.length > 2 ? "great" : "good");
       if (p.steps.length > 2 || this.combo % 6 === 0) this.on({ t: "cheer", s: 0.6 });
       if (p.dodge) {
         // A clean dodge immediately beats the incoming strike; do not wait for
@@ -637,6 +670,7 @@ class Session {
       // Free training still has readable defensive reactions, so repeated punches are not automatic hits.
       if (this.tryOpponentDefense()) continue;
       this.on({ t: "hit", hand: p.hand, power: p.power, scored: false });
+      this.registerPunchHit();
       audio.punch(Math.min(1.1, 0.5 + p.power * 0.5));
       this.freeHits++;
       this.addScore(10);
@@ -655,11 +689,12 @@ class Session {
           this.roundProg++;
           this.addScore(Math.round(25 * (0.6 + p.power * 0.4)));
           this.on({ t: "hit", hand: p.hand, power: p.power, scored: true });
+          this.registerPunchHit();
           audio.punch(0.7);
           this.combo++;
           this.checkObjective();
         }
-        if (punches.length && this.roundProg % 8 === 0) this.feedback("MOVEMENT DETECTED", "good");
+        if (punches.length && this.roundProg % 8 === 0) this.feedback("CLEAN PUNCH", "great");
         this.objectiveDoneTrack();
         return;
       }
@@ -705,6 +740,7 @@ class Session {
         if (this.tryOpponentDefense()) continue;
         this.addScore(5);
         this.on({ t: "hit", hand: pu.hand, power: pu.power, scored: false });
+        this.registerPunchHit();
         audio.punch(0.5);
       }
       this.gapT -= dt;
@@ -802,6 +838,7 @@ class Session {
       ratingPct: Math.round(r.pct),
       sessionProgress: total ? Math.min(1, this.elapsed / total) : 0,
       combo: this.combo,
+      hitCombo: this.hitCombo,
       punchCount: this.punches.L + this.punches.R,
       accuracy: Math.round(this.accuracy()),
       coordination: Math.round(this.coordination()),

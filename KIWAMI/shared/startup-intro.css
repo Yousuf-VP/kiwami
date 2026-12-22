@@ -1,0 +1,14 @@
+.kiwami-startup{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#020204;color:#fff;opacity:1;visibility:visible;transition:opacity .85s cubic-bezier(.22,.7,.2,1),visibility .85s;isolation:isolate}
+.kiwami-startup:before{content:"";position:absolute;inset:-30%;z-index:-1;background:linear-gradient(108deg,transparent 42%,rgba(255,255,255,.12) 49%,rgba(255,255,255,.025) 52%,transparent 58%);transform:translateX(-65%);animation:kwmStartupSweep 2.2s .35s ease-in-out both}
+.kiwami-startup:after{content:"";position:absolute;width:min(72vw,680px);aspect-ratio:1;border:1px solid rgba(255,255,255,.09);border-radius:50%;box-shadow:0 0 90px rgba(255,255,255,.035),inset 0 0 90px rgba(255,255,255,.025);opacity:0;animation:kwmStartupHalo 1.5s .3s ease forwards}
+.kiwami-startup__content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;gap:18px}
+.kiwami-startup__logo{display:block;width:clamp(120px,19vw,218px);max-height:25vh;object-fit:contain;filter:drop-shadow(0 0 26px rgba(255,255,255,.2));opacity:0;transform:translateY(16px) scale(.94);animation:kwmStartupLogo 1.15s .2s cubic-bezier(.2,.8,.2,1) forwards}
+.kiwami-startup__production{font:600 9px/1.5 Inter,Arial,sans-serif;letter-spacing:.42em;color:rgba(255,255,255,.66);text-transform:uppercase;opacity:0;animation:kwmStartupText .8s .8s ease forwards}
+.kiwami-startup__rule{width:44px;height:1px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:0;animation:kwmStartupText .7s 1s ease forwards}
+.kiwami-startup__game{margin:0;color:#fff;font:800 clamp(25px,5vw,46px)/1.1 "Arial Narrow",Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;opacity:0;animation:kwmStartupText .9s 1.05s ease forwards}
+.kiwami-startup.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes kwmStartupLogo{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes kwmStartupText{to{opacity:1}}
+@keyframes kwmStartupSweep{0%{transform:translateX(-65%);opacity:0}30%{opacity:1}100%{transform:translateX(65%);opacity:0}}
+@keyframes kwmStartupHalo{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.kiwami-startup:before,.kiwami-startup:after,.kiwami-startup__logo,.kiwami-startup__production,.kiwami-startup__rule,.kiwami-startup__game{animation:none;opacity:1;transform:none}.kiwami-startup{transition:opacity .25s ease,visibility .25s}}

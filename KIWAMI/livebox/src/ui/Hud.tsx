@@ -49,7 +49,7 @@ function Pip() {
     tracker.attach(c);
     return () => tracker.detach(c);
   }, []);
-  return <canvas ref={ref} width={256} height={192} className="h-[96px] w-[128px] border border-white/30 object-cover sm:h-[132px] sm:w-[176px]" />;
+  return <canvas ref={ref} width={256} height={192} className="livebox-hud-pip h-[96px] w-[128px] border border-white/30 object-cover sm:h-[132px] sm:w-[176px]" />;
 }
 
 export default function Hud() {
@@ -72,12 +72,12 @@ export default function Hud() {
   );
 
   return (
-    <div className="pointer-events-none absolute inset-0 select-none">
+    <div className="livebox-hud pointer-events-none absolute inset-0 select-none">
       {/* hit vignette */}
       <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(239,68,68,0.85) 100%)", opacity: h.hit * 0.8 }} />
 
       {/* TOP LEFT */}
-      <div className="absolute left-2 top-2 sm:left-5 sm:top-4">
+      <div className="livebox-hud-top-left absolute left-2 top-2 sm:left-5 sm:top-4">
         <div className="slant-r bg-[#03060d]/80 py-1.5 pl-5 pr-5">
           <div className="font-display text-xs font-bold uppercase tracking-[0.25em] text-cyan-300 sm:text-sm">{h.modeLabel}</div>
           <div className="flex items-baseline gap-3">
@@ -89,7 +89,7 @@ export default function Hud() {
       </div>
 
       {/* TOP CENTRE */}
-      <div className="absolute left-1/2 top-[5.6rem] flex w-[94vw] -translate-x-1/2 flex-col items-center gap-2 sm:top-4 sm:w-[min(46vw,460px)]">
+      <div className="livebox-hud-top-centre absolute left-1/2 top-[5.6rem] flex w-[94vw] -translate-x-1/2 flex-col items-center gap-2 sm:top-4 sm:w-[min(46vw,460px)]">
         {h.objective && (
           <div className="w-full bg-[#03060d]/80 px-3 py-1.5 text-center">
             <div className="font-display text-sm font-bold uppercase tracking-[0.25em] text-white sm:text-base">{h.objective}</div>
@@ -101,13 +101,13 @@ export default function Hud() {
       </div>
 
       {/* TOP RIGHT */}
-      <div className="absolute right-2 top-2 sm:right-5 sm:top-4">
+      <div className="livebox-hud-top-right absolute right-2 top-2 sm:right-5 sm:top-4">
         <div className="slant bg-[#03060d]/80 py-1.5 pl-6 pr-4 text-right">
           <div className="font-display text-xs font-bold uppercase tracking-[0.25em] text-slate-400">Score</div>
           <div className="font-display text-3xl font-extrabold tabular-nums leading-none text-white sm:text-5xl">{h.score.toLocaleString()}</div>
           <div className="mt-1 font-display text-xs font-bold uppercase tracking-widest text-cyan-200 sm:text-sm">Punches <span className="ml-1 text-lg text-white sm:text-xl">{h.punchCount}</span></div>
           <div className="mt-1 flex items-center justify-end gap-3">
-            {h.combo > 1 && <span className="font-display text-lg font-bold text-amber-300">x{h.combo}</span>}
+            {h.hitCombo > 1 && <span key={h.hitCombo} className="anim-pop font-display text-lg font-extrabold text-amber-300">{h.hitCombo} HIT COMBO</span>}
             {!free && (
               <span className="flex items-center gap-1 font-display text-sm font-bold uppercase tracking-wider text-slate-300">
                 Rating <span className={cx("text-3xl font-extrabold leading-none", RATING_COLOR[h.rating])}>{h.rating}</span>
@@ -147,7 +147,7 @@ export default function Hud() {
       )}
 
       {/* BOTTOM LEFT */}
-      <div className="absolute bottom-2 left-2 flex max-w-[52vw] flex-col gap-1 sm:bottom-4 sm:left-5 sm:max-w-none">
+      <div className="livebox-hud-bottom-left absolute bottom-2 left-2 flex max-w-[52vw] flex-col gap-1 sm:bottom-4 sm:left-5 sm:max-w-none">
         {free && !kb && (
           <div className="mb-1 w-52 bg-[#03060d]/80 p-2 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
             <div className="mb-1 font-display text-sm text-cyan-300">Live tracking data</div>
@@ -171,7 +171,7 @@ export default function Hud() {
       </div>
 
       {/* BOTTOM RIGHT */}
-      <div className="absolute bottom-2 right-2 flex items-end gap-2 sm:bottom-4 sm:right-5">
+      <div className="livebox-hud-bottom-right absolute bottom-2 right-2 flex items-end gap-2 sm:bottom-4 sm:right-5">
         <div className="flex flex-col items-end gap-1 text-[11px] font-semibold uppercase tracking-wider">
           <div className="flex items-center gap-2 bg-[#03060d]/75 px-2.5 py-1"><Dot on={kb || tr.camera === "live"} /> {kb ? "Keyboard input" : `Camera ${tr.camera === "live" ? "live" : tr.camera}`}</div>
           {!kb && (

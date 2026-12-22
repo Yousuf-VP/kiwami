@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import GloveStudio from "./GloveStudio";
 import { appStore, DEFAULT_SETTINGS, go, settingsStore, useApp, useSettings, type Graphics } from "../game/store";
 import { closeSettings } from "../game/flow";
 import { tracker, trackStore } from "../game/tracking";
@@ -6,12 +7,13 @@ import { audio } from "../game/audio";
 import { Btn, NavGroup, Seg, Slider, Toggle, cx } from "./common";
 import { useStore } from "../game/store";
 
-const TABS = ["Graphics", "Camera", "Gameplay", "Audio", "Accessibility"] as const;
+const TABS = ["Graphics", "Camera", "Gameplay", "Audio", "Accessibility", "Developer"] as const;
 type Tab = (typeof TABS)[number];
 const up = (p: Partial<typeof DEFAULT_SETTINGS>) => settingsStore.set(p);
 
 export default function Settings() {
   const [tab, setTab] = useState<Tab>("Graphics");
+  const [showGloveStudio, setShowGloveStudio] = useState(false);
   const s = useSettings((x) => x);
   const perf = useApp((x) => x.perf);
   const from = useApp((x) => x.settingsFrom);
@@ -50,18 +52,18 @@ export default function Settings() {
   ];
 
   return (
-    <div className="absolute inset-0 overflow-y-auto bg-[#03060d]/88 backdrop-blur-[3px]">
-      <div className="mx-auto max-w-4xl p-4 sm:p-8">
+    <div className="livebox-screen-fit livebox-settings-screen absolute inset-0 bg-[#03060d]/88 backdrop-blur-[3px]">
+      <div className="livebox-screen-content livebox-settings-content mx-auto max-w-4xl p-4 sm:p-8">
         <button onClick={() => { audio.back(); closeSettings(); }} className="font-display text-sm font-bold uppercase tracking-[0.3em] text-slate-400 hover:text-cyan-300">◀ Back (Esc)</button>
         <h2 className="mb-4 font-display text-5xl font-extrabold italic">SETTINGS</h2>
-        <NavGroup horizontal className="mb-5 flex flex-wrap gap-2">
+        <NavGroup horizontal className="livebox-settings-tabs mb-5 flex flex-wrap gap-2">
           {TABS.map((t) => (
             <button key={t} onMouseEnter={() => audio.hover()} onClick={() => { audio.click(); setTab(t); }} aria-pressed={tab === t}
               className={cx("slant-both px-5 py-2 font-display text-xl font-bold uppercase tracking-wider transition", tab === t ? "bg-cyan-400 text-[#03111a]" : "bg-white/5 text-slate-200 hover:bg-white/15")}>{t}</button>
           ))}
         </NavGroup>
 
-        <div className="anim-up space-y-3" key={tab}>
+        <div className="livebox-settings-panel anim-up space-y-3" key={tab}>
           {tab === "Graphics" && (
             <>
               <Label>Quality preset</Label>
@@ -110,6 +112,24 @@ export default function Settings() {
               <p className="-mt-2 text-xs text-slate-400">Higher = punches, leans and ducks trigger with smaller movements.</p>
             </>
           )}
+          {tab === "Developer" && (
+            <>
+              <Label>Default opponent</Label>
+              <Seg value={s.experimentalOpponent} options={[
+                { v: "auto", l: "Match difficulty", sub: "Easy → Adrian · Normal → Marcus · Hard → Luca · Impossible → Victor" },
+                { v: "classic", l: "Original slim boxer", sub: "Restore the classic LIVEBOX opponent" },
+                { v: "boxer1", l: "Adrian Cross", sub: "Experimental model 1" },
+                { v: "boxer2", l: "Marcus Vale", sub: "Experimental model 2" },
+                { v: "boxer3", l: "Luca Reyes", sub: "Experimental model 3" },
+                { v: "boxer4", l: "Victor Kane", sub: "Experimental model 4" },
+              ]} onChange={(v) => up({ experimentalOpponent: v })} label="Developer opponent model" />
+              <p className="text-xs text-slate-400">Match difficulty is the default: each difficulty loads its own boxer. You can also preview the original slim boxer or force any imported model. The selection is saved on this device.</p>
+              <p className="border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100">Experimental opponent models may have unfinished proportions or animation behaviour.</p>
+              <Label>Cosmetic glove preview</Label>
+              <p className="text-xs text-slate-400">Developer-only preview. These models are not equipped on the live player arms.</p>
+              <Btn onClick={() => setShowGloveStudio(true)} sub="Inspect the eight cosmetic GLB designs">Open glove preview</Btn>
+            </>
+          )}
           {tab === "Audio" && (
             <>
               <Toggle value={s.mute} onChange={(v) => up({ mute: v })} label="Mute all" />
@@ -135,6 +155,7 @@ export default function Settings() {
           <Btn variant="ghost" onClick={() => settingsStore.set({ ...DEFAULT_SETTINGS, playerName: s.playerName })}>Reset to defaults</Btn>
         </div>
       </div>
+      {showGloveStudio && <GloveStudio onClose={() => setShowGloveStudio(false)} />}
     </div>
   );
 }

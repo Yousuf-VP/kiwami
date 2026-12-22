@@ -32,6 +32,7 @@ export class PlayerArms {
   private readonly deltaWorld = new THREE.Quaternion();
   private readonly parentWorld = new THREE.Quaternion();
   private readonly inverseParentWorld = new THREE.Quaternion();
+  private readonly wristRoll = { left: 0, right: 0 };
   private mixer: THREE.AnimationMixer | null = null;
   private model: THREE.Object3D | null = null;
   private actions = new Map<string, THREE.AnimationAction>();
@@ -71,6 +72,18 @@ export class PlayerArms {
     this.feed("left", left);
     this.feed("right", right);
     this.system.update(dt);
+
+    // Visual-only wrist roll: map the tracked palm line onto each procedural
+    // hand after the arm rig update. No tracking thresholds or input actions change.
+    const rollAlpha = 1 - Math.exp(-18 * Math.max(0, dt));
+    for (const side of ["left", "right"] as const) {
+      const source = side === "left" ? left : right;
+      const targetRoll = source.present ? THREE.MathUtils.clamp(source.wristRoll, -1.15, 1.15) : 0;
+      this.wristRoll[side] += (targetRoll - this.wristRoll[side]) * rollAlpha;
+      const hand = this.system.getRig(side).hand;
+      hand.rotation.z = this.wristRoll[side];
+    }
+
     for (const [bone, rotation] of this.preIkRotations) bone.quaternion.copy(rotation);
     this.mixer?.update(dt);
     if (this.model) {

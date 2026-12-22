@@ -493,9 +493,9 @@ class Session {
       else if (p.armed) success = true;
     }
     if (!success) return;
-    // The opponent occasionally reads and defends a punch; the cooldown prevents
-    // every punch in a rapid combo from being cancelled.
-    if ((step === "L" || step === "R" || step.endsWith("HOLD")) && this.tryOpponentDefense()) return;
+    // A correctly matched game prompt must not be randomly rejected.
+    // Keep opponent defence visuals/events available for other authored moments,
+    // but do not roll a random defence chance against an already accepted input.
     // step completed
     const timeLeft = Math.max(0, p.spawn + p.window - this.clock);
     if (p.idx === 0) {

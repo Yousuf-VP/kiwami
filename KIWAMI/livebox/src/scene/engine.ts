@@ -94,7 +94,7 @@ class Engine {
     const cinematic = document.createElement("div");
     cinematic.setAttribute("aria-hidden", "true");
     cinematic.className = "livebox-cinematic-shade";
-    cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,0.34) 100%),linear-gradient(180deg,rgba(0,0,0,0.14),transparent 28%,transparent 72%,rgba(0,0,0,0.2));opacity:0;transition:opacity .24s ease;";
+    cinematic.style.cssText = "position:absolute;inset:0;z-index:20;pointer-events:none;isolation:isolate;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(0,0,0,0.18) 72%,rgba(0,0,0,0.42) 100%),linear-gradient(180deg,rgba(0,0,0,0.16),transparent 30%,transparent 70%,rgba(0,0,0,0.22));opacity:0;transition:opacity .18s ease;will-change:opacity;";
     this.cinematicShade = cinematic;
     container.appendChild(cinematic);
     this.arena = new Arena(this.scene, r);
@@ -369,9 +369,12 @@ class Engine {
     const screen = app.screen;
     const selectorStageOnly = screen === "select" && app.category === "play";
     const showCinematicShade = screen === "menu" || selectorStageOnly;
-    if (this.cinematicShade && showCinematicShade !== this.cinematicShadeVisible) {
+    // Reassert the same vignette every frame while on menu/showcase screens.
+    // Character GLB swaps must not change the backdrop shading or its opacity.
+    if (this.cinematicShade) {
       this.cinematicShadeVisible = showCinematicShade;
       this.cinematicShade.style.opacity = showCinematicShade ? "1" : "0";
+      this.cinematicShade.style.zIndex = "20";
     }
     if (selectorStageOnly !== this.selectorStageOnly) {
       this.selectorStageOnly = selectorStageOnly;

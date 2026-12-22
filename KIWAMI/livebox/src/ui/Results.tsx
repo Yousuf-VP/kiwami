@@ -33,8 +33,8 @@ export default function Results() {
     ["Objectives", r.mode === "free" ? "—" : `${r.objectivesDone}/${r.objectivesTotal}`],
   ];
   return (
-    <div className="absolute inset-0 flex overflow-y-auto bg-gradient-to-r from-[#03060d]/95 via-[#03060d]/70 to-transparent">
-      <div className="anim-in flex w-full max-w-[600px] flex-col gap-4 p-4 sm:p-8">
+    <div className="livebox-screen-fit livebox-results-screen absolute inset-0 flex bg-gradient-to-r from-[#03060d]/95 via-[#03060d]/70 to-transparent">
+      <div className="livebox-screen-content livebox-results-content anim-in flex w-full max-w-[600px] flex-col gap-4 p-4 sm:p-8">
         <div>
           <div className="font-display text-sm font-bold uppercase tracking-[0.4em] text-cyan-300">Session complete</div>
           <h2 className="font-display text-5xl font-extrabold italic leading-none">{m.name}</h2>

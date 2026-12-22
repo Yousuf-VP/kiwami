@@ -185,6 +185,7 @@ class Tracker {
   private acc: { n: number; midX: number; headX: number; headY: number; shY: number; sw: number; sL: number; sR: number; cL: number; cR: number } | null = null;
   private frame = 0;
   private lastTs = 0;
+  private lastVideoTime = -1;
   private fpsCount = 0;
   private fpsT = 0;
   private lat = 0;
@@ -246,8 +247,7 @@ class Tracker {
       else trackStore.set({ camera: "error", error: `Camera error: ${err?.message || name}` });
       return false;
     }
-    const v = document.createElement("video");
-    v.playsInline = true;
+    const v = document.createElement("video");    v.playsInline = true;
     v.muted = true;
     v.srcObject = this.stream;
     this.video = v;
@@ -260,6 +260,7 @@ class Tracker {
     const st = track?.getSettings?.() || {};
     this.aspect = (st.width || 640) / (st.height || 480);
     trackStore.set({ camera: "live", w: st.width || 640, h: st.height || 480, deviceLabel: track?.label || "Camera" });
+    this.lastVideoTime = -1;
     this.running = true;
     this.initDepthModel();
     void this.ensureModels();
@@ -298,7 +299,7 @@ class Tracker {
           try { fileset = await mod.FilesetResolver.forVisionTasks(base); } catch (error) { failures.push(String(error)); continue; }
           for (const delegate of ["GPU", "CPU"] as const) {
             if (!this.hands) {
-              try { this.hands = await mod.HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: handUrl, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.42, minHandPresenceConfidence: 0.42, minTrackingConfidence: 0.45 }); handDelegate = delegate; }
+              try { this.hands = await mod.HandLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: handUrl, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 }); handDelegate = delegate; }
               catch (error) { failures.push("hand " + delegate + ": " + String(error)); }
             }
             if (!this.pose) {
@@ -375,6 +376,10 @@ class Tracker {
 
   private process() {
     const video = this.video!;
+    // The RAF fallback can run faster than the camera. Process each decoded frame once.
+    const videoTime = video.currentTime;
+    if (!Number.isFinite(videoTime) || videoTime <= this.lastVideoTime) return;
+    this.lastVideoTime = videoTime;
     const t0 = performance.now();
     let ts = t0;
     if (ts <= this.lastTs) ts = this.lastTs + 1;
@@ -496,8 +501,7 @@ class Tracker {
       if (a <= b) {
         assign[0] = 0;
         assign[1] = 1;
-      } else {
-        assign[0] = 1;
+      } else {        assign[0] = 1;
         assign[1] = 0;
       }
     }
@@ -506,6 +510,14 @@ class Tracker {
       const idx = assign[s];
       if (idx >= 0) {
         const raw = lms[idx];
+        const detectionScore = hand[idx]?.[0]?.score ?? 0.7;
+        // Reject incomplete, non-finite, or low-confidence detections before they
+        // can contaminate the filtered landmark history.
+        const validLandmarks = raw.length >= 21 && raw.every((point) =>
+          Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z) &&
+          point.x >= -0.25 && point.x <= 1.25 && point.y >= -0.25 && point.y <= 1.25
+        );
+        if (detectionScore < 0.5 || !validLandmarks) continue;
         if (now - slot.lastSeen > 400) slot.filters.forEach((f) => f.reset());
         for (let k = 0; k < 21; k++) {
           const p = raw[k];
@@ -746,8 +758,7 @@ class Tracker {
         const df = this.depthFrame;
         if (df && now - df.at < 850 && df.at > slot.depthFrameAt && body) {
           const handX = (slot.lm[0].x + slot.lm[5].x + slot.lm[9].x + slot.lm[13].x + slot.lm[17].x) / 5;
-          const handY = (slot.lm[0].y + slot.lm[5].y + slot.lm[9].y + slot.lm[13].y + slot.lm[17].y) / 5;
-          const shoulderX = (p[11].x + p[12].x) / 2;
+          const handY = (slot.lm[0].y + slot.lm[5].y + slot.lm[9].y + slot.lm[13].y + slot.lm[17].y) / 5;          const shoulderX = (p[11].x + p[12].x) / 2;
           const shoulderY = (p[11].y + p[12].y) / 2;
           const handDepth = this.sampleDepth(df, 1 - handX, handY);
           const bodyDepth = this.sampleDepth(df, 1 - shoulderX, shoulderY);

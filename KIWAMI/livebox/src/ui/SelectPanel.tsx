@@ -50,7 +50,7 @@ export default function SelectPanel() {
   }, [cinematic]);
 
   return (
-    <div className={cx("absolute inset-0 overflow-hidden", cinematic ? "livebox-select" : "flex vignette-menu")}>
+    <div className={cx("livebox-screen-fit livebox-select-screen absolute inset-0 overflow-hidden", cinematic ? "livebox-select" : "flex vignette-menu")}>
       {cinematic && <div className="livebox-select-grid" aria-hidden="true" />}
       <div className={cx("relative z-10 flex h-full min-h-0 flex-col", cinematic ? "w-full px-4 pb-4 pt-3 sm:px-8 sm:pb-6 lg:px-12" : "h-full w-full max-w-[620px] gap-4 overflow-y-auto p-4 sm:p-8")}>
         <header className={cx("relative z-30 flex shrink-0 items-center justify-between", cinematic ? "livebox-select-header" : "")}>

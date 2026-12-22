@@ -792,3 +792,44 @@ html, body, #root { width:100%; height:100%; min-height:0; }
 }
 .livebox-settings-tabs { flex:0 0 auto; }
 .livebox-settings-tabs button { min-height:34px; padding:5px 12px !important; font-size:clamp(10px,1.7vh,14px) !important; }
+
+
+/* Mobile calibration: keep every checklist item and the primary action
+   inside the fixed viewport, especially on short landscape phone screens. */
+@media (max-width: 760px), (max-height: 560px) {
+  .livebox-calibration-content { gap: 3px !important; padding: 5px 8px !important; }
+  .livebox-calibration-content > :first-child { gap: 4px !important; align-items: center !important; }
+  .livebox-calibration-content > :first-child > div:last-child { max-width: 42%; font-size: 9px !important; line-height: 1.15 !important; }
+  .livebox-calibration-content > :first-child .font-display { letter-spacing: .12em !important; font-size: 10px !important; }
+  .livebox-calibration-content h2 { font-size: clamp(18px, 3.4vh, 27px) !important; line-height: .98 !important; }
+  .livebox-calibration-content > .grid { gap: 6px !important; }
+  .livebox-calibration-content > .grid > * { min-height: 0 !important; }
+  .livebox-calibration-content .relative.aspect-\\[4\\/3\\] { max-height: 29vh !important; }
+  .livebox-calibration-content .mt-3 { margin-top: 4px !important; gap: 4px !important; }
+  .livebox-calibration-content .mt-3 button { min-height: 30px !important; padding: 4px 8px !important; font-size: 10px !important; }
+  .livebox-calibration-content ol { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-content: start !important; gap: 3px !important; }
+  .livebox-calibration-content li { min-width: 0 !important; min-height: 0 !important; padding: 3px 5px !important; gap: 5px !important; }
+  .livebox-calibration-content li > span:first-child { width: 21px !important; height: 21px !important; font-size: 11px !important; }
+  .livebox-calibration-content li .font-display { font-size: clamp(9px, 1.45vh, 12px) !important; line-height: 1.05 !important; }
+  .livebox-calibration-content li .text-xs { font-size: 8px !important; line-height: 1.05 !important; }
+  .livebox-calibration-content .mt-auto { margin-top: 2px !important; }
+  .livebox-calibration-content .mt-auto button { min-height: 32px !important; padding: 4px 8px !important; font-size: 10px !important; }
+  .livebox-calibration-content .mt-auto button .text-xs { font-size: 8px !important; }
+  .livebox-calibration-content .mt-auto + div { font-size: 9px !important; line-height: 1.1 !important; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .livebox-calibration-content > .grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr) !important; }
+  .livebox-calibration-content .relative.aspect-\\[4\\/3\\] { max-height: 25vh !important; }
+  .livebox-calibration-content ol { grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; }
+  .livebox-calibration-content li { padding: 2px 5px !important; }
+  .livebox-calibration-content li > span:first-child { width: 19px !important; height: 19px !important; }
+  .livebox-calibration-content li .font-display { font-size: 10px !important; }
+  .livebox-calibration-content li .text-xs { font-size: 8px !important; }
+  .livebox-calibration-content .mt-auto { gap: 4px !important; padding-top: 1px !important; }
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  .livebox-calibration-content { overflow-y: auto !important; }
+  .livebox-calibration-content > .grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .livebox-calibration-content .relative.aspect-\\[4\\/3\\] { max-height: 22vh !important; }
+  .livebox-calibration-content ol { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}

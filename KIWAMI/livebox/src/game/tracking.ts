@@ -775,19 +775,13 @@ class Tracker {
         const modelForward = depthFresh && slot.depthForward > 0.014;
         const landmarkForward = mpForward > 0.012;
 
-        // Multi-signal punch recognition: apparent hand expansion, forward
-        // landmark/depth movement, and a fast wrist snap are independent cues.
-        // The wrist-snap fallback keeps punches detectable on webcams where
-        // MediaPipe depth is noisy or the hand-size baseline is imperfect.
-        const wristMotion = slot.speed > 0.82 / sens && Math.hypot(dx, dy) > 0.012;
-        const reaching = h.ext >= 1.005 && (slot.extVel > 0.018 / sens || extDelta > 0.0022);
-        const fastReach = slot.speed > 0.42 / sens && (extDelta > 0.0012 || h.ext >= 1.0);
-        const forwardConfirmed = landmarkForward || modelForward || fastReach || wristMotion;
-
-        // Re-arm after the hand settles, even if its apparent size never
-        // returns below the old fixed threshold (common with auto-calibration).
-        if (!slot.punchArmed && (h.ext < 1.01 || (now - slot.lastPunch > 360 && slot.speed < 0.32))) slot.punchArmed = true;
-        if (slot.punchArmed && (reaching || fastReach || wristMotion || landmarkForward || modelForward) && forwardConfirmed && now - slot.lastPunch > 260 && dt < 0.35) {
+        // A sideways wrist flick alone is not a punch. Require forward
+        // extension from apparent hand growth, or depth backed by some reach.
+        const growth = slot.extVel > 0.24 / sens && extDelta > 0.004;
+        const depthReach = (landmarkForward || modelForward) && extDelta > 0.001 && slot.extVel > 0.07 / sens;
+        const forwardStroke = h.ext >= 1.045 && (growth || depthReach);
+        if (!slot.punchArmed && (h.ext < 1.035 || (now - slot.lastPunch > 160 && slot.extVel < -0.20))) slot.punchArmed = true;
+        if (slot.punchArmed && forwardStroke && now - slot.lastPunch > 230 && dt < 0.20) {
           slot.lastPunch = now;
           slot.punchArmed = false;
           const depthPower = Math.max(modelForward ? slot.depthForward / 0.045 : 0, landmarkForward ? mpForward / 0.07 : 0);

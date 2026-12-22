@@ -94,8 +94,10 @@ class Input {
         if (h.present) {
           g.x = Math.max(-0.68, Math.min(0.68, h.rx * sc));
           g.y = Math.max(-0.42, Math.min(0.18, -0.25 - h.ry * sc));
-          // Hand depth follows tracked extension so camera punches visibly reach the opponent.
-          g.z = Math.max(-1.85, Math.min(-0.62, -0.72 - (h.ext - 1) * 0.56));
+          // Stay inside the first-person arm rig’s reach. The old guard
+          // target was already beyond full extension, so depth was clipped.
+          const reach = Math.max(0, Math.min(1, (h.ext - 1) / 0.30));
+          g.z = -0.31 - reach * 0.18;
         } else {
           // Keep the visible hands up near the chin when tracking briefly drops.
           g.x = side * 0.25;

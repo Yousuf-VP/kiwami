@@ -57,6 +57,10 @@ class Engine {
   private lastPixelRatio = 0;
   private cheerSfxT = 0;
   private camLean = 0;
+  private readonly punchRay = new THREE.Raycaster();
+  private readonly punchAim = new THREE.Vector3();
+  private readonly punchCameraOrigin = new THREE.Vector3();
+  private readonly punchSphere = new THREE.Sphere();
   private punchShake = 0;
   private punchShakeAge = 0;
   private punchShakeSide = 1;
@@ -239,7 +243,7 @@ class Engine {
         break;
       case "hit": {
         // Play the matching first-person glove animation when a punch is accepted.
-        this.arms.triggerPunch(e.hand, e.power);
+        if (input.source === "keyboard") this.arms.triggerPunch(e.hand, e.power);
         if (!rm) {
           this.punchShake = 0.3 + 0.7 * THREE.MathUtils.clamp(e.power, 0, 1);
           this.punchShakeAge = 0;
@@ -424,6 +428,7 @@ class Engine {
     const frameInput = input.frame;
     this.arms.update(dt, frameInput.left, frameInput.right, 1, false);
     if (playing) {
+      if (frameInput.source === "camera") this.filterTrackedContacts();
       session.update(dt);
       b.speed = session.oppSpeed;
     }
@@ -516,6 +521,37 @@ class Engine {
       const fps = Math.round(this.fpsShown);
       if (p.fps !== fps) appStore.set({ perf: { ...p, fps } });
     }
+  }
+
+  /** Resolve a forward webcam stroke at the screen-space position of the
+   * rendered glove. Its view rig is shorter than the world-space ring, so
+   * extension supplies contact intent while this ray supplies the aim. */
+  private filterTrackedContacts() {
+    if (!input.punches.length) return;
+    this.camera.updateWorldMatrix(true, false);
+    this.camera.getWorldPosition(this.punchCameraOrigin);
+    const opponent = this.realistic.ready ? this.realistic.scene : null;
+    if (opponent) opponent.updateMatrixWorld(true);
+    else this.boxer.root.updateMatrixWorld(true);
+    input.punches = input.punches.filter(punch => {
+      const glove = punch.hand === "L" ? input.frame.left : input.frame.right;
+      if (!glove.present || performance.now() - punch.t > 150) return false;
+      const proxy = punch.hand === "L" ? this.arms.left.glove : this.arms.right.glove;
+      proxy.getWorldPosition(this.punchAim);
+      this.punchRay.set(this.punchCameraOrigin, this.punchAim.sub(this.punchCameraOrigin).normalize());
+      this.punchRay.far = 4;
+      if (opponent) {
+        const hits = this.punchRay.intersectObject(opponent, true);
+        const hit = hits.find(({ object }) => object.visible && object instanceof THREE.Mesh);
+        if (!hit || !(hit.object instanceof THREE.Mesh)) return false;
+        const name = hit.object.material?.name;
+        return name === "Skin" || name === "Hair" || name === "Eye" || name === "Eyes" || name === "Satin" || name === "Iris" || name === "Jersey" || name === "Piping" || name === "Binding" || name === "Gold";
+      }
+      this.punchSphere.set(this.boxer.headWorld(this.punchAim), 0.14);
+      if (this.punchRay.ray.intersectsSphere(this.punchSphere)) return true;
+      this.punchSphere.set(this.boxer.j.chest.localToWorld(this.punchAim.set(0, 0.18, 0.08)), 0.24);
+      return this.punchRay.ray.intersectsSphere(this.punchSphere);
+    });
   }
 
   private updateCamera(dt: number, screen: string, inGame: boolean, rm: boolean) {

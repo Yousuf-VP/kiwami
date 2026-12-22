@@ -441,7 +441,8 @@ class Session {
 
   /* ---------- opponent defence ---------- */
   private tryOpponentDefense(): boolean {
-    if (this.opponentDefenseT > 0) return false;
+    // Camera punches are resolved against the visible opponent before scoring.
+    if (input.source === "camera" || this.opponentDefenseT > 0) return false;
     const chance = this.diff === "easy" ? 0.15 : this.diff === "normal" ? 0.30 : this.diff === "hard" ? 0.45 : 0.60;
     if (Math.random() >= chance) return false;
     this.opponentDefenseT = this.diff === "easy" ? 1.8 : this.diff === "normal" ? 1.25 : this.diff === "hard" ? 0.95 : 0.72;

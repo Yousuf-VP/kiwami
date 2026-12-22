@@ -56,7 +56,7 @@ export default function Settings() {
       <div className="livebox-screen-content livebox-settings-content mx-auto max-w-4xl p-4 sm:p-8">
         <button onClick={() => { audio.back(); closeSettings(); }} className="font-display text-sm font-bold uppercase tracking-[0.3em] text-slate-400 hover:text-cyan-300">◀ Back (Esc)</button>
         <h2 className="mb-4 font-display text-5xl font-extrabold italic">SETTINGS</h2>
-        <NavGroup horizontal className="mb-5 flex flex-wrap gap-2">
+        <NavGroup horizontal className="livebox-settings-tabs mb-5 flex flex-wrap gap-2">
           {TABS.map((t) => (
             <button key={t} onMouseEnter={() => audio.hover()} onClick={() => { audio.click(); setTab(t); }} aria-pressed={tab === t}
               className={cx("slant-both px-5 py-2 font-display text-xl font-bold uppercase tracking-wider transition", tab === t ? "bg-cyan-400 text-[#03111a]" : "bg-white/5 text-slate-200 hover:bg-white/15")}>{t}</button>

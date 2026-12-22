@@ -556,13 +556,13 @@ class Engine {
     if (inGame) {
       // Smooth only the rendered camera response. Input recognition and control values
       // remain untouched; the camera simply follows them with softer body-like inertia.
-      const sm = 1 - Math.exp(-dt * 8.5);
+      const sm = 1 - Math.exp(-dt * 12);
       this.camLean += (f.lean - this.camLean) * sm;
       this.camDuck += (f.duck - this.camDuck) * sm;
       const t = this.time;
       const sway = rm ? 0 : 1;
-      const lateral = Math.max(-0.36, Math.min(0.36, this.camLean * 0.34));
-      const crouch = Math.max(0, Math.min(0.46, this.camDuck * 0.46));
+      const lateral = Math.max(-0.46, Math.min(0.46, this.camLean * 0.44));
+      const crouch = Math.max(0, Math.min(0.52, this.camDuck * 0.52));
       const stepProgress = this.stepT > 0 ? 1 - this.stepT / 0.24 : 1;
       const step = this.stepT > 0 ? Math.sin(stepProgress * Math.PI) : 0;
       // Low-amplitude, layered idle motion avoids a perfectly mechanical viewpoint.
@@ -575,7 +575,7 @@ class Engine {
       );
       tgt.set(lateral * 0.42, RING.platY + 1.47 - crouch * 0.4 + breathe * 0.25, -0.55);
       // Keep the horizon composed: only a restrained amount of visual roll.
-      roll = -this.camLean * (rm ? 0.025 : 0.065);
+      roll = -this.camLean * (rm ? 0.03 : 0.08);
       targetFov = 64;
     } else {
       this.shotPose(screen, this.time, pos, tgt);
@@ -583,7 +583,7 @@ class Engine {
       targetOff = lockedSelector ? 0 : wide ? 0.17 : 0;
     }
     // A slightly slower follow on the gameplay camera gives movement a natural settle.
-    const followRate = inGame ? 8.5 : this.lamb;
+    const followRate = inGame ? 12 : this.lamb;
     const k = lockedSelector ? 1 : 1 - Math.exp(-dt * followRate);
     if (lockedSelector) cam.position.copy(pos);
     else cam.position.lerp(pos, k);

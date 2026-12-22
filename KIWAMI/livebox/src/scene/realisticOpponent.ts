@@ -105,7 +105,8 @@ export class RealisticOpponent {
     // Add a small, purely visual head-and-shoulder recoil on accepted game hits.
     this.headKickV -= 0.9 + force * 0.75;
     this.chestKickV -= 0.28 + force * 0.22;
-    this.defense?.respond("Lean");
+    // Keep the opponent in its current guard/defense animation; the additive
+    // recoil above supplies the visual hit reaction without forcing an extreme lean.
   }
 
   update(dt: number, x: number, z: number) {

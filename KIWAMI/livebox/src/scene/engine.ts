@@ -72,6 +72,7 @@ class Engine {
   private selectorVisibility = new Map<THREE.Object3D, boolean>();
   private selectorBackground: THREE.Texture | null = null;
   private cinematicShade: HTMLDivElement | null = null;
+  private cinematicShadeVisible = false;
 
   mount(container: HTMLElement) {
     if (this.container === container) return;
@@ -93,7 +94,7 @@ class Engine {
     const cinematic = document.createElement("div");
     cinematic.setAttribute("aria-hidden", "true");
     cinematic.className = "livebox-cinematic-shade";
-    cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,0.42) 100%),linear-gradient(180deg,rgba(0,0,0,0.24),rgba(0,0,0,0.08) 35%,rgba(0,0,0,0.3));opacity:0;transition:opacity .2s ease;";
+    cinematic.style.cssText = "position:absolute;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,0.34) 100%),linear-gradient(180deg,rgba(0,0,0,0.14),transparent 28%,transparent 72%,rgba(0,0,0,0.2));opacity:0;transition:opacity .24s ease;";
     this.cinematicShade = cinematic;
     container.appendChild(cinematic);
     this.arena = new Arena(this.scene, r);
@@ -367,11 +368,17 @@ class Engine {
     const app = appStore.get();
     const screen = app.screen;
     const selectorStageOnly = screen === "select" && app.category === "play";
+    const showCinematicShade = screen === "menu" || selectorStageOnly;
+    if (this.cinematicShade && showCinematicShade !== this.cinematicShadeVisible) {
+      this.cinematicShadeVisible = showCinematicShade;
+      this.cinematicShade.style.opacity = showCinematicShade ? "1" : "0";
+    }
     if (selectorStageOnly !== this.selectorStageOnly) {
       this.selectorStageOnly = selectorStageOnly;
       this.scene.background = selectorStageOnly ? (this.selectorBackground ?? new THREE.Color(0x000000)) : this.arenaBackground;
       this.scene.fog = selectorStageOnly ? null : this.arenaFog;
-      if (this.cinematicShade) this.cinematicShade.style.opacity = selectorStageOnly ? "1" : "0";
+      // Selector gets its darker showcase treatment; menu vignette is
+      // toggled independently below so it works on every device size.
       if (selectorStageOnly) {
         // The fighter selector is an isolated character showcase: hide every
         // arena prop, ring, floor, crowd, banner, screen and particle layer.

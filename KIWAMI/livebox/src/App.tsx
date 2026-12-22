@@ -92,7 +92,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#03060d] text-white">
+    <div className="livebox-app-shell relative w-full overflow-hidden bg-[#03060d] text-white">
       <div ref={host} className="absolute inset-0" />
       {showLoading && <LoadingScreen onComplete={finishLoading} />}
       {showAuthGate && <AuthGate onAuthenticated={finishAuth} onContinueOffline={finishAuth} />}

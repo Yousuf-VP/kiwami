@@ -396,3 +396,118 @@ body { overscroll-behavior-y:contain; }
 @media (prefers-reduced-motion:reduce) {
  .livebox-ui-theme *, .livebox-ui-theme *::before, .livebox-ui-theme *::after { scroll-behavior:auto !important; }
 }
+
+ 
+/* Landscape phone: preserve the desktop broadcast composition, scaled to the
+   short viewport instead of switching to the stacked portrait layout. */
+@media (orientation: landscape) and (max-height: 560px) {
+  html, body, #root { width:100%; height:100%; min-height:0; }
+  .livebox-app-shell { width:100%; height:100dvh; min-height:0; }
+  .livebox-ui-theme { inset:0; height:100%; min-height:0; }
+
+  /* Main menu: desktop two-column composition, compact vertical rhythm. */
+  .livebox-pro-menu { height:100%; min-height:0; }
+  .livebox-menu-layout {
+    display:flex !important;
+    flex:1 1 auto !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:clamp(12px,2.2vw,32px) !important;
+    width:100% !important;
+    max-width:none !important;
+    min-height:0 !important;
+    padding:clamp(8px,2vh,16px) clamp(18px,3vw,44px) !important;
+  }
+  .livebox-menu-primary {
+    display:flex !important;
+    flex:0 1 48% !important;
+    width:48% !important;
+    max-width:560px !important;
+    min-width:0 !important;
+    margin:0 !important;
+    justify-content:center !important;
+    gap:clamp(5px,1.3vh,11px) !important;
+  }
+  .livebox-menu-brand { padding-left:0 !important; }
+  .livebox-menu-overline { margin-bottom:4px !important; font-size:clamp(6px,1.1vh,8px) !important; letter-spacing:.2em !important; }
+  .livebox-menu-brand .font-display { font-size:clamp(30px,7.3vh,48px) !important; line-height:.88 !important; }
+  .livebox-menu-brand .font-display + div { margin-top:2px !important; font-size:clamp(7px,1.5vh,10px) !important; letter-spacing:.22em !important; }
+  .livebox-menu-headline { margin:clamp(4px,1vh,8px) 0 2px !important; font-size:clamp(19px,4.5vh,30px) !important; }
+  .livebox-menu-intro { max-width:100% !important; margin-top:3px !important; font-size:clamp(8px,1.65vh,11px) !important; line-height:1.35 !important; }
+  .livebox-menu-nav { max-width:100% !important; gap:clamp(4px,.9vh,7px) !important; }
+  .livebox-menu-nav button { min-height:clamp(32px,7.8vh,44px) !important; padding:clamp(5px,1.1vh,8px) 14px !important; font-size:clamp(10px,1.8vh,14px) !important; }
+  .livebox-menu-nav button:first-child { min-height:clamp(42px,10vh,56px) !important; }
+  .livebox-menu-nav button:first-child span span { font-size:clamp(20px,4.2vh,29px) !important; }
+  .livebox-menu-nav button:first-child span span span { font-size:clamp(7px,1.5vh,9px) !important; }
+  .livebox-menu-nav button:not(:first-child) { font-size:clamp(10px,1.9vh,14px) !important; }
+  .livebox-menu-nav button .font-body { font-size:clamp(7px,1.4vh,9px) !important; }
+  .livebox-menu-nav > div { gap:6px !important; }
+  .livebox-menu-nav > div button { min-height:clamp(30px,6.6vh,38px) !important; font-size:clamp(9px,1.6vh,12px) !important; }
+
+  .livebox-menu-aside {
+    display:flex !important;
+    flex:0 1 34% !important;
+    width:34% !important;
+    max-width:390px !important;
+    min-width:0 !important;
+    gap:clamp(5px,1.2vh,9px) !important;
+  }
+  .livebox-menu-feature,.livebox-menu-training { width:100% !important; padding:clamp(8px,1.7vh,13px) !important; }
+  .livebox-menu-feature .font-display.text-2xl { font-size:clamp(14px,2.8vh,21px) !important; }
+  .livebox-menu-training .mb-2 { margin-bottom:5px !important; font-size:clamp(8px,1.5vh,10px) !important; }
+  .livebox-menu-training .grid > div { padding:5px 2px !important; }
+  .livebox-menu-training .font-display.text-3xl { font-size:clamp(17px,3.4vh,24px) !important; }
+  .livebox-menu-training .mt-3 { margin-top:6px !important; padding-top:5px !important; font-size:clamp(7px,1.35vh,9px) !important; }
+  .livebox-menu-training .mt-2 { margin-top:5px !important; font-size:clamp(7px,1.3vh,9px) !important; }
+
+  .livebox-menu-settings { top:max(8px,env(safe-area-inset-top)) !important; right:max(14px,env(safe-area-inset-right)) !important; width:38px !important; height:38px !important; }
+  .livebox-menu-settings svg { width:17px !important; height:17px !important; }
+  .livebox-menu-ticker { flex:0 0 auto !important; padding-top:4px !important; padding-bottom:4px !important; font-size:clamp(7px,1.35vh,9px) !important; letter-spacing:.16em !important; line-height:1.2 !important; }
+  .livebox-menu-ticker .ticker span { padding-left:12px !important; padding-right:12px !important; }
+  .livebox-pro-menu > .grid {
+    flex:0 0 auto !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    gap:clamp(4px,1vw,14px) !important;
+    padding:5px clamp(12px,2vw,28px) !important;
+    font-size:clamp(7px,1.25vh,9px) !important;
+    line-height:1.15 !important;
+  }
+  .livebox-pro-menu > .grid > div { min-width:0 !important; overflow:hidden !important; white-space:nowrap !important; text-overflow:ellipsis !important; gap:5px !important; }
+  .livebox-pro-menu > .grid .h-5 { width:15px !important; height:15px !important; flex:0 0 15px !important; }
+
+  /* Gameplay HUD: keep the desktop three-zone arrangement, reduce scale and
+     reserve a clean bottom band for compact diagnostics and pause control. */
+  .livebox-hud-top-left,.livebox-hud-top-right { top:max(5px,env(safe-area-inset-top)) !important; }
+  .livebox-hud-top-left { left:max(8px,env(safe-area-inset-left)) !important; }
+  .livebox-hud-top-right { right:max(8px,env(safe-area-inset-right)) !important; }
+  .livebox-hud-top-left > div,.livebox-hud-top-right > div { padding:4px 8px !important; }
+  .livebox-hud-top-left .font-display.text-3xl,.livebox-hud-top-right .font-display.text-3xl { font-size:clamp(18px,4vh,27px) !important; }
+  .livebox-hud-top-left .font-display.text-base { font-size:clamp(9px,1.8vh,12px) !important; }
+  .livebox-hud-top-right .font-display.text-xs { font-size:8px !important; }
+  .livebox-hud-top-centre { top:max(48px,11vh) !important; width:min(42vw,440px) !important; gap:4px !important; }
+  .livebox-hud-top-centre > div { padding:4px 8px !important; }
+  .livebox-hud-top-centre .font-display.text-3xl { font-size:clamp(14px,3vh,20px) !important; }
+  .livebox-hud-top-centre .font-display.text-7xl,.livebox-hud-top-centre .font-display.text-6xl { font-size:clamp(30px,7vh,46px) !important; }
+  .livebox-hud-top-centre .text-xs { font-size:9px !important; }
+  .livebox-hud-top-centre .h-1\.5 { width:min(24vw,170px) !important; }
+  .livebox-hud-bottom-left { left:max(8px,env(safe-area-inset-left)) !important; bottom:max(5px,env(safe-area-inset-bottom)) !important; max-width:32vw !important; }
+  .livebox-hud-bottom-right { right:max(8px,env(safe-area-inset-right)) !important; bottom:max(5px,env(safe-area-inset-bottom)) !important; gap:4px !important; }
+  .livebox-hud-bottom-right .text-\[11px\] { font-size:8px !important; }
+  .livebox-hud-bottom-right button { min-height:34px !important; padding:5px 9px !important; font-size:9px !important; }
+  .livebox-hud-pip { width:clamp(64px,10vw,96px) !important; }
+  .livebox-hud-feedback { top:56% !important; font-size:clamp(22px,5vh,34px) !important; }
+  .livebox-copyright { display:none !important; }
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  .livebox-menu-layout { padding-top:5px !important; padding-bottom:5px !important; }
+  .livebox-menu-primary { gap:4px !important; }
+  .livebox-menu-overline { display:none !important; }
+  .livebox-menu-brand .font-display { font-size:29px !important; }
+  .livebox-menu-headline { font-size:18px !important; margin-top:3px !important; }
+  .livebox-menu-intro { font-size:8px !important; line-height:1.2 !important; }
+  .livebox-menu-nav button { min-height:29px !important; padding:4px 10px !important; }
+  .livebox-menu-nav button:first-child { min-height:36px !important; }
+  .livebox-menu-ticker { font-size:7px !important; }
+  .livebox-pro-menu > .grid { padding-top:3px !important; padding-bottom:3px !important; }
+}

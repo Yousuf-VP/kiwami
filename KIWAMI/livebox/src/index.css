@@ -833,3 +833,51 @@ html, body, #root { width:100%; height:100%; min-height:0; }
   .livebox-calibration-content .relative.aspect-\[4\/3\\] { max-height: 22vh !important; }
   .livebox-calibration-content ol { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+
+/* Calibration v2: sequential checklist + camera-first workspace. */
+.livebox-calibration-content { display:flex !important; flex-direction:column !important; }
+.livebox-calibration-content > :first-child { flex:0 0 auto !important; }
+.livebox-calibration-workspace {
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr) !important;
+  gap:clamp(8px,1.2vw,16px) !important;
+}
+.livebox-calibration-preview { min-height:0 !important; overflow:hidden !important; }
+.livebox-calibration-video { min-height:0 !important; height:100% !important; aspect-ratio:auto !important; max-height:none !important; }
+.livebox-calibration-video canvas { display:block; width:100% !important; height:100% !important; object-fit:cover !important; }
+.livebox-calibration-step-panel { min-height:0 !important; overflow:hidden !important; }
+.livebox-calibration-current-step { min-height:110px !important; }
+.livebox-calibration-actions { flex:0 0 auto !important; }
+.livebox-calibration-camera-controls { flex:0 0 auto !important; }
+@media (max-width:760px), (max-height:560px) {
+  .livebox-calibration-content { padding:5px 8px !important; gap:5px !important; }
+  .livebox-calibration-content h2 { font-size:clamp(16px,3vh,25px) !important; line-height:1 !important; }
+  .livebox-calibration-content > :first-child > div:last-child { max-width:38% !important; font-size:8px !important; line-height:1.1 !important; }
+  .livebox-calibration-workspace { grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr) !important; gap:7px !important; }
+  .livebox-calibration-current-step { padding:clamp(8px,1.4vh,14px) !important; min-height:0 !important; }
+  .livebox-calibration-current-step .font-display { font-size:clamp(16px,2.6vh,23px) !important; }
+  .livebox-calibration-current-step p { font-size:clamp(10px,1.6vh,13px) !important; line-height:1.2 !important; }
+  .livebox-calibration-actions { gap:4px !important; }
+  .livebox-calibration-actions button { min-height:30px !important; padding:4px 7px !important; font-size:10px !important; }
+  .livebox-calibration-actions button [class*="text-"] { font-size:8px !important; }
+  .livebox-calibration-camera-controls { margin-top:4px !important; gap:4px !important; }
+  .livebox-calibration-camera-controls button { min-height:29px !important; padding:3px 7px !important; font-size:9px !important; }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  .livebox-calibration-content > :first-child { align-items:center !important; }
+  .livebox-calibration-content > :first-child .font-display { font-size:9px !important; letter-spacing:.12em !important; }
+  .livebox-calibration-content h2 { font-size:clamp(16px,3.2vh,22px) !important; }
+  .livebox-calibration-workspace { grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) !important; }
+  .livebox-calibration-current-step { padding:8px !important; }
+  .livebox-calibration-current-step .font-display { font-size:clamp(15px,3vh,20px) !important; }
+  .livebox-calibration-current-step p { margin-top:5px !important; }
+  .livebox-calibration-step-panel { gap:5px !important; }
+}
+@media (orientation:portrait) and (max-width:760px) {
+  .livebox-calibration-content { overflow-y:auto !important; }
+  .livebox-calibration-workspace { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(190px,36vh) minmax(0,1fr) !important; }
+  .livebox-calibration-video { min-height:190px !important; }
+  .livebox-calibration-step-panel { overflow:visible !important; }
+}

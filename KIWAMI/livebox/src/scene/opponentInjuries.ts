@@ -95,6 +95,8 @@ export class OpponentInjuries {
     }
   }
 
+  setQuality(low: boolean) { this.effect.setQuality(low); }
+
   update(dt: number) {
     this.effect.update(dt);
   }

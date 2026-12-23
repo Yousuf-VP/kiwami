@@ -87,6 +87,97 @@ export class Arena {
     top.position.y = rowHeight(BOWL.rows - 1) + 4.5;
     scene.add(top);
 
+    // Enclosed indoor-stadium roof: a dark annular canopy, exposed radial trusses,
+    // concentric structural rings, and perimeter support columns.
+    const roofY = 18.2;
+    const roofOuter = 29.5;
+    const roofInner = 9.8;
+    const roofShell = new THREE.Mesh(
+      new THREE.RingGeometry(roofInner, roofOuter, 128, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0x18212d,
+        metalness: 0.78,
+        roughness: 0.48,
+        side: THREE.DoubleSide,
+        envMapIntensity: 0.7
+      })
+    );
+    roofShell.rotation.x = -Math.PI / 2;
+    roofShell.position.y = roofY;
+    scene.add(roofShell);
+
+    const roofRibMat = new THREE.MeshStandardMaterial({
+      color: 0x526174,
+      metalness: 0.9,
+      roughness: 0.32
+    });
+    const roofDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x0a111c,
+      metalness: 0.72,
+      roughness: 0.42
+    });
+    const roofGlowMat = new THREE.MeshBasicMaterial({
+      color: 0x8da9c8,
+      transparent: true,
+      opacity: 0.32
+    });
+
+    // Concentric girders give the canopy a convincing engineered structure.
+    for (const [radius, tube] of [[10.0, 0.16], [20.0, 0.2], [25.0, 0.16], [29.2, 0.24]] as number[][]) {
+      const girder = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, tube, 8, 160),
+        roofRibMat
+      );
+      girder.rotation.x = Math.PI / 2;
+      girder.position.y = roofY + 0.08;
+      scene.add(girder);
+    }
+
+    // Radial steel trusses span the roof from the central opening to the outer ring.
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      const inner = new THREE.Vector3(Math.sin(a) * 10.0, roofY + 0.12, Math.cos(a) * 10.0);
+      const outer = new THREE.Vector3(Math.sin(a) * 29.1, roofY + 0.12, Math.cos(a) * 29.1);
+      const delta = new THREE.Vector3().subVectors(outer, inner);
+      const beam = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.32, delta.length()),
+        i % 4 === 0 ? roofRibMat : roofDarkMat
+      );
+      beam.position.copy(inner).add(outer).multiplyScalar(0.5);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), delta.normalize());
+      scene.add(beam);
+
+      const accent = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.035, 18.4),
+        roofGlowMat
+      );
+      accent.position.copy(beam.position);
+      accent.y += 0.19;
+      accent.quaternion.copy(beam.quaternion);
+      scene.add(accent);
+    }
+
+    // Perimeter columns visibly connect the roof to the upper seating structure.
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const x = Math.sin(a) * 27.8;
+      const z = Math.cos(a) * 27.8;
+      const column = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.34, 9.0, 8),
+        roofDarkMat
+      );
+      column.position.set(x, roofY - 4.5, z);
+      scene.add(column);
+
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.3, 0.055, 6, 16),
+        roofRibMat
+      );
+      collar.position.set(x, roofY - 0.35, z);
+      collar.rotation.x = Math.PI / 2;
+      scene.add(collar);
+    }
+
     // LED boards (scrolling)
     this.led = ledTexture();
     this.led.wrapS = THREE.RepeatWrapping;

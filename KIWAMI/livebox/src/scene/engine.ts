@@ -12,12 +12,12 @@ import { commentary } from "../game/commentary";
 import { OpponentInjuries } from "./opponentInjuries";
 import { RealisticOpponent } from "./realisticOpponent";
 
-const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number; aa: boolean }> = {
-  // Preserve native-resolution rendering and character texture detail. Auto
-  // mode saves GPU time through shadows and arena effects before image clarity.
-  low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 1.0, aa: false },
-  medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.15, aa: true },
-  high: { shadow: 1536, crowd: 900, sweeps: true, dust: true, pr: 1.5, aa: true },
+const TIERS: Record<Exclude<Graphics, "auto">, QualityCfg & { pr: number }> = {
+  // Keep edge smoothing enabled at every tier. Auto mode reduces arena effects
+  // before lowering render resolution, preserving a crisp image on phones.
+  low: { shadow: 0, crowd: 260, sweeps: false, dust: false, pr: 1.0 },
+  medium: { shadow: 1024, crowd: 620, sweeps: true, dust: true, pr: 1.15 },
+  high: { shadow: 1536, crowd: 900, sweeps: true, dust: true, pr: 1.5 },
 };
 
 const isMobile = () => matchMedia("(pointer: coarse)").matches || innerWidth < 720;
@@ -79,7 +79,9 @@ class Engine {
     this.container = container;
     try {
       const mobile = isMobile();
-      this.renderer = new THREE.WebGLRenderer({ antialias: !mobile, powerPreference: "high-performance", alpha: false });
+      // Antialiasing is enabled on mobile too; disabling it made edges visibly
+      // jagged and contributed to the soft, low-quality appearance.
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false });
     } catch (e) {
       appStore.set({ gpuWarn: "WebGL could not be started on this device. Try a different browser or enable hardware acceleration." });
       console.error(e);
@@ -122,7 +124,9 @@ class Engine {
     this.camera.position.set(0, RING.platY + 1.65, 1.8);
     this.dcam.position.copy(this.camera.position);
 
-    this.tier = isMobile() ? "low" : "medium";
+    // Start phones at balanced quality instead of forcing the visibly rough Low tier.
+    // Auto mode can still step down if measured frame rate requires it.
+    this.tier = "medium";
     this.applyQuality();
     settingsStore.subscribe(() => this.applyQuality());
     this.resize();
@@ -149,7 +153,11 @@ class Engine {
     // Never dynamically undersample below native resolution: that made the
     // scene look soft on low-end devices. Auto mode changes scene effects and
     // shadow cost instead, while keeping a crisp 1x minimum render buffer.
-    const dpr = Math.min(window.devicePixelRatio || 1, c.pr);
+    const mobile = isMobile();
+    // Cap supersampling on phones to avoid a large GPU cost while retaining
+    // more than native CSS resolution in Medium/High when the device permits.
+    const deviceCap = mobile ? 1.25 : 1.5;
+    const dpr = Math.min(window.devicePixelRatio || 1, c.pr, deviceCap);
     const nextPixelRatio = Math.max(1, dpr);
     if (Math.abs(nextPixelRatio - this.lastPixelRatio) > 0.001) {
       this.lastPixelRatio = nextPixelRatio;
@@ -169,7 +177,7 @@ class Engine {
     this.fpsAcc = this.fpsN = 0;
     this.fpsT = 0;
     if (s.graphics !== "auto") return;
-    if (fps < 48) {
+    if (fps < 46) {
       this.goodT = 0;
       // Protect the 48 FPS floor by reducing costly arena effects first.
       // Render resolution stays at native CSS resolution or above: no blur.
@@ -178,12 +186,12 @@ class Engine {
         this.scale = 1;
         this.applyQuality();
       }
-    } else if (fps > 58) {
+    } else if (fps > 56) {
       this.goodT += 1.5;
       // Hysteresis prevents quality from oscillating around the target FPS.
       if (this.goodT > 9) {
         this.goodT = 0;
-        if (this.tier !== "high" && !isMobile()) {
+        if (this.tier !== "high") {
           this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) + 1];
           this.applyQuality();
         }

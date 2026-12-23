@@ -26,6 +26,8 @@ export class CrowdLoop {
   private elapsed = 0;
   private frameIndex = -1;
   private ready = false;
+  private frameInterval = 0;
+  private lastFrameDrawTime = 0;
   private loading = false;
 
   constructor(radius = 9.25, centerY = 3.15, height = 2.8) {
@@ -119,6 +121,11 @@ export class CrowdLoop {
     this.texture.needsUpdate = true;
   }
 
+  setGameplayMode(enabled: boolean) {
+    // Preserve crowd animation while reducing canvas texture uploads in matches.
+    this.frameInterval = enabled ? 1000 / 15 : 0;
+  }
+
   react(amount: number) {
     this.boost = Math.min(2, Math.max(this.boost, amount));
   }
@@ -134,6 +141,9 @@ export class CrowdLoop {
       remaining -= this.durations[nextIndex];
       nextIndex++;
     }
-    if (nextIndex !== this.frameIndex) this.drawFrame(nextIndex);
+    if (nextIndex !== this.frameIndex && (this.frameInterval <= 0 || performance.now() - this.lastFrameDrawTime >= this.frameInterval)) {
+      this.lastFrameDrawTime = performance.now();
+      this.drawFrame(nextIndex);
+    }
   }
 }

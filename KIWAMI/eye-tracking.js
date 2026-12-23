@@ -200,14 +200,21 @@
     calibrationDot.style.top = (py * 100) + "%";
     calibrationPointStarted = performance.now();
     calibrationLastCapture = 0;
-    calibrationLabel.textContent = "LOOK AT THE DOT · HOLD YOUR GAZE · " + (calibration.index + 1) + " / " + CALIBRATION_POINTS.length;
+    // Start a clean sample window for each target; never mix the previous dot's gaze.
+    gazeHistory = [];
+    calibrationLabel.textContent = "LOOK AT THE DOT · KEEP YOUR HEAD STILL · " + (calibration.index + 1) + " / " + CALIBRATION_POINTS.length;
   }
 
   function recordCalibrationPoint(now) {
-    if (!calibration || gazeHistory.length < 18 || now - calibrationPointStarted < 1100 || now - calibrationLastCapture < 1100) return;
-    const recent = gazeHistory.slice(-18);
-    const meanX = recent.reduce((sum, p) => sum + p[0], 0) / recent.length;
-    const meanY = recent.reduce((sum, p) => sum + p[1], 0) / recent.length;
+    if (!calibration || gazeHistory.length < 24 || now - calibrationPointStarted < 1800 || now - calibrationLastCapture < 1800) return;
+    const recent = gazeHistory.slice(-24);
+    // Median sampling is less sensitive to brief landmark jumps than a simple mean.
+    const median = values => {
+      const sorted = [...values].sort((a, b) => a - b);
+      return sorted[Math.floor(sorted.length / 2)];
+    };
+    const meanX = median(recent.map(p => p[0]));
+    const meanY = median(recent.map(p => p[1]));
     const variance = recent.reduce((sum, p) => sum + (p[0] - meanX) ** 2 + (p[1] - meanY) ** 2, 0) / recent.length;
     // Reject a point if the eye estimate is still moving or unstable.
     if (variance > 0.0018) {
@@ -225,7 +232,7 @@
     const fitted = fitCalibration(calibrationSamples);
     if (fitted) {
       calibration = fitted;
-      console.info("[KIWAMI] Nine-point gaze calibration complete.");
+      console.info("[KIWAMI] Nine-point gaze calibration complete — clean per-point median samples.");
       calibrationLabel.textContent = "CALIBRATION COMPLETE";
     } else {
       calibration = null;

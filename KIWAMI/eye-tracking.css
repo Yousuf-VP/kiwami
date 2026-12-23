@@ -82,3 +82,16 @@
 @media (prefers-reduced-motion: reduce) {
   .eye-gaze-cursor { transition: none; }
 }
+
+/* Brief confirmation pulse when a wink activates a control. */
+.eye-gaze-cursor.wink-click .eye-gaze-core {
+  inset: 4px;
+  background: rgba(120, 236, 255, .38);
+  border-color: #ffffff;
+  box-shadow: 0 0 14px rgba(120, 236, 255, .95), 0 0 28px rgba(137, 111, 255, .65);
+}
+.eye-gaze-hint { transition: border-color .18s, box-shadow .18s; }
+.eye-gaze-cursor.wink-click + .eye-gaze-hint {
+  border-color: rgba(120, 236, 255, .7);
+  box-shadow: 0 0 16px rgba(120, 236, 255, .18);
+}

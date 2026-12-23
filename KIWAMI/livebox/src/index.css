@@ -1,14 +1,15 @@
 @import "tailwindcss";
+@import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap");
 
 @theme {
   --font-display: "Barlow Condensed", "Oswald", "Arial Narrow", "Impact", sans-serif;
   --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --color-ink: #050912;
-  --color-navy: #0b1a33;
-  --color-steel: #9aa5b8;
-  --color-cyan-live: #22d3ee;
-  --color-ember: #fb923c;
-  --color-signal: #ef4444;
+  --color-ink: #050505;
+  --color-navy: #101010;
+  --color-steel: #b8b8b8;
+  --color-cyan-live: #f5f5f5;
+  --color-ember: #d4d4d4;
+  --color-signal: #ffffff;
 }
 
 html, body, #root { height: 100%; margin: 0; background: #03060d; overflow: hidden; }
@@ -1022,4 +1023,106 @@ html, body, #root { width:100%; height:100%; min-height:0; }
   right: auto !important;
   top: max(12px, env(safe-area-inset-top)) !important;
   z-index: 80 !important;
+}
+
+
+/* LIVEBOX monochrome motorsport UI refresh.
+   Layout and interaction geometry remain owned by the existing components. */
+:root {
+  --livebox-white: #f7f7f7;
+  --livebox-muted: #a5a5a5;
+  --livebox-line: rgba(255,255,255,.19);
+  --livebox-glass: rgba(12,12,12,.78);
+  --livebox-glow: 0 0 10px rgba(255,255,255,.16), 0 0 28px rgba(255,255,255,.07);
+}
+body { color: var(--livebox-white); }
+.font-display {
+  font-family: "Barlow Condensed", "Rajdhani", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+.livebox-ui-theme {
+  --color-cyan-live: #fff;
+  --color-ember: #d4d4d4;
+  --color-signal: #fff;
+}
+.livebox-ui-theme [class~="text-cyan-300"],
+.livebox-ui-theme [class~="text-cyan-400"],
+.livebox-ui-theme [class~="text-cyan-500"],
+.livebox-ui-theme [class~="text-sky-300"],
+.livebox-ui-theme [class~="text-sky-400"],
+.livebox-ui-theme [class~="text-orange-300"],
+.livebox-ui-theme [class~="text-orange-400"],
+.livebox-ui-theme [class~="text-red-400"] {
+  color: #f5f5f5 !important;
+  text-shadow: 0 0 12px rgba(255,255,255,.18);
+}
+.livebox-ui-theme [class~="border-cyan-400"],
+.livebox-ui-theme [class~="border-cyan-500"],
+.livebox-ui-theme [class~="border-orange-400"],
+.livebox-ui-theme [class~="border-red-400"] {
+  border-color: rgba(255,255,255,.52) !important;
+}
+.livebox-ui-theme [class~="bg-cyan-400"],
+.livebox-ui-theme [class~="bg-cyan-500"],
+.livebox-ui-theme [class~="bg-orange-400"],
+.livebox-ui-theme [class~="bg-red-500"] {
+  background-color: #f2f2f2 !important;
+  color: #080808 !important;
+  box-shadow: 0 0 18px rgba(255,255,255,.18);
+}
+.livebox-ui-theme .panel,
+.livebox-ui-theme [class*="backdrop-blur"] {
+  border-color: var(--livebox-line);
+}
+.livebox-ui-theme button {
+  transition: border-color .18s ease, background-color .18s ease,
+    box-shadow .18s ease, transform .18s ease;
+}
+.livebox-ui-theme button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  box-shadow: var(--livebox-glow);
+}
+.livebox-ui-theme button:hover {
+  border-color: rgba(255,255,255,.48);
+}
+.livebox-hud-top-left > div,
+.livebox-hud-top-right > div,
+.livebox-hud-top-centre > div {
+  border-color: rgba(255,255,255,.18) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.36),
+    inset 0 1px 0 rgba(255,255,255,.09),
+    0 0 22px rgba(255,255,255,.035) !important;
+}
+.livebox-mobile-fullscreen button {
+  border-color: rgba(255,255,255,.3);
+  background: linear-gradient(155deg,rgba(42,42,42,.94),rgba(7,7,7,.96));
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.18),
+    0 0 20px rgba(255,255,255,.08);
+}
+.livebox-menu-settings button {
+  border-color: rgba(255,255,255,.28) !important;
+  background: rgba(8,8,8,.78) !important;
+  color: #fff !important;
+  box-shadow: 0 0 20px rgba(255,255,255,.07) !important;
+}
+.livebox-auth-card {
+  border-color: rgba(255,255,255,.25);
+  box-shadow: 0 26px 90px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.2),
+    0 0 32px rgba(255,255,255,.035);
+}
+.livebox-auth-primary {
+  background: #f5f5f5;
+  color: #050505;
+  box-shadow: 0 0 22px rgba(255,255,255,.16);
+}
+.livebox-auth-google,
+.livebox-auth-offline {
+  border-color: rgba(255,255,255,.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .livebox-ui-theme button { transition: none; }
 }

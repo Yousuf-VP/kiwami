@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { appStore, bestFor, computeChallenges, historyStore, settingsStore, useApp, useSettings, useStore } from "../game/store";
-import { trackStore } from "../game/tracking";
 import { openSettings } from "../game/flow";
-import { Btn, Dot, Logo, NavGroup, cx } from "./common";
+import { Btn, Logo, NavGroup, cx } from "./common";
 
 const NEWS = [
   ["TONIGHT · LIVE", "LIVEBOX WORLD SERIES OF FITNESS"],
@@ -11,26 +10,6 @@ const NEWS = [
   ["TRACKING TIP", "STAND 1.5–2 M BACK · SHOW HEAD AND SHOULDERS"],
   ["ARENA NOTE", "WEBCAM VIDEO NEVER LEAVES YOUR DEVICE"],
 ];
-
-export function StatusBar({ compact }: { compact?: boolean }) {
-  const tr = useStore(trackStore, (s) => s);
-  const perf = useApp((s) => s.perf);
-  const name = useSettings((s) => s.playerName);
-  const list = useStore(historyStore, (s) => s.list);
-  const level = Math.floor(list.length / 3) + 1;
-  const best = list.reduce((m, r) => Math.max(m, r.score), 0);
-  const camTxt = { off: "OFF · STARTS WHEN YOU PLAY", requesting: "REQUESTING…", live: "LIVE", denied: "PERMISSION DENIED", notfound: "NOT FOUND", error: "ERROR" }[tr.camera];
-  const trTxt = tr.models === "idle" ? "STANDBY" : tr.models === "loading" ? "LOADING MODELS…" : tr.models === "ready" ? `READY · ${tr.delegate}` : "ERROR";
-  const fpsOk = perf.fps >= 50;
-  return (
-    <div className={cx("grid gap-x-6 gap-y-1 border-t border-white/10 bg-[#03060d]/85 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-300 backdrop-blur-sm", compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4")}>
-      <div className="flex items-center gap-2"><Dot on={tr.camera === "live"} warn={tr.camera === "off"} /> <span className="text-slate-500">CAMERA</span> {camTxt}</div>
-      <div className="flex items-center gap-2"><Dot on={tr.models === "ready"} warn={tr.models !== "error"} /> <span className="text-slate-500">TRACKING</span> {trTxt}</div>
-      <div className="flex items-center gap-2"><Dot on={fpsOk} warn /> <span className="text-slate-500">PERF</span> {perf.fps} FPS · {perf.quality} · ×{perf.scale}</div>
-      <div className="flex items-center gap-2 truncate"><span className="grid h-5 w-5 place-items-center rounded-sm bg-cyan-400 text-[10px] font-extrabold text-black">{level}</span> <span className="truncate text-white">{name}</span> <span className="text-slate-500">BEST</span> {best.toLocaleString()}</div>
-    </div>
-  );
-}
 
 export default function Menu() {
   const list = useStore(historyStore, (s) => s.list);
@@ -116,7 +95,6 @@ export default function Menu() {
           ))}
         </div>
       </div>
-      <StatusBar />
     </div>
   );
 }

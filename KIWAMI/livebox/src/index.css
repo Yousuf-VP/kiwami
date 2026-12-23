@@ -1225,3 +1225,64 @@ body { color: var(--livebox-white); }
 @media(prefers-reduced-motion:reduce) {
   .livebox-pro-menu .livebox-menu-nav button { transition:none; }
 }
+
+
+/* Bottom menu bars: premium pit-lane telemetry + race ticker. */
+.livebox-pro-menu .livebox-menu-ticker {
+  position:relative;
+  display:flex;
+  align-items:center;
+  min-height:34px;
+  padding:7px 0 !important;
+  border-top:1px solid rgba(255,255,255,.25) !important;
+  border-bottom:1px solid rgba(255,255,255,.12) !important;
+  background:linear-gradient(90deg,#050505 0%,#171717 48%,#050505 100%) !important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06);
+  color:rgba(255,255,255,.82) !important;
+  font-family:"Rajdhani",sans-serif !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  letter-spacing:.2em !important;
+}
+.livebox-pro-menu .livebox-menu-ticker::before,
+.livebox-pro-menu .livebox-menu-ticker::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  top:0;
+  bottom:0;
+  width:34px;
+  pointer-events:none;
+}
+.livebox-pro-menu .livebox-menu-ticker::before { left:0;background:linear-gradient(90deg,#050505,transparent); }
+.livebox-pro-menu .livebox-menu-ticker::after { right:0;background:linear-gradient(270deg,#050505,transparent); }
+.livebox-pro-menu .livebox-menu-ticker .ticker { animation-duration:42s !important; }
+.livebox-pro-menu .livebox-menu-ticker .ticker > span { padding-left:22px;padding-right:22px; }
+.livebox-pro-menu .livebox-menu-ticker .ticker > span::first-letter { color:#fff; }
+.livebox-pro-menu > .grid.gap-x-6.border-t {
+  min-height:34px;
+  align-items:center;
+  border-top:1px solid rgba(255,255,255,.18) !important;
+  background:linear-gradient(90deg,rgba(5,5,5,.97),rgba(18,18,18,.94),rgba(5,5,5,.97)) !important;
+  color:rgba(255,255,255,.72) !important;
+  font-family:"Rajdhani",sans-serif !important;
+  font-size:10px !important;
+  letter-spacing:.09em !important;
+}
+.livebox-pro-menu > .grid.gap-x-6.border-t > div {
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.livebox-pro-menu > .grid.gap-x-6.border-t .text-slate-500 { color:rgba(255,255,255,.42) !important; }
+.livebox-pro-menu > .grid.gap-x-6.border-t .text-white { color:#fff !important; }
+@media(max-width:640px) {
+  .livebox-pro-menu .livebox-menu-ticker { min-height:29px;font-size:9px !important;letter-spacing:.14em !important; }
+  .livebox-pro-menu .livebox-menu-ticker::before,
+  .livebox-pro-menu .livebox-menu-ticker::after { width:18px; }
+  .livebox-pro-menu > .grid.gap-x-6.border-t { min-height:44px;padding:6px 10px !important;font-size:9px !important;gap:3px 12px !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .livebox-pro-menu .livebox-menu-ticker .ticker { animation:none !important; }
+}

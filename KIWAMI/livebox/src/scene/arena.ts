@@ -32,6 +32,9 @@ export class Arena {
   private cheerLight = 0;
   private dynamicLighting = true;
   private paintInterval = 0.12;
+  private qualitySweeps = true;
+  private qualityDust = true;
+  private gameplayMode = false;
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     this.scene = scene;
@@ -333,18 +336,30 @@ export class Arena {
   setQuality(q: QualityCfg, renderer: THREE.WebGLRenderer) {
     renderer.shadowMap.enabled = q.shadow > 0;
     this.key.castShadow = q.shadow > 0;
-    this.dynamicLighting = q.sweeps;
-    this.paintInterval = q.sweeps ? 0.12 : 0.24;
+    this.qualitySweeps = q.sweeps;
+    this.qualityDust = q.dust;
+    this.dynamicLighting = q.sweeps && !this.gameplayMode;
+    this.paintInterval = this.gameplayMode ? 0.36 : q.sweeps ? 0.12 : 0.24;
     // Volumetric-style beam meshes are decorative and expensive overdraw.
     // Keep the static arena lighting and disable only their animation/rendering.
-    this.beams.forEach((beam) => (beam.visible = q.sweeps));
+    this.beams.forEach((beam) => (beam.visible = q.sweeps && !this.gameplayMode));
     if (q.shadow > 0 && this.key.shadow.mapSize.x !== q.shadow) {
       this.key.shadow.mapSize.set(q.shadow, q.shadow);
       this.key.shadow.map?.dispose();
       this.key.shadow.map = null;
     }
-    this.sweeps.forEach((s) => (s.visible = q.sweeps));
-    this.dust.visible = q.dust;
+    this.sweeps.forEach((s) => (s.visible = q.sweeps && !this.gameplayMode));
+    this.dust.visible = q.dust && !this.gameplayMode;
+  }
+
+  setGameplayMode(enabled: boolean) {
+    if (this.gameplayMode === enabled) return;
+    this.gameplayMode = enabled;
+    this.dynamicLighting = this.qualitySweeps && !enabled;
+    this.paintInterval = enabled ? 0.36 : this.qualitySweeps ? 0.12 : 0.24;
+    this.beams.forEach((beam) => (beam.visible = this.qualitySweeps && !enabled));
+    this.sweeps.forEach((light) => (light.visible = this.qualitySweeps && !enabled));
+    this.dust.visible = this.qualityDust && !enabled;
   }
 
   flash(s: number) {

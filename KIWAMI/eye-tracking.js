@@ -1,0 +1,216 @@
+(() => {
+  const button = document.getElementById("eyeCursorToggle");
+  if (!button) return;
+
+  let active = false, starting = false, stream = null, video = null, detector = null;
+  let raf = 0, lastInference = 0, lastVideoTime = -1, lastRender = 0;
+  let cursor = null, hint = null, hovered = null, visionPromise = null;
+  let targetX = innerWidth / 2, targetY = innerHeight / 2;
+  let x = targetX, y = targetY, lastPose = 0, lastUi = 0;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smooth = (v, previous, amount) => previous + (v - previous) * amount;
+
+  function setButton(on, label) {
+    button.setAttribute("aria-pressed", String(on));
+    button.querySelector(".eye-toggle-label").textContent = label || (on ? "EYE CONTROL ON" : "EYE CONTROL");
+    button.title = on ? "Disable eye tracking" : "Enable eye tracking";
+  }
+
+  function buildOverlay() {
+    cursor = document.createElement("div");
+    cursor.className = "eye-gaze-cursor";
+    cursor.setAttribute("aria-hidden", "true");
+    cursor.innerHTML = '<span class="eye-gaze-core"></span><span class="eye-gaze-orbit"></span>';
+    document.body.appendChild(cursor);
+    hint = document.createElement("div");
+    hint.className = "eye-gaze-hint";
+    hint.textContent = "GAZE TO MOVE · TAP OR CLICK TO SELECT";
+    document.body.appendChild(hint);
+    video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("aria-hidden", "true");
+    video.className = "eye-gaze-video";
+    document.body.appendChild(video);
+  }
+
+  function clearHover() {
+    if (hovered) hovered.classList.remove("eye-gaze-hover");
+    hovered = null;
+  }
+
+  function updateHover() {
+    const el = document.elementFromPoint(x, y);
+    const next = el && el.closest("a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[role='button'],[tabindex]:not([tabindex='-1'])");
+    const target = next && !next.closest(".eye-gaze-cursor,.eye-gaze-hint,[inert]") ? next : null;
+    if (target === hovered) return;
+    clearHover();
+    hovered = target;
+    if (hovered) hovered.classList.add("eye-gaze-hover");
+  }
+
+  function render(now) {
+    if (!active || !cursor) return;
+    const dt = lastRender ? Math.min((now - lastRender) / 1000, 0.05) : 1 / 60;
+    lastRender = now;
+    const alpha = 1 - Math.exp(-20 * dt);
+    x += (targetX - x) * alpha;
+    y += (targetY - y) * alpha;
+    cursor.style.transform = "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
+    cursor.classList.toggle("visible", now - lastPose < 650);
+    if (now - lastUi > 80) {
+      lastUi = now;
+      if (now - lastPose < 650) {
+        updateHover();
+        document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", {
+          detail: { x, y, target: hovered?.closest(".kiwami-3d-panel") || hovered, source: "eye" }
+        }));
+      } else {
+        clearHover();
+        document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", { detail: { x, y, target: null, source: "eye" } }));
+      }
+    }
+  }
+
+  function eyeRatio(landmarks, irisIndex, cornerA, cornerB) {
+    const iris = landmarks[irisIndex], a = landmarks[cornerA], b = landmarks[cornerB];
+    const width = b.x - a.x;
+    return Math.abs(width) < 0.0001 ? 0.5 : (iris.x - a.x) / width;
+  }
+
+  function eyeVertical(landmarks, irisIndex, upperIndex, lowerIndex) {
+    const iris = landmarks[irisIndex], upper = landmarks[upperIndex], lower = landmarks[lowerIndex];
+    const height = lower.y - upper.y;
+    return Math.abs(height) < 0.0001 ? 0.5 : (iris.y - upper.y) / height;
+  }
+
+  function process(now) {
+    if (!active || !video || !detector) return;
+    raf = requestAnimationFrame(process);
+    if (document.hidden || video.readyState < 2) return;
+    render(now);
+    if (video.currentTime === lastVideoTime || now - lastInference < 80) return;
+    lastInference = now;
+    lastVideoTime = video.currentTime;
+
+    let result;
+    try { result = detector.detectForVideo(video, now); }
+    catch (error) { console.warn("[KIWAMI] Eye frame skipped:", error); return; }
+
+    const face = result.faceLandmarks && result.faceLandmarks[0];
+    if (!face || face.length < 478) return;
+
+    const leftX = eyeRatio(face, 468, 33, 133);
+    const rightX = eyeRatio(face, 473, 362, 263);
+    const gazeX = 1 - (leftX + rightX) * 0.5;
+    const leftY = eyeVertical(face, 468, 159, 145);
+    const rightY = eyeVertical(face, 473, 386, 374);
+    const gazeY = (leftY + rightY) * 0.5;
+
+    // Expand the small natural iris travel into a useful screen range.
+    const nx = clamp(0.5 + (gazeX - 0.5) * 3.0, 0, 1);
+    const ny = clamp(0.5 + (gazeY - 0.5) * 3.0, 0, 1);
+    targetX = nx * innerWidth;
+    targetY = ny * innerHeight;
+    lastPose = now;
+  }
+
+  async function stop() {
+    active = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    if (video) { video.pause(); video.srcObject = null; video.remove(); video = null; }
+    if (detector) { detector.close(); detector = null; }
+    clearHover();
+    if (cursor) cursor.remove();
+    if (hint) hint.remove();
+    cursor = hint = null;
+    document.documentElement.classList.remove("eye-gaze-active");
+    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", { detail: { x, y, target: null, source: "eye" } }));
+    setButton(false);
+  }
+
+  async function start() {
+    if (active || starting) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      window.alert("Camera access requires a supported browser over HTTPS.");
+      return;
+    }
+    starting = true;
+    button.disabled = true;
+    setButton(false, "STARTING");
+    try {
+      // Eye and hand controls share the camera: switch off hand control first.
+      const handButton = document.getElementById("handCursorToggle");
+      if (handButton?.getAttribute("aria-pressed") === "true") handButton.click();
+
+      buildOverlay();
+      visionPromise ||= import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+      const { FilesetResolver, FaceLandmarker } = await visionPromise;
+      const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      const options = {
+        runningMode: "VIDEO",
+        numFaces: 1,
+        outputFaceBlendshapes: false,
+        outputFacialTransformationMatrixes: false,
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          delegate: "GPU"
+        }
+      };
+      try {
+        detector = await FaceLandmarker.createFromOptions(vision, options);
+      } catch (gpuError) {
+        console.warn("[KIWAMI] Eye tracking GPU unavailable; switching to CPU.", gpuError);
+        detector = await FaceLandmarker.createFromOptions(vision, {
+          ...options,
+          baseOptions: { ...options.baseOptions, delegate: "CPU" }
+        });
+      }
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: "user" },
+          width: { ideal: 320 },
+          height: { ideal: 240 },
+          frameRate: { ideal: 15, max: 15 }
+        }
+      });
+      video.srcObject = stream;
+      await video.play();
+      active = true;
+      document.documentElement.classList.add("eye-gaze-active");
+      x = targetX = innerWidth / 2;
+      y = targetY = innerHeight / 2;
+      lastInference = 0;
+      lastVideoTime = -1;
+      lastRender = 0;
+      lastPose = 0;
+      lastUi = 0;
+      setButton(true);
+      raf = requestAnimationFrame(process);
+      console.info("[KIWAMI] Eye tracking active — 320×240 camera, 12.5 FPS inference cap.");
+    } catch (error) {
+      console.error("[KIWAMI] Eye tracking could not start:", error);
+      await stop();
+      window.alert(error.name === "NotAllowedError"
+        ? "Camera permission was denied. Allow camera access and try again."
+        : "Eye tracking could not start. Check camera access and your connection.");
+    } finally {
+      starting = false;
+      button.disabled = false;
+    }
+  }
+
+  button.addEventListener("click", () => active ? stop() : start());
+  document.addEventListener("visibilitychange", () => { if (document.hidden && active) stop(); });
+  window.addEventListener("pagehide", () => { if (active) stop(); });
+  window.addEventListener("resize", () => {
+    if (!active) return;
+    targetX = clamp(targetX, 0, innerWidth);
+    targetY = clamp(targetY, 0, innerHeight);
+  });
+})();

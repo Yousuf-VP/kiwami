@@ -277,9 +277,9 @@
     }
 
     const nx = clamp(0.5 + (filteredGazeX - 0.5) * 2.65, 0, 1);
-    // The iris/eyelid estimate tends to bias the pointer down; apply a small
-    // upward screen-space correction while keeping the mapping responsive.
-    const ny = clamp(0.5 + (filteredGazeY - 0.5) * 2.65 - 0.045, 0, 1);
+    // Vertical iris movement is opposite to the previous screen mapping:
+    // looking up must move the pointer toward the top of the viewport.
+    const ny = clamp(0.5 - (filteredGazeY - 0.5) * 2.65 - 0.045, 0, 1);
     rawGazeX = filteredGazeX;
     rawGazeY = filteredGazeY;
     gazeHistory.push([rawGazeX, rawGazeY]);

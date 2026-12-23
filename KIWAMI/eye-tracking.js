@@ -10,6 +10,9 @@
   let hoveredSince = 0, winkSince = 0, lastWinkClick = 0;
   let winkLatched = false;
   let filteredGazeX = 0.5, filteredGazeY = 0.5, hasGazeSample = false;
+  let rawGazeX = 0.5, rawGazeY = 0.5;
+  let gazeHistory = [], calibration = null, calibrationOverlay = null, calibrationDot = null, calibrationLabel = null;
+  let calibrationSamples = [];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (v, previous, amount) => previous + (v - previous) * amount;
 
@@ -27,8 +30,9 @@
     document.body.appendChild(cursor);
     hint = document.createElement("div");
     hint.className = "eye-gaze-hint";
-    hint.textContent = "GAZE TO MOVE · WINK TO CLICK";
+    hint.innerHTML = 'GAZE TO MOVE · WINK TO CLICK <button type="button" class="eye-calibrate-open">CALIBRATE</button>';
     document.body.appendChild(hint);
+    hint.querySelector(".eye-calibrate-open").addEventListener("click", startCalibration);
     video = document.createElement("video");
     video.muted = true;
     video.playsInline = true;
@@ -130,6 +134,97 @@
     console.info("[KIWAMI] Eye wink activated a stable gaze target.");
   }
 
+  const CALIBRATION_POINTS = [
+    [0.12, 0.14], [0.88, 0.14], [0.50, 0.50], [0.12, 0.86], [0.88, 0.86]
+  ];
+
+  function solve3(matrix, values) {
+    const a = matrix.map((row, i) => [...row, values[i]]);
+    for (let col = 0; col < 3; col++) {
+      let pivot = col;
+      for (let row = col + 1; row < 3; row++) if (Math.abs(a[row][col]) > Math.abs(a[pivot][col])) pivot = row;
+      if (Math.abs(a[pivot][col]) < 1e-8) return null;
+      [a[col], a[pivot]] = [a[pivot], a[col]];
+      const divisor = a[col][col];
+      for (let j = col; j < 4; j++) a[col][j] /= divisor;
+      for (let row = 0; row < 3; row++) {
+        if (row === col) continue;
+        const factor = a[row][col];
+        for (let j = col; j < 4; j++) a[row][j] -= factor * a[col][j];
+      }
+    }
+    return [a[0][3], a[1][3], a[2][3]];
+  }
+
+  function fitCalibration(samples) {
+    const matrix = [[0,0,0],[0,0,0],[0,0,0]];
+    const valuesX = [0,0,0], valuesY = [0,0,0];
+    for (const s of samples) {
+      const v = [s.gx, s.gy, 1];
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) matrix[row][col] += v[row] * v[col];
+        valuesX[row] += v[row] * s.tx;
+        valuesY[row] += v[row] * s.ty;
+      }
+    }
+    const coeffX = solve3(matrix, valuesX);
+    const coeffY = solve3(matrix, valuesY);
+    return coeffX && coeffY ? { coeffX, coeffY } : null;
+  }
+
+  function startCalibration() {
+    if (!active || calibration) return;
+    calibrationSamples = [];
+    calibration = { index: 0 };
+    calibrationOverlay = document.createElement("div");
+    calibrationOverlay.className = "eye-calibration-overlay";
+    calibrationLabel = document.createElement("div");
+    calibrationLabel.className = "eye-calibration-label";
+    calibrationDot = document.createElement("button");
+    calibrationDot.type = "button";
+    calibrationDot.className = "eye-calibration-dot";
+    calibrationDot.setAttribute("aria-label", "Record this gaze calibration point");
+    calibrationOverlay.append(calibrationLabel, calibrationDot);
+    document.body.appendChild(calibrationOverlay);
+    calibrationDot.addEventListener("click", recordCalibrationPoint);
+    showCalibrationPoint();
+  }
+
+  function showCalibrationPoint() {
+    if (!calibration || !calibrationDot) return;
+    const [px, py] = CALIBRATION_POINTS[calibration.index];
+    calibrationDot.style.left = (px * 100) + "%";
+    calibrationDot.style.top = (py * 100) + "%";
+    calibrationLabel.textContent = "LOOK AT THE DOT, THEN TAP IT · " + (calibration.index + 1) + " / " + CALIBRATION_POINTS.length;
+  }
+
+  function recordCalibrationPoint() {
+    if (!calibration || gazeHistory.length < 5) return;
+    const recent = gazeHistory.slice(-12);
+    const gx = recent.reduce((sum, p) => sum + p[0], 0) / recent.length;
+    const gy = recent.reduce((sum, p) => sum + p[1], 0) / recent.length;
+    const [tx, ty] = CALIBRATION_POINTS[calibration.index];
+    calibrationSamples.push({ gx, gy, tx, ty });
+    calibration.index++;
+    if (calibration.index < CALIBRATION_POINTS.length) {
+      showCalibrationPoint();
+      return;
+    }
+    const fitted = fitCalibration(calibrationSamples);
+    if (fitted) {
+      calibration = fitted;
+      console.info("[KIWAMI] Five-point gaze calibration complete.");
+      calibrationLabel.textContent = "CALIBRATION COMPLETE";
+    } else {
+      calibration = null;
+      calibrationLabel.textContent = "CALIBRATION FAILED · TRY AGAIN";
+    }
+    setTimeout(() => {
+      calibrationOverlay?.remove();
+      calibrationOverlay = calibrationDot = calibrationLabel = null;
+    }, 850);
+  }
+
   function process(now) {
     if (!active || !video || !detector) return;
     raf = requestAnimationFrame(process);
@@ -173,8 +268,19 @@
     // The iris/eyelid estimate tends to bias the pointer down; apply a small
     // upward screen-space correction while keeping the mapping responsive.
     const ny = clamp(0.5 + (filteredGazeY - 0.5) * 2.65 - 0.045, 0, 1);
-    targetX = nx * innerWidth;
-    targetY = ny * innerHeight;
+    rawGazeX = filteredGazeX;
+    rawGazeY = filteredGazeY;
+    gazeHistory.push([rawGazeX, rawGazeY]);
+    if (gazeHistory.length > 24) gazeHistory.shift();
+
+    if (calibration) return;
+    if (calibration?.coeffX && calibration?.coeffY) {
+      targetX = clamp(calibration.coeffX[0] * rawGazeX + calibration.coeffX[1] * rawGazeY + calibration.coeffX[2], 0, 1) * innerWidth;
+      targetY = clamp(calibration.coeffY[0] * rawGazeX + calibration.coeffY[1] * rawGazeY + calibration.coeffY[2], 0, 1) * innerHeight;
+    } else {
+      targetX = nx * innerWidth;
+      targetY = ny * innerHeight;
+    }
     lastPose = now;
   }
 
@@ -187,6 +293,9 @@
     if (video) { video.pause(); video.srcObject = null; video.remove(); video = null; }
     if (detector) { detector.close(); detector = null; }
     clearHover();
+    calibrationOverlay?.remove();
+    calibrationOverlay = calibrationDot = calibrationLabel = null;
+    calibration = null;
     if (cursor) cursor.remove();
     if (hint) hint.remove();
     cursor = hint = null;
@@ -258,7 +367,9 @@
       winkLatched = false;
       lastWinkClick = 0;
       hasGazeSample = false;
-      filteredGazeX = filteredGazeY = 0.5;
+      filteredGazeX = filteredGazeY = rawGazeX = rawGazeY = 0.5;
+      gazeHistory = [];
+      calibration = null;
       setButton(true);
       raf = requestAnimationFrame(process);
       console.info("[KIWAMI] Eye tracking active — 320×240 camera, 12.5 FPS inference cap.");

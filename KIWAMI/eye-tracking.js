@@ -273,7 +273,7 @@
     gazeHistory.push([rawGazeX, rawGazeY]);
     if (gazeHistory.length > 24) gazeHistory.shift();
 
-    if (calibration) return;
+    if (calibration?.index !== undefined) return;
     if (calibration?.coeffX && calibration?.coeffY) {
       targetX = clamp(calibration.coeffX[0] * rawGazeX + calibration.coeffX[1] * rawGazeY + calibration.coeffX[2], 0, 1) * innerWidth;
       targetY = clamp(calibration.coeffY[0] * rawGazeX + calibration.coeffY[1] * rawGazeY + calibration.coeffY[2], 0, 1) * innerHeight;

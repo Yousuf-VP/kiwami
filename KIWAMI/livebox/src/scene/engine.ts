@@ -73,6 +73,7 @@ class Engine {
   private selectorBackground: THREE.Texture | null = null;
   private cinematicShade: HTMLDivElement | null = null;
   private cinematicShadeVisible = false;
+  private arenaGameplayMode = false;
 
   mount(container: HTMLElement) {
     if (this.container === container) return;
@@ -411,6 +412,10 @@ class Engine {
     }
     const playing = screen === "playing";
     const inGame = playing || screen === "paused";
+    if (this.arenaGameplayMode !== playing) {
+      this.arenaGameplayMode = playing;
+      this.arena.setGameplayMode(playing);
+    }
     // Never show the player's first-person arms in menus, setup, pause or results.
     this.arms.setVisible(playing);
     const b = this.boxer;

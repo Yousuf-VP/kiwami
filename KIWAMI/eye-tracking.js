@@ -7,6 +7,8 @@
   let cursor = null, hint = null, hovered = null, visionPromise = null;
   let targetX = innerWidth / 2, targetY = innerHeight / 2;
   let x = targetX, y = targetY, lastPose = 0, lastUi = 0;
+  let hoveredSince = 0, winkSince = 0, lastWinkClick = 0;
+  let winkLatched = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (v, previous, amount) => previous + (v - previous) * amount;
 
@@ -24,7 +26,7 @@
     document.body.appendChild(cursor);
     hint = document.createElement("div");
     hint.className = "eye-gaze-hint";
-    hint.textContent = "GAZE TO MOVE · TAP OR CLICK TO SELECT";
+    hint.textContent = "GAZE TO MOVE · WINK TO CLICK";
     document.body.appendChild(hint);
     video = document.createElement("video");
     video.muted = true;
@@ -46,6 +48,7 @@
     if (target === hovered) return;
     clearHover();
     hovered = target;
+    hoveredSince = performance.now();
     if (hovered) hovered.classList.add("eye-gaze-hover");
   }
 
@@ -84,6 +87,46 @@
     return Math.abs(height) < 0.0001 ? 0.5 : (iris.y - upper.y) / height;
   }
 
+  function eyeOpenness(landmarks, upperIndex, lowerIndex, cornerA, cornerB) {
+    const upper = landmarks[upperIndex], lower = landmarks[lowerIndex];
+    const a = landmarks[cornerA], b = landmarks[cornerB];
+    const width = Math.hypot(b.x - a.x, b.y - a.y);
+    const height = Math.hypot(lower.x - upper.x, lower.y - upper.y);
+    return width < 0.0001 ? 0 : height / width;
+  }
+
+  function handleWink(face, now) {
+    // Require one eye clearly closed while the other remains open.
+    const leftOpen = eyeOpenness(face, 159, 145, 33, 133);
+    const rightOpen = eyeOpenness(face, 386, 374, 362, 263);
+    const leftWink = leftOpen < 0.145 && rightOpen > 0.205;
+    const rightWink = rightOpen < 0.145 && leftOpen > 0.205;
+    const winking = leftWink || rightWink;
+
+    if (!winking) {
+      winkSince = 0;
+      winkLatched = false;
+      return;
+    }
+    if (!winkSince) winkSince = now;
+    if (winkLatched || now - winkSince < 160 || now - lastWinkClick < 950) return;
+
+    // Only activate a deliberate, stable link/button target.
+    const target = hovered;
+    if (!target || now - hoveredSince < 220) return;
+    const clickable = target.matches("a[href],button:not(:disabled),summary,[role='button']");
+    if (!clickable || !target.isConnected || target.closest("[inert],[aria-disabled='true']")) return;
+
+    winkLatched = true;
+    lastWinkClick = now;
+    target.click();
+    if (cursor) {
+      cursor.classList.add("wink-click");
+      setTimeout(() => cursor?.classList.remove("wink-click"), 180);
+    }
+    console.info("[KIWAMI] Eye wink activated a stable gaze target.");
+  }
+
   function process(now) {
     if (!active || !video || !detector) return;
     raf = requestAnimationFrame(process);
@@ -98,7 +141,12 @@
     catch (error) { console.warn("[KIWAMI] Eye frame skipped:", error); return; }
 
     const face = result.faceLandmarks && result.faceLandmarks[0];
-    if (!face || face.length < 478) return;
+    if (!face || face.length < 478) {
+      winkSince = 0;
+      winkLatched = false;
+      return;
+    }
+    handleWink(face, now);
 
     const leftX = eyeRatio(face, 468, 33, 133);
     const rightX = eyeRatio(face, 473, 362, 263);
@@ -190,6 +238,10 @@
       lastRender = 0;
       lastPose = 0;
       lastUi = 0;
+      hoveredSince = 0;
+      winkSince = 0;
+      winkLatched = false;
+      lastWinkClick = 0;
       setButton(true);
       raf = requestAnimationFrame(process);
       console.info("[KIWAMI] Eye tracking active — 320×240 camera, 12.5 FPS inference cap.");

@@ -51,6 +51,7 @@ export class SurfaceInjurySystem {
   setOptions(options: Pick<InjuryOptions, "enabled" | "reducedMotion">): void;
   hit(intersection: SkinHit): void;
   update(simulationDeltaSeconds: number): void;
+  setQuality(low: boolean): void;
   reset(): void;
   dispose(): void;
 }

@@ -201,3 +201,21 @@ test("a delayed trail sheds a narrow falling drop and marks only the ring canvas
   assert.equal(system.effects.children.length, 0);
   system.dispose();
 });
+
+test("low graphics trims existing marks but still allows delayed bleeding", () => {
+  const skin = new Mesh(new PlaneGeometry(1, 1, 20, 20));
+  const system = new SurfaceInjurySystem({ enabled: true, random: () => 0 });
+  const ray = new Raycaster(new Vector3(), new Vector3(0, 0, -1));
+  for (let i = 0; i < 10; i++) {
+    ray.ray.origin.set(-0.4 + i * 0.07, 0.03, 1);
+    system.hit(ray.intersectObject(skin)[0]);
+  }
+  assert.equal(system.bruises.length, 10);
+  assert.equal(system.cuts.length, 3);
+  system.setQuality(true);
+  assert.equal(system.bruises.length, 6);
+  assert.equal(system.cuts.length, 1);
+  system.update(1);
+  assert.ok(system.cuts[0].distance > 0);
+  system.dispose();
+});

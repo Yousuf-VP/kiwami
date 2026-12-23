@@ -265,6 +265,7 @@ class Engine {
         b.flinch(0.55 + Math.min(1, e.power) * 0.5);
         if (settingsStore.get().impactEffects) {
           const injuries = this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries;
+          injuries?.setQuality(this.cfg().shadow === 0);
           injuries?.hit(e.power, e.hand, rm);
         }
         this.realistic.hit(e.power, e.hand);
@@ -525,7 +526,9 @@ class Engine {
       this.realistic.update(dt, previewX, previewZ);
     }
     if (playing || screen === "results") {
-      (this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries)?.update(dt);
+      const injuries = this.realistic.ready ? this.realistic.injuries : this.fallbackInjuries;
+      injuries?.setQuality(this.cfg().shadow === 0);
+      injuries?.update(dt);
     }
 
     // marker + camera

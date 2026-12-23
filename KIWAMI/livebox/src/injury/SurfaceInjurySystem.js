@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  DynamicDrawUsage,
   CircleGeometry,
   ConeGeometry,
   Group,
@@ -164,7 +165,7 @@ class Patch {
       pending = [face],
       seen = new Set();
     const middle = start.clone().lerp(end, 0.5);
-    while (pending.length && seen.size < 300) {
+    while (pending.length && seen.size < this.system.patchBudget) {
       const f = pending.pop();
       if (seen.has(f)) continue;
       seen.add(f);
@@ -197,8 +198,8 @@ class Patch {
       g = this.obj.geometry = new BufferGeometry();
       const capacity =
         2 ** Math.ceil(Math.log2(Math.max(6, this.indices.length)));
-      g.setAttribute("uv", new Float32BufferAttribute(capacity * 2, 2));
-      g.setAttribute("position", new Float32BufferAttribute(capacity * 3, 3));
+      g.setAttribute("uv", new Float32BufferAttribute(capacity * 2, 2).setUsage(DynamicDrawUsage));
+      g.setAttribute("position", new Float32BufferAttribute(capacity * 3, 3).setUsage(DynamicDrawUsage));
     }
     g.setDrawRange(0, this.indices.length);
     g.attributes.uv.array.set(this.coords);
@@ -211,7 +212,7 @@ class Patch {
       v = V();
     let changed = false;
     for (let i = 0; i < this.indices.length; i++) {
-      m.getVertexPosition(this.indices[i], v);
+      this.system.posedVertex(m, this.indices[i], v);
       v.set(Math.fround(v.x), Math.fround(v.y), Math.fround(v.z));
       if (v.x !== p.getX(i) || v.y !== p.getY(i) || v.z !== p.getZ(i)) {
         p.setXYZ(i, v.x, v.y, v.z);
@@ -240,6 +241,9 @@ export class SurfaceInjurySystem {
     this.cfg = { ...tuning, ...config };
     if (!Number.isFinite(this.cfg.step) || this.cfg.step <= 0)
       this.cfg.step = tuning.step;
+    this.standard = { ...this.cfg };
+    this.lowQuality = false;
+    this.patchBudget = 300;
     this.random = random;
     this.floor = floor;
     this.effects = new Group();
@@ -257,6 +261,35 @@ export class SurfaceInjurySystem {
     this.enabled = enabled;
     this.reducedMotion = reducedMotion;
   }
+  posedVertex(mesh, index, out) {
+    let cache = this.vertices.get(mesh);
+    if (!cache) this.vertices.set(mesh, cache = new Map());
+    let entry = cache.get(index);
+    if (!entry) cache.set(index, entry = { frame: -1, position: V() });
+    if (entry.frame !== this.poseFrame) {
+      mesh.getVertexPosition(index, entry.position);
+      entry.frame = this.poseFrame;
+    }
+    return out.copy(entry.position);
+  }
+  setQuality(low) {
+    if (low === this.lowQuality) return;
+    this.lowQuality = low;
+    this.patchBudget = low ? 140 : 300;
+    this.cfg = low ? { ...this.standard, step: Math.max(this.standard.step, 1 / 24),
+      maxBruises: Math.min(this.standard.maxBruises, 6), maxCuts: Math.min(this.standard.maxCuts, 1),
+      maxStains: Math.min(this.standard.maxStains, 2) } : { ...this.standard };
+    if (!low) return;
+    while (this.bruises.length > this.cfg.maxBruises) this.bruises.shift().patch.dispose();
+    while (this.cuts.length > this.cfg.maxCuts) {
+      const cut = this.cuts.shift();
+      cut.mark.dispose();
+      cut.trail?.dispose();
+    }
+    while (this.stains.length > this.cfg.maxStains) this.stains.shift().patch.dispose();
+    while (this.floorMarks.length > 8) this.floorMarks.shift().removeFromParent();
+    while (this.drops.length > 1) this.drops.shift().mesh.removeFromParent();
+  }
   links(mesh) {
     const g = mesh.geometry;
     if (!this.cache.has(g)) this.cache.set(g, adjacency(g));
@@ -268,6 +301,7 @@ export class SurfaceInjurySystem {
     this.cuts = [];
     this.stains = [];
     this.acc = 0;
+    this.vertices = new WeakMap();
     this.effects.clear();
     this.drops = [];
     this.floorMarks = [];
@@ -302,6 +336,7 @@ export class SurfaceInjurySystem {
       this.garments.includes(m)
     )
       return;
+    this.poseFrame++;
     const at = anchor(m, f, point);
     if (!at) return;
     const c = this.cfg,
@@ -420,7 +455,7 @@ export class SurfaceInjurySystem {
     return true;
   }
   releaseDrop(cut) {
-    if (!this.floor || this.reducedMotion || cut.transferred || cut.distance < 0.008 || this.drops.length >= 4) return;
+    if (!this.floor || this.reducedMotion || cut.transferred || cut.distance < 0.008 || this.drops.length >= (this.lowQuality ? 1 : 4)) return;
     const tip = cut.tip;
     const start = position(tip);
     const normal = triangle(tip.mesh, tip.ids).getNormal(V());
@@ -450,7 +485,7 @@ export class SurfaceInjurySystem {
       if (next.y > y) return true;
       mesh.removeFromParent();
       if (Math.abs(next.x) > halfSize || Math.abs(next.z) > halfSize) return false;
-      if (this.floorMarks.length >= 24) this.floorMarks.shift().removeFromParent();
+      if (this.floorMarks.length >= (this.lowQuality ? 8 : 24)) this.floorMarks.shift().removeFromParent();
       const mark = new Mesh(this.markGeo, this.markMat);
       mark.position.set(next.x, y + 0.0015, next.z);
       mark.rotation.y = this.random() * Math.PI;
@@ -538,7 +573,7 @@ export class SurfaceInjurySystem {
     patch.u.extent.value = 0.003;
   }
   update(seconds) {
-    if (!this.enabled || !(seconds > 0) || !Number.isFinite(seconds)) return;
+    if (!this.enabled || !(seconds > 0) || !Number.isFinite(seconds) || (!this.patches.size && !this.drops.length)) return;
     this.poseFrame++;
     const c = this.cfg;
     this.acc += seconds;

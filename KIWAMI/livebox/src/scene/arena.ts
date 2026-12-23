@@ -355,6 +355,7 @@ export class Arena {
   setGameplayMode(enabled: boolean) {
     if (this.gameplayMode === enabled) return;
     this.gameplayMode = enabled;
+    this.crowd.setGameplayMode(enabled);
     this.dynamicLighting = this.qualitySweeps && !enabled;
     this.paintInterval = enabled ? 0.36 : this.qualitySweeps ? 0.12 : 0.24;
     this.beams.forEach((beam) => (beam.visible = this.qualitySweeps && !enabled));

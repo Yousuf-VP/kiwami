@@ -991,7 +991,7 @@ html, body, #root { width:100%; height:100%; min-height:0; }
 }
 
 
-/* Mobile fullscreen: icon-only, softly rounded, and positioned clear of the HUD. */
+/* Mobile fullscreen control: clean corner-mark icon and calm glass surface. */
 .livebox-mobile-fullscreen{display:none}
 @media(max-width:767px){
   .livebox-mobile-fullscreen{
@@ -1004,23 +1004,28 @@ html, body, #root { width:100%; height:100%; min-height:0; }
     right:max(12px,env(safe-area-inset-right))
   }
   .livebox-mobile-fullscreen button{
-    display:grid;place-items:center;width:42px;height:42px;padding:0;
-    border:1px solid rgba(218,232,255,.18);border-radius:15px;
-    background:linear-gradient(145deg,rgba(22,32,49,.82),rgba(5,10,19,.78));
-    color:rgba(245,249,255,.92);
-    box-shadow:0 5px 18px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12);
-    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-    touch-action:manipulation;transition:transform .18s ease,background .18s ease,border-color .18s ease
+    display:grid;place-items:center;width:44px;height:44px;padding:0;
+    border:1px solid rgba(180,211,235,.2);border-radius:16px;
+    background:linear-gradient(155deg,rgba(24,39,57,.82),rgba(7,13,23,.84));
+    color:#eaf7ff;
+    box-shadow:0 7px 22px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.13),0 0 18px rgba(34,211,238,.055);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    touch-action:manipulation;transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease
   }
-  .livebox-mobile-fullscreen button:active{transform:scale(.94);background:rgba(45,66,91,.9);border-color:rgba(190,220,255,.4)}
-  .livebox-mobile-fullscreen svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+  .livebox-mobile-fullscreen button:hover{
+    border-color:rgba(103,232,249,.42);
+    background:linear-gradient(155deg,rgba(29,52,72,.92),rgba(8,17,29,.9));
+    box-shadow:0 8px 24px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.16),0 0 18px rgba(34,211,238,.1)
+  }
+  .livebox-mobile-fullscreen button:active{transform:scale(.94)}
+  .livebox-mobile-fullscreen button:focus-visible{outline:2px solid rgba(103,232,249,.9);outline-offset:3px}
+  .livebox-mobile-fullscreen svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .livebox-fullscreen-message{
-    position:absolute;top:49px;right:0;width:max-content;max-width:min(250px,76vw);padding:9px 12px;
-    border:1px solid rgba(218,232,255,.14);border-radius:14px;
-    background:rgba(8,14,24,.94);color:#e8edf5;font-size:11px;line-height:1.45;
-    box-shadow:0 8px 24px rgba(0,0,0,.24);backdrop-filter:blur(14px)
+    position:absolute;top:51px;right:0;width:max-content;max-width:min(250px,76vw);padding:9px 12px;
+    border:1px solid rgba(180,211,235,.16);border-radius:13px;
+    background:rgba(8,14,24,.95);color:#e8edf5;font-size:11px;line-height:1.45;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);backdrop-filter:blur(14px)
   }
-  /* Softer geometry for the compact mobile broadcast panels. */
   .livebox-hud-top-left > div,.livebox-hud-top-right > div{
     border-radius:16px!important;clip-path:none!important;
     border:1px solid rgba(218,232,255,.12)
@@ -1030,5 +1035,5 @@ html, body, #root { width:100%; height:100%; min-height:0; }
   .livebox-mobile-fullscreen{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
   .livebox-mobile-fullscreen.is-menu{right:max(68px,calc(env(safe-area-inset-right) + 68px))}
   .livebox-mobile-fullscreen.is-game{top:max(88px,calc(env(safe-area-inset-top) + 80px))}
-  .livebox-mobile-fullscreen button{width:38px;height:38px;border-radius:14px}
+  .livebox-mobile-fullscreen button{width:40px;height:40px;border-radius:14px}
 }

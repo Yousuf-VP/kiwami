@@ -13,6 +13,8 @@
   let rawGazeX = 0.5, rawGazeY = 0.5;
   let gazeHistory = [], calibration = null, calibrationOverlay = null, calibrationDot = null, calibrationLabel = null;
   let calibrationSamples = [];
+  let calibrationPointStarted = 0;
+  let calibrationLastCapture = 0;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (v, previous, amount) => previous + (v - previous) * amount;
 
@@ -135,7 +137,9 @@
   }
 
   const CALIBRATION_POINTS = [
-    [0.12, 0.14], [0.88, 0.14], [0.50, 0.50], [0.12, 0.86], [0.88, 0.86]
+    [0.10, 0.12], [0.50, 0.12], [0.90, 0.12],
+    [0.10, 0.50], [0.50, 0.50], [0.90, 0.50],
+    [0.10, 0.88], [0.50, 0.88], [0.90, 0.88]
   ];
 
   function solve3(matrix, values) {
@@ -186,7 +190,6 @@
     calibrationDot.setAttribute("aria-label", "Record this gaze calibration point");
     calibrationOverlay.append(calibrationLabel, calibrationDot);
     document.body.appendChild(calibrationOverlay);
-    calibrationDot.addEventListener("click", recordCalibrationPoint);
     showCalibrationPoint();
   }
 
@@ -195,17 +198,26 @@
     const [px, py] = CALIBRATION_POINTS[calibration.index];
     calibrationDot.style.left = (px * 100) + "%";
     calibrationDot.style.top = (py * 100) + "%";
-    calibrationLabel.textContent = "LOOK AT THE DOT, THEN TAP IT · " + (calibration.index + 1) + " / " + CALIBRATION_POINTS.length;
+    calibrationPointStarted = performance.now();
+    calibrationLastCapture = 0;
+    calibrationLabel.textContent = "LOOK AT THE DOT · HOLD YOUR GAZE · " + (calibration.index + 1) + " / " + CALIBRATION_POINTS.length;
   }
 
-  function recordCalibrationPoint() {
-    if (!calibration || gazeHistory.length < 5) return;
-    const recent = gazeHistory.slice(-12);
-    const gx = recent.reduce((sum, p) => sum + p[0], 0) / recent.length;
-    const gy = recent.reduce((sum, p) => sum + p[1], 0) / recent.length;
+  function recordCalibrationPoint(now) {
+    if (!calibration || gazeHistory.length < 18 || now - calibrationPointStarted < 1100 || now - calibrationLastCapture < 1100) return;
+    const recent = gazeHistory.slice(-18);
+    const meanX = recent.reduce((sum, p) => sum + p[0], 0) / recent.length;
+    const meanY = recent.reduce((sum, p) => sum + p[1], 0) / recent.length;
+    const variance = recent.reduce((sum, p) => sum + (p[0] - meanX) ** 2 + (p[1] - meanY) ** 2, 0) / recent.length;
+    // Reject a point if the eye estimate is still moving or unstable.
+    if (variance > 0.0018) {
+      calibrationPointStarted = now - 350;
+      return;
+    }
     const [tx, ty] = CALIBRATION_POINTS[calibration.index];
-    calibrationSamples.push({ gx, gy, tx, ty });
+    calibrationSamples.push({ gx: meanX, gy: meanY, tx, ty });
     calibration.index++;
+    calibrationLastCapture = now;
     if (calibration.index < CALIBRATION_POINTS.length) {
       showCalibrationPoint();
       return;
@@ -273,7 +285,11 @@
     gazeHistory.push([rawGazeX, rawGazeY]);
     if (gazeHistory.length > 24) gazeHistory.shift();
 
-    if (calibration?.index !== undefined) return;
+    if (calibration?.index !== undefined) {
+      lastPose = now;
+      recordCalibrationPoint(now);
+      return;
+    }
     if (calibration?.coeffX && calibration?.coeffY) {
       targetX = clamp(calibration.coeffX[0] * rawGazeX + calibration.coeffX[1] * rawGazeY + calibration.coeffX[2], 0, 1) * innerWidth;
       targetY = clamp(calibration.coeffY[0] * rawGazeX + calibration.coeffY[1] * rawGazeY + calibration.coeffY[2], 0, 1) * innerHeight;

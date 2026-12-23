@@ -9,6 +9,7 @@
   let x = targetX, y = targetY, lastPose = 0, lastUi = 0;
   let hoveredSince = 0, winkSince = 0, lastWinkClick = 0;
   let winkLatched = false;
+  let filteredGazeX = 0.5, filteredGazeY = 0.5, hasGazeSample = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (v, previous, amount) => previous + (v - previous) * amount;
 
@@ -56,14 +57,16 @@
     if (!active || !cursor) return;
     const dt = lastRender ? Math.min((now - lastRender) / 1000, 0.05) : 1 / 60;
     lastRender = now;
-    const alpha = 1 - Math.exp(-20 * dt);
+    // A slower, frame-rate-independent follow removes the twitchy cursor feel.
+    const alpha = 1 - Math.exp(-8.5 * dt);
     x += (targetX - x) * alpha;
     y += (targetY - y) * alpha;
     cursor.style.transform = "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
-    cursor.classList.toggle("visible", now - lastPose < 650);
+    // Keep the cursor visible through brief eyelid closures and missed camera frames.
+    cursor.classList.toggle("visible", now - lastPose < 1200);
     if (now - lastUi > 80) {
       lastUi = now;
-      if (now - lastPose < 650) {
+      if (now - lastPose < 1200) {
         updateHover();
         document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", {
           detail: { x, y, target: hovered?.closest(".kiwami-3d-panel") || hovered, source: "eye" }
@@ -156,8 +159,20 @@
     const gazeY = (leftY + rightY) * 0.5;
 
     // Expand the small natural iris travel into a useful screen range.
-    const nx = clamp(0.5 + (gazeX - 0.5) * 3.0, 0, 1);
-    const ny = clamp(0.5 + (gazeY - 0.5) * 3.0, 0, 1);
+    // Filter noisy iris landmarks before mapping them to screen coordinates.
+    if (!hasGazeSample) {
+      filteredGazeX = gazeX;
+      filteredGazeY = gazeY;
+      hasGazeSample = true;
+    } else {
+      filteredGazeX = smooth(gazeX, filteredGazeX, 0.22);
+      filteredGazeY = smooth(gazeY, filteredGazeY, 0.22);
+    }
+
+    const nx = clamp(0.5 + (filteredGazeX - 0.5) * 2.65, 0, 1);
+    // The iris/eyelid estimate tends to bias the pointer down; apply a small
+    // upward screen-space correction while keeping the mapping responsive.
+    const ny = clamp(0.5 + (filteredGazeY - 0.5) * 2.65 - 0.045, 0, 1);
     targetX = nx * innerWidth;
     targetY = ny * innerHeight;
     lastPose = now;
@@ -242,6 +257,8 @@
       winkSince = 0;
       winkLatched = false;
       lastWinkClick = 0;
+      hasGazeSample = false;
+      filteredGazeX = filteredGazeY = 0.5;
       setButton(true);
       raf = requestAnimationFrame(process);
       console.info("[KIWAMI] Eye tracking active — 320×240 camera, 12.5 FPS inference cap.");

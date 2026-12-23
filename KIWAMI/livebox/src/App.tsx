@@ -120,20 +120,6 @@ export default function App() {
       {showLoading && <LoadingScreen onComplete={finishLoading} />}
       {showAuthGate && <AuthGate onAuthenticated={finishAuth} onContinueOffline={finishAuth} />}
       <div className="livebox-ui-theme">
-        <div className={`livebox-mobile-fullscreen ${screen === "menu" ? "is-menu" : ""} ${screen === "playing" || screen === "paused" ? "is-game" : ""}`}>
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          >
-            {isFullscreen ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3m12 6v-6h6" /></svg>
-            ) : (
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" /></svg>
-            )}
-          </button>
-          {fullscreenMessage && <span className="livebox-fullscreen-message" role="status">{fullscreenMessage}</span>}
-        </div>
         {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
         {screen === "menu" && <Menu />}
         {screen === "select" && <SelectPanel />}
@@ -143,6 +129,20 @@ export default function App() {
         {screen === "results" && <Results />}
         {screen === "stats" && <Stats />}
         {screen === "settings" && <Settings />}
+      </div>
+      <div className={`livebox-mobile-fullscreen ${screen === "menu" ? "is-menu" : ""} ${screen === "playing" || screen === "paused" ? "is-game" : ""}`}>
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+        >
+          {isFullscreen ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3m12 6v-6h6" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" /></svg>
+          )}
+        </button>
+        {fullscreenMessage && <span className="livebox-fullscreen-message" role="status">{fullscreenMessage}</span>}
       </div>
       <div
         className="livebox-copyright"

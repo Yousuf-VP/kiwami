@@ -225,7 +225,7 @@
     const fitted = fitCalibration(calibrationSamples);
     if (fitted) {
       calibration = fitted;
-      console.info("[KIWAMI] Five-point gaze calibration complete.");
+      console.info("[KIWAMI] Nine-point gaze calibration complete.");
       calibrationLabel.textContent = "CALIBRATION COMPLETE";
     } else {
       calibration = null;
@@ -276,10 +276,11 @@
       filteredGazeY = smooth(gazeY, filteredGazeY, 0.22);
     }
 
-    const nx = clamp(0.5 + (filteredGazeX - 0.5) * 2.65, 0, 1);
+    // Increase the usable gaze range so ordinary eye movement covers more of the screen.
+    const nx = clamp(0.5 + (filteredGazeX - 0.5) * 4.0, 0, 1);
     // Vertical iris movement is opposite to the previous screen mapping:
     // looking up must move the pointer toward the top of the viewport.
-    const ny = clamp(0.5 - (filteredGazeY - 0.5) * 2.65 - 0.045, 0, 1);
+    const ny = clamp(0.5 - (filteredGazeY - 0.5) * 4.0 - 0.045, 0, 1);
     rawGazeX = filteredGazeX;
     rawGazeY = filteredGazeY;
     gazeHistory.push([rawGazeX, rawGazeY]);

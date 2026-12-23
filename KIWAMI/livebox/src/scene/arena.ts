@@ -87,19 +87,16 @@ export class Arena {
     top.position.y = rowHeight(BOWL.rows - 1) + 4.5;
     scene.add(top);
 
-    // Enclosed indoor-stadium roof: a dark annular canopy, exposed radial trusses,
-    // concentric structural rings, and perimeter support columns.
+    // Enclosed indoor-stadium roof. Repeated structural parts use InstancedMesh
+    // to keep the visual detail while minimizing draw calls on mobile GPUs.
     const roofY = 18.2;
     const roofOuter = 29.5;
     const roofInner = 9.8;
     const roofShell = new THREE.Mesh(
-      new THREE.RingGeometry(roofInner, roofOuter, 128, 1),
+      new THREE.RingGeometry(roofInner, roofOuter, 96, 1),
       new THREE.MeshStandardMaterial({
-        color: 0x18212d,
-        metalness: 0.78,
-        roughness: 0.48,
-        side: THREE.DoubleSide,
-        envMapIntensity: 0.7
+        color: 0x18212d, metalness: 0.72, roughness: 0.52,
+        side: THREE.DoubleSide, envMapIntensity: 0.55
       })
     );
     roofShell.rotation.x = -Math.PI / 2;
@@ -107,76 +104,73 @@ export class Arena {
     scene.add(roofShell);
 
     const roofRibMat = new THREE.MeshStandardMaterial({
-      color: 0x526174,
-      metalness: 0.9,
-      roughness: 0.32
+      color: 0x526174, metalness: 0.82, roughness: 0.38
     });
     const roofDarkMat = new THREE.MeshStandardMaterial({
-      color: 0x0a111c,
-      metalness: 0.72,
-      roughness: 0.42
+      color: 0x0a111c, metalness: 0.65, roughness: 0.48
     });
     const roofGlowMat = new THREE.MeshBasicMaterial({
-      color: 0x8da9c8,
-      transparent: true,
-      opacity: 0.32
+      color: 0x8da9c8, transparent: true, opacity: 0.24
     });
+    const dummyRoof = new THREE.Object3D();
 
-    // Concentric girders give the canopy a convincing engineered structure.
-    for (const [radius, tube] of [[10.0, 0.16], [20.0, 0.2], [25.0, 0.16], [29.2, 0.24]] as number[][]) {
-      const girder = new THREE.Mesh(
-        new THREE.TorusGeometry(radius, tube, 8, 160),
-        roofRibMat
-      );
-      girder.rotation.x = Math.PI / 2;
-      girder.position.y = roofY + 0.08;
-      scene.add(girder);
+    // Four concentric roof girders, instanced from one torus geometry.
+    const girderGeo = new THREE.TorusGeometry(1, 0.012, 6, 96);
+    const girders = new THREE.InstancedMesh(girderGeo, roofRibMat, 4);
+    [10.0, 20.0, 25.0, 29.2].forEach((radius, i) => {
+      dummyRoof.position.set(0, roofY + 0.08, 0);
+      dummyRoof.rotation.set(Math.PI / 2, 0, 0);
+      dummyRoof.scale.set(radius, radius, 1);
+      dummyRoof.updateMatrix();
+      girders.setMatrixAt(i, dummyRoof.matrix);
+    });
+    scene.add(girders);
+
+    // Radial trusses and their slim highlights share two instanced draw calls.
+    const trussCount = 24;
+    const trussGeo = new THREE.BoxGeometry(0.15, 0.28, 19.1);
+    const trusses = new THREE.InstancedMesh(trussGeo, roofDarkMat, trussCount);
+    const accentGeo = new THREE.BoxGeometry(0.028, 0.028, 18.5);
+    const accents = new THREE.InstancedMesh(accentGeo, roofGlowMat, trussCount);
+    for (let i = 0; i < trussCount; i++) {
+      const a = (i / trussCount) * Math.PI * 2;
+      const midRadius = (10.0 + 29.1) * 0.5;
+      const x = Math.sin(a) * midRadius;
+      const z = Math.cos(a) * midRadius;
+      dummyRoof.position.set(x, roofY + 0.12, z);
+      dummyRoof.rotation.set(0, a, 0);
+      dummyRoof.scale.set(1, 1, 1);
+      dummyRoof.updateMatrix();
+      trusses.setMatrixAt(i, dummyRoof.matrix);
+
+      dummyRoof.position.y = roofY + 0.30;
+      dummyRoof.updateMatrix();
+      accents.setMatrixAt(i, dummyRoof.matrix);
     }
+    scene.add(trusses, accents);
 
-    // Radial steel trusses span the roof from the central opening to the outer ring.
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * Math.PI * 2;
-      const inner = new THREE.Vector3(Math.sin(a) * 10.0, roofY + 0.12, Math.cos(a) * 10.0);
-      const outer = new THREE.Vector3(Math.sin(a) * 29.1, roofY + 0.12, Math.cos(a) * 29.1);
-      const delta = new THREE.Vector3().subVectors(outer, inner);
-      const beam = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.32, delta.length()),
-        i % 4 === 0 ? roofRibMat : roofDarkMat
-      );
-      beam.position.copy(inner).add(outer).multiplyScalar(0.5);
-      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), delta.normalize());
-      scene.add(beam);
-
-      const accent = new THREE.Mesh(
-        new THREE.BoxGeometry(0.035, 0.035, 18.4),
-        roofGlowMat
-      );
-      accent.position.copy(beam.position);
-      accent.y += 0.19;
-      accent.quaternion.copy(beam.quaternion);
-      scene.add(accent);
-    }
-
-    // Perimeter columns visibly connect the roof to the upper seating structure.
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
+    // Perimeter supports and collars are also instanced.
+    const supportCount = 12;
+    const supportGeo = new THREE.CylinderGeometry(0.22, 0.32, 9.0, 6);
+    const supports = new THREE.InstancedMesh(supportGeo, roofDarkMat, supportCount);
+    const collarGeo = new THREE.TorusGeometry(0.3, 0.045, 5, 12);
+    const collars = new THREE.InstancedMesh(collarGeo, roofRibMat, supportCount);
+    for (let i = 0; i < supportCount; i++) {
+      const a = (i / supportCount) * Math.PI * 2;
       const x = Math.sin(a) * 27.8;
       const z = Math.cos(a) * 27.8;
-      const column = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.34, 9.0, 8),
-        roofDarkMat
-      );
-      column.position.set(x, roofY - 4.5, z);
-      scene.add(column);
+      dummyRoof.position.set(x, roofY - 4.5, z);
+      dummyRoof.rotation.set(0, 0, 0);
+      dummyRoof.scale.set(1, 1, 1);
+      dummyRoof.updateMatrix();
+      supports.setMatrixAt(i, dummyRoof.matrix);
 
-      const collar = new THREE.Mesh(
-        new THREE.TorusGeometry(0.3, 0.055, 6, 16),
-        roofRibMat
-      );
-      collar.position.set(x, roofY - 0.35, z);
-      collar.rotation.x = Math.PI / 2;
-      scene.add(collar);
+      dummyRoof.position.y = roofY - 0.35;
+      dummyRoof.rotation.set(Math.PI / 2, 0, 0);
+      dummyRoof.updateMatrix();
+      collars.setMatrixAt(i, dummyRoof.matrix);
     }
+    scene.add(supports, collars);
 
     // LED boards (scrolling)
     this.led = ledTexture();

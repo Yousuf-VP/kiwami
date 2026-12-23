@@ -6,7 +6,7 @@
   let visionModulePromise = null;
   let animationFrame = 0, lastInference = 0, lastVideoTime = -1;
   let active = false, previousFrame = 0, hoveredElement = null;
-  let pointerTracking = false, lastRenderTime = 0, lastPointerPoseAt = 0;
+  let pointerTracking = false, lastRenderTime = 0, lastPointerPoseAt = 0, lastPointerUiUpdate = 0;
   let openPalmWasOpen = false, lastClickAt = 0;
   let cursorX = innerWidth / 2, cursorY = innerHeight / 2;
   let targetCursorX = cursorX, targetCursorY = cursorY;
@@ -167,11 +167,16 @@
     cursor.style.setProperty("--hand-screen-x", cursorX + "px");
     cursor.style.setProperty("--hand-screen-y", cursorY + "px");
     cursor.classList.add("visible");
-    const target = getTarget(cursorX, cursorY);
-    updateHover(target);
-    document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", {
-      detail: { x: cursorX, y: cursorY, target: target?.closest(".kiwami-3d-panel") || target }
-    }));
+    // Keep the cursor visually smooth, but throttle DOM hit-testing and
+    // synthetic pointer events to avoid repeated main-thread work each frame.
+    if (now - lastPointerUiUpdate >= 50) {
+      lastPointerUiUpdate = now;
+      const target = getTarget(cursorX, cursorY);
+      updateHover(target);
+      document.dispatchEvent(new CustomEvent("kiwami:virtual-pointer", {
+        detail: { x: cursorX, y: cursorY, target: target?.closest(".kiwami-3d-panel") || target }
+      }));
+    }
     scrollFromEdge(dt);
   }
 
@@ -258,7 +263,7 @@
     active=false;
     document.documentElement.classList.remove("hand-cursor-active");
     if(animationFrame)cancelAnimationFrame(animationFrame);
-    animationFrame=0; previousFrame=0; pointerTracking=false; lastRenderTime=0; scrollVelocity=0;
+    animationFrame=0; previousFrame=0; pointerTracking=false; lastRenderTime=0; lastPointerUiUpdate=0; scrollVelocity=0;
     document.documentElement.style.scrollBehavior = originalScrollBehavior;
     if(stream)stream.getTracks().forEach(track=>track.stop());
     stream=null;

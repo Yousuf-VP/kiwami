@@ -1,0 +1,37 @@
+import Phaser from "phaser";
+import { GreenwoodScene } from "./scenes/GreenwoodScene";
+import "./style.css";
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: "game-root",
+  backgroundColor: "#263b2d",
+  pixelArt: true,
+  roundPixels: true,
+  antialias: false,
+  scale: {
+    mode: Phaser.Scale.RESIZE,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: 1280,
+    height: 720
+  },
+  physics: {
+    default: "arcade",
+    arcade: { debug: false }
+  },
+  render: {
+    pixelArt: true,
+    antialias: false,
+    roundPixels: true
+  },
+  scene: [GreenwoodScene]
+});
+
+const helpButton = document.querySelector<HTMLButtonElement>("#help-button");
+const helpPanel = document.querySelector<HTMLElement>("#help-panel");
+helpButton?.addEventListener("click", () => {
+  if (!helpPanel) return;
+  helpPanel.hidden = !helpPanel.hidden;
+});
+
+window.addEventListener("pagehide", () => game.destroy(true));

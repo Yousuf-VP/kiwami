@@ -273,7 +273,7 @@ export class GreenwoodScene extends Phaser.Scene {
   }
 
   private createPlayers(): void {
-    const starts = [{ x: 1390, y: 1220 }, { x: 1510, y: 1220 }, { x: 1390, y: 1310 }, { x: 1510, y: 1310 }];
+    const starts = [{ x: 1340, y: 1160 }, { x: 1560, y: 1160 }, { x: 1340, y: 1400 }, { x: 1560, y: 1400 }];
     PLAYERS.forEach((config, index) => {
       const player = this.physics.add.sprite(starts[index].x, starts[index].y, `player-${index}-0`);
       player.setCollideWorldBounds(true).setDepth(player.y + 40).setSize(18, 16).setOffset(7, 22);

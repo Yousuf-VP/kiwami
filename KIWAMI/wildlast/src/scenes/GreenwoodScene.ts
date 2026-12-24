@@ -126,14 +126,16 @@ export class GreenwoodScene extends Phaser.Scene {
 
   private createTextures(): void {
     PLAYERS.forEach((config, index) => {
-      for (let frame = 0; frame < 3; frame++) {
+      for (let frame = 0; frame < 4; frame++) {
         const g = this.make.graphics({ x: 0, y: 0 });
-        const bob = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+        const bob = frame === 1 ? -1 : frame === 2 ? 1 : frame === 3 ? 0 : 0;
+        const stride = frame === 1 ? -2 : frame === 2 ? 2 : frame === 3 ? 1 : 0;
+        const armSwing = frame === 1 ? 2 : frame === 2 ? -2 : frame === 3 ? 1 : 0;
         // Layered 32x40 pixel explorer: shadow, boots, pack, tunic, belt, arms and face.
         g.fillStyle(0x17251d, 0.38).fillRect(5, 35 + bob, 23, 3);
-        g.fillStyle(0x302b27, 1).fillRect(8, 31 + bob, 7, 7).fillRect(19, 31 + bob, 7, 7);
-        g.fillStyle(0x796247, 1).fillRect(8, 35 + bob, 8, 3).fillRect(18, 35 + bob, 8, 3);
-        g.fillStyle(0x3b3028, 1).fillRect(7, 33 + bob, 10, 2).fillRect(17, 33 + bob, 10, 2);
+        g.fillStyle(0x302b27, 1).fillRect(8 + stride, 31 + bob, 7, 7).fillRect(19 - stride, 31 + bob, 7, 7);
+        g.fillStyle(0x796247, 1).fillRect(8 + stride, 35 + bob, 8, 3).fillRect(18 - stride, 35 + bob, 8, 3);
+        g.fillStyle(0x3b3028, 1).fillRect(7 + stride, 33 + bob, 10, 2).fillRect(17 - stride, 33 + bob, 10, 2);
         // Backpack and shoulder straps.
         g.fillStyle(0x493b2b, 1).fillRect(5, 19 + bob, 6, 13);
         g.fillStyle(0x8a6945, 1).fillRect(6, 21 + bob, 3, 8);
@@ -144,8 +146,8 @@ export class GreenwoodScene extends Phaser.Scene {
         g.fillStyle(config.color, 1).fillRect(11, 19 + bob, 11, 11);
         g.fillStyle(0xffffff, 0.15).fillRect(12, 20 + bob, 3, 8);
         // Arms and gloves.
-        g.fillStyle(0x3a3029, 1).fillRect(5, 21 + bob, 5, 10).fillRect(23, 21 + bob, 5, 10);
-        g.fillStyle(0xe2b58b, 1).fillRect(5, 28 + bob, 5, 4).fillRect(23, 28 + bob, 5, 4);
+        g.fillStyle(0x3a3029, 1).fillRect(5, 21 + bob + armSwing, 5, 10).fillRect(23, 21 + bob - armSwing, 5, 10);
+        g.fillStyle(0xe2b58b, 1).fillRect(5, 28 + bob + armSwing, 5, 4).fillRect(23, 28 + bob - armSwing, 5, 4);
         // Belt, buckle and small utility pouch.
         g.fillStyle(0x463629, 1).fillRect(10, 29 + bob, 14, 3);
         g.fillStyle(0xd7bd7b, 1).fillRect(15, 29 + bob, 4, 3);
@@ -173,7 +175,7 @@ export class GreenwoodScene extends Phaser.Scene {
         g.destroy();
       }
       this.anims.create({ key: `idle-${index}`, frames: [{ key: `player-${index}-0` }], frameRate: 1, repeat: -1 });
-      this.anims.create({ key: `walk-${index}`, frames: [1, 0, 2, 0].map((frame) => ({ key: `player-${index}-${frame}` })), frameRate: 8, repeat: -1 });
+      this.anims.create({ key: `walk-${index}`, frames: [1, 0, 2, 3].map((frame) => ({ key: `player-${index}-${frame}` })), frameRate: 9, repeat: -1 });
     });
 
     const wood = this.make.graphics({ x: 0, y: 0 });
@@ -278,7 +280,7 @@ export class GreenwoodScene extends Phaser.Scene {
     // Match the player's feet-based depth key (player.y + 40).
     // The tree's ground anchor is y + 18, so this lets the canopy render
     // in front of players behind the trunk and behind players walking in front.
-    tree.setDepth(y + 58);
+    tree.setDepth(y + 58);\n    this.tweens.add({ targets: tree, angle: index % 2 ? 1.1 : -1.1, duration: 1900 + (index % 4) * 180, yoyo: true, repeat: -1, ease: "Sine.InOut" });
     const obstacle = this.add.zone(x, y + 18, 38, 30);
     this.physics.add.existing(obstacle, true);
     this.treeObstacles.push(obstacle);
@@ -306,7 +308,7 @@ export class GreenwoodScene extends Phaser.Scene {
     const starts = [{ x: 1340, y: 1160 }, { x: 1560, y: 1160 }, { x: 1340, y: 1400 }, { x: 1560, y: 1400 }];
     PLAYERS.forEach((config, index) => {
       const player = this.physics.add.sprite(starts[index].x, starts[index].y, `player-${index}-0`);
-      player.setCollideWorldBounds(true).setDepth(player.y + 40).setSize(18, 16).setOffset(7, 22);
+      player.setCollideWorldBounds(true).setDepth(player.y + 40).setSize(18, 16).setOffset(7, 22);\n      player.setOrigin(0.5, 0.5);
       player.setMaxVelocity(165, 165);
       player.setDrag(900, 900);
       this.players.push(player);
@@ -331,7 +333,7 @@ export class GreenwoodScene extends Phaser.Scene {
       { x: 1040, y: 1150, kind: "berry" }, { x: 1560, y: 1550, kind: "berry" }
     ];
     nodes.forEach((node) => {
-      const sprite = this.add.image(node.x, node.y, node.kind === "wood" ? "resource-wood" : "resource-berry").setDepth(node.y + 5);
+      const sprite = this.add.image(node.x, node.y, node.kind === "wood" ? "resource-wood" : "resource-berry").setDepth(node.y + 40);
       this.resources.push({ sprite, kind: node.kind });
     });
   }

@@ -1,4 +1,4 @@
-name: WILDLAST build
+name: WILDLAST build and publish
 on:
   push:
     branches: [wildlast]
@@ -10,6 +10,10 @@ on:
       - "KIWAMI/wildlast/**"
       - ".github/workflows/wildlast-build.yml"
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -60,3 +64,21 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - name: Publish compiled game into the KIWAMI main website
+        if: github.event_name != 'pull_request'
+        working-directory: .
+        run: |
+          git clone --depth 1 --branch main "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          mkdir -p site/KIWAMI/wildlast
+          cp -a KIWAMI/wildlast/dist/. site/KIWAMI/wildlast/
+          git -C site config user.name "github-actions[bot]"
+          git -C site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C site add KIWAMI/wildlast
+          if git -C site diff --cached --quiet; then
+            echo "Compiled WILDLAST is already current."
+          else
+            git -C site commit -m "Publish compiled WILDLAST game"
+            git -C site push origin HEAD:main
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

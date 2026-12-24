@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+KIWAMI_ROOT="$PWD"
 mkdir -p livebox/src/boxer-kit livebox/public/Models livebox/public/assets
 if [ -f assets/kiwami-logo.png ]; then cp assets/kiwami-logo.png livebox/public/assets/kiwami-logo.png; else echo "Missing KIWAMI studio logo: assets/kiwami-logo.png" >&2; exit 1; fi
 if [ -f assets/backdrop.jpg ]; then cp assets/backdrop.jpg livebox/public/assets/backdrop.jpg; else echo "Missing selector backdrop: assets/backdrop.jpg" >&2; exit 1; fi
@@ -63,7 +64,7 @@ if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/Glov
 # Build the exact WILDLAST demo app bundled with the user's asset pack.
 # The pack is committed on the wildlast branch; fetch that branch without merging
 # its older game shell into main, then build its React + Phaser demo.
-KIWAMI_ROOT="$PWD"
+cd "$KIWAMI_ROOT"
 git fetch origin wildlast --depth=1
 git show FETCH_HEAD:KIWAMI/wildlast/assets/wildlast-pixel-art-pack.zip > /tmp/wildlast-demo-pack.zip
 rm -rf /tmp/wildlast-demo

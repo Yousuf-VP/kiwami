@@ -78,8 +78,6 @@ export class GreenwoodScene extends Phaser.Scene {
         player.anims.play(`walk-${index}`, true);
         if (Math.abs(vector.x) > Math.abs(vector.y)) player.setFlipX(vector.x < 0);
       } else player.anims.play(`idle-${index}`, true);
-      const tag = player.getData("nameTag") as Phaser.GameObjects.Text | undefined;
-      tag?.setPosition(player.x, player.y - 26);
     });
     this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);
     this.worldLabel.setText(`GREENWOOD  /  ${this.cameraManager.getGroupCount()} CAMERA GROUP${this.cameraManager.getGroupCount() === 1 ? "" : "S"}`);
@@ -134,17 +132,21 @@ export class GreenwoodScene extends Phaser.Scene {
     for (let y = 0; y < this.worldHeight; y += 32) {
       for (let x = 0; x < this.worldWidth; x += 32) {
         const seed = Math.abs((x * 17 + y * 31 + x * y) % 17);
-        const color = seed < 4 ? 0x587448 : seed < 8 ? 0x536f45 : seed < 12 ? 0x4e6941 : 0x5c7549;
-        bg.fillStyle(color, 1).fillRect(x, y, 30, 30);
-        if (seed === 2 || seed === 11) bg.fillStyle(0x83935a, 0.75).fillRect(x + 8, y + 12, 3, 3);
+        const color = seed < 4 ? 0x58794a : seed < 8 ? 0x527345 : seed < 12 ? 0x4c6b40 : 0x5c7b4b;
+        bg.fillStyle(color, 1).fillRect(x, y, 32, 32);
+        bg.fillStyle(0x354f35, 0.18).fillRect(x, y + 29, 32, 3);
+        if (seed === 2 || seed === 11 || seed === 15) { bg.fillStyle(0x91a96a, 0.8).fillRect(x + 7, y + 8, 3, 3).fillRect(x + 20, y + 19, 2, 3); bg.fillStyle(0x344f36, 0.45).fillRect(x + 12, y + 24, 4, 2); }
+        if (seed === 6 || seed === 13) { bg.fillStyle(0xb6b978, 0.8).fillRect(x + 22, y + 7, 3, 3); bg.fillStyle(0x718e53, 1).fillRect(x + 23, y + 5, 1, 2); }
       }
     }
     // Winding dirt trail and a small lake.
     bg.fillStyle(0xb59a6c, 1);
     bg.fillPoints([{ x: 95, y: 1690 }, { x: 500, y: 1460 }, { x: 850, y: 1500 }, { x: 1120, y: 1210 }, { x: 1550, y: 1110 }, { x: 2080, y: 780 }, { x: 2820, y: 410 }, { x: 2820, y: 475 }, { x: 2080, y: 845 }, { x: 1560, y: 1175 }, { x: 1150, y: 1270 }, { x: 880, y: 1560 }, { x: 520, y: 1525 }, { x: 125, y: 1750 }], true);
-    bg.fillStyle(0x345d59, 1).fillRect(1960, 1400, 480, 300);
-    bg.fillStyle(0x5d9990, 1).fillRect(1984, 1424, 432, 252);
-    bg.fillStyle(0x8db9a1, 0.7).fillRect(2032, 1450, 160, 8).fillRect(2240, 1530, 120, 8);
+    bg.fillStyle(0x2c514b, 1).fillRect(1944, 1384, 512, 332);
+    bg.fillStyle(0x477e72, 1).fillRect(1960, 1400, 480, 300);
+    bg.fillStyle(0x60998a, 1).fillRect(1980, 1420, 440, 260);
+    bg.fillStyle(0x8ab6a0, 0.8).fillRect(2010, 1440, 110, 5).fillRect(2190, 1500, 150, 5).fillRect(2040, 1610, 90, 4);
+    bg.fillStyle(0xc0cba0, 0.55).fillRect(2080, 1470, 30, 3).fillRect(2310, 1570, 38, 3);
     bg.fillStyle(0x6d5a3d, 1).fillRect(1380, 1180, 150, 110);
     bg.fillStyle(0x463a2c, 1).fillRect(1400, 1200, 110, 70);
     bg.fillStyle(0xe8a75f, 1).fillRect(1448, 1216, 14, 30);
@@ -184,10 +186,6 @@ export class GreenwoodScene extends Phaser.Scene {
       this.players.push(player);
       this.keyMaps.push(config.keys.map((key) => this.input.keyboard!.addKey(key)));
       this.actionKeys.push(this.input.keyboard!.addKey(config.interact));
-      const name = this.add.text(0, 0, config.name, {
-        fontFamily: "monospace", fontSize: "9px", color: "#fff4d7", stroke: "#253326", strokeThickness: 3
-      }).setOrigin(0.5, 1).setDepth(5000);
-      player.setData("nameTag", name);
     });
     this.players.forEach((player, index) => {
       this.treeObstacles.forEach((obstacle) => this.physics.add.collider(player, obstacle));

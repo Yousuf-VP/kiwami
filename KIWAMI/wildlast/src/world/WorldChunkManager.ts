@@ -196,58 +196,14 @@ export class WorldChunkManager {
       g.fillStyle(0xa1aa83, 0.8).fillRect(x - 5, y - 7, 3, 2).fillRect(x + 7, y - 2, 2, 2);
       if (random() > 0.55) g.fillStyle(0x7c9b68, 0.9).fillRect(x - 12, y - 9, 6, 2);
     } else if (biome === 0) {
-      // Greenwood tree: a broad, stepped crown with a readable trunk, branches,
-      // exposed roots, deep canopy shadow and small light-facing leaf clusters.
-      const variant = Math.floor(random() * 3);
-      const canopy = [0x31583a, 0x3b6540, 0x345d3d][variant];
-      const canopyMid = [0x477448, 0x52804a, 0x426f46][variant];
-      const canopyLight = [0x79a35d, 0x86a963, 0x71985a][variant];
-      const scale = 0.88 + random() * 0.28;
-      const half = Math.round(19 * scale);
-      g.fillStyle(0x18291f, 0.46).fillEllipse(x + 3, y + 15, 54 * scale, 17 * scale);
-      // Roots and trunk are drawn before the crown so the tree has a clear base.
-      g.fillStyle(0x382d24, 1).fillRect(x - 5, y - 2, 12, 22);
-      g.fillStyle(0x63462f, 1).fillRect(x - 2, y, 5, 17);
-      g.fillStyle(0x8a6340, 1).fillRect(x - 1, y + 2, 2, 12);
-      g.fillStyle(0x493629, 1).fillRect(x - 10, y + 14, 9, 4).fillRect(x + 4, y + 13, 10, 4);
-      // Branches peek out from beneath the foliage.
-      g.fillStyle(0x493629, 1).fillRect(x - 13, y - 11, 11, 4).fillRect(x + 3, y - 15, 13, 4);
-      g.fillStyle(0x745238, 1).fillRect(x - 11, y - 12, 8, 2).fillRect(x + 5, y - 16, 9, 2);
-      // Dark, irregular silhouette: offset tiers avoid the flat circular look.
-      g.fillStyle(0x203d2c, 1)
-        .fillRect(x - half, y - 34 * scale, half * 2, 29 * scale)
-        .fillRect(x - 25 * scale, y - 25 * scale, 17 * scale, 23 * scale)
-        .fillRect(x + 8 * scale, y - 27 * scale, 18 * scale, 24 * scale)
-        .fillRect(x - 15 * scale, y - 43 * scale, 30 * scale, 17 * scale)
-        .fillRect(x - 8 * scale, y - 49 * scale, 17 * scale, 12 * scale);
-      // Main foliage planes.
-      g.fillStyle(canopy, 1)
-        .fillRect(x - half + 3, y - 31 * scale, half * 2 - 6, 25 * scale)
-        .fillRect(x - 22 * scale, y - 22 * scale, 14 * scale, 17 * scale)
-        .fillRect(x + 8 * scale, y - 23 * scale, 14 * scale, 18 * scale)
-        .fillRect(x - 13 * scale, y - 39 * scale, 26 * scale, 16 * scale)
-        .fillRect(x - 7 * scale, y - 45 * scale, 14 * scale, 10 * scale);
-      g.fillStyle(canopyMid, 1)
-        .fillRect(x - 15 * scale, y - 32 * scale, 20 * scale, 12 * scale)
-        .fillRect(x - 23 * scale, y - 19 * scale, 12 * scale, 9 * scale)
-        .fillRect(x + 5 * scale, y - 21 * scale, 15 * scale, 10 * scale)
-        .fillRect(x - 7 * scale, y - 42 * scale, 16 * scale, 9 * scale);
-      // Pixel-sized highlights are concentrated on the upper-left light-facing side.
-      g.fillStyle(canopyLight, 1)
-        .fillRect(x - 16 * scale, y - 33 * scale, 8 * scale, 5 * scale)
-        .fillRect(x - 22 * scale, y - 20 * scale, 7 * scale, 4 * scale)
-        .fillRect(x - 8 * scale, y - 43 * scale, 7 * scale, 3 * scale)
-        .fillRect(x + 1 * scale, y - 28 * scale, 5 * scale, 3 * scale);
-      g.fillStyle(0xa8bd76, 0.9)
-        .fillRect(x - 13 * scale, y - 31 * scale, 3, 2)
-        .fillRect(x - 19 * scale, y - 18 * scale, 2, 2)
-        .fillRect(x - 5 * scale, y - 41 * scale, 3, 2);
-      // Deep leaf gaps and a few hanging pixels break up the silhouette.
-      g.fillStyle(0x1e3829, 1)
-        .fillRect(x + 11 * scale, y - 15 * scale, 5, 7)
-        .fillRect(x - 2 * scale, y - 10 * scale, 4, 5)
-        .fillRect(x + 19 * scale, y - 7 * scale, 4, 4);
-      if (random() > 0.45) g.fillStyle(0x6e914f, 1).fillRect(x - 27 * scale, y - 13 * scale, 5, 4);
+      // Low shrubs stay below the player silhouette. Tall trees are separate
+      // depth-sorted scene entities with trunk colliders in GreenwoodScene.
+      const shrub = random() > 0.5 ? 0x477448 : 0x3b6540;
+      g.fillStyle(0x18291f, 0.38).fillEllipse(x + 2, y + 7, 31, 9);
+      g.fillStyle(0x203d2c, 1).fillRect(x - 13, y - 2, 26, 11);
+      g.fillStyle(shrub, 1).fillRect(x - 10, y - 5, 20, 10).fillRect(x - 6, y - 9, 13, 7);
+      g.fillStyle(0x79a35d, 1).fillRect(x - 7, y - 7, 6, 3).fillRect(x + 2, y - 4, 5, 3);
+      g.fillStyle(0xa8bd76, 0.9).fillRect(x - 5, y - 7, 2, 2).fillRect(x + 4, y - 4, 2, 2);
     } else if (biome === 1) {
       g.fillStyle(0x88794f, 0.3).fillEllipse(x, y + 10, 34, 10);
       g.fillStyle(0x9c8d63, 1).fillRect(x - 13, y + 1, 26, 9);

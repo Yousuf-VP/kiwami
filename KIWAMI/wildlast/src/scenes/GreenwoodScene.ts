@@ -2,21 +2,32 @@ import Phaser from "phaser";
 import { TouchJoysticks, type MoveVector } from "../input/TouchJoysticks";
 import { AdaptiveCameraManager } from "../camera/AdaptiveCameraManager";
 
-type PlayerConfig = { name: string; color: number; keys: string[] };
+type PlayerConfig = { name: string; color: number; dark: number; keys: string[]; interact: string };
+type ResourceKind = "wood" | "berry";
+type ResourceNode = { sprite: Phaser.GameObjects.Image; kind: ResourceKind };
 const PLAYERS: PlayerConfig[] = [
-  { name: "EMBER", color: 0xe5a45f, keys: ["W", "A", "S", "D"] },
-  { name: "MOSS", color: 0x91bd83, keys: ["UP", "LEFT", "DOWN", "RIGHT"] },
-  { name: "RIVER", color: 0x83b9d5, keys: ["I", "J", "K", "L"] },
-  { name: "ASH", color: 0xc5b9d7, keys: ["T", "F", "G", "H"] }
+  { name: "EMBER", color: 0xe5a45f, dark: 0x8c563d, keys: ["W", "A", "S", "D"], interact: "E" },
+  { name: "MOSS", color: 0x91bd83, dark: 0x42694b, keys: ["UP", "LEFT", "DOWN", "RIGHT"], interact: "ENTER" },
+  { name: "RIVER", color: 0x83b9d5, dark: 0x416c8c, keys: ["I", "J", "K", "L"], interact: "O" },
+  { name: "ASH", color: 0xc5b9d7, dark: 0x716087, keys: ["T", "F", "G", "H"], interact: "Y" }
 ];
 
 export class GreenwoodScene extends Phaser.Scene {
   private players: Phaser.Physics.Arcade.Sprite[] = [];
   private keyMaps: Phaser.Input.Keyboard.Key[][] = [];
+  private actionKeys: Phaser.Input.Keyboard.Key[] = [];
   private treeObstacles: Phaser.GameObjects.Zone[] = [];
+  private resources: ResourceNode[] = [];
   private touch!: TouchJoysticks;
   private cameraManager!: AdaptiveCameraManager;
   private worldLabel!: Phaser.GameObjects.Text;
+  private inventoryLabel!: Phaser.GameObjects.Text;
+  private toast!: Phaser.GameObjects.Text;
+  private wood = 0;
+  private berries = 0;
+  private campLevel = 0;
+  private toastUntil = 0;
+  private actionPressed = false;
   private readonly worldWidth = 3000;
   private readonly worldHeight = 2200;
 
@@ -27,35 +38,53 @@ export class GreenwoodScene extends Phaser.Scene {
     this.createTextures();
     this.createWorld();
     this.createPlayers();
+    this.createResources();
     this.cameraManager = new AdaptiveCameraManager(this, this.worldWidth, this.worldHeight);
-    this.worldLabel = this.add.text(18, 18, "GREENWOOD  /  4 EXPLORERS", {
+    this.worldLabel = this.add.text(18, 18, "GREENWOOD  /  DAY 01", {
       fontFamily: "monospace", fontSize: "12px", color: "#f0ead6",
       backgroundColor: "#18281dcc", padding: { x: 9, y: 6 }
     }).setScrollFactor(0).setDepth(10000);
-    this.cameras.main.ignore(this.worldLabel);
-    this.cameras.cameras.slice(1).forEach((camera) => camera.ignore(this.worldLabel));
+    this.inventoryLabel = this.add.text(18, 48, "WOOD  0   •   BERRIES  0   •   CAMP  0", {
+      fontFamily: "monospace", fontSize: "11px", color: "#f4dca9",
+      backgroundColor: "#18281dcc", padding: { x: 9, y: 6 }
+    }).setScrollFactor(0).setDepth(10000);
+    this.toast = this.add.text(0, 0, "", {
+      fontFamily: "monospace", fontSize: "13px", color: "#fff1c9",
+      backgroundColor: "#17251fe8", padding: { x: 12, y: 9 }, align: "center"
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(10001).setVisible(false);
+    this.cameras.cameras.forEach((camera) => camera.ignore([this.worldLabel, this.inventoryLabel, this.toast]));
     this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
     this.scale.on("resize", () => this.cameras.cameras.forEach((camera) => camera.setBounds(0, 0, this.worldWidth, this.worldHeight)));
+    this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
+      if (event.code === "Space") this.tryInteract(0);
+    });
+    window.addEventListener("wildlast:interact", this.onTouchInteract);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:interact", this.onTouchInteract));
+    this.showToast("Explore Greenwood. Gather 5 wood + 3 berries for your first camp upgrade.");
   }
+
+  private onTouchInteract = (): void => { this.tryInteract(0); };
 
   update(_time: number, delta: number): void {
     this.players.forEach((player, index) => {
       const [up, left, down, right] = this.keyMaps[index];
       const touch = this.touch.get(index);
-      const keyboard = {
-        x: Number(right.isDown) - Number(left.isDown),
-        y: Number(down.isDown) - Number(up.isDown)
-      };
+      const keyboard = { x: Number(right.isDown) - Number(left.isDown), y: Number(down.isDown) - Number(up.isDown) };
       const vector = this.normalize({ x: keyboard.x + touch.x, y: keyboard.y + touch.y });
-      player.setVelocity(vector.x * 185, vector.y * 185);
+      player.setVelocity(vector.x * 165, vector.y * 165);
       player.setDepth(player.y + 40);
+      if (vector.x !== 0 || vector.y !== 0) {
+        player.anims.play(`walk-${index}`, true);
+        if (Math.abs(vector.x) > Math.abs(vector.y)) player.setFlipX(vector.x < 0);
+      } else player.anims.play(`idle-${index}`, true);
+      const tag = player.getData("nameTag") as Phaser.GameObjects.Text | undefined;
+      tag?.setPosition(player.x, player.y - 26);
     });
     this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);
-    this.worldLabel.setText(`GREENWOOD  /  ${this.cameraManager.getGroupCount()} VIEW ${this.cameraManager.getGroupCount() === 1 ? "GROUP" : "GROUPS"}`);
-    this.players.forEach((player) => {
-      const tag = player.getData("nameTag") as Phaser.GameObjects.Text | undefined;
-      tag?.setPosition(player.x, player.y - 22);
-    });
+    this.worldLabel.setText(`GREENWOOD  /  ${this.cameraManager.getGroupCount()} CAMERA GROUP${this.cameraManager.getGroupCount() === 1 ? "" : "S"}`);
+    this.inventoryLabel.setText(`WOOD  ${this.wood}   •   BERRIES  ${this.berries}   •   CAMP  ${this.campLevel}`);
+    if (this.toast.visible && this.time.now > this.toastUntil) this.toast.setVisible(false);
+    this.toast.setPosition(this.scale.width / 2, 82);
   }
 
   private normalize(vector: MoveVector): MoveVector {
@@ -65,81 +94,97 @@ export class GreenwoodScene extends Phaser.Scene {
 
   private createTextures(): void {
     PLAYERS.forEach((config, index) => {
-      const g = this.make.graphics({ x: 0, y: 0 });
-      g.fillStyle(0x20271f, 1).fillRoundedRect(5, 7, 22, 24, 5);
-      g.fillStyle(config.color, 1).fillRoundedRect(7, 5, 18, 20, 4);
-      g.fillStyle(0xf0d5b0, 1).fillRect(10, 0, 12, 9);
-      g.fillStyle(0x44362d, 1).fillRect(9, 1, 14, 4);
-      g.fillStyle(0x20271f, 1).fillRect(8, 28, 7, 5).fillRect(18, 28, 7, 5);
-      g.fillStyle(0xffffff, 1).fillRect(13, 7, 2, 2).fillRect(19, 7, 2, 2);
-      g.generateTexture(`player-${index}`, 32, 36);
-      g.destroy();
+      for (let frame = 0; frame < 3; frame++) {
+        const g = this.make.graphics({ x: 0, y: 0 });
+        const bob = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+        // Chunky 16-bit-inspired explorer sprite, drawn on a strict pixel grid.
+        g.fillStyle(0x263324, 1).fillRect(7, 32 + bob, 18, 5);
+        g.fillStyle(config.dark, 1).fillRect(8, 19 + bob, 16, 14);
+        g.fillStyle(config.color, 1).fillRect(7, 18 + bob, 18, 12);
+        g.fillStyle(0xf0c99d, 1).fillRect(9, 5 + bob, 14, 13);
+        g.fillStyle(0x49392d, 1).fillRect(8, 3 + bob, 16, 6);
+        g.fillStyle(0x2b3029, 1).fillRect(7, 7 + bob, 3, 7).fillRect(22, 7 + bob, 3, 7);
+        g.fillStyle(0xffffff, 1).fillRect(12, 10 + bob, 2, 2).fillRect(19, 10 + bob, 2, 2);
+        g.fillStyle(0x49392d, 1).fillRect(13, 14 + bob, 6, 1);
+        g.fillStyle(config.dark, 1).fillRect(8, 31 + bob, 7, frame === 1 ? 5 : 4).fillRect(18, 31 + bob, 7, frame === 2 ? 5 : 4);
+        g.fillStyle(0xe8d8b4, 1).fillRect(5, 20 + bob, 3, 8).fillRect(24, 20 + bob, 3, 8);
+        g.generateTexture(`player-${index}-${frame}`, 32, 40);
+        g.destroy();
+      }
+      this.anims.create({ key: `idle-${index}`, frames: [{ key: `player-${index}-0` }], frameRate: 1, repeat: -1 });
+      this.anims.create({ key: `walk-${index}`, frames: [1, 0, 2, 0].map((frame) => ({ key: `player-${index}-${frame}` })), frameRate: 8, repeat: -1 });
     });
+
+    const wood = this.make.graphics({ x: 0, y: 0 });
+    wood.fillStyle(0x62452f, 1).fillRect(5, 2, 14, 22);
+    wood.fillStyle(0x9a7048, 1).fillRect(7, 3, 4, 17);
+    wood.fillStyle(0x3e3328, 1).fillRect(5, 2, 14, 3);
+    wood.generateTexture("resource-wood", 24, 26); wood.destroy();
+    const berry = this.make.graphics({ x: 0, y: 0 });
+    berry.fillStyle(0x315b38, 1).fillRect(3, 6, 18, 14);
+    berry.fillStyle(0x9a3850, 1).fillRect(5, 2, 6, 7).fillRect(13, 5, 7, 7).fillRect(9, 11, 7, 7);
+    berry.fillStyle(0xd6a06a, 1).fillRect(11, 0, 3, 4);
+    berry.generateTexture("resource-berry", 24, 24); berry.destroy();
   }
 
   private createWorld(): void {
     const bg = this.add.graphics();
-    bg.fillStyle(0x526d43, 1).fillRect(0, 0, this.worldWidth, this.worldHeight);
-    for (let y = 0; y < this.worldHeight; y += 48) {
-      for (let x = 0; x < this.worldWidth; x += 48) {
-        const seed = (x * 17 + y * 31) % 11;
-        bg.fillStyle(seed < 3 ? 0x5a7549 : seed < 6 ? 0x587247 : 0x536f45, 1).fillRect(x, y, 46, 46);
-        if (seed === 2 || seed === 7) {
-          bg.fillStyle(0x80945a, 0.55).fillRect(x + 12, y + 17, 2, 5).fillRect(x + 28, y + 9, 2, 4);
-        }
+    bg.fillStyle(0x506c43, 1).fillRect(0, 0, this.worldWidth, this.worldHeight);
+    for (let y = 0; y < this.worldHeight; y += 32) {
+      for (let x = 0; x < this.worldWidth; x += 32) {
+        const seed = Math.abs((x * 17 + y * 31 + x * y) % 17);
+        const color = seed < 4 ? 0x587448 : seed < 8 ? 0x536f45 : seed < 12 ? 0x4e6941 : 0x5c7549;
+        bg.fillStyle(color, 1).fillRect(x, y, 30, 30);
+        if (seed === 2 || seed === 11) bg.fillStyle(0x83935a, 0.75).fillRect(x + 8, y + 12, 3, 3);
       }
     }
-    bg.lineStyle(72, 0xb8a47b, 1).beginPath();
-    bg.moveTo(120, 1680).lineTo(520, 1480).lineTo(850, 1520).lineTo(1120, 1210).lineTo(1540, 1120).lineTo(2070, 790).lineTo(2800, 420).strokePath();
-    bg.fillStyle(0x3e593d, 1).fillEllipse(2200, 1550, 620, 420);
-    bg.fillStyle(0x477f83, 1).fillEllipse(2200, 1535, 570, 370);
-    bg.fillStyle(0x7ca7a0, 0.35).fillEllipse(2110, 1480, 270, 70);
-    bg.fillStyle(0x8a8159, 0.45).fillEllipse(1450, 1250, 350, 230);
-    bg.fillStyle(0x665744, 1).fillCircle(1450, 1250, 24);
-    bg.fillStyle(0xe6a65f, 0.85).fillTriangle(1450, 1215, 1434, 1255, 1465, 1255);
-    bg.fillStyle(0xffd78b, 0.85).fillTriangle(1450, 1228, 1442, 1254, 1458, 1254);
+    // Winding dirt trail and a small lake.
+    bg.fillStyle(0xb59a6c, 1);
+    bg.fillPoints([{ x: 95, y: 1690 }, { x: 500, y: 1460 }, { x: 850, y: 1500 }, { x: 1120, y: 1210 }, { x: 1550, y: 1110 }, { x: 2080, y: 780 }, { x: 2820, y: 410 }, { x: 2820, y: 475 }, { x: 2080, y: 845 }, { x: 1560, y: 1175 }, { x: 1150, y: 1270 }, { x: 880, y: 1560 }, { x: 520, y: 1525 }, { x: 125, y: 1750 }], true);
+    bg.fillStyle(0x345d59, 1).fillRect(1960, 1400, 480, 300);
+    bg.fillStyle(0x5d9990, 1).fillRect(1984, 1424, 432, 252);
+    bg.fillStyle(0x8db9a1, 0.7).fillRect(2032, 1450, 160, 8).fillRect(2240, 1530, 120, 8);
+    bg.fillStyle(0x6d5a3d, 1).fillRect(1380, 1180, 150, 110);
+    bg.fillStyle(0x463a2c, 1).fillRect(1400, 1200, 110, 70);
+    bg.fillStyle(0xe8a75f, 1).fillRect(1448, 1216, 14, 30);
+    bg.fillStyle(0xffdc94, 1).fillRect(1452, 1208, 6, 20);
 
     const trees: [number, number][] = [
       [280, 300], [430, 380], [680, 260], [970, 300], [1280, 260], [1510, 410],
       [2070, 280], [2600, 620], [340, 980], [620, 1100], [900, 850], [1240, 1380],
-      [1780, 1850], [2270, 1840], [2680, 1350], [520, 1850], [2900, 1900], [1000, 2050]
+      [1780, 1850], [2270, 1840], [2680, 1350], [520, 1850], [2900, 1900], [1000, 2050],
+      [750, 650], [1850, 520], [2450, 980], [1650, 1650], [300, 1450], [2800, 1150]
     ];
     trees.forEach(([x, y], index) => this.createTree(x, y, index));
     this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
   }
 
   private createTree(x: number, y: number, index: number): void {
-    const shade = index % 3 === 0 ? 0x304c35 : index % 3 === 1 ? 0x3b5b3b : 0x456541;
-    const tree = this.add.container(x, y);
-    tree.add(this.add.ellipse(7, 20, 92, 30, 0x1d3024, 0.28));
-    tree.add(this.add.rectangle(0, 12, 15, 38, 0x604a34));
-    tree.add(this.add.circle(0, -10, 39, shade));
-    tree.add(this.add.circle(-18, -3, 25, shade));
-    tree.add(this.add.circle(19, -1, 26, shade));
-    tree.add(this.add.circle(-10, -25, 17, Phaser.Display.Color.ValueToColor(shade).darken(12).color));
+    const greens = [0x34563b, 0x3d6240, 0x456b43];
+    const tree = this.add.graphics({ x: x - 28, y: y - 54 });
+    tree.fillStyle(0x1d3327, 0.35).fillRect(0, 78, 58, 12);
+    tree.fillStyle(0x684b32, 1).fillRect(22, 40, 14, 38);
+    tree.fillStyle(greens[index % greens.length], 1).fillRect(7, 8, 44, 42).fillRect(0, 20, 18, 30).fillRect(40, 18, 18, 32);
+    tree.fillStyle(0x638354, 1).fillRect(13, 12, 15, 9).fillRect(34, 25, 10, 7);
+    tree.fillStyle(0x2b4832, 1).fillRect(4, 42, 12, 8).fillRect(42, 42, 12, 8);
     tree.setDepth(y + 25);
-    const obstacle = this.add.zone(x, y + 14, 34, 28);
+    const obstacle = this.add.zone(x, y + 18, 34, 26);
     this.physics.add.existing(obstacle, true);
     this.treeObstacles.push(obstacle);
   }
 
   private createPlayers(): void {
-    const starts = [
-      { x: 1390, y: 1220 }, { x: 1510, y: 1220 },
-      { x: 1390, y: 1310 }, { x: 1510, y: 1310 }
-    ];
+    const starts = [{ x: 1390, y: 1220 }, { x: 1510, y: 1220 }, { x: 1390, y: 1310 }, { x: 1510, y: 1310 }];
     PLAYERS.forEach((config, index) => {
-      const player = this.physics.add.sprite(starts[index].x, starts[index].y, `player-${index}`);
-      player.setCollideWorldBounds(true);
-      player.setDepth(player.y + 40);
-      (player.body as Phaser.Physics.Arcade.Body).setCircle(10, 6, 14);
-      player.setMaxVelocity(185, 185);
-      player.setDrag(950, 950);
+      const player = this.physics.add.sprite(starts[index].x, starts[index].y, `player-${index}-0`);
+      player.setCollideWorldBounds(true).setDepth(player.y + 40).setSize(18, 16).setOffset(7, 22);
+      player.setMaxVelocity(165, 165);
+      player.setDrag(900, 900);
       this.players.push(player);
       this.keyMaps.push(config.keys.map((key) => this.input.keyboard!.addKey(key)));
+      this.actionKeys.push(this.input.keyboard!.addKey(config.interact));
       const name = this.add.text(0, 0, config.name, {
-        fontFamily: "monospace", fontSize: "9px", color: "#fff4d7",
-        stroke: "#253326", strokeThickness: 3
+        fontFamily: "monospace", fontSize: "9px", color: "#fff4d7", stroke: "#253326", strokeThickness: 3
       }).setOrigin(0.5, 1).setDepth(5000);
       player.setData("nameTag", name);
     });
@@ -147,5 +192,52 @@ export class GreenwoodScene extends Phaser.Scene {
       this.treeObstacles.forEach((obstacle) => this.physics.add.collider(player, obstacle));
       this.players.slice(index + 1).forEach((otherPlayer) => this.physics.add.collider(player, otherPlayer));
     });
+  }
+
+  private createResources(): void {
+    const nodes: Array<{ x: number; y: number; kind: ResourceKind }> = [
+      { x: 1120, y: 1030, kind: "wood" }, { x: 980, y: 1340, kind: "wood" },
+      { x: 1670, y: 1000, kind: "wood" }, { x: 1750, y: 1330, kind: "wood" },
+      { x: 1250, y: 1500, kind: "wood" }, { x: 1600, y: 1440, kind: "wood" },
+      { x: 1310, y: 1050, kind: "berry" }, { x: 1650, y: 1210, kind: "berry" },
+      { x: 1200, y: 1390, kind: "berry" }, { x: 1780, y: 1160, kind: "berry" },
+      { x: 1040, y: 1150, kind: "berry" }, { x: 1560, y: 1550, kind: "berry" }
+    ];
+    nodes.forEach((node) => {
+      const sprite = this.add.image(node.x, node.y, node.kind === "wood" ? "resource-wood" : "resource-berry").setDepth(node.y + 5);
+      this.resources.push({ sprite, kind: node.kind });
+    });
+  }
+
+  private tryInteract(playerIndex: number): void {
+    const player = this.players[playerIndex];
+    if (!player) return;
+    let nearest: ResourceNode | undefined;
+    let nearestDistance = 76;
+    for (const node of this.resources) {
+      const distance = Phaser.Math.Distance.Between(player.x, player.y, node.sprite.x, node.sprite.y);
+      if (distance < nearestDistance) { nearest = node; nearestDistance = distance; }
+    }
+    if (nearest) {
+      if (nearest.kind === "wood") { this.wood++; this.showToast("Collected wood."); }
+      else { this.berries++; this.showToast("Collected wild berries."); }
+      nearest.sprite.destroy();
+      this.resources = this.resources.filter((node) => node !== nearest);
+      return;
+    }
+    const campDistance = Phaser.Math.Distance.Between(player.x, player.y, 1450, 1240);
+    if (campDistance < 115) {
+      if (this.wood >= 5 && this.berries >= 3) {
+        this.wood -= 5; this.berries -= 3; this.campLevel++;
+        this.showToast(`Camp upgraded to level ${this.campLevel}! New trail unlocked soon.`);
+      } else this.showToast(`Camp needs 5 wood + 3 berries. You have ${this.wood} wood, ${this.berries} berries.`);
+      return;
+    }
+    this.showToast("Move close to a resource or return to the campfire to interact.");
+  }
+
+  private showToast(message: string): void {
+    this.toast.setText(message).setVisible(true);
+    this.toastUntil = this.time.now + 2400;
   }
 }

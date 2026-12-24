@@ -60,11 +60,21 @@ if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi
 if [ -d dist/Gloves ]; then mkdir -p Gloves && cp -R dist/Gloves/. Gloves/; fi
 if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/GloveThumbnails/. GloveThumbnails/; fi
 
-# Build WILDLAST as a deployable static game at /wildlast/ as well as LIVEBOX.
+# Build the exact WILDLAST demo app bundled with the user's asset pack.
+# The pack is committed on the wildlast branch; fetch that branch without merging
+# its older game shell into main, then build its React + Phaser demo.
 cd ..
-cd wildlast
-npm install
-npm run build
-# Publish Vite's compiled HTML, JavaScript, CSS, and assets into the /wildlast route.
-cp -R dist/. .
-echo "[WILDLAST] Vite production build copied to KIWAMI/wildlast/ for /wildlast/ hosting."
+git fetch origin wildlast --depth=1
+git show FETCH_HEAD:KIWAMI/wildlast/assets/wildlast-pixel-art-pack.zip > /tmp/wildlast-demo-pack.zip
+rm -rf /tmp/wildlast-demo
+mkdir -p /tmp/wildlast-demo
+unzip -q /tmp/wildlast-demo-pack.zip -d /tmp/wildlast-demo
+cd /tmp/wildlast-demo
+npm ci
+npm run build -- --base=./
+mkdir -p /workspace-placeholder
+rm -rf "$OLDPWD/wildlast"
+mkdir -p "$OLDPWD/wildlast"
+cp -R dist/. "$OLDPWD/wildlast/"
+echo "[WILDLAST] Demo integrated: React UI + Phaser gameplay + all bundled art."
+echo "[WILDLAST] Published compiled demo to /wildlast/."

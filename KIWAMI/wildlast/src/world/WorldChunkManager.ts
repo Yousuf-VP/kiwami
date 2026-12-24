@@ -1,49 +1,205 @@
 import Phaser from "phaser";
-type Chunk={graphics:Phaser.GameObjects.Graphics};
-export class WorldChunkManager{
- private readonly size=512; private readonly active=new Map<string,Chunk>(); private last=0; private seed:number;
- constructor(private scene:Phaser.Scene,private worldW:number,private worldH:number,seed:string){this.seed=this.hash(seed);}
- update(players:Phaser.Physics.Arcade.Sprite[]):void{
-  if(this.scene.time.now-this.last<250)return;this.last=this.scene.time.now;
-  const wanted=new Set<string>();
-  for(const p of players){const px=Math.floor(p.x/this.size),py=Math.floor(p.y/this.size);
-   for(let cy=py-1;cy<=py+1;cy++)for(let cx=px-1;cx<=px+1;cx++){
-    if(cx<0||cy<0||cx*this.size>=this.worldW||cy*this.size>=this.worldH)continue;
-    const key=cx+","+cy;wanted.add(key);if(!this.active.has(key))this.active.set(key,{graphics:this.makeChunk(cx,cy)});
-   }
+
+type Chunk = { graphics: Phaser.GameObjects.Graphics };
+
+type Palette = {
+  ground: number[];
+  accent: number[];
+  dark: number;
+  light: number;
+  detail: number;
+};
+
+const PALETTES: Palette[] = [
+  { ground: [0x58794a, 0x4c6b40, 0x638451, 0x547347], accent: [0x91a96a, 0x78985b, 0x3f633f], dark: 0x344d35, light: 0xb0bd79, detail: 0xd4c879 },
+  { ground: [0xc3b985, 0xd0c596, 0xb9aa78, 0xd8c99a], accent: [0xe3d5a1, 0xa99969, 0x9c8d63], dark: 0x88794f, light: 0xf0e0ae, detail: 0x8d7954 },
+  { ground: [0x7d9caa, 0x6d8997, 0x8baab5, 0x7595a4], accent: [0xc1dce0, 0x9fbfc9, 0x587987], dark: 0x526f7b, light: 0xe0f0ed, detail: 0x9bc6d0 },
+  { ground: [0x465e4a, 0x3d5545, 0x4d654d, 0x405a48], accent: [0x8baa7a, 0x718e69, 0x30483e], dark: 0x293f37, light: 0xa6b982, detail: 0x668e7a }
+];
+
+export class WorldChunkManager {
+  private readonly size = 512;
+  private readonly active = new Map<string, Chunk>();
+  private last = -250;
+  private seed: number;
+
+  constructor(
+    private scene: Phaser.Scene,
+    private worldW: number,
+    private worldH: number,
+    seed: string
+  ) {
+    this.seed = this.hash(seed);
   }
-  for(const [key,c] of this.active)if(!wanted.has(key)){c.graphics.destroy();this.active.delete(key);}
- }
- destroy():void{for(const c of this.active.values())c.graphics.destroy();this.active.clear();}
- private makeChunk(cx:number,cy:number):Phaser.GameObjects.Graphics{
-  const x0=cx*this.size,y0=cy*this.size,w=Math.min(this.size,this.worldW-x0),h=Math.min(this.size,this.worldH-y0);
-  const g=this.scene.add.graphics().setDepth(0);let s=(this.seed^Math.imul(cx+1,0x9e3779b1)^Math.imul(cy+1,0x85ebca6b))>>>0;
-  const rand=()=>{s+=0x6d2b79f5;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
-  for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){
-   const nx=(x0+x)/this.worldW,ny=(y0+y)/this.worldH;
-   const biome=nx>.66&&ny<.48?1:nx<.34&&ny>.58?2:nx>.58&&ny>.58?3:0,roll=rand();
-   const colors=[[0x58794a,0x4c6b40],[0xc3b985,0xd0c596],[0x7d9caa,0x6d8997],[0x465e4a,0x3d5545]][biome];
-   g.fillStyle(colors[roll<.5?0:1],1).fillRect(x0+x,y0+y,32,32);
-   if(roll>.70)g.fillStyle([0x91a96a,0xe3d5a1,0xc1dce0,0x8baa7a][biome],.8).fillRect(x0+x+8,y0+y+9,3,3);
-   if(roll>.94)this.landmark(g,x0+x,y0+y,biome);
+
+  update(players: Phaser.Physics.Arcade.Sprite[]): void {
+    if (this.scene.time.now - this.last < 250) return;
+    this.last = this.scene.time.now;
+
+    const wanted = new Set<string>();
+    for (const player of players) {
+      const px = Math.floor(player.x / this.size);
+      const py = Math.floor(player.y / this.size);
+      for (let cy = py - 1; cy <= py + 1; cy++) {
+        for (let cx = px - 1; cx <= px + 1; cx++) {
+          if (cx < 0 || cy < 0 || cx * this.size >= this.worldW || cy * this.size >= this.worldH) continue;
+          const key = cx + "," + cy;
+          wanted.add(key);
+          if (!this.active.has(key)) this.active.set(key, { graphics: this.makeChunk(cx, cy) });
+        }
+      }
+    }
+
+    for (const [key, chunk] of this.active) {
+      if (!wanted.has(key)) {
+        chunk.graphics.destroy();
+        this.active.delete(key);
+      }
+    }
   }
-  const count=22+Math.floor(rand()*18);
-  for(let i=0;i<count;i++){const x=x0+24+rand()*Math.max(1,w-48),y=y0+24+rand()*Math.max(1,h-48);this.decor(g,x,y,this.biome(x,y),rand);}
-  g.fillStyle(0x27372d,1);
-  if(x0===0)g.fillRect(0,y0,18,h);if(y0===0)g.fillRect(x0,0,w,18);
-  if(x0+w>=this.worldW)g.fillRect(this.worldW-18,y0,18,h);if(y0+h>=this.worldH)g.fillRect(x0,this.worldH-18,w,18);
-  return g;
- }
- private biome(x:number,y:number):number{const nx=x/this.worldW,ny=y/this.worldH;return nx>.66&&ny<.48?1:nx<.34&&ny>.58?2:nx>.58&&ny>.58?3:0;}
- private decor(g:Phaser.GameObjects.Graphics,x:number,y:number,b:number,r:()=>number):void{
-  if(b===0){g.fillStyle(0x65472f,1).fillRect(x-4,y,8,18);g.fillStyle([0x31583a,0x477448,0x6d9658][Math.floor(r()*3)],1).fillRect(x-15,y-18,30,25).fillRect(x-10,y-26,20,12);}
-  else if(b===1){g.fillStyle(0x8f8159,1).fillRect(x-12,y+3,24,10);g.fillStyle(0xd6c895,1).fillRect(x-9,y-3,18,8);}
-  else if(b===2){g.fillStyle(0x526f7b,1).fillRect(x-12,y+2,24,12);g.fillStyle(0xb9d9df,1).fillRect(x-9,y-7,18,10);}
-  else{g.fillStyle(0x293f37,.7).fillEllipse(x,y+5,30,15);g.fillStyle(0x9ebd83,1).fillRect(x-9,y-14,3,12).fillRect(x+7,y-16,3,13);}
- }
- private landmark(g:Phaser.GameObjects.Graphics,x:number,y:number,b:number):void{
-  const c=[0x6d5a3d,0x9b8a60,0x7697a3,0x385c50][b];g.fillStyle(c,1).fillRect(x+5,y+7,22,19);
-  g.fillStyle([0x9bb46b,0xd8c99a,0xd8eef0,0x6f9a7c][b],1).fillRect(x+9,y+3,14,8);
- }
- private hash(v:string):number{let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0||1;}
+
+  destroy(): void {
+    for (const chunk of this.active.values()) chunk.graphics.destroy();
+    this.active.clear();
+  }
+
+  private makeChunk(cx: number, cy: number): Phaser.GameObjects.Graphics {
+    const x0 = cx * this.size;
+    const y0 = cy * this.size;
+    const w = Math.min(this.size, this.worldW - x0);
+    const h = Math.min(this.size, this.worldH - y0);
+    const graphics = this.scene.add.graphics().setDepth(0);
+    let state = (this.seed ^ Math.imul(cx + 1, 0x9e3779b1) ^ Math.imul(cy + 1, 0x85ebca6b)) >>> 0;
+    const random = (): number => {
+      state += 0x6d2b79f5;
+      let value = state;
+      value = Math.imul(value ^ (value >>> 15), value | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+
+    // Draw a consistent 32px tile grid, then add 4–8px pixel clusters for texture.
+    for (let y = 0; y < h; y += 32) {
+      for (let x = 0; x < w; x += 32) {
+        const worldX = x0 + x;
+        const worldY = y0 + y;
+        const biome = this.biome(worldX + 16, worldY + 16);
+        const palette = PALETTES[biome];
+        const roll = random();
+        const ground = palette.ground[Math.floor(roll * palette.ground.length)];
+        graphics.fillStyle(ground, 1).fillRect(worldX, worldY, 32, 32);
+
+        // Small stepped patches make the floor read as pixel art rather than a flat fill.
+        for (let patch = 0; patch < 4; patch++) {
+          const px = worldX + 3 + Math.floor(random() * 25);
+          const py = worldY + 3 + Math.floor(random() * 25);
+          const pw = 3 + Math.floor(random() * 6);
+          const ph = 2 + Math.floor(random() * 5);
+          graphics.fillStyle(palette.accent[Math.floor(random() * palette.accent.length)], 0.68);
+          graphics.fillRect(px, py, pw, ph);
+        }
+
+        if (biome === 0 && roll > 0.35) {
+          graphics.fillStyle(palette.light, 0.8).fillRect(worldX + 7 + Math.floor(random() * 18), worldY + 7 + Math.floor(random() * 18), 2, 4);
+          if (roll > 0.86) this.flower(graphics, worldX + 8 + random() * 16, worldY + 8 + random() * 16, random);
+        } else if (biome === 1 && roll > 0.45) {
+          graphics.fillStyle(palette.dark, 0.42).fillRect(worldX + 4, worldY + 22 + Math.floor(random() * 5), 12 + Math.floor(random() * 12), 2);
+          graphics.fillStyle(palette.light, 0.72).fillRect(worldX + 18, worldY + 7, 5, 2);
+        } else if (biome === 2 && roll > 0.38) {
+          graphics.fillStyle(palette.light, 0.9).fillRect(worldX + 5 + Math.floor(random() * 20), worldY + 6 + Math.floor(random() * 18), 5, 2);
+          graphics.fillStyle(0xe9f5f2, 0.65).fillRect(worldX + 8, worldY + 10, 2, 2);
+        } else if (biome === 3 && roll > 0.42) {
+          graphics.fillStyle(0x263f3b, 0.72).fillEllipse(worldX + 16, worldY + 17, 21, 12);
+          graphics.fillStyle(palette.light, 0.85).fillRect(worldX + 10, worldY + 12, 2, 7);
+        }
+
+        if (random() > 0.975) this.landmark(graphics, worldX, worldY, biome);
+      }
+    }
+
+    const count = 24 + Math.floor(random() * 20);
+    for (let i = 0; i < count; i++) {
+      const x = x0 + 24 + random() * Math.max(1, w - 48);
+      const y = y0 + 24 + random() * Math.max(1, h - 48);
+      this.decor(graphics, x, y, this.biome(x, y), random);
+    }
+
+    // Chunk-edge stitching and a visible, bounded world rim.
+    graphics.lineStyle(2, 0x344537, 0.2).strokeRect(x0 + 1, y0 + 1, w - 2, h - 2);
+    graphics.fillStyle(0x27372d, 1);
+    if (x0 === 0) graphics.fillRect(0, y0, 18, h);
+    if (y0 === 0) graphics.fillRect(x0, 0, w, 18);
+    if (x0 + w >= this.worldW) graphics.fillRect(this.worldW - 18, y0, 18, h);
+    if (y0 + h >= this.worldH) graphics.fillRect(x0, this.worldH - 18, w, 18);
+    return graphics;
+  }
+
+  private biome(x: number, y: number): number {
+    const nx = x / this.worldW;
+    const ny = y / this.worldH;
+    if (nx > 0.66 && ny < 0.48) return 1;
+    if (nx < 0.34 && ny > 0.58) return 2;
+    if (nx > 0.58 && ny > 0.58) return 3;
+    return 0;
+  }
+
+  private flower(g: Phaser.GameObjects.Graphics, x: number, y: number, random: () => number): void {
+    const colors = [0xe8c56e, 0xd98b87, 0xd9d4a1];
+    g.fillStyle(0x41623c, 1).fillRect(x, y + 2, 2, 5);
+    g.fillStyle(colors[Math.floor(random() * colors.length)], 1);
+    g.fillRect(x - 2, y, 2, 2).fillRect(x + 2, y, 2, 2).fillRect(x, y - 2, 2, 2).fillRect(x, y + 2, 2, 2);
+    g.fillStyle(0xf5e6b6, 1).fillRect(x, y, 2, 2);
+  }
+
+  private decor(g: Phaser.GameObjects.Graphics, x: number, y: number, biome: number, random: () => number): void {
+    if (biome === 0) {
+      // Greenwood tree: ground shadow, layered canopy, trunk and light pixels.
+      g.fillStyle(0x1d3024, 0.34).fillEllipse(x + 2, y + 14, 39, 13);
+      g.fillStyle(0x533d2b, 1).fillRect(x - 4, y - 2, 9, 22);
+      g.fillStyle(0x79563a, 1).fillRect(x - 2, y, 3, 16);
+      g.fillStyle(0x294b34, 1).fillRect(x - 17, y - 21, 34, 25).fillRect(x - 11, y - 29, 23, 14);
+      g.fillStyle([0x31583a, 0x477448, 0x3d6b40][Math.floor(random() * 3)], 1);
+      g.fillRect(x - 14, y - 20, 28, 20).fillRect(x - 9, y - 27, 18, 13);
+      g.fillStyle(0x6d9658, 1).fillRect(x - 10, y - 20, 8, 5).fillRect(x + 3, y - 25, 6, 4);
+      g.fillStyle(0x9bb46b, 0.9).fillRect(x - 8, y - 18, 3, 2).fillRect(x + 5, y - 22, 3, 2);
+    } else if (biome === 1) {
+      g.fillStyle(0x88794f, 0.3).fillEllipse(x, y + 10, 34, 10);
+      g.fillStyle(0x9c8d63, 1).fillRect(x - 13, y + 1, 26, 9);
+      g.fillStyle(0xd6c895, 1).fillRect(x - 10, y - 5, 20, 8);
+      g.fillStyle(0xf0e0ae, 1).fillRect(x - 5, y - 7, 8, 3);
+      g.fillStyle(0x88794f, 1).fillRect(x + 8, y + 4, 4, 3);
+    } else if (biome === 2) {
+      g.fillStyle(0x526f7b, 0.28).fillEllipse(x, y + 10, 35, 10);
+      g.fillStyle(0x526f7b, 1).fillRect(x - 13, y + 2, 26, 9);
+      g.fillStyle(0xb9d9df, 1).fillRect(x - 10, y - 7, 20, 11);
+      g.fillStyle(0xe0f0ed, 1).fillRect(x - 6, y - 8, 8, 4);
+      g.fillStyle(0xeff8f4, 0.9).fillRect(x - 8, y - 4, 4, 2);
+    } else {
+      g.fillStyle(0x1d302a, 0.45).fillEllipse(x, y + 8, 38, 16);
+      g.fillStyle(0x293f37, 1).fillEllipse(x, y + 4, 28, 12);
+      g.fillStyle(0x668e7a, 1).fillRect(x - 10, y - 13, 3, 15).fillRect(x + 6, y - 16, 3, 18);
+      g.fillStyle(0xa6b982, 1).fillRect(x - 10, y - 13, 2, 5).fillRect(x + 6, y - 16, 2, 5);
+      if (random() > 0.45) g.fillStyle(0x8fb8a2, 0.65).fillEllipse(x + 3, y + 5, 9, 4);
+    }
+  }
+
+  private landmark(g: Phaser.GameObjects.Graphics, x: number, y: number, biome: number): void {
+    const palette = PALETTES[biome];
+    // Tiny ruin/shrine marker with a dark base, stepped roof and lit centre.
+    g.fillStyle(0x202b27, 0.28).fillEllipse(x + 16, y + 29, 29, 8);
+    g.fillStyle(palette.dark, 1).fillRect(x + 5, y + 14, 22, 13);
+    g.fillStyle(palette.accent[0], 1).fillRect(x + 8, y + 9, 16, 8);
+    g.fillStyle(palette.light, 1).fillRect(x + 11, y + 5, 10, 5);
+    g.fillStyle(0x29332c, 1).fillRect(x + 14, y + 17, 5, 10);
+    g.fillStyle(palette.detail, 0.9).fillRect(x + 11, y + 11, 3, 3).fillRect(x + 21, y + 11, 3, 3);
+  }
+
+  private hash(value: string): number {
+    let hash = 2166136261;
+    for (let i = 0; i < value.length; i++) {
+      hash ^= value.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0 || 1;
+  }
 }

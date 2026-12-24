@@ -24,3 +24,8 @@
 @media(pointer:coarse){.touch-controls{display:block}.game-shell{aspect-ratio:16/10}.player-chip small{display:none}}
 @media(max-width:700px){#app{padding:8px;gap:8px}.topbar{min-height:32px}.world-label{font-size:9px}.game-shell{min-height:0;max-height:calc(100svh - 64px);aspect-ratio:auto;height:calc(100svh - 64px);border-radius:9px}.player-hud{inset:7px 7px auto;gap:4px}.player-chip{min-width:0;padding:5px;grid-template-columns:22px auto;column-gap:4px}.player-chip b{width:21px;height:21px;font-size:9px}.player-chip span{font-size:8px}.touch-zone{width:92px;height:92px}.joystick{width:62px;height:62px}.joystick i{width:29px;height:29px}.footer-note{display:none}}
 @media(orientation:portrait) and (pointer:coarse){.touch-zone{width:82px;height:82px}.joystick{width:56px;height:56px}}
+
+.action-button{position:absolute;z-index:8;right:18px;bottom:18px;min-width:94px;height:48px;padding:0 14px;border:1px solid #e7d6a477;border-radius:10px;background:#263c2ddd;color:#f6e8c4;font:700 10px "DM Mono",monospace;letter-spacing:.12em;box-shadow:0 5px 18px #0006;cursor:pointer;touch-action:manipulation}
+.action-button:active{transform:translateY(1px);background:#405d3c}
+@media(pointer:fine){.action-button{opacity:.78;right:16px;bottom:16px}}
+@media(max-width:700px){.action-button{right:12px;bottom:12px;height:44px;min-width:86px}}

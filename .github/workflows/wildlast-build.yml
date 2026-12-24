@@ -1,0 +1,84 @@
+name: WILDLAST build and publish
+on:
+  push:
+    branches: [wildlast]
+    paths:
+      - "KIWAMI/wildlast/**"
+      - ".github/workflows/wildlast-build.yml"
+  pull_request:
+    paths:
+      - "KIWAMI/wildlast/**"
+      - ".github/workflows/wildlast-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: KIWAMI/wildlast
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract supplied WILDLAST pixel art pack and create manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import json, shutil
+          archive = Path("assets/wildlast-pixel-art-pack.zip")
+          target = Path("public/assets/pack")
+          if not archive.is_file():
+              raise SystemExit(f"Missing WILDLAST asset pack: {archive}")
+          if target.exists():
+              shutil.rmtree(target)
+          target.mkdir(parents=True)
+          with ZipFile(archive) as zf:
+              entries = []
+              for info in zf.infolist():
+                  path = PurePosixPath(info.filename)
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Unsafe ZIP entry: {info.filename}")
+                  if info.is_dir() or mode == 0o120000 or "__MACOSX" in path.parts:
+                      continue
+                  entries.append((info, path))
+              roots = {p.parts[0] for _, p in entries if p.parts}
+              strip_root = len(roots) == 1 and all(len(p.parts) > 1 for _, p in entries)
+              for info, path in entries:
+                  parts = path.parts[1:] if strip_root else path.parts
+                  if not parts: continue
+                  out = target.joinpath(*parts)
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info) as src, out.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+          files = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
+          if not files: raise SystemExit("WILDLAST asset pack extracted no files.")
+          (target / "manifest.json").write_text(json.dumps(files, indent=2), encoding="utf-8")
+          print(f"Extracted {len(files)} WILDLAST assets and generated manifest.json")
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Publish compiled game into the KIWAMI main website
+        if: github.event_name != 'pull_request'
+        working-directory: .
+        run: |
+          git clone --depth 1 --branch main "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          mkdir -p site/KIWAMI/wildlast
+          cp -a KIWAMI/wildlast/dist/. site/KIWAMI/wildlast/
+          git -C site config user.name "github-actions[bot]"
+          git -C site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C site add KIWAMI/wildlast
+          if git -C site diff --cached --quiet; then
+            echo "Compiled WILDLAST is already current."
+          else
+            git -C site commit -m "Publish compiled WILDLAST game"
+            git -C site push origin HEAD:main
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

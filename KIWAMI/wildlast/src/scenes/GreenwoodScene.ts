@@ -28,7 +28,9 @@ export class GreenwoodScene extends Phaser.Scene {
  create():void{
   this.physics.world.setBounds(0,0,this.worldW,this.worldH);this.createTextures();this.createTerrain();this.createPlayer();this.createNodes();this.createHud();this.createControls();this.createWorldProps();
   this.cameras.main.startFollow(this.player,true,.08,.08);this.cameras.main.setBounds(0,0,this.worldW,this.worldH);this.loadSave();
-  this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{this.input.off("pointerdown",this.pointerDown,this);this.input.off("pointermove",this.pointerMove,this);this.input.off("pointerup",this.pointerUp,this);});
+  window.addEventListener("wildlast:interact",this.onExternalInteract);
+  window.addEventListener("wildlast:start",this.onWorldStart);
+  this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{this.input.off("pointerdown",this.pointerDown,this);this.input.off("pointermove",this.pointerMove,this);this.input.off("pointerup",this.pointerUp,this);window.removeEventListener("wildlast:interact",this.onExternalInteract);window.removeEventListener("wildlast:start",this.onWorldStart);});
   this.showNotice("Gather supplies. Build shelter before the first night.");
  }
  update(_time:number,delta:number):void{
@@ -42,6 +44,8 @@ export class GreenwoodScene extends Phaser.Scene {
   this.dayText.setText(`DAY ${String(this.day).padStart(2,"0")} · ${isNight?"NIGHT":p<.25?"MORNING":p<.5?"AFTERNOON":"DUSK"}`);
   this.updateZombies(dt);this.updateHud();if(this.time.now-this.lastSave>12000)this.saveGame();if(this.hp<=0)this.gameOver();
  }
+ private onExternalInteract=():void=>{if(this.buildMode)this.placeBuild();else this.interact();};
+ private onWorldStart=(event:Event):void=>{const seed=(event as CustomEvent<{seed:string}>).detail?.seed||"WILDLAST";localStorage.removeItem("kiwami-wildlast-save");this.scene.restart({seed});};
  private hash(v:string):number{let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0||1;}
  private rand():number{let t=this.rng+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;}
  private createTextures():void{

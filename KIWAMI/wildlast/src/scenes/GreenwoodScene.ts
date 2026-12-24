@@ -35,6 +35,8 @@ export class GreenwoodScene extends Phaser.Scene {
   private worldSeed = "GREENWOOD-01";
   private randomState = 1;
   private lighting!: Phaser.GameObjects.Graphics;
+  private playerShadows: Phaser.GameObjects.Ellipse[] = [];
+  private campGlow!: Phaser.GameObjects.Image;
   private dayClock = 0;
 
   constructor() { super("Greenwood"); }
@@ -53,6 +55,7 @@ export class GreenwoodScene extends Phaser.Scene {
     this.chunkManager.update(this.players);
     this.createResources();
     this.createLighting();
+    this.createCampfire();
     this.cameraManager = new AdaptiveCameraManager(this, this.worldWidth, this.worldHeight);
     this.worldLabel = this.add.text(18, 18, "GREENWOOD  /  SHARED WORLD VIEW", {
       fontFamily: "monospace", fontSize: "12px", color: "#f0ead6",
@@ -97,6 +100,8 @@ export class GreenwoodScene extends Phaser.Scene {
       const vector = this.normalize({ x: keyboard.x + touch.x, y: keyboard.y + touch.y });
       player.setVelocity(vector.x * 165, vector.y * 165);
       player.setDepth(player.y + 40);
+      const shadow = this.playerShadows[index];
+      if (shadow) { shadow.setPosition(player.x, player.y + 14); shadow.setDepth(player.y + 8); }
       if (vector.x !== 0 || vector.y !== 0) {
         player.anims.play(`walk-${index}`, true);
         if (Math.abs(vector.x) > Math.abs(vector.y)) player.setFlipX(vector.x < 0);
@@ -104,7 +109,8 @@ export class GreenwoodScene extends Phaser.Scene {
     });
     this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);
     this.dayClock += delta;
-    if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
+    if (this.lighting) this.lighting.setAlpha(0.08 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.12);
+    if (this.campGlow) this.campGlow.setAlpha(0.22 + (0.5 + 0.5 * Math.sin(this.dayClock / 520)) * 0.12);
     this.worldLabel.setText("GREENWOOD  /  SHARED WORLD VIEW");
     this.inventoryLabel.setText(`WOOD  ${this.wood}   •   BERRIES  ${this.berries}   •   CAMP  ${this.campLevel}`);
     if (this.toast.visible && this.time.now > this.toastUntil) this.toast.setVisible(false);
@@ -191,9 +197,33 @@ export class GreenwoodScene extends Phaser.Scene {
   }
 
   private createLighting():void {
-    this.lighting=this.add.graphics().setDepth(15000).setScrollFactor(0);
-    this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);
-    this.scale.on("resize",()=>{this.lighting.clear();this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);});
+    this.lighting=this.add.graphics().setDepth(9000).setScrollFactor(0);
+    this.lighting.fillStyle(0x101a30,0.16).fillRect(0,0,this.scale.width,this.scale.height);
+    this.scale.on("resize",()=>{this.lighting.clear();this.lighting.fillStyle(0x101a30,0.16).fillRect(0,0,this.scale.width,this.scale.height);});
+    const glow=this.make.graphics({x:0,y:0});
+    for(let i=18;i>=1;i--){glow.fillStyle(0xffb85c,0.012);glow.fillCircle(64,64,i*3.5);}
+    glow.generateTexture("camp-warm-glow",128,128);glow.destroy();
+    this.campGlow=this.add.image(1450,1235,"camp-warm-glow").setBlendMode(Phaser.BlendModes.ADD).setScale(3.2).setAlpha(0.28).setDepth(1200);
+  }
+
+  private createCampfire():void {
+    const x=1450,y=1240;
+    const ground=this.add.ellipse(x,y+12,94,34,0x15251d,0.5).setDepth(y-3);
+    const stones=this.add.graphics().setDepth(y+5);
+    stones.fillStyle(0x35463c,1);
+    const stoneOffsets: Array<[number,number]>=[[-27,2],[-18,-9],[0,-13],[19,-8],[28,4],[12,12],[-12,13]];
+    stoneOffsets.forEach(([sx,sy])=>stones.fillEllipse(x+sx,y+sy,15,10));
+    stones.fillStyle(0x829080,0.9).fillRect(x-19,y-10,5,3).fillRect(x+8,y-13,5,3);
+    const logs=this.add.graphics().setDepth(y+8);
+    logs.lineStyle(7,0x563b29,1).lineBetween(x-16,y+5,x+15,y-5).lineBetween(x-15,y-5,x+15,y+6);
+    logs.lineStyle(2,0x9b7047,1).lineBetween(x-13,y+3,x+12,y-4);
+    const flameBack=this.add.triangle(x,y-11,0,30,22,0,44,30,0xe58a3c,1).setDepth(y+12);
+    const flameMid=this.add.triangle(x,y-8,0,25,16,0,32,25,0xffc15e,1).setDepth(y+13);
+    const flameCore=this.add.triangle(x,y-5,0,18,9,0,18,18,0xffedaa,1).setDepth(y+14);
+    this.tweens.add({targets:flameBack,scaleY:1.16,duration:360,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:flameMid,scaleY:0.86,scaleX:1.08,duration:270,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:flameCore,alpha:0.68,scaleY:1.2,duration:210,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    this.tweens.add({targets:ground,alpha:0.72,duration:900,yoyo:true,repeat:-1});
   }
 
   private createTree(x: number, y: number, index: number): void {
@@ -227,6 +257,8 @@ export class GreenwoodScene extends Phaser.Scene {
       player.setMaxVelocity(165, 165);
       player.setDrag(900, 900);
       this.players.push(player);
+      const shadow=this.add.ellipse(player.x,player.y+14,24,9,0x101a14,0.42).setDepth(player.y+8);
+      this.playerShadows.push(shadow);
       this.keyMaps.push(config.keys.map((key) => this.input.keyboard!.addKey(key)));
       this.actionKeys.push(this.input.keyboard!.addKey(config.interact));
     });

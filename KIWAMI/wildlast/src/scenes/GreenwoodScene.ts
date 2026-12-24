@@ -280,7 +280,8 @@ export class GreenwoodScene extends Phaser.Scene {
     // Match the player's feet-based depth key (player.y + 40).
     // The tree's ground anchor is y + 18, so this lets the canopy render
     // in front of players behind the trunk and behind players walking in front.
-    tree.setDepth(y + 58);\n    this.tweens.add({ targets: tree, angle: index % 2 ? 1.1 : -1.1, duration: 1900 + (index % 4) * 180, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+    tree.setDepth(y + 58);
+    this.tweens.add({ targets: tree, angle: index % 2 ? 1.1 : -1.1, duration: 1900 + (index % 4) * 180, yoyo: true, repeat: -1, ease: "Sine.InOut" });
     const obstacle = this.add.zone(x, y + 18, 38, 30);
     this.physics.add.existing(obstacle, true);
     this.treeObstacles.push(obstacle);
@@ -308,7 +309,8 @@ export class GreenwoodScene extends Phaser.Scene {
     const starts = [{ x: 1340, y: 1160 }, { x: 1560, y: 1160 }, { x: 1340, y: 1400 }, { x: 1560, y: 1400 }];
     PLAYERS.forEach((config, index) => {
       const player = this.physics.add.sprite(starts[index].x, starts[index].y, `player-${index}-0`);
-      player.setCollideWorldBounds(true).setDepth(player.y + 40).setSize(18, 16).setOffset(7, 22);\n      player.setOrigin(0.5, 0.5);
+      player.setCollideWorldBounds(true).setDepth(player.y + 40).setSize(18, 16).setOffset(7, 22);
+      player.setOrigin(0.5, 0.5);
       player.setMaxVelocity(165, 165);
       player.setDrag(900, 900);
       this.players.push(player);

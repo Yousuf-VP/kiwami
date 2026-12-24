@@ -1,117 +1,84 @@
 # WILDLAST — Implementation Specification
 
-**Status:** Approved design baseline  
+**Status:** Locked survival design baseline  
 **Branch:** wildlast  
 **Target:** Browser + mobile, four-player local co-op  
 **Engine:** Phaser 3 + TypeScript + Vite  
-**Rendering model:** One world simulation with 1–4 adaptive camera viewports
+**World model:** Handcrafted authored map, chunk-streamed at runtime  
+**Camera:** One shared full-screen camera; no split-screen
 
-## 1. Locked decisions
+## 1. Locked configuration
 
 | Area | Decision |
 |---|---|
 | Players | Four local players on one device |
-| Camera | Top-down 3/4 perspective |
+| Difficulty | Balanced survival |
+| Defeat | Downed state; teammates can rescue |
+| All-player defeat | Recover group at main campfire with a balanced expedition penalty |
+| Spawn | All four players begin around the Greenwood campfire |
+| World layout | Handcrafted geography, authored landmarks and routes |
+| Streaming | Chunk loading only; does not procedurally generate or rearrange geography |
+| Camera | One adaptive shared camera, full canvas |
+| Split-screen | Removed; no panes, separators or independent cameras |
+| Main base | One shared main base per save |
+| Outposts | Unlimited logical outposts, subject to placement/persistence/performance rules |
 | Art | Modern HD pixel art |
-| World | Large seamless open world |
-| Gameplay | Balanced exploration, survival, story, crafting and building |
-| Combat | Optional fantasy encounters |
 | Platforms | Desktop and mobile browsers |
-| Camera grouping | Adaptive viewports based on nearby player groups |
-| Main base | Exactly one active shared main base |
-| Outposts | Unlimited logical outposts, subject to world/building rules |
-| Characters | Four distinct authored characters; customization comes later |
-
-These decisions supersede the earlier single-camera-only design. Phase 1 remains a playable foundation, but the camera architecture must be designed for adaptive grouping from the beginning.
+| Online multiplayer | Out of scope for initial release |
 
 ## 2. Product goals
 1. Four people can play simultaneously on one device.
-2. Players may cooperate, split tasks, and explore independently without separate game sessions.
-3. Nearby players share a viewport; distant groups receive separate viewports.
-4. Viewports merge again when groups reunite.
-5. Players can establish one shared main base at a chosen valid location and create outposts elsewhere.
-6. The game remains readable and performant on ordinary phones and desktop browsers.
+2. Players can cooperate or divide tasks while sharing one simulation.
+3. Players begin together at a central campfire and can regroup there.
+4. A downed player can be rescued by another player.
+5. Survival systems create preparation and teamwork without excessive punishment.
+6. The world is handcrafted, readable and rich in authored points of interest.
+7. One full-screen camera keeps the group framed and indicates off-screen teammates.
+8. The game remains responsive on ordinary phones and desktop browsers.
 
 ## 3. Runtime architecture
-Use one Phaser game instance and one authoritative world simulation. Do not create separate game instances for split-screen.
+Use one Phaser game instance and one authoritative world simulation. Use one main camera with full-canvas viewport. Do not instantiate multiple cameras for player groups or split the display.
 
 Suggested modules:
-- players/PlayerEntity.ts: player state, movement body, identity and animation state.
-- players/PlayerRegistry.ts: stable player IDs and active player references.
+- players/PlayerEntity.ts: player identity, position, physics body, animation and local survival state.
+- players/PlayerRegistry.ts: stable player IDs and active references.
 - input/KeyboardInput.ts: keyboard-to-vector adapter.
-- input/TouchInputManager.ts: multi-pointer ownership and joystick vectors.
-- camera/PlayerClusterManager.ts: grouping, hysteresis and stable group IDs.
-- camera/ViewportLayoutManager.ts: pixel-space viewport rectangles and transitions.
-- camera/GroupCameraController.ts: one Phaser camera per active group.
-- world/WorldChunkManager.ts: chunk activation and deactivation around active groups.
-- building/BaseManager.ts: main-base identity, placement validation and outpost registry.
-- characters/CharacterCatalog.ts: four character definitions and future cosmetic slots.
+- input/TouchInputManager.ts: independent pointer ownership and joystick vectors.
+- camera/SharedCameraController.ts: group-centroid follow, smooth zoom and edge indicators.
+- world/WorldChunkManager.ts: load/unload authored map chunks.
+- world/WorldMapCatalog.ts: authored biome, route, landmark and point-of-interest definitions.
+- world/DepthLayerManager.ts: ground-anchor depth sorting for tall entities and scenery.
+- survival/SurvivalSystem.ts: hunger, thirst, stamina, temperature and health.
+- survival/DownedRescueSystem.ts: downed state, rescue progress, interruption and recovery.
+- interaction/InteractionSystem.ts: contextual interaction targeting and progress.
+- inventory/InventorySystem.ts: personal inventory, shared storage and item transfers.
+- crafting/CraftingSystem.ts: recipe definitions and station requirements.
+- building/BaseManager.ts: one main-base record and outpost registry.
+- save/SaveManager.ts: versioned local persistence.
+- characters/CharacterCatalog.ts: four authored character definitions and animation metadata.
 
-Keep simulation coordinates in world space. Camera viewports are presentation only; they must never duplicate player entities, physics bodies, inventories, or world state.
+Keep simulation coordinates in world space. Camera zoom and screen overlays must never affect player physics or world positions.
 
-## 4. Adaptive camera and viewport system
+## 4. Shared camera
 
-### 4.1 Grouping model
-Each player has a stable ID and world position. The cluster manager computes groups from player positions at a low fixed cadence (initial target: 5–8 evaluations per second), while cameras render every frame.
+### 4.1 Camera behaviour
+- Exactly one camera renders the world to the full game canvas.
+- Target is the centroid of active player positions, with optional gentle weighting to reduce sudden camera shifts.
+- Smoothly interpolate camera position and zoom.
+- Zoom out as group spread increases, and zoom in as the group regroups.
+- Clamp zoom between device-tuned readable limits. Never shrink characters below the minimum tested readable size.
+- If the group spread exceeds the maximum framing range, keep a stable group-centred camera and show edge indicators for off-screen players.
+- Do not split the screen, create panes, draw divider lines or assign separate cameras.
+- Respect world bounds and resize/orientation changes.
+- Camera motion must not change physics, movement speed or interaction ranges.
 
-Use distance-based agglomerative grouping with a maximum group diameter constraint. Avoid simple connected-components clustering because a chain of nearby players could incorrectly join two groups whose outer members are very far apart.
-
-Initial tunable values (not final balance values):
-- Split distance: 900 world pixels between group members, measured by maximum group diameter.
-- Merge distance: 650 world pixels.
-- Split persistence: 1.0 second beyond split threshold.
-- Merge persistence: 1.25 seconds within merge threshold.
-- Camera zoom floor: device/profile dependent; never zoom out past the minimum readable character size.
-- Re-evaluate immediately after player join/leave, then continue at the fixed cadence.
-
-Use hysteresis: split and merge thresholds differ. This prevents rapid oscillation when players hover near a boundary. Preserve existing groups where possible; use deterministic tie-breaking by player ID so the layout does not flicker.
-
-### 4.2 Group camera
-For each group:
-- Compute a target center from the group's player positions, weighted equally.
-- Compute a framing radius from the farthest member.
-- Ease camera scroll and zoom toward the target.
-- Keep all group members inside a safe viewport margin.
-- Clamp zoom to a readable range.
-- If the group cannot fit at minimum zoom for the split persistence duration, request a split.
-- Do not let camera motion affect player movement or physics.
-
-### 4.3 Layout rules
-The layout manager chooses a layout from active group count and display aspect ratio.
-
-| Groups | Default layout |
-|---|---|
-| 1 | Full canvas |
-| 2 | Side-by-side in landscape; stacked in portrait |
-| 3 | One half plus two stacked panes in landscape; three stacked panes in portrait |
-| 4 | 2×2 grid |
-
-Allow the layout manager to rotate or reorder panes to minimize abrupt changes, but never change a player's group assignment merely to improve visual symmetry. Assign a small consistent player/group label to each pane.
-
-Each viewport must have:
-- A camera viewport rectangle in canvas pixel coordinates.
-- A matching clip/scissor region so no camera draws outside its pane.
-- A subtle separator and optional group/player labels.
-- Correct resize handling for device-pixel ratio and browser orientation changes.
-
-### 4.4 Split and merge transitions
-- Split only after the group's camera reaches its minimum zoom and the group remains too spread out for the split persistence duration.
-- Animate pane bounds from the previous layout to the new layout over approximately 300–500 ms.
-- Create or activate a camera for each new group without recreating world entities.
-- Merge only after all members satisfy the lower merge threshold for the merge persistence duration.
-- Blend camera targets and animate pane bounds during merges.
-- If players briefly cross paths, do not merge/split immediately.
-- On orientation change, recompute pane geometry without changing group membership unless player distances require it.
-
-### 4.5 Performance and fallback
-Four cameras may increase rendering cost. Profile before optimizing. Prefer:
-- Shared texture atlases and shared world objects.
-- One world simulation and one physics step.
-- Chunk visibility based on the union of active camera bounds.
-- Reduced update rates for distant decorative entities.
-- A quality setting that can lower effects and render scale without changing gameplay.
-
-If a device cannot sustain multiple viewports, provide a configurable fallback: keep one shared camera at its minimum readable zoom and display edge indicators for off-screen players. Do not silently drop players or their simulation.
+### 4.2 Initial tuning values
+Treat values as configuration and tune through playtesting:
+- Camera follow smoothing: configurable, initially 0.08–0.14 interpolation per frame at normalized timestep.
+- Zoom range: initially 0.58–1.15, device profile dependent.
+- Group framing margin: initially 12–18% of viewport dimensions.
+- Edge indicator: show direction and player identity when a teammate is outside the visible world area.
+- Camera should avoid rapid zoom oscillation with separate zoom-in/zoom-out smoothing or hysteresis.
 
 ## 5. Input specification
 
@@ -123,129 +90,264 @@ If a device cannot sustain multiple viewports, provide a configurable fallback: 
 | P3 | IJKL |
 | P4 | TFGH |
 
-Keep key bindings data-driven and allow remapping later.
+Keep key bindings data-driven for future remapping.
 
 ### Mobile touch
 - Support four simultaneous pointer IDs.
-- Each player's joystick is independent and has a stable player assignment.
-- On touch-down in a player's assigned corner zone, show a joystick centered at the touch point or at a safe corner anchor.
-- Track the pointer until release/cancel; ignore additional pointers assigned to an already-controlled player.
-- Normalize output to [-1, 1] and normalize diagonal movement.
-- Keep joystick overlays above camera panes so they remain easy to reach after split-screen.
+- Each player's joystick belongs to a stable player ID and assigned screen corner.
+- Joysticks are hidden by default.
+- On touch-down, show the relevant joystick at its touch origin or safe corner anchor and render it translucent.
+- Track the pointer until release/cancel; one pointer cannot control multiple players.
+- Normalize movement vectors and diagonal speed.
+- Keep touch overlays in screen space above the shared camera.
 - Recalculate safe areas on orientation change and account for browser/system gesture edges.
-- Provide a landscape-first hint for four-player play, while keeping portrait usable.
+- Landscape is recommended for four-player play, while portrait remains usable.
 
-## 6. Character specification
-Create four original, visually distinct characters with:
-- Unique silhouette and palette.
-- Clear face/hair/clothing read at normal gameplay scale.
-- Matching sprite proportions and pixel density.
-- Directional idle and walk animation sets.
-- Shared animation timing conventions and consistent pivot/foot placement.
+## 6. Player and character specification
+Four original characters have distinct silhouettes, palettes and stable identities. Do not hard-lock characters into gameplay classes.
+- Stable player IDs: P1–P4.
+- Individual health, hunger, thirst, stamina, temperature, inventory and downed state.
+- Shared animation controller with consistent pivot/foot anchor.
+- Initial art targets: idle and walk in four directions; run, gather, build, interact, rescue and hit/defeat presentation follow.
+- Use atlas metadata; validate every animation at actual mobile display scale.
+- Cosmetic customization is a later feature.
 
-Do not hard-lock characters into gameplay classes. Any starting tools or story traits should be data-driven and balance-neutral until the user approves a class system. Cosmetic customization is a later feature: palette variants, hair, clothing layers, accessories and equipment appearance.
+## 7. Campfire spawn hub
+### 7.1 Spawn placement
+- Spawn all four players in a clear ring around the authored Greenwood starting campfire.
+- Spawn points must be fixed, deterministic and validated against terrain, collision and each other.
+- Prevent players from spawning inside props, resource nodes, trees or building footprints.
+- The camera begins framed on the campfire and all four players.
+- The campfire must be visible immediately and recognizable as the starting hub.
 
-### Initial animation requirements
-- Idle: 4 directions.
-- Walk: 4 directions, 6–8 frames per direction as an art target.
-- Interaction: reusable action animation hooks.
-- Additional gather/build/action animations are added when those systems arrive.
+### 7.2 Campfire interactions
+Initial campfire interactions:
+- Rest/regroup point.
+- Cooking access when a cooking station is unlocked or placed.
+- Shared supply access when storage is built.
+- Expedition preparation and simple tutorial prompts.
+- Camp upgrades add shelter, light, storage and crafting functionality.
 
-Use sprite atlases with metadata; avoid one image request per frame at runtime. Validate animation readability at actual device scale.
+The campfire is a safe starting landmark, not a global invulnerability field. Define a clear safe radius for initial onboarding and tune later.
 
-## 7. World and streaming
-The world is one continuous coordinate space divided into deterministic chunks. Active chunks are the union of the areas visible to all active group cameras plus a preload margin.
-- Keep chunk IDs deterministic for save/load.
-- Separate visual layers, collision layers and interaction objects.
-- Use data-driven biome definitions and tile metadata.
-- Do not unload chunks containing active players, active base structures, or persistent quest state.
-- Stream art and decorative assets asynchronously where possible.
-- First playable biome: Greenwood.
-- Planned biomes: Frostpeak, Sunken Sands, Hollow Marsh, Forgotten Kingdom.
+## 8. Balanced survival model
+Implement meters as data-driven systems with configurable rates and thresholds.
+- Health: reduced by hazards and encounters; restored through recovery, food and assistance.
+- Hunger: decreases gradually; low hunger first gives warning, then modest stamina/recovery penalties.
+- Thirst: decreases gradually; low thirst warns the player and later affects stamina/recovery.
+- Stamina: consumed by sprinting and demanding actions; recovers at rest.
+- Temperature/comfort: affected by biome, weather, clothing, shelter and heat sources.
+- Avoid sudden death from a meter crossing one threshold.
+- Use clear HUD warnings and sound cues.
+- Shareable consumables and supplies support co-op.
+- Exact rates and values remain balance constants to be tuned with playtests.
 
-## 8. Main base and outposts
+## 9. Downed and rescue system
 
-### Main base
-- Exactly one active shared main base per local save.
-- Players jointly choose a valid location.
-- Main base has a persistent identity and shared storage/crafting access.
-- Building permissions are cooperative; all local players can contribute.
-- Relocation is a deliberate later feature, not automatic.
+### 9.1 State machine
+Player state transitions:
+- Active → Downed when health reaches zero.
+- Downed → Rescuing when a teammate starts a valid rescue interaction.
+- Rescuing → Downed if interrupted, rescuer moves away, or target becomes invalid.
+- Rescuing → Active when rescue completes; restore limited health and apply a short recovery debuff.
+- If all active players are downed, trigger group recovery at the main campfire.
 
-### Outposts
-- Unlimited logical outposts, subject to performance and world placement constraints.
-- Outposts are smaller than the main base and may contain a campfire, marker, storage cache or simple shelter.
-- Outposts do not become additional main bases.
-- Structures have placement validation: terrain suitability, collision, spacing, region rules and chunk persistence.
-- Building state is shared by all players and saved once in the common world state.
+A downed player:
+- Remains at the downed world position and is visible to teammates.
+- Cannot move normally or use ordinary actions.
+- Can receive a clear rescue indicator.
+- May have a configurable bleedout/recovery timer, but should not be eliminated instantly.
+- Can provide a ping/assist signal to teammates.
 
-## 9. Cooperation and decision-making
-Players can independently choose tasks. Shared decisions (main-base location, major upgrades, expedition choices) should use a simple local proposal/vote interaction. Avoid blocking ordinary exploration behind unanimous approval.
+### 9.2 Rescue interaction
+- A rescuer must be within a configured interaction radius.
+- Rescue uses a hold/progress interaction with visible feedback.
+- Rescue duration is configurable; initial target 3–5 seconds.
+- Movement, taking a hit, leaving range or losing line of interaction can interrupt progress.
+- Other players can protect the area or provide a recovery item.
+- On success, restore a modest configurable health amount, apply brief movement/recovery limitations and grant short protection from immediate chain-downing if playtests show it is needed.
+- Rescue must be accessible with keyboard and touch.
 
-Shared resources and personal inventory must be clearly distinguished. The initial prototype does not need a full economy; implement the data boundaries before adding crafting.
+### 9.3 All-player defeat
+If all four players are downed before a rescue can complete:
+- Recover the group at the main campfire.
+- Preserve the world, main base, buildings, unlocked discoveries and character identities.
+- Apply a balanced expedition penalty. Initial proposal: some carried expedition resources are dropped at the defeat location or a small subset is lost; never delete the entire shared base or save.
+- Provide a clear recovery summary and an optional expedition marker to revisit dropped supplies.
+- Penalty values must be configurable and playtested.
 
-## 10. Development milestones
+## 10. Handcrafted world and chunk streaming
+The geography is authored by designers. The world catalog defines biome boundaries, paths, rivers, elevation/terrain transitions, landmarks, resource zones, settlements, caves, encounter spaces and secrets.
+- Store map data in versioned tilemaps, scene data or authored chunk files.
+- Chunk IDs and coordinates are deterministic.
+- Chunk streaming loads/unloads authored content around the single camera plus a preload margin.
+- Streaming must never generate a different geography or move authored landmarks.
+- Keep chunks containing players, main base, outposts, placed structures or persistent quest state loaded.
+- Separate visual layers, collision layers, interaction layers and depth-sorted entities.
+- Resource nodes use authored positions and data-driven respawn rules.
+- Decorative variation may be selected from approved variants, but must not alter world topology or essential landmark positions.
 
-### M1 — Stable local co-op
-- Four distinct player entities.
-- Keyboard and simultaneous touch input.
-- Collision and world bounds.
-- One shared camera.
-- Responsive HUD and player identity.
+### Biome content
+1. Greenwood — starting forest, river, campfire clearing, berries, wood, stone, freshwater and common wildlife.
+2. Frostpeak — cold highlands, frozen lakes, caves, rare minerals and snowstorm hazards.
+3. Sunken Sands — desert ruins, oasis routes, heat exposure and water scarcity.
+4. Hollow Marsh — wetlands, fog, reeds, deep water, unusual flora and dangerous wildlife.
+5. Forgotten Kingdom — ancient ruins, underground spaces, rare materials and major discoveries.
 
-### M2 — Adaptive camera
-- Player clustering and hysteresis.
-- One to four cameras.
-- Adaptive viewport layouts.
-- Smooth split/merge transitions.
-- Portrait/landscape resize tests.
-- Low-end fallback.
+## 11. Depth, collision and entity interaction
+- Use ground-anchor depth keys for characters and tall props.
+- A character behind a tree must render behind the canopy; a character in front must render over the lower trunk as appropriate to the art composition.
+- Split tall scenery into back canopy/foreground canopy/trunk layers when a single sprite cannot provide correct occlusion.
+- Collision zones must align with physical trunks/bases, not the full transparent sprite rectangle.
+- Characters must not walk over solid trunks, rocks, walls or structures.
+- Decorative grass and non-solid foliage can remain passable.
+- Large resource nodes and buildings require stable depth anchors and collision footprints.
+- Test movement around every tree from all four directions.
 
-### M3 — Art foundation
-- Four character designs.
-- Directional idle/walk sprite atlases.
-- Greenwood tileset and environment atlas.
-- Animation state controller.
+## 12. Gathering, inventory and crafting
+- Personal inventory belongs to each player.
+- Shared storage belongs to the main base and is accessible by all players.
+- Outpost storage is local to each outpost.
+- Gathering uses contextual interaction, progress feedback and tool requirements.
+- Resources include wood, stone, fiber, food, water, herbs, clay, metals and biome-specific materials.
+- Crafting stations: hand crafting, workbench, cooking station and forge.
+- Recipes are data-driven and unlocked through discoveries, progression and station upgrades.
+- Avoid infinite farming of rare resources; define per-node respawn and region availability.
 
-### M4 — Shared world systems
-- Chunk streaming.
-- Interactions and resource nodes.
-- Inventory boundaries.
-- Main base and outpost placement prototype.
+## 13. Building and outposts
+Main base:
+- One main base record per save, initially anchored to the starting campfire site.
+- Shared storage, crafting and upgrade access.
+- All players can contribute to construction.
+- Placement validates terrain, collision, spacing, region restrictions and save persistence.
 
-### M5 — Full adventure loop
-- Crafting, survival, quests, NPCs and region progression.
-- Optional non-graphic fantasy encounters.
-- Save/load and recovery.
+Outposts:
+- Unlimited logical records, subject to performance and placement constraints.
+- Smaller than the main base.
+- May contain a campfire, marker, shelter and limited storage.
+- Must persist across save/load and remain visible to all players.
 
-### M6 — Production readiness
-- Device matrix testing.
-- Performance profiling.
-- Accessibility and input remapping.
-- Audio, lighting, polish and deployment.
+## 14. Wildlife and encounter AI
+- Wildlife uses data-driven states such as idle, roam, seek food/water, flee, investigate and defend.
+- Hostile creatures use readable states such as patrol, detect, approach, telegraph, act, recover and disengage.
+- Use fair warning cues and clear silhouettes.
+- Support retreat, route planning and environmental avoidance; not every encounter requires combat.
+- Avoid graphic injury effects.
+- Use lower update rates for distant entities and pause nonessential AI outside active simulation areas.
 
-## 11. Acceptance tests
-1. Four keyboard players can move independently.
-2. Four simultaneous touch pointers control four different players.
-3. One group uses one full-screen viewport.
-4. Two separated groups use two panes; two pairs can regroup independently.
-5. Three groups produce a stable three-pane layout.
-6. Four separated players receive four panes.
-7. Two or three players regroup and merge without flicker.
-8. All four regroup and return to one viewport.
-9. Split/merge never duplicates or resets world entities.
-10. Orientation and browser resize preserve player assignments and input ownership.
-11. One shared main base persists; multiple outposts can be placed and loaded.
-12. All players see the same construction and world changes.
-13. Performance fallback preserves all player simulation and controls.
+## 15. Day/night and weather
+- Day/night cycle and weather are world-level shared state, not per-camera state.
+- Biome-specific weather profiles.
+- Weather and darkness affect visibility and comfort with clear warnings.
+- Campfires, shelters, clothing and lighting provide practical mitigation.
+- Use pooled particles and limited active animation counts for mobile performance.
+- Time/weather state persists through save/load.
 
-## 12. Out of scope until later approval
+## 16. Save data and persistence
+Save:
+- Save version and handcrafted map version.
+- World time and weather state.
+- Four player states and personal inventories.
+- Main base and outpost records.
+- Placed structures and storage contents.
+- Discovered landmarks and unlocked recipes.
+- Persistent resource-node state and quest/discovery progress.
+- Save atomically and validate before applying. Include migration for future schema versions.
+
+## 17. UI and feedback
+- Compact survival HUD for four players without permanent name labels over characters.
+- Player indicators identify health and survival warnings.
+- Edge indicators identify off-screen teammates in the shared camera.
+- Contextual interaction prompt for gathering, building, cooking and rescue.
+- Rescue progress must be obvious to both rescuer and downed player.
+- Campfire and expedition status should be easy to understand.
+- Touch controls remain hidden until touched and translucent while active.
+
+## 18. Performance and fallback
+- One Phaser game instance, one world simulation, one camera.
+- Chunk culling around camera bounds plus preload margin.
+- Texture atlases and shared materials where possible.
+- Pool particles and transient effects.
+- Reduce update cadence for distant wildlife and decorative animation.
+- Scalable effects/render resolution for low-end phones.
+- Never remove player simulation, rescue logic or persistent structures to improve frame rate.
+- Target stable performance on ordinary mobile devices; profile before setting hard frame-rate promises.
+
+## 19. Milestones
+
+### M1 — Stable shared co-op
+- Four distinct players and independent input.
+- Single full-screen camera with group framing and edge indicators.
+- Greenwood campfire spawn.
+- Collision, tree depth sorting and responsive HUD.
+- No split-screen UI or camera groups.
+
+### M2 — Art and handcrafted Greenwood
+- Four character sprite atlases and animation controller.
+- Authored Greenwood tilemap/chunks and landmarks.
+- Depth/collision layers for trees, rocks and structures.
+- Campfire visual and interaction.
+
+### M3 — Survival foundation
+- Health, hunger, thirst, stamina and temperature.
+- Day/night, weather and safe warnings.
+- HUD and balancing configuration.
+
+### M4 — Cooperative rescue
+- Downed state and rescue progress.
+- Interruptions, recovery effects and all-player defeat recovery.
+- Team pings and rescue feedback.
+
+### M5 — Gathering and crafting
+- Personal inventory and shared storage.
+- Resource interactions and respawn rules.
+- Crafting recipes and stations.
+
+### M6 — Building
+- Campfire/base upgrades.
+- Structure placement validation.
+- Outposts and persistent shared construction.
+
+### M7 — Wildlife and encounters
+- Animal AI.
+- Hostile encounter AI and telegraphs.
+- Retreat and environmental avoidance.
+
+### M8 — Remaining handcrafted biomes
+- Frostpeak, Sunken Sands, Hollow Marsh and Forgotten Kingdom.
+- Authored routes, landmarks, resource zones and encounters.
+
+### M9 — Production readiness
+- Save/load and migrations.
+- Mobile/desktop testing and performance profiling.
+- Accessibility, audio, lighting and deployment validation.
+
+## 20. Acceptance tests
+1. All four players spawn around the same starting campfire.
+2. Four keyboard players move independently.
+3. Four simultaneous mobile touch pointers control four independent players.
+4. The camera always uses the full canvas; no split-screen panes or divider lines appear.
+5. Camera framing smoothly adjusts to group spread and displays off-screen teammate indicators.
+6. Characters correctly pass behind/in front of trees and collide with solid trunks.
+7. Survival meters warn gradually and do not cause sudden defeat from minor depletion.
+8. A downed player remains in the world and can be rescued by a teammate.
+9. Rescue progress can be interrupted and restarted correctly.
+10. A successful rescue restores the player with limited health and recovery feedback.
+11. If all four are downed, the group returns to the main campfire with the configured expedition penalty; the base and save remain intact.
+12. All players see the same campfire upgrades, structures, outposts and world changes.
+13. The handcrafted map retains identical landmark positions across new sessions of the same map version.
+14. Chunk streaming does not alter geography or unload persistent structures.
+15. Save/load restores player, world, base, outpost and progression state.
+
+## 21. Out of scope until separately approved
 - Online multiplayer.
+- Split-screen or multiple independent cameras.
+- Randomly generated world geography.
+- Permanent character death or deletion of the main base on defeat.
+- Fixed character classes.
 - Competitive modes.
-- Complex class/skill trees.
-- Procedural generation of the entire world.
-- Advanced combat systems.
-- Unlimited high-detail structures without performance limits.
+- Complex skill trees.
+- Advanced economy simulation.
 
-## 13. Definition of done for the next implementation pass
-The next code milestone is M1 plus the camera-ready interfaces required by M2. The build must pass TypeScript and Vite production compilation. Test keyboard input, four simultaneous touch pointers, camera framing, and responsive resizing before calling the prototype playable. Do not deploy the branch as a playable release until the production bundle and runtime have been verified.
+## 22. Definition of done
+A milestone is complete only when TypeScript and Vite production builds pass, relevant acceptance tests pass, keyboard and real multi-touch input are checked, and runtime behaviour is verified. Do not claim the game is playable or deployed based solely on a successful source update.

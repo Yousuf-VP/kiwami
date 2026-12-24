@@ -54,7 +54,7 @@ export class GreenwoodScene extends Phaser.Scene {
     this.createResources();
     this.createLighting();
     this.cameraManager = new AdaptiveCameraManager(this, this.worldWidth, this.worldHeight);
-    this.worldLabel = this.add.text(18, 18, "GREENWOOD  /  DAY 01", {
+    this.worldLabel = this.add.text(18, 18, "GREENWOOD  /  SHARED WORLD VIEW", {
       fontFamily: "monospace", fontSize: "12px", color: "#f0ead6",
       backgroundColor: "#18281dcc", padding: { x: 9, y: 6 }
     }).setScrollFactor(0).setDepth(10000);
@@ -105,7 +105,7 @@ export class GreenwoodScene extends Phaser.Scene {
     this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);
     this.dayClock += delta;
     if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
-    this.worldLabel.setText(`GREENWOOD  /  ${this.cameraManager.getGroupCount()} CAMERA GROUP${this.cameraManager.getGroupCount() === 1 ? "" : "S"}`);
+    this.worldLabel.setText("GREENWOOD  /  SHARED WORLD VIEW");
     this.inventoryLabel.setText(`WOOD  ${this.wood}   •   BERRIES  ${this.berries}   •   CAMP  ${this.campLevel}`);
     if (this.toast.visible && this.time.now > this.toastUntil) this.toast.setVisible(false);
     this.toast.setPosition(this.scale.width / 2, 82);

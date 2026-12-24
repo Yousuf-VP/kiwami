@@ -28,3 +28,15 @@
 .action-button:active{transform:translateX(-50%) translateY(1px);background:#405d3c}
 @media(pointer:fine){.action-button{opacity:.78;left:auto;right:16px;transform:none;bottom:16px}.action-button:active{transform:translateY(1px)}}
 @media(max-width:700px){.action-button{bottom:14px;height:40px;min-width:82px}}
+
+/* Clean controls: invisible hit areas, translucent joystick only while touched. */
+.touch-zone{border-color:transparent;background:transparent;box-shadow:none}
+.touch-label{display:none}
+.joystick{opacity:0;transition:opacity .12s ease,transform .12s ease;border-color:#e7f0d6aa;background:#dce8ce22;box-shadow:0 4px 20px #0004,inset 0 0 0 5px #ffffff0b}
+.joystick i{background:#e1e9d5a8;border-color:#ffffffaa}
+.touch-zone.is-active{border-color:transparent;background:transparent}
+.touch-zone.is-active .joystick{opacity:.62}
+.player-chip span,.player-chip small{display:none}
+.player-chip{display:flex;min-width:40px;width:40px;height:38px;justify-content:center;padding:5px}
+.player-chip b{width:26px;height:26px}
+@media(max-width:700px){.player-chip{width:30px;height:30px;padding:4px}.player-chip b{width:22px;height:22px}}

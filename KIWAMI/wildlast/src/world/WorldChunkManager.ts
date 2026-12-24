@@ -136,7 +136,7 @@ export class WorldChunkManager {
     for (let i = 0; i < count; i++) {
       const x = x0 + 24 + random() * Math.max(1, w - 48);
       const y = y0 + 24 + random() * Math.max(1, h - 48);
-      if (!this.isRiver(x, y)) this.decor(graphics, x, y, this.biome(x, y), random);
+      if (!this.isRiver(x, y) && !this.isReserved(x, y)) this.decor(graphics, x, y, this.biome(x, y), random);
     }
 
     // Chunk-edge stitching and a visible, bounded world rim.
@@ -147,6 +147,16 @@ export class WorldChunkManager {
     if (x0 + w >= this.worldW) graphics.fillRect(this.worldW - 18, y0, 18, h);
     if (y0 + h >= this.worldH) graphics.fillRect(x0, this.worldH - 18, w, 18);
     return graphics;
+  }
+
+  private isReserved(x: number, y: number): boolean {
+    const clearings = [
+      [1450, 1240, 170],
+      [1120, 1030, 48], [980, 1340, 48], [1670, 1000, 48], [1750, 1330, 48],
+      [1250, 1500, 48], [1600, 1440, 48], [1310, 1050, 48], [1650, 1210, 48],
+      [1200, 1390, 48], [1780, 1160, 48], [1040, 1150, 48], [1560, 1550, 48]
+    ];
+    return clearings.some(([cx, cy, radius]) => Math.hypot(x - cx, y - cy) < radius);
   }
 
   private riverCenter(x: number): number {

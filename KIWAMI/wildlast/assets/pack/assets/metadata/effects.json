@@ -1,0 +1,317 @@
+{
+ "water-ripple": {
+  "file": "effects/water-ripple.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 8,
+  "repeat": -1,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "water-splash": {
+  "file": "effects/water-splash.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 14,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "leaf-green": {
+  "file": "effects/leaf-green.png",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": 8,
+  "frameRate": 9,
+  "repeat": -1,
+  "anchor": {
+   "x": 8,
+   "y": 8
+  }
+ },
+ "leaf-autumn": {
+  "file": "effects/leaf-autumn.png",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": 8,
+  "frameRate": 9,
+  "repeat": -1,
+  "anchor": {
+   "x": 8,
+   "y": 8
+  }
+ },
+ "leaf-blossom": {
+  "file": "effects/leaf-blossom.png",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": 8,
+  "frameRate": 9,
+  "repeat": -1,
+  "anchor": {
+   "x": 8,
+   "y": 8
+  }
+ },
+ "leaf-dead": {
+  "file": "effects/leaf-dead.png",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": 8,
+  "frameRate": 9,
+  "repeat": -1,
+  "anchor": {
+   "x": 8,
+   "y": 8
+  }
+ },
+ "wind": {
+  "file": "effects/wind.png",
+  "frameWidth": 64,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 12,
+  "repeat": -1,
+  "anchor": {
+   "x": 32,
+   "y": 16
+  }
+ },
+ "rain": {
+  "file": "effects/rain.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "frames": 4,
+  "frameRate": 14,
+  "repeat": -1,
+  "anchor": {
+   "x": 32,
+   "y": 32
+  },
+  "tileable": true
+ },
+ "rain-splash": {
+  "file": "effects/rain-splash.png",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": 4,
+  "frameRate": 14,
+  "repeat": 0,
+  "anchor": {
+   "x": 8,
+   "y": 8
+  }
+ },
+ "snow": {
+  "file": "effects/snow.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "frames": 8,
+  "frameRate": 8,
+  "repeat": -1,
+  "anchor": {
+   "x": 32,
+   "y": 32
+  },
+  "tileable": true
+ },
+ "fog": {
+  "file": "effects/fog.png",
+  "frameWidth": 128,
+  "frameHeight": 64,
+  "frames": 4,
+  "frameRate": 3,
+  "repeat": -1,
+  "anchor": {
+   "x": 64,
+   "y": 32
+  }
+ },
+ "fire": {
+  "file": "effects/fire.png",
+  "frameWidth": 32,
+  "frameHeight": 48,
+  "frames": 8,
+  "frameRate": 12,
+  "repeat": -1,
+  "anchor": {
+   "x": 16,
+   "y": 41
+  }
+ },
+ "campfire-light": {
+  "file": "effects/campfire-light.png",
+  "frameWidth": 160,
+  "frameHeight": 160,
+  "frames": 4,
+  "frameRate": 8,
+  "repeat": -1,
+  "anchor": {
+   "x": 80,
+   "y": 80
+  },
+  "blendMode": "ADD"
+ },
+ "smoke": {
+  "file": "effects/smoke.png",
+  "frameWidth": 32,
+  "frameHeight": 48,
+  "frames": 8,
+  "frameRate": 8,
+  "repeat": -1,
+  "anchor": {
+   "x": 16,
+   "y": 24
+  }
+ },
+ "embers": {
+  "file": "effects/embers.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 9,
+  "repeat": -1,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "dust": {
+  "file": "effects/dust.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 14,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "sand-gust": {
+  "file": "effects/sand-gust.png",
+  "frameWidth": 64,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 12,
+  "repeat": -1,
+  "anchor": {
+   "x": 32,
+   "y": 16
+  }
+ },
+ "fireflies": {
+  "file": "effects/fireflies.png",
+  "frameWidth": 48,
+  "frameHeight": 48,
+  "frames": 8,
+  "frameRate": 7,
+  "repeat": -1,
+  "anchor": {
+   "x": 24,
+   "y": 24
+  }
+ },
+ "swamp-bubbles": {
+  "file": "effects/swamp-bubbles.png",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "frames": 6,
+  "frameRate": 7,
+  "repeat": -1,
+  "anchor": {
+   "x": 8,
+   "y": 8
+  }
+ },
+ "collect-sparkle": {
+  "file": "effects/collect-sparkle.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 14,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "wood-chips": {
+  "file": "effects/wood-chips.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 14,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "stone-shards": {
+  "file": "effects/stone-shards.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 14,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "leaf-burst": {
+  "file": "effects/leaf-burst.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 6,
+  "frameRate": 14,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "slash-arc": {
+  "file": "effects/slash-arc.png",
+  "frameWidth": 48,
+  "frameHeight": 48,
+  "frames": 4,
+  "frameRate": 18,
+  "repeat": 0,
+  "anchor": {
+   "x": 24,
+   "y": 24
+  }
+ },
+ "hit-spark": {
+  "file": "effects/hit-spark.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "frames": 4,
+  "frameRate": 16,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 16
+  }
+ },
+ "heal-rise": {
+  "file": "effects/heal-rise.png",
+  "frameWidth": 32,
+  "frameHeight": 48,
+  "frames": 6,
+  "frameRate": 10,
+  "repeat": 0,
+  "anchor": {
+   "x": 16,
+   "y": 24
+  }
+ }
+}

@@ -1,0 +1,769 @@
+{
+ "name": "WILDLAST HD Pixel Art Pack",
+ "version": "1.0.0",
+ "tileSize": 32,
+ "counts": {
+  "characters": 4,
+  "creatures": 18,
+  "biomes": 5,
+  "props": 132,
+  "items": 58,
+  "effects": 26,
+  "ui": 18,
+  "animations": 450
+ },
+ "textures": [
+  {
+   "key": "rowan",
+   "type": "spritesheet",
+   "file": "characters/rowan.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 2048,
+   "category": "character"
+  },
+  {
+   "key": "brenna",
+   "type": "spritesheet",
+   "file": "characters/brenna.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 2048,
+   "category": "character"
+  },
+  {
+   "key": "kael",
+   "type": "spritesheet",
+   "file": "characters/kael.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 2048,
+   "category": "character"
+  },
+  {
+   "key": "mira",
+   "type": "spritesheet",
+   "file": "characters/mira.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 2048,
+   "category": "character"
+  },
+  {
+   "key": "deer",
+   "type": "spritesheet",
+   "file": "creatures/deer.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "greenwood"
+  },
+  {
+   "key": "rabbit",
+   "type": "spritesheet",
+   "file": "creatures/rabbit.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "greenwood"
+  },
+  {
+   "key": "fox",
+   "type": "spritesheet",
+   "file": "creatures/fox.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "greenwood"
+  },
+  {
+   "key": "boar",
+   "type": "spritesheet",
+   "file": "creatures/boar.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "greenwood"
+  },
+  {
+   "key": "frost-wolf",
+   "type": "spritesheet",
+   "file": "creatures/frost-wolf.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "frostpeak"
+  },
+  {
+   "key": "snow-goat",
+   "type": "spritesheet",
+   "file": "creatures/snow-goat.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "frostpeak"
+  },
+  {
+   "key": "snow-bear",
+   "type": "spritesheet",
+   "file": "creatures/snow-bear.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "frostpeak"
+  },
+  {
+   "key": "yeti",
+   "type": "spritesheet",
+   "file": "creatures/yeti.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "frostpeak"
+  },
+  {
+   "key": "camel",
+   "type": "spritesheet",
+   "file": "creatures/camel.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "sunken-sands"
+  },
+  {
+   "key": "sand-lizard",
+   "type": "spritesheet",
+   "file": "creatures/sand-lizard.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "sunken-sands"
+  },
+  {
+   "key": "scorpion",
+   "type": "spritesheet",
+   "file": "creatures/scorpion.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "sunken-sands"
+  },
+  {
+   "key": "bog-toad",
+   "type": "spritesheet",
+   "file": "creatures/bog-toad.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "hollow-marsh"
+  },
+  {
+   "key": "marsh-wisp",
+   "type": "spritesheet",
+   "file": "creatures/marsh-wisp.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "hollow-marsh"
+  },
+  {
+   "key": "mire-lurker",
+   "type": "spritesheet",
+   "file": "creatures/mire-lurker.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "hollow-marsh"
+  },
+  {
+   "key": "stone-golem",
+   "type": "spritesheet",
+   "file": "creatures/stone-golem.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "forgotten-kingdom"
+  },
+  {
+   "key": "sentinel",
+   "type": "spritesheet",
+   "file": "creatures/sentinel.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "forgotten-kingdom"
+  },
+  {
+   "key": "shadow-hound",
+   "type": "spritesheet",
+   "file": "creatures/shadow-hound.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "forgotten-kingdom"
+  },
+  {
+   "key": "crow",
+   "type": "spritesheet",
+   "file": "creatures/crow.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 384,
+   "height": 1024,
+   "category": "creature",
+   "biome": "forgotten-kingdom"
+  },
+  {
+   "key": "greenwood-terrain",
+   "type": "spritesheet",
+   "file": "tilesets/greenwood-terrain.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 256,
+   "height": 224,
+   "category": "tileset",
+   "biome": "greenwood"
+  },
+  {
+   "key": "greenwood-water",
+   "type": "spritesheet",
+   "file": "tilesets/greenwood-water.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 512,
+   "height": 128,
+   "category": "tileset",
+   "biome": "greenwood"
+  },
+  {
+   "key": "frostpeak-terrain",
+   "type": "spritesheet",
+   "file": "tilesets/frostpeak-terrain.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 256,
+   "height": 224,
+   "category": "tileset",
+   "biome": "frostpeak"
+  },
+  {
+   "key": "frostpeak-water",
+   "type": "spritesheet",
+   "file": "tilesets/frostpeak-water.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 512,
+   "height": 128,
+   "category": "tileset",
+   "biome": "frostpeak"
+  },
+  {
+   "key": "sunken-sands-terrain",
+   "type": "spritesheet",
+   "file": "tilesets/sunken-sands-terrain.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 256,
+   "height": 224,
+   "category": "tileset",
+   "biome": "sunken-sands"
+  },
+  {
+   "key": "sunken-sands-water",
+   "type": "spritesheet",
+   "file": "tilesets/sunken-sands-water.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 512,
+   "height": 128,
+   "category": "tileset",
+   "biome": "sunken-sands"
+  },
+  {
+   "key": "hollow-marsh-terrain",
+   "type": "spritesheet",
+   "file": "tilesets/hollow-marsh-terrain.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 256,
+   "height": 224,
+   "category": "tileset",
+   "biome": "hollow-marsh"
+  },
+  {
+   "key": "hollow-marsh-water",
+   "type": "spritesheet",
+   "file": "tilesets/hollow-marsh-water.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 512,
+   "height": 128,
+   "category": "tileset",
+   "biome": "hollow-marsh"
+  },
+  {
+   "key": "forgotten-kingdom-terrain",
+   "type": "spritesheet",
+   "file": "tilesets/forgotten-kingdom-terrain.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 256,
+   "height": 224,
+   "category": "tileset",
+   "biome": "forgotten-kingdom"
+  },
+  {
+   "key": "forgotten-kingdom-water",
+   "type": "spritesheet",
+   "file": "tilesets/forgotten-kingdom-water.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 512,
+   "height": 128,
+   "category": "tileset",
+   "biome": "forgotten-kingdom"
+  },
+  {
+   "key": "greenwood/grass-tuft",
+   "type": "spritesheet",
+   "file": "biomes/greenwood/vegetation/grass-tuft.png",
+   "frameWidth": 28,
+   "frameHeight": 20,
+   "width": 112,
+   "height": 20,
+   "category": "vegetation"
+  },
+  {
+   "key": "greenwood/grass-tall",
+   "type": "spritesheet",
+   "file": "biomes/greenwood/vegetation/grass-tall.png",
+   "frameWidth": 28,
+   "frameHeight": 28,
+   "width": 112,
+   "height": 28,
+   "category": "vegetation"
+  },
+  {
+   "key": "greenwood-atlas",
+   "type": "atlas",
+   "file": "spritesheets/greenwood-atlas.png",
+   "data": "spritesheets/greenwood-atlas.json",
+   "width": 512,
+   "height": 428
+  },
+  {
+   "key": "frostpeak/grass-frozen",
+   "type": "spritesheet",
+   "file": "biomes/frostpeak/vegetation/grass-frozen.png",
+   "frameWidth": 28,
+   "frameHeight": 18,
+   "width": 112,
+   "height": 18,
+   "category": "vegetation"
+  },
+  {
+   "key": "frostpeak-atlas",
+   "type": "atlas",
+   "file": "spritesheets/frostpeak-atlas.png",
+   "data": "spritesheets/frostpeak-atlas.json",
+   "width": 512,
+   "height": 332
+  },
+  {
+   "key": "sunken-sands/grass-dry",
+   "type": "spritesheet",
+   "file": "biomes/sunken-sands/vegetation/grass-dry.png",
+   "frameWidth": 28,
+   "frameHeight": 20,
+   "width": 112,
+   "height": 20,
+   "category": "vegetation"
+  },
+  {
+   "key": "sunken-sands-atlas",
+   "type": "atlas",
+   "file": "spritesheets/sunken-sands-atlas.png",
+   "data": "spritesheets/sunken-sands-atlas.json",
+   "width": 512,
+   "height": 400
+  },
+  {
+   "key": "hollow-marsh/reeds",
+   "type": "spritesheet",
+   "file": "biomes/hollow-marsh/vegetation/reeds.png",
+   "frameWidth": 28,
+   "frameHeight": 34,
+   "width": 112,
+   "height": 34,
+   "category": "vegetation"
+  },
+  {
+   "key": "hollow-marsh/grass-bog",
+   "type": "spritesheet",
+   "file": "biomes/hollow-marsh/vegetation/grass-bog.png",
+   "frameWidth": 28,
+   "frameHeight": 21,
+   "width": 112,
+   "height": 21,
+   "category": "vegetation"
+  },
+  {
+   "key": "hollow-marsh-atlas",
+   "type": "atlas",
+   "file": "spritesheets/hollow-marsh-atlas.png",
+   "data": "spritesheets/hollow-marsh-atlas.json",
+   "width": 512,
+   "height": 323
+  },
+  {
+   "key": "forgotten-kingdom/grass-wild",
+   "type": "spritesheet",
+   "file": "biomes/forgotten-kingdom/vegetation/grass-wild.png",
+   "frameWidth": 28,
+   "frameHeight": 22,
+   "width": 112,
+   "height": 22,
+   "category": "vegetation"
+  },
+  {
+   "key": "forgotten-kingdom-atlas",
+   "type": "atlas",
+   "file": "spritesheets/forgotten-kingdom-atlas.png",
+   "data": "spritesheets/forgotten-kingdom-atlas.json",
+   "width": 512,
+   "height": 416
+  },
+  {
+   "key": "structures-atlas",
+   "type": "atlas",
+   "file": "spritesheets/structures-atlas.png",
+   "data": "spritesheets/structures-atlas.json",
+   "width": 512,
+   "height": 158
+  },
+  {
+   "key": "resources/node-fiber",
+   "type": "spritesheet",
+   "file": "resources/node-fiber.png",
+   "frameWidth": 28,
+   "frameHeight": 26,
+   "width": 112,
+   "height": 26,
+   "category": "vegetation"
+  },
+  {
+   "key": "resources-atlas",
+   "type": "atlas",
+   "file": "spritesheets/resources-atlas.png",
+   "data": "spritesheets/resources-atlas.json",
+   "width": 512,
+   "height": 68
+  },
+  {
+   "key": "items-atlas",
+   "type": "atlas",
+   "file": "spritesheets/items-atlas.png",
+   "data": "spritesheets/items-atlas.json",
+   "width": 512,
+   "height": 138
+  },
+  {
+   "key": "fx-water-ripple",
+   "type": "spritesheet",
+   "file": "effects/water-ripple.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-water-splash",
+   "type": "spritesheet",
+   "file": "effects/water-splash.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-leaf-green",
+   "type": "spritesheet",
+   "file": "effects/leaf-green.png",
+   "frameWidth": 16,
+   "frameHeight": 16,
+   "width": 128,
+   "height": 16,
+   "category": "effect"
+  },
+  {
+   "key": "fx-leaf-autumn",
+   "type": "spritesheet",
+   "file": "effects/leaf-autumn.png",
+   "frameWidth": 16,
+   "frameHeight": 16,
+   "width": 128,
+   "height": 16,
+   "category": "effect"
+  },
+  {
+   "key": "fx-leaf-blossom",
+   "type": "spritesheet",
+   "file": "effects/leaf-blossom.png",
+   "frameWidth": 16,
+   "frameHeight": 16,
+   "width": 128,
+   "height": 16,
+   "category": "effect"
+  },
+  {
+   "key": "fx-leaf-dead",
+   "type": "spritesheet",
+   "file": "effects/leaf-dead.png",
+   "frameWidth": 16,
+   "frameHeight": 16,
+   "width": 128,
+   "height": 16,
+   "category": "effect"
+  },
+  {
+   "key": "fx-wind",
+   "type": "spritesheet",
+   "file": "effects/wind.png",
+   "frameWidth": 64,
+   "frameHeight": 32,
+   "width": 384,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-rain",
+   "type": "spritesheet",
+   "file": "effects/rain.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 256,
+   "height": 64,
+   "category": "effect"
+  },
+  {
+   "key": "fx-rain-splash",
+   "type": "spritesheet",
+   "file": "effects/rain-splash.png",
+   "frameWidth": 16,
+   "frameHeight": 16,
+   "width": 64,
+   "height": 16,
+   "category": "effect"
+  },
+  {
+   "key": "fx-snow",
+   "type": "spritesheet",
+   "file": "effects/snow.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "width": 512,
+   "height": 64,
+   "category": "effect"
+  },
+  {
+   "key": "fx-fog",
+   "type": "spritesheet",
+   "file": "effects/fog.png",
+   "frameWidth": 128,
+   "frameHeight": 64,
+   "width": 512,
+   "height": 64,
+   "category": "effect"
+  },
+  {
+   "key": "fx-fire",
+   "type": "spritesheet",
+   "file": "effects/fire.png",
+   "frameWidth": 32,
+   "frameHeight": 48,
+   "width": 256,
+   "height": 48,
+   "category": "effect"
+  },
+  {
+   "key": "fx-campfire-light",
+   "type": "spritesheet",
+   "file": "effects/campfire-light.png",
+   "frameWidth": 160,
+   "frameHeight": 160,
+   "width": 640,
+   "height": 160,
+   "category": "effect"
+  },
+  {
+   "key": "fx-smoke",
+   "type": "spritesheet",
+   "file": "effects/smoke.png",
+   "frameWidth": 32,
+   "frameHeight": 48,
+   "width": 256,
+   "height": 48,
+   "category": "effect"
+  },
+  {
+   "key": "fx-embers",
+   "type": "spritesheet",
+   "file": "effects/embers.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-dust",
+   "type": "spritesheet",
+   "file": "effects/dust.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-sand-gust",
+   "type": "spritesheet",
+   "file": "effects/sand-gust.png",
+   "frameWidth": 64,
+   "frameHeight": 32,
+   "width": 384,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-fireflies",
+   "type": "spritesheet",
+   "file": "effects/fireflies.png",
+   "frameWidth": 48,
+   "frameHeight": 48,
+   "width": 384,
+   "height": 48,
+   "category": "effect"
+  },
+  {
+   "key": "fx-swamp-bubbles",
+   "type": "spritesheet",
+   "file": "effects/swamp-bubbles.png",
+   "frameWidth": 16,
+   "frameHeight": 16,
+   "width": 96,
+   "height": 16,
+   "category": "effect"
+  },
+  {
+   "key": "fx-collect-sparkle",
+   "type": "spritesheet",
+   "file": "effects/collect-sparkle.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-wood-chips",
+   "type": "spritesheet",
+   "file": "effects/wood-chips.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-stone-shards",
+   "type": "spritesheet",
+   "file": "effects/stone-shards.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-leaf-burst",
+   "type": "spritesheet",
+   "file": "effects/leaf-burst.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 192,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-slash-arc",
+   "type": "spritesheet",
+   "file": "effects/slash-arc.png",
+   "frameWidth": 48,
+   "frameHeight": 48,
+   "width": 192,
+   "height": 48,
+   "category": "effect"
+  },
+  {
+   "key": "fx-hit-spark",
+   "type": "spritesheet",
+   "file": "effects/hit-spark.png",
+   "frameWidth": 32,
+   "frameHeight": 32,
+   "width": 128,
+   "height": 32,
+   "category": "effect"
+  },
+  {
+   "key": "fx-heal-rise",
+   "type": "spritesheet",
+   "file": "effects/heal-rise.png",
+   "frameWidth": 32,
+   "frameHeight": 48,
+   "width": 192,
+   "height": 48,
+   "category": "effect"
+  }
+ ]
+}

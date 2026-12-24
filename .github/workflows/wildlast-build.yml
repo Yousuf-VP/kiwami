@@ -25,8 +25,8 @@ jobs:
           from zipfile import ZipFile
           import shutil
 
-          archive = Path("KIWAMI/wildlast/assets/wildlast-pixel-art-pack.zip")
-          target = Path("KIWAMI/wildlast/public/assets/pack")
+          archive = Path("assets/wildlast-pixel-art-pack.zip")
+          target = Path("public/assets/pack")
           if not archive.is_file():
               raise SystemExit(f"Missing WILDLAST asset pack: {archive}")
           if target.exists():

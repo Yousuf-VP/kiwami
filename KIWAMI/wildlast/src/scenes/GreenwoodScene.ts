@@ -16,6 +16,15 @@ export class GreenwoodScene extends Phaser.Scene {
  private seed="WILDLAST"; private rng=1; private movePointer:{id:number;x:number;y:number}|null=null; private moveVector={x:0,y:0}; private lastSave=0; private zombieTimer=0;
  constructor(){super("Greenwood");}
  init(data:{seed?:string}={}):void{this.seed=data.seed||"WILDLAST";this.rng=this.hash(this.seed);}
+ preload():void{
+  this.load.json("wildlast-pack-manifest","./assets/pack/manifest.json");
+  this.load.once("filecomplete-json-wildlast-pack-manifest",()=>{
+   const paths=this.cache.json.get("wildlast-pack-manifest") as string[];
+   const choose=(pattern:RegExp)=>paths.find(p=>pattern.test(p)&&/\.(png|webp|jpe?g)$/i.test(p));
+   const candidates:[string,RegExp][]=[["tree",/(tree|oak|pine|forest)/i],["rock",/(rock|stone|boulder)/i],["bush",/(bush|berry|plant|shrub)/i],["survivor",/(player|character|survivor|adventurer)/i],["zombie",/(zombie|undead|monster)/i]];
+   for(const [key,pattern] of candidates){const path=choose(pattern);if(path)this.load.image(key,"./assets/pack/"+path);}
+  });
+ }
  create():void{
   this.physics.world.setBounds(0,0,this.worldW,this.worldH);this.createTextures();this.createTerrain();this.createPlayer();this.createNodes();this.createHud();this.createControls();this.createWorldProps();
   this.cameras.main.startFollow(this.player,true,.08,.08);this.cameras.main.setBounds(0,0,this.worldW,this.worldH);this.loadSave();
@@ -36,11 +45,11 @@ export class GreenwoodScene extends Phaser.Scene {
  private hash(v:string):number{let h=2166136261;for(let i=0;i<v.length;i++){h^=v.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0||1;}
  private rand():number{let t=this.rng+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;}
  private createTextures():void{
-  const g=this.make.graphics({x:0,y:0});g.fillStyle(0x1c2d22).fillEllipse(18,31,34,10);g.fillStyle(0x473b2b).fillRect(12,18,12,15);g.fillStyle(0x526d48).fillRoundedRect(7,10,23,23,5);g.fillStyle(0x829567).fillRect(12,13,11,12);g.fillStyle(0xd3a77b).fillCircle(18,8,8);g.fillStyle(0x49372b).fillRect(10,1,17,6);g.generateTexture("survivor",36,38);g.destroy();
-  const z=this.make.graphics({x:0,y:0});z.fillStyle(0x17251d,.45).fillEllipse(18,33,34,9);z.fillStyle(0x526c4a).fillRoundedRect(7,9,23,25,7);z.fillStyle(0x8d9a70).fillCircle(18,8,9);z.fillStyle(0x342f28).fillRect(10,2,5,3).fillRect(21,2,5,3);z.fillStyle(0xd6b978).fillRect(12,8,3,2).fillRect(21,8,3,2);z.generateTexture("zombie",36,38);z.destroy();
-  const t=this.make.graphics({x:0,y:0});t.fillStyle(0x533b2a).fillRect(16,22,12,24);t.fillStyle(0x254833).fillEllipse(22,17,50,42);t.fillStyle(0x3c6941).fillEllipse(11,21,28,26).fillEllipse(34,21,29,27);t.fillStyle(0x78945a).fillEllipse(20,9,19,12);t.generateTexture("tree",52,50);t.destroy();
-  const r=this.make.graphics({x:0,y:0});r.fillStyle(0x59635b).fillPoints([{x:2,y:25},{x:9,y:6},{x:26,y:2},{x:38,y:17},{x:32,y:31},{x:9,y:34}],true);r.fillStyle(0x929b8a).fillTriangle(8,18,17,5,22,20);r.generateTexture("rock",40,36);r.destroy();
-  const b=this.make.graphics({x:0,y:0});b.fillStyle(0x365d39).fillCircle(15,16,14).fillCircle(29,15,13);b.fillStyle(0x9c3e52).fillCircle(12,11,4).fillCircle(26,9,4).fillCircle(24,22,4);b.generateTexture("bush",44,34);b.destroy();
+  if(!this.textures.exists("survivor")){const g=this.make.graphics({x:0,y:0});g.fillStyle(0x1c2d22).fillEllipse(18,31,34,10);g.fillStyle(0x473b2b).fillRect(12,18,12,15);g.fillStyle(0x526d48).fillRoundedRect(7,10,23,23,5);g.fillStyle(0x829567).fillRect(12,13,11,12);g.fillStyle(0xd3a77b).fillCircle(18,8,8);g.fillStyle(0x49372b).fillRect(10,1,17,6);g.generateTexture("survivor",36,38);g.destroy();}
+  if(!this.textures.exists("zombie")){const z=this.make.graphics({x:0,y:0});z.fillStyle(0x17251d,.45).fillEllipse(18,33,34,9);z.fillStyle(0x526c4a).fillRoundedRect(7,9,23,25,7);z.fillStyle(0x8d9a70).fillCircle(18,8,9);z.fillStyle(0x342f28).fillRect(10,2,5,3).fillRect(21,2,5,3);z.fillStyle(0xd6b978).fillRect(12,8,3,2).fillRect(21,8,3,2);z.generateTexture("zombie",36,38);z.destroy();}
+  if(!this.textures.exists("tree")){const t=this.make.graphics({x:0,y:0});t.fillStyle(0x533b2a).fillRect(16,22,12,24);t.fillStyle(0x254833).fillEllipse(22,17,50,42);t.fillStyle(0x3c6941).fillEllipse(11,21,28,26).fillEllipse(34,21,29,27);t.fillStyle(0x78945a).fillEllipse(20,9,19,12);t.generateTexture("tree",52,50);t.destroy();}
+  if(!this.textures.exists("rock")){const r=this.make.graphics({x:0,y:0});r.fillStyle(0x59635b).fillPoints([{x:2,y:25},{x:9,y:6},{x:26,y:2},{x:38,y:17},{x:32,y:31},{x:9,y:34}],true);r.fillStyle(0x929b8a).fillTriangle(8,18,17,5,22,20);r.generateTexture("rock",40,36);r.destroy();}
+  if(!this.textures.exists("bush")){const b=this.make.graphics({x:0,y:0});b.fillStyle(0x365d39).fillCircle(15,16,14).fillCircle(29,15,13);b.fillStyle(0x9c3e52).fillCircle(12,11,4).fillCircle(26,9,4).fillCircle(24,22,4);b.generateTexture("bush",44,34);b.destroy();}
  }
  private createTerrain():void{
   const bg=this.add.graphics().setDepth(-100);bg.fillStyle(0x526d46).fillRect(0,0,this.worldW,this.worldH);

@@ -186,20 +186,68 @@ export class WorldChunkManager {
 
   private decor(g: Phaser.GameObjects.Graphics, x: number, y: number, biome: number, random: () => number): void {
     if (biome === 0 && random() > 0.68) {
-      g.fillStyle(0x1c3028, 0.34).fillEllipse(x + 2, y + 8, 34, 12);
-      g.fillStyle(0x46584a, 1).fillRect(x - 13, y - 2, 22, 11).fillRect(x - 7, y - 7, 14, 10);
-      g.fillStyle(0x71816a, 1).fillRect(x - 7, y - 6, 9, 4).fillRect(x + 3, y, 5, 3);
-      g.fillStyle(0x293d32, 1).fillRect(x - 13, y + 5, 22, 3);
+      // Mossy boulder: offset shadow, dark lower edge, stepped stone planes and chips.
+      const rockTone = random() > 0.5 ? 0x596b5a : 0x657363;
+      g.fillStyle(0x1b2c23, 0.38).fillEllipse(x + 3, y + 10, 43, 13);
+      g.fillStyle(0x293b31, 1).fillRect(x - 18, y - 1, 35, 13).fillRect(x - 12, y - 8, 25, 10);
+      g.fillStyle(rockTone, 1).fillRect(x - 15, y - 5, 28, 12).fillRect(x - 9, y - 11, 18, 9);
+      g.fillStyle(0x879487, 1).fillRect(x - 9, y - 10, 11, 4).fillRect(x + 4, y - 5, 7, 4);
+      g.fillStyle(0x34483b, 1).fillRect(x - 15, y + 5, 28, 4);
+      g.fillStyle(0xa1aa83, 0.8).fillRect(x - 5, y - 7, 3, 2).fillRect(x + 7, y - 2, 2, 2);
+      if (random() > 0.55) g.fillStyle(0x7c9b68, 0.9).fillRect(x - 12, y - 9, 6, 2);
     } else if (biome === 0) {
-      // Greenwood tree: ground shadow, layered canopy, trunk and light pixels.
-      g.fillStyle(0x1d3024, 0.34).fillEllipse(x + 2, y + 14, 39, 13);
-      g.fillStyle(0x533d2b, 1).fillRect(x - 4, y - 2, 9, 22);
-      g.fillStyle(0x79563a, 1).fillRect(x - 2, y, 3, 16);
-      g.fillStyle(0x294b34, 1).fillRect(x - 17, y - 21, 34, 25).fillRect(x - 11, y - 29, 23, 14);
-      g.fillStyle([0x31583a, 0x477448, 0x3d6b40][Math.floor(random() * 3)], 1);
-      g.fillRect(x - 14, y - 20, 28, 20).fillRect(x - 9, y - 27, 18, 13);
-      g.fillStyle(0x6d9658, 1).fillRect(x - 10, y - 20, 8, 5).fillRect(x + 3, y - 25, 6, 4);
-      g.fillStyle(0x9bb46b, 0.9).fillRect(x - 8, y - 18, 3, 2).fillRect(x + 5, y - 22, 3, 2);
+      // Greenwood tree: a broad, stepped crown with a readable trunk, branches,
+      // exposed roots, deep canopy shadow and small light-facing leaf clusters.
+      const variant = Math.floor(random() * 3);
+      const canopy = [0x31583a, 0x3b6540, 0x345d3d][variant];
+      const canopyMid = [0x477448, 0x52804a, 0x426f46][variant];
+      const canopyLight = [0x79a35d, 0x86a963, 0x71985a][variant];
+      const scale = 0.88 + random() * 0.28;
+      const half = Math.round(19 * scale);
+      g.fillStyle(0x18291f, 0.46).fillEllipse(x + 3, y + 15, 54 * scale, 17 * scale);
+      // Roots and trunk are drawn before the crown so the tree has a clear base.
+      g.fillStyle(0x382d24, 1).fillRect(x - 5, y - 2, 12, 22);
+      g.fillStyle(0x63462f, 1).fillRect(x - 2, y, 5, 17);
+      g.fillStyle(0x8a6340, 1).fillRect(x - 1, y + 2, 2, 12);
+      g.fillStyle(0x493629, 1).fillRect(x - 10, y + 14, 9, 4).fillRect(x + 4, y + 13, 10, 4);
+      // Branches peek out from beneath the foliage.
+      g.fillStyle(0x493629, 1).fillRect(x - 13, y - 11, 11, 4).fillRect(x + 3, y - 15, 13, 4);
+      g.fillStyle(0x745238, 1).fillRect(x - 11, y - 12, 8, 2).fillRect(x + 5, y - 16, 9, 2);
+      // Dark, irregular silhouette: offset tiers avoid the flat circular look.
+      g.fillStyle(0x203d2c, 1)
+        .fillRect(x - half, y - 34 * scale, half * 2, 29 * scale)
+        .fillRect(x - 25 * scale, y - 25 * scale, 17 * scale, 23 * scale)
+        .fillRect(x + 8 * scale, y - 27 * scale, 18 * scale, 24 * scale)
+        .fillRect(x - 15 * scale, y - 43 * scale, 30 * scale, 17 * scale)
+        .fillRect(x - 8 * scale, y - 49 * scale, 17 * scale, 12 * scale);
+      // Main foliage planes.
+      g.fillStyle(canopy, 1)
+        .fillRect(x - half + 3, y - 31 * scale, half * 2 - 6, 25 * scale)
+        .fillRect(x - 22 * scale, y - 22 * scale, 14 * scale, 17 * scale)
+        .fillRect(x + 8 * scale, y - 23 * scale, 14 * scale, 18 * scale)
+        .fillRect(x - 13 * scale, y - 39 * scale, 26 * scale, 16 * scale)
+        .fillRect(x - 7 * scale, y - 45 * scale, 14 * scale, 10 * scale);
+      g.fillStyle(canopyMid, 1)
+        .fillRect(x - 15 * scale, y - 32 * scale, 20 * scale, 12 * scale)
+        .fillRect(x - 23 * scale, y - 19 * scale, 12 * scale, 9 * scale)
+        .fillRect(x + 5 * scale, y - 21 * scale, 15 * scale, 10 * scale)
+        .fillRect(x - 7 * scale, y - 42 * scale, 16 * scale, 9 * scale);
+      // Pixel-sized highlights are concentrated on the upper-left light-facing side.
+      g.fillStyle(canopyLight, 1)
+        .fillRect(x - 16 * scale, y - 33 * scale, 8 * scale, 5 * scale)
+        .fillRect(x - 22 * scale, y - 20 * scale, 7 * scale, 4 * scale)
+        .fillRect(x - 8 * scale, y - 43 * scale, 7 * scale, 3 * scale)
+        .fillRect(x + 1 * scale, y - 28 * scale, 5 * scale, 3 * scale);
+      g.fillStyle(0xa8bd76, 0.9)
+        .fillRect(x - 13 * scale, y - 31 * scale, 3, 2)
+        .fillRect(x - 19 * scale, y - 18 * scale, 2, 2)
+        .fillRect(x - 5 * scale, y - 41 * scale, 3, 2);
+      // Deep leaf gaps and a few hanging pixels break up the silhouette.
+      g.fillStyle(0x1e3829, 1)
+        .fillRect(x + 11 * scale, y - 15 * scale, 5, 7)
+        .fillRect(x - 2 * scale, y - 10 * scale, 4, 5)
+        .fillRect(x + 19 * scale, y - 7 * scale, 4, 4);
+      if (random() > 0.45) g.fillStyle(0x6e914f, 1).fillRect(x - 27 * scale, y - 13 * scale, 5, 4);
     } else if (biome === 1) {
       g.fillStyle(0x88794f, 0.3).fillEllipse(x, y + 10, 34, 10);
       g.fillStyle(0x9c8d63, 1).fillRect(x - 13, y + 1, 26, 9);

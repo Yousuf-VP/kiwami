@@ -3419,3 +3419,14 @@ body::after {
   .home-player-stats { grid-column:1 / -1; justify-content:space-around; }
 }
 @media (prefers-reduced-motion:reduce) { body::before { animation:none; } }
+
+/* WILDLAST — wilderness survival card artwork */
+.game-card-green .wildlast-art,.wildlast-art{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 70% 20%,rgba(223,178,92,.38),transparent 28%),linear-gradient(180deg,#182d2a 0%,#304c3d 48%,#101c1b 100%)}
+.wildlast-art:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 35%,rgba(3,8,7,.68)),repeating-linear-gradient(115deg,transparent 0 28px,rgba(211,231,191,.035) 29px 30px)}
+.wildlast-sun{position:absolute;width:76px;aspect-ratio:1;border-radius:50%;right:18%;top:15%;background:#d6b777;box-shadow:0 0 48px rgba(226,183,111,.42)}
+.wildlast-ridge{position:absolute;left:-8%;width:120%;height:58%;bottom:4%;clip-path:polygon(0 45%,18% 18%,31% 37%,48% 0,66% 35%,81% 12%,100% 48%,100% 100%,0 100%)}
+.wildlast-ridge-back{background:linear-gradient(145deg,#536c54,#1d382f);opacity:.8;transform:translateY(-12%)}
+.wildlast-ridge-front{background:linear-gradient(145deg,#243d31,#081512);clip-path:polygon(0 38%,16% 12%,28% 42%,46% 15%,64% 45%,78% 20%,100% 50%,100% 100%,0 100%)}
+.wildlast-pines{position:absolute;bottom:16%;left:4%;right:4%;color:#08130f;font-size:clamp(26px,4vw,46px);letter-spacing:.02em;text-shadow:18px 8px 0 #0a1712,38px -3px 0 #0b1914,62px 7px 0 #0a1712,88px -5px 0 #0a1712;opacity:.92;white-space:nowrap}
+.wildlast-art-title{position:absolute;left:7%;bottom:22%;font-family:var(--font-display);font-size:clamp(25px,4vw,42px);font-weight:900;letter-spacing:.16em;color:#f0e6c9;text-shadow:0 3px 18px #000}
+.wildlast-art-subtitle{position:absolute;left:8%;bottom:13%;font-family:var(--font-display);font-size:9px;letter-spacing:.35em;color:#c5d1b5}

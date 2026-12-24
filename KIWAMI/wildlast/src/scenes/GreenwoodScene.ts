@@ -275,8 +275,11 @@ export class GreenwoodScene extends Phaser.Scene {
     tree.fillStyle(0x20382a, 1).fillRect(28, 31, 5, 12).fillRect(46, 43, 5, 5);
     tree.fillStyle(0x9a7048, 1).fillRect(30, 51, 3, 15);
     tree.fillStyle(0x3b2c22, 1).fillRect(23, 78, 9, 4).fillRect(39, 77, 8, 4);
-    tree.setDepth(y + 25);
-    const obstacle = this.add.zone(x, y + 18, 34, 26);
+    // Match the player's feet-based depth key (player.y + 40).
+    // The tree's ground anchor is y + 18, so this lets the canopy render
+    // in front of players behind the trunk and behind players walking in front.
+    tree.setDepth(y + 58);
+    const obstacle = this.add.zone(x, y + 18, 38, 30);
     this.physics.add.existing(obstacle, true);
     this.treeObstacles.push(obstacle);
   }

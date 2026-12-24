@@ -37,8 +37,8 @@ document.querySelector<HTMLButtonElement>("#start-world")?.addEventListener("cli
 
 const helpButton = document.querySelector<HTMLButtonElement>("#help-button");
 const helpPanel = document.querySelector<HTMLElement>("#help-panel");
-const actionButton = document.querySelector<HTMLButtonElement>("#action-button");
-actionButton?.addEventListener("click", () => window.dispatchEvent(new Event("wildlast:interact")));
+const actionButton = document.querySelector<HTMLButtonElement>("#action-button");\nconst attackButton = document.querySelector<HTMLButtonElement>("#attack-button");
+actionButton?.addEventListener("click", () => window.dispatchEvent(new Event("wildlast:interact")));\nattackButton?.addEventListener("click", () => window.dispatchEvent(new Event("wildlast:attack")));
 helpButton?.addEventListener("click", () => {
   if (!helpPanel) return;
   helpPanel.hidden = !helpPanel.hidden;

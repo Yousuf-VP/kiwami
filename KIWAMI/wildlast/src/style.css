@@ -57,3 +57,4 @@
 .touch-zone[data-player="2"]{left:8px;right:auto;bottom:8px;top:auto}
 .touch-zone[data-player="3"]{right:8px;left:auto;bottom:8px;top:auto}
 }
+\n.attack-button{position:absolute;z-index:8;right:16px;bottom:72px;min-width:94px;height:42px;padding:0 14px;border:1px solid #c78e79aa;border-radius:10px;background:#482a25dd;color:#ffe4d2;font:700 10px "DM Mono",monospace;letter-spacing:.12em;box-shadow:0 5px 18px #0006;cursor:pointer;touch-action:manipulation}\n.attack-button:active{background:#704034}\n@media(max-width:700px){.attack-button{right:12px;bottom:62px;min-width:82px;height:38px}}\n

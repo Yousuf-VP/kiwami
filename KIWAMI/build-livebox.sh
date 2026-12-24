@@ -61,22 +61,20 @@ if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi
 if [ -d dist/Gloves ]; then mkdir -p Gloves && cp -R dist/Gloves/. Gloves/; fi
 if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/GloveThumbnails/. GloveThumbnails/; fi
 
-# Build the exact WILDLAST demo app bundled with the user's asset pack.
-# The pack is committed on the wildlast branch; fetch that branch without merging
-# its older game shell into main, then build its React + Phaser demo.
+# Build the WILDLAST game from its actual source project and publish it inside KIWAMI.
+# The source app and supplied asset pack live together on the wildlast branch.
 curl -fL --retry 3 "https://codeload.github.com/Yousuf-VP/kiwami/zip/refs/heads/wildlast" -o /tmp/kiwami-wildlast.zip
 rm -rf /tmp/kiwami-wildlast
 mkdir -p /tmp/kiwami-wildlast
 unzip -q /tmp/kiwami-wildlast.zip -d /tmp/kiwami-wildlast
-cp /tmp/kiwami-wildlast/kiwami-wildlast/KIWAMI/wildlast/assets/wildlast-pixel-art-pack.zip /tmp/wildlast-demo-pack.zip
-rm -rf /tmp/wildlast-demo
-mkdir -p /tmp/wildlast-demo
-unzip -q /tmp/wildlast-demo-pack.zip -d /tmp/wildlast-demo
-cd /tmp/wildlast-demo
+WILDLAST_SOURCE="/tmp/kiwami-wildlast/kiwami-wildlast/KIWAMI/wildlast"
+test -f "$WILDLAST_SOURCE/package.json"
+test -f "$WILDLAST_SOURCE/package-lock.json"
+cd "$WILDLAST_SOURCE"
 npm ci
 npm run build -- --base=./
 rm -rf "$KIWAMI_ROOT/wildlast"
 mkdir -p "$KIWAMI_ROOT/wildlast"
 cp -R dist/. "$KIWAMI_ROOT/wildlast/"
-echo "[WILDLAST] Demo integrated: React UI + Phaser gameplay + bundled art."
-echo "[WILDLAST] Published compiled demo to /wildlast/."
+echo "[WILDLAST] Actual game source built with Vite."
+echo "[WILDLAST] Published as a first-party KIWAMI game at /wildlast/."

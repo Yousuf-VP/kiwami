@@ -33,7 +33,7 @@ export class GreenwoodScene extends Phaser.Scene {
 
   constructor() { super("Greenwood"); }
 
-  create(): void {
+  init(data: { seed?: string } = {}): void {\n    this.worldSeed = data.seed || this.worldSeed;\n    this.randomState = this.hashSeed(this.worldSeed);\n  }\n\n  create(): void {
     this.touch = new TouchJoysticks();
     this.createTextures();
     this.createWorld();
@@ -60,10 +60,10 @@ export class GreenwoodScene extends Phaser.Scene {
     });
     window.addEventListener("wildlast:interact", this.onTouchInteract);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:interact", this.onTouchInteract));
-    this.showToast("Explore Greenwood. Gather 5 wood + 3 berries for your first camp upgrade.");
+    this.showToast("Seed " + this.worldSeed + " · Explore, gather and build.");\n    window.addEventListener("wildlast:start", this.onWorldStart);\n    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:start", this.onWorldStart));
   }
 
-  private onTouchInteract = (): void => { this.tryInteract(0); };
+  private onTouchInteract = (): void => { this.tryInteract(0); };\n  private onWorldStart = (event: Event): void => {\n    const seed = (event as CustomEvent<{seed:string}>).detail?.seed || "WILDLAST";\n    this.scene.restart({ seed });\n  };\n  private hashSeed(seed:string):number { let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0 || 1; }\n  private rand():number { let t=this.randomState+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
 
   update(_time: number, delta: number): void {
     this.players.forEach((player, index) => {
@@ -79,7 +79,7 @@ export class GreenwoodScene extends Phaser.Scene {
         if (Math.abs(vector.x) > Math.abs(vector.y)) player.setFlipX(vector.x < 0);
       } else player.anims.play(`idle-${index}`, true);
     });
-    this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);
+    this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);\n    this.dayClock += delta;\n    if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
     this.worldLabel.setText(`GREENWOOD  /  ${this.cameraManager.getGroupCount()} CAMERA GROUP${this.cameraManager.getGroupCount() === 1 ? "" : "S"}`);
     this.inventoryLabel.setText(`WOOD  ${this.wood}   •   BERRIES  ${this.berries}   •   CAMP  ${this.campLevel}`);
     if (this.toast.visible && this.time.now > this.toastUntil) this.toast.setVisible(false);
@@ -139,7 +139,7 @@ export class GreenwoodScene extends Phaser.Scene {
         if (seed === 6 || seed === 13) { bg.fillStyle(0xb6b978, 0.8).fillRect(x + 22, y + 7, 3, 3); bg.fillStyle(0x718e53, 1).fillRect(x + 23, y + 5, 1, 2); }
       }
     }
-    // Winding dirt trail and a small lake.
+    // Winding dirt trail, biome landmarks and a small lake.
     bg.fillStyle(0xb59a6c, 1);
     bg.fillPoints([{ x: 95, y: 1690 }, { x: 500, y: 1460 }, { x: 850, y: 1500 }, { x: 1120, y: 1210 }, { x: 1550, y: 1110 }, { x: 2080, y: 780 }, { x: 2820, y: 410 }, { x: 2820, y: 475 }, { x: 2080, y: 845 }, { x: 1560, y: 1175 }, { x: 1150, y: 1270 }, { x: 880, y: 1560 }, { x: 520, y: 1525 }, { x: 125, y: 1750 }], true);
     bg.fillStyle(0x2c514b, 1).fillRect(1944, 1384, 512, 332);
@@ -152,7 +152,7 @@ export class GreenwoodScene extends Phaser.Scene {
     bg.fillStyle(0xe8a75f, 1).fillRect(1448, 1216, 14, 30);
     bg.fillStyle(0xffdc94, 1).fillRect(1452, 1208, 6, 20);
 
-    const trees: [number, number][] = [
+    // Distant mountain/cliff boundary makes the generated world feel large but finite.\n    bg.fillStyle(0x27372d,1).fillRect(0,0,this.worldWidth,34).fillRect(0,this.worldHeight-34,this.worldWidth,34).fillRect(0,0,34,this.worldHeight).fillRect(this.worldWidth-34,0,34,this.worldHeight);\n    const trees: [number, number][] = [
       [280, 300], [430, 380], [680, 260], [970, 300], [1280, 260], [1510, 410],
       [2070, 280], [2600, 620], [340, 980], [620, 1100], [900, 850], [1240, 1380],
       [1780, 1850], [2270, 1840], [2680, 1350], [520, 1850], [2900, 1900], [1000, 2050],
@@ -162,7 +162,7 @@ export class GreenwoodScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
   }
 
-  private createTree(x: number, y: number, index: number): void {
+  private getBiome(x:number,y:number):number {\n    const nx=x/this.worldWidth, ny=y/this.worldHeight;\n    if(nx>.66 && ny<.48) return 1; // sun-baked highlands\n    if(nx<.34 && ny>.58) return 2; // frost basin\n    if(nx>.58 && ny>.58) return 3; // hollow marsh\n    return 0; // Greenwood\n  }\n\n  private createLighting():void {\n    this.lighting=this.add.graphics().setDepth(15000).setScrollFactor(0);\n    this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);\n    this.scale.on("resize",()=>{this.lighting.clear();this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);});\n    this.cameras.cameras.forEach(camera=>camera.ignore(this.lighting));\n  }\n\n  private createTree(x: number, y: number, index: number): void {
     const palettes = [
       { base: 0x31583a, mid: 0x477448, light: 0x6d9658, shade: 0x243f30 },
       { base: 0x365f3d, mid: 0x4d7b4b, light: 0x7ba05d, shade: 0x294632 },

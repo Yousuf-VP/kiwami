@@ -53,6 +53,7 @@ export class GreenwoodScene extends Phaser.Scene {
     this.createPlayers();
     this.chunkManager = new WorldChunkManager(this, this.worldWidth, this.worldHeight, this.worldSeed);
     this.chunkManager.update(this.players);
+    this.createForestTrees();
     this.createResources();
     this.createLighting();
     this.createCampfire();
@@ -266,10 +267,36 @@ export class GreenwoodScene extends Phaser.Scene {
     tree.fillStyle(p.light, 1).fillRect(17, 12, 14, 9).fillRect(34, 20, 12, 8).fillRect(8, 31, 9, 7);
     tree.fillStyle(0x9bb46b, 0.85).fillRect(21, 14, 5, 3).fillRect(38, 24, 4, 3);
     tree.fillStyle(p.shade, 0.9).fillRect(8, 49, 11, 6).fillRect(47, 46, 10, 7);
+    // Extra canopy facets, branch gaps and bark pixels create depth at normal play zoom.
+    tree.fillStyle(p.shade, 1).fillRect(1, 35, 12, 13).fillRect(51, 32, 11, 15);
+    tree.fillStyle(p.mid, 1).fillRect(8, 24, 17, 12).fillRect(37, 28, 18, 11);
+    tree.fillStyle(p.light, 1).fillRect(13, 17, 11, 6).fillRect(35, 22, 10, 5).fillRect(5, 34, 8, 5);
+    tree.fillStyle(0x9bb46b, 0.95).fillRect(15, 18, 4, 2).fillRect(38, 23, 3, 2).fillRect(8, 35, 3, 2);
+    tree.fillStyle(0x20382a, 1).fillRect(28, 31, 5, 12).fillRect(46, 43, 5, 5);
+    tree.fillStyle(0x9a7048, 1).fillRect(30, 51, 3, 15);
+    tree.fillStyle(0x3b2c22, 1).fillRect(23, 78, 9, 4).fillRect(39, 77, 8, 4);
     tree.setDepth(y + 25);
     const obstacle = this.add.zone(x, y + 18, 34, 26);
     this.physics.add.existing(obstacle, true);
     this.treeObstacles.push(obstacle);
+  }
+
+  private createForestTrees(): void {
+    // Individually depth-sorted foreground trees pass in front of players when appropriate.
+    // Positions leave the camp, resources, river corridor and player starting area clear.
+    const positions: Array<[number, number]> = [
+      [720, 720], [1040, 650], [1450, 650], [1870, 700], [2250, 760], [2680, 820],
+      [820, 1120], [1080, 930], [1940, 1040], [2320, 1180], [2760, 1260],
+      [620, 1510], [900, 1740], [2140, 1580], [2540, 1740], [2920, 1580],
+      [760, 2460], [1120, 2630], [1540, 2500], [1960, 2700], [2380, 2540], [2820, 2660],
+      [680, 3100], [1080, 3300], [1500, 3060], [1940, 3260], [2360, 3100], [2780, 3260]
+    ];
+    positions.forEach(([x, y], index) => {
+      this.createTree(x, y, index);
+    });
+    this.players.forEach((player) => {
+      this.treeObstacles.forEach((obstacle) => this.physics.add.collider(player, obstacle));
+    });
   }
 
   private createPlayers(): void {

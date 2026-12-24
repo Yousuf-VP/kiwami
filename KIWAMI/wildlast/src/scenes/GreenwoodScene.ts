@@ -68,6 +68,7 @@ export class GreenwoodScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.players.forEach((player, index) => {
       const [up, left, down, right] = this.keyMaps[index];
+      if (Phaser.Input.Keyboard.JustDown(this.actionKeys[index])) this.tryInteract(index);
       const touch = this.touch.get(index);
       const keyboard = { x: Number(right.isDown) - Number(left.isDown), y: Number(down.isDown) - Number(up.isDown) };
       const vector = this.normalize({ x: keyboard.x + touch.x, y: keyboard.y + touch.y });

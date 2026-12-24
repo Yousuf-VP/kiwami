@@ -18,6 +18,7 @@ export class GreenwoodScene extends Phaser.Scene {
   private players: Phaser.Physics.Arcade.Sprite[] = [];
   private keyboardSets: Phaser.Types.Input.Keyboard.CursorKeys[] = [];
   private keyMaps: Phaser.Input.Keyboard.Key[][] = [];
+  private treeObstacles: Phaser.GameObjects.Zone[] = [];
   private touch!: TouchJoysticks;
   private worldLabel!: Phaser.GameObjects.Text;
   private readonly worldWidth = 2400;
@@ -151,7 +152,7 @@ export class GreenwoodScene extends Phaser.Scene {
     tree.setDepth(y + 25);
     const obstacle = this.add.zone(x, y + 14, 34, 28);
     this.physics.add.existing(obstacle, true);
-    this.players.forEach((player) => this.physics.add.collider(player, obstacle));
+    this.treeObstacles.push(obstacle);
   }
 
   private createPlayers(): void {
@@ -163,7 +164,7 @@ export class GreenwoodScene extends Phaser.Scene {
       const player = this.physics.add.sprite(starts[index].x, starts[index].y, `player-${index}`);
       player.setCollideWorldBounds(true);
       player.setDepth(player.y + 40);
-      player.setCircle(10, 6, 14);
+      (player.body as Phaser.Physics.Arcade.Body).setCircle(10, 6, 14);
       player.setMaxVelocity(185, 185);
       player.setDrag(950, 950);
       this.players.push(player);
@@ -180,7 +181,8 @@ export class GreenwoodScene extends Phaser.Scene {
     });
 
     this.players.forEach((player, index) => {
-      this.physics.add.collider(player, this.players.filter((_, other) => other > index));
+      this.treeObstacles.forEach((obstacle) => this.physics.add.collider(player, obstacle));
+      this.players.slice(index + 1).forEach((otherPlayer) => this.physics.add.collider(player, otherPlayer));
     });
   }
 
@@ -188,7 +190,7 @@ export class GreenwoodScene extends Phaser.Scene {
     const camera = this.cameras.main;
     camera.setBounds(0, 0, this.worldWidth, this.worldHeight);
     camera.setZoom(1);
-    camera.startFollow(this.players[0], true, 0.06, 0.06);
+
   }
 
   private updateSharedCamera(): void {

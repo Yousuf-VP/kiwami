@@ -18,13 +18,12 @@ jobs:
         working-directory: KIWAMI/wildlast
     steps:
       - uses: actions/checkout@v4
-      - name: Extract WILDLAST pixel art pack
+      - name: Extract supplied WILDLAST pixel art pack and create manifest
         run: |
           python3 - <<'PY'
           from pathlib import Path, PurePosixPath
           from zipfile import ZipFile
-          import shutil
-
+          import json, shutil
           archive = Path("assets/wildlast-pixel-art-pack.zip")
           target = Path("public/assets/pack")
           if not archive.is_file():
@@ -46,22 +45,18 @@ jobs:
               strip_root = len(roots) == 1 and all(len(p.parts) > 1 for _, p in entries)
               for info, path in entries:
                   parts = path.parts[1:] if strip_root else path.parts
-                  if not parts:
-                      continue
+                  if not parts: continue
                   out = target.joinpath(*parts)
                   out.parent.mkdir(parents=True, exist_ok=True)
                   with zf.open(info) as src, out.open("wb") as dst:
                       shutil.copyfileobj(src, dst)
-          files = [p for p in target.rglob("*") if p.is_file()]
-          if not files:
-              raise SystemExit("WILDLAST asset pack extracted no files.")
-          print(f"Extracted {len(files)} WILDLAST assets.")
-          for file in sorted(files):
-              print(file.relative_to(target).as_posix())
-          print("WILDLAST_PACK_FILE_LIST_END")
+          files = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
+          if not files: raise SystemExit("WILDLAST asset pack extracted no files.")
+          (target / "manifest.json").write_text(json.dumps(files, indent=2), encoding="utf-8")
+          print(f"Extracted {len(files)} WILDLAST assets and generated manifest.json")
           PY
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm install --no-audit --no-fund
       - run: npm run build

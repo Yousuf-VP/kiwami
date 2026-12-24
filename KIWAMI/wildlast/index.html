@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#17241c" />
+    <meta name="description" content="WILDLAST — a four-player cooperative wilderness adventure by KIWAMI." />
+    <title>WILDLAST — KIWAMI</title>
+  </head>
+  <body>
+    <main id="app">
+      <header class="topbar">
+        <a class="brand" href="../index.html" aria-label="KIWAMI home">KIWAMI <span> / WILDLAST</span></a>
+        <div class="world-label"><i></i> GREENWOOD · DAY 01</div>
+        <button id="help-button" class="help-button" type="button" aria-label="Show controls">?</button>
+      </header>
+      <section class="game-shell" aria-label="WILDLAST game">
+        <div id="game-root"></div>
+        <div class="player-hud" aria-label="Player status">
+          <div class="player-chip p1"><b>01</b><span>EMBER</span><small>WASD</small></div>
+          <div class="player-chip p2"><b>02</b><span>MOSS</span><small>ARROWS</small></div>
+          <div class="player-chip p3"><b>03</b><span>RIVER</span><small>IJKL</small></div>
+          <div class="player-chip p4"><b>04</b><span>ASH</span><small>TFGH</small></div>
+        </div>
+        <div class="touch-controls" aria-label="Four player touch joysticks">
+          <div class="touch-zone" data-player="0"><span class="touch-label">P1</span><div class="joystick"><i></i></div></div>
+          <div class="touch-zone" data-player="1"><span class="touch-label">P2</span><div class="joystick"><i></i></div></div>
+          <div class="touch-zone" data-player="2"><span class="touch-label">P3</span><div class="joystick"><i></i></div></div>
+          <div class="touch-zone" data-player="3"><span class="touch-label">P4</span><div class="joystick"><i></i></div></div>
+        </div>
+        <aside id="help-panel" class="help-panel" hidden>
+          <strong>Four explorers · one wilderness</strong>
+          <p>Desktop: P1 WASD · P2 Arrow keys · P3 IJKL · P4 TFGH.</p>
+          <p>Touch: use the four independent joysticks. Landscape orientation is recommended.</p>
+        </aside>
+      </section>
+      <footer class="footer-note">GREENWOOD — Explore together. Stay together.</footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

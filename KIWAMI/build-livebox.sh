@@ -69,9 +69,8 @@ mkdir -p /tmp/kiwami-wildlast
 unzip -q /tmp/kiwami-wildlast.zip -d /tmp/kiwami-wildlast
 WILDLAST_SOURCE="/tmp/kiwami-wildlast/kiwami-wildlast/KIWAMI/wildlast"
 test -f "$WILDLAST_SOURCE/package.json"
-test -f "$WILDLAST_SOURCE/package-lock.json"
 cd "$WILDLAST_SOURCE"
-npm ci
+npm install --no-audit --no-fund
 npm run build -- --base=./
 rm -rf "$KIWAMI_ROOT/wildlast"
 mkdir -p "$KIWAMI_ROOT/wildlast"

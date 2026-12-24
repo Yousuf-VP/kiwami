@@ -50,3 +50,11 @@
 .lobby[hidden]{display:none}
 @media(pointer:coarse){.touch-zone[data-player="0"]{left:calc(25% - 47px);top:calc(25% - 47px)}.touch-zone[data-player="1"]{left:calc(75% - 47px);top:calc(25% - 47px)}.touch-zone[data-player="2"]{left:calc(25% - 47px);top:calc(75% - 47px)}.touch-zone[data-player="3"]{left:calc(75% - 47px);top:calc(75% - 47px)}}
 @media(orientation:portrait) and (pointer:coarse){.touch-zone[data-player="0"]{left:calc(25% - 38px);top:calc(25% - 38px)}.touch-zone[data-player="1"]{left:calc(75% - 38px);top:calc(25% - 38px)}.touch-zone[data-player="2"]{left:calc(25% - 38px);top:calc(75% - 38px)}.touch-zone[data-player="3"]{left:calc(75% - 38px);top:calc(75% - 38px)}}
+
+/* Each player uses the joystick nearest their fixed viewport corner. */
+@media(pointer:coarse){
+.touch-zone[data-player="0"]{left:8px;right:auto;top:8px;bottom:auto}
+.touch-zone[data-player="1"]{right:8px;left:auto;top:8px;bottom:auto}
+.touch-zone[data-player="2"]{left:8px;right:auto;bottom:8px;top:auto}
+.touch-zone[data-player="3"]{right:8px;left:auto;bottom:8px;top:auto}
+}

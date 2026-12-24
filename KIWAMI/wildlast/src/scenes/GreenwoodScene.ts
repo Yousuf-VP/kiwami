@@ -28,17 +28,27 @@ export class GreenwoodScene extends Phaser.Scene {
   private campLevel = 0;
   private toastUntil = 0;
   private actionPressed = false;
-  private readonly worldWidth = 3000;
-  private readonly worldHeight = 2200;
+  private readonly worldWidth = 5600;
+  private readonly worldHeight = 4000;
+  private worldSeed = "GREENWOOD-01";
+  private randomState = 1;
+  private lighting!: Phaser.GameObjects.Graphics;
+  private dayClock = 0;
 
   constructor() { super("Greenwood"); }
 
-  init(data: { seed?: string } = {}): void {\n    this.worldSeed = data.seed || this.worldSeed;\n    this.randomState = this.hashSeed(this.worldSeed);\n  }\n\n  create(): void {
+  init(data: { seed?: string } = {}): void {
+    this.worldSeed = data.seed || this.worldSeed;
+    this.randomState = this.hashSeed(this.worldSeed);
+  }
+
+  create(): void {
     this.touch = new TouchJoysticks();
     this.createTextures();
     this.createWorld();
     this.createPlayers();
     this.createResources();
+    this.createLighting();
     this.cameraManager = new AdaptiveCameraManager(this, this.worldWidth, this.worldHeight);
     this.worldLabel = this.add.text(18, 18, "GREENWOOD  /  DAY 01", {
       fontFamily: "monospace", fontSize: "12px", color: "#f0ead6",
@@ -60,10 +70,24 @@ export class GreenwoodScene extends Phaser.Scene {
     });
     window.addEventListener("wildlast:interact", this.onTouchInteract);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:interact", this.onTouchInteract));
-    this.showToast("Seed " + this.worldSeed + " · Explore, gather and build.");\n    window.addEventListener("wildlast:start", this.onWorldStart);\n    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:start", this.onWorldStart));
+    this.showToast("Seed " + this.worldSeed + " · Explore, gather and build.");
+    window.addEventListener("wildlast:start", this.onWorldStart);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:start", this.onWorldStart));
   }
 
-  private onTouchInteract = (): void => { this.tryInteract(0); };\n  private onWorldStart = (event: Event): void => {\n    const seed = (event as CustomEvent<{seed:string}>).detail?.seed || "WILDLAST";\n    this.scene.restart({ seed });\n  };\n  private hashSeed(seed:string):number { let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0 || 1; }\n  private rand():number { let t=this.randomState+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
+  private onTouchInteract = (): void => { this.tryInteract(0); };
+  private onWorldStart = (event: Event): void => {
+    const seed = (event as CustomEvent<{seed:string}>).detail?.seed || "WILDLAST";
+    this.scene.restart({ seed });
+  };
+  private hashSeed(seed:string):number { let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0 || 1; }
+  private rand():number { let t=this.randomState+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
+  private onWorldStart = (event: Event): void => {
+    const seed = (event as CustomEvent<{seed:string}>).detail?.seed || "WILDLAST";
+    this.scene.restart({ seed });
+  };
+  private hashSeed(seed:string):number { let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0 || 1; }
+  private rand():number { let t=this.randomState+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
 
   update(_time: number, delta: number): void {
     this.players.forEach((player, index) => {
@@ -79,7 +103,11 @@ export class GreenwoodScene extends Phaser.Scene {
         if (Math.abs(vector.x) > Math.abs(vector.y)) player.setFlipX(vector.x < 0);
       } else player.anims.play(`idle-${index}`, true);
     });
-    this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);\n    this.dayClock += delta;\n    if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
+    this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);
+    this.dayClock += delta;
+    if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
+    this.dayClock += delta;
+    if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
     this.worldLabel.setText(`GREENWOOD  /  ${this.cameraManager.getGroupCount()} CAMERA GROUP${this.cameraManager.getGroupCount() === 1 ? "" : "S"}`);
     this.inventoryLabel.setText(`WOOD  ${this.wood}   •   BERRIES  ${this.berries}   •   CAMP  ${this.campLevel}`);
     if (this.toast.visible && this.time.now > this.toastUntil) this.toast.setVisible(false);
@@ -131,8 +159,10 @@ export class GreenwoodScene extends Phaser.Scene {
     bg.fillStyle(0x506c43, 1).fillRect(0, 0, this.worldWidth, this.worldHeight);
     for (let y = 0; y < this.worldHeight; y += 32) {
       for (let x = 0; x < this.worldWidth; x += 32) {
-        const seed = Math.abs((x * 17 + y * 31 + x * y) % 17);
-        const color = seed < 4 ? 0x58794a : seed < 8 ? 0x527345 : seed < 12 ? 0x4c6b40 : 0x5c7b4b;
+        const biome = this.getBiome(x, y);
+        const roll = this.rand();
+        const color = biome === 0 ? (roll < .5 ? 0x58794a : 0x4c6b40) : biome === 1 ? (roll < .5 ? 0xc3b985 : 0xd0c596) : biome === 2 ? (roll < .5 ? 0x7d9caa : 0x6d8997) : (roll < .5 ? 0x465e4a : 0x3d5545);
+        const seed = Math.floor(roll * 17);
         bg.fillStyle(color, 1).fillRect(x, y, 32, 32);
         bg.fillStyle(0x354f35, 0.18).fillRect(x, y + 29, 32, 3);
         if (seed === 2 || seed === 11 || seed === 15) { bg.fillStyle(0x91a96a, 0.8).fillRect(x + 7, y + 8, 3, 3).fillRect(x + 20, y + 19, 2, 3); bg.fillStyle(0x344f36, 0.45).fillRect(x + 12, y + 24, 4, 2); }
@@ -152,17 +182,50 @@ export class GreenwoodScene extends Phaser.Scene {
     bg.fillStyle(0xe8a75f, 1).fillRect(1448, 1216, 14, 30);
     bg.fillStyle(0xffdc94, 1).fillRect(1452, 1208, 6, 20);
 
-    // Distant mountain/cliff boundary makes the generated world feel large but finite.\n    bg.fillStyle(0x27372d,1).fillRect(0,0,this.worldWidth,34).fillRect(0,this.worldHeight-34,this.worldWidth,34).fillRect(0,0,34,this.worldHeight).fillRect(this.worldWidth-34,0,34,this.worldHeight);\n    const trees: [number, number][] = [
+    // Distant mountain/cliff boundary makes the generated world feel large but finite.
+    bg.fillStyle(0x27372d,1).fillRect(0,0,this.worldWidth,34).fillRect(0,this.worldHeight-34,this.worldWidth,34).fillRect(0,0,34,this.worldHeight).fillRect(this.worldWidth-34,0,34,this.worldHeight);
+    bg.fillStyle(0x27372d,1).fillRect(0,0,this.worldWidth,34).fillRect(0,this.worldHeight-34,this.worldWidth,34).fillRect(0,0,34,this.worldHeight).fillRect(this.worldWidth-34,0,34,this.worldHeight);
+    const trees: [number, number][] = [
       [280, 300], [430, 380], [680, 260], [970, 300], [1280, 260], [1510, 410],
       [2070, 280], [2600, 620], [340, 980], [620, 1100], [900, 850], [1240, 1380],
       [1780, 1850], [2270, 1840], [2680, 1350], [520, 1850], [2900, 1900], [1000, 2050],
-      [750, 650], [1850, 520], [2450, 980], [1650, 1650], [300, 1450], [2800, 1150]
+      [750, 650], [1850, 520], [2450, 980], [1650, 1650], [300, 1450], [2800, 1150],
+      ...Array.from({length:90},()=>[180+Math.floor(this.rand()*(this.worldWidth-360)),180+Math.floor(this.rand()*(this.worldHeight-360))] as [number,number])
     ];
     trees.forEach(([x, y], index) => this.createTree(x, y, index));
     this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
   }
 
-  private getBiome(x:number,y:number):number {\n    const nx=x/this.worldWidth, ny=y/this.worldHeight;\n    if(nx>.66 && ny<.48) return 1; // sun-baked highlands\n    if(nx<.34 && ny>.58) return 2; // frost basin\n    if(nx>.58 && ny>.58) return 3; // hollow marsh\n    return 0; // Greenwood\n  }\n\n  private createLighting():void {\n    this.lighting=this.add.graphics().setDepth(15000).setScrollFactor(0);\n    this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);\n    this.scale.on("resize",()=>{this.lighting.clear();this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);});\n    this.cameras.cameras.forEach(camera=>camera.ignore(this.lighting));\n  }\n\n  private createTree(x: number, y: number, index: number): void {
+  private getBiome(x:number,y:number):number {
+    const nx=x/this.worldWidth, ny=y/this.worldHeight;
+    if(nx>.66 && ny<.48) return 1; // sun-baked highlands
+    if(nx<.34 && ny>.58) return 2; // frost basin
+    if(nx>.58 && ny>.58) return 3; // hollow marsh
+    return 0; // Greenwood
+  }
+
+  private createLighting():void {
+    this.lighting=this.add.graphics().setDepth(15000).setScrollFactor(0);
+    this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);
+    this.scale.on("resize",()=>{this.lighting.clear();this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);});
+    this.cameras.cameras.forEach(camera=>camera.ignore(this.lighting));
+  }
+
+  private getBiome(x:number,y:number):number {
+    const nx=x/this.worldWidth, ny=y/this.worldHeight;
+    if(nx>.66 && ny<.48) return 1;
+    if(nx<.34 && ny>.58) return 2;
+    if(nx>.58 && ny>.58) return 3;
+    return 0;
+  }
+
+  private createLighting():void {
+    this.lighting=this.add.graphics().setDepth(15000).setScrollFactor(0);
+    this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);
+    this.scale.on("resize",()=>{this.lighting.clear();this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);});
+  }
+
+  private createTree(x: number, y: number, index: number): void {
     const palettes = [
       { base: 0x31583a, mid: 0x477448, light: 0x6d9658, shade: 0x243f30 },
       { base: 0x365f3d, mid: 0x4d7b4b, light: 0x7ba05d, shade: 0x294632 },

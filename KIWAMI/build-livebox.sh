@@ -64,9 +64,11 @@ if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/Glov
 # Build the exact WILDLAST demo app bundled with the user's asset pack.
 # The pack is committed on the wildlast branch; fetch that branch without merging
 # its older game shell into main, then build its React + Phaser demo.
-cd "$KIWAMI_ROOT"
-git fetch origin wildlast --depth=1
-git show FETCH_HEAD:KIWAMI/wildlast/assets/wildlast-pixel-art-pack.zip > /tmp/wildlast-demo-pack.zip
+curl -fL --retry 3 "https://codeload.github.com/Yousuf-VP/kiwami/zip/refs/heads/wildlast" -o /tmp/kiwami-wildlast.zip
+rm -rf /tmp/kiwami-wildlast
+mkdir -p /tmp/kiwami-wildlast
+unzip -q /tmp/kiwami-wildlast.zip -d /tmp/kiwami-wildlast
+cp /tmp/kiwami-wildlast/kiwami-wildlast/KIWAMI/wildlast/assets/wildlast-pixel-art-pack.zip /tmp/wildlast-demo-pack.zip
 rm -rf /tmp/wildlast-demo
 mkdir -p /tmp/wildlast-demo
 unzip -q /tmp/wildlast-demo-pack.zip -d /tmp/wildlast-demo

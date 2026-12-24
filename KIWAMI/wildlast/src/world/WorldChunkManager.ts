@@ -85,12 +85,20 @@ export class WorldChunkManager {
         const worldY = y0 + y;
         const biome = this.biome(worldX + 16, worldY + 16);
         const palette = PALETTES[biome];
+        const river = biome === 0 && this.isRiver(worldX + 16, worldY + 16);
         const roll = random();
         const ground = palette.ground[Math.floor(roll * palette.ground.length)];
-        graphics.fillStyle(ground, 1).fillRect(worldX, worldY, 32, 32);
+        if (river) {
+          graphics.fillStyle(0x315f68, 1).fillRect(worldX, worldY, 32, 32);
+          graphics.fillStyle(0x427b80, 0.9).fillRect(worldX + 2, worldY + 3, 28, 25);
+          graphics.fillStyle(0x6b9b91, 0.72).fillRect(worldX + 5 + Math.floor(random() * 15), worldY + 7 + Math.floor(random() * 15), 10, 2);
+          graphics.fillStyle(0xa4c3a2, 0.55).fillRect(worldX + 12 + Math.floor(random() * 10), worldY + 19, 6, 2);
+        } else {
+          graphics.fillStyle(ground, 1).fillRect(worldX, worldY, 32, 32);
+        }
 
         // Small stepped patches make the floor read as pixel art rather than a flat fill.
-        for (let patch = 0; patch < 4; patch++) {
+        if (!river) for (let patch = 0; patch < 4; patch++) {
           const px = worldX + 3 + Math.floor(random() * 25);
           const py = worldY + 3 + Math.floor(random() * 25);
           const pw = 3 + Math.floor(random() * 6);
@@ -99,7 +107,13 @@ export class WorldChunkManager {
           graphics.fillRect(px, py, pw, ph);
         }
 
-        if (biome === 0 && roll > 0.35) {
+        if (river) {
+          const edgeDistance = Math.abs((worldY + 16) - this.riverCenter(worldX + 16));
+          if (edgeDistance > 78 && edgeDistance < 112 && roll > 0.28) {
+            graphics.fillStyle(0x344c43, 0.45).fillEllipse(worldX + 16, worldY + 16, 15, 8);
+            graphics.fillStyle(0x87958a, 0.85).fillRect(worldX + 12, worldY + 13, 7, 3);
+          }
+        } else if (biome === 0 && roll > 0.35) {
           graphics.fillStyle(palette.light, 0.8).fillRect(worldX + 7 + Math.floor(random() * 18), worldY + 7 + Math.floor(random() * 18), 2, 4);
           if (roll > 0.86) this.flower(graphics, worldX + 8 + random() * 16, worldY + 8 + random() * 16, random);
         } else if (biome === 1 && roll > 0.45) {
@@ -121,7 +135,7 @@ export class WorldChunkManager {
     for (let i = 0; i < count; i++) {
       const x = x0 + 24 + random() * Math.max(1, w - 48);
       const y = y0 + 24 + random() * Math.max(1, h - 48);
-      this.decor(graphics, x, y, this.biome(x, y), random);
+      if (!this.isRiver(x, y)) this.decor(graphics, x, y, this.biome(x, y), random);
     }
 
     // Chunk-edge stitching and a visible, bounded world rim.
@@ -132,6 +146,14 @@ export class WorldChunkManager {
     if (x0 + w >= this.worldW) graphics.fillRect(this.worldW - 18, y0, 18, h);
     if (y0 + h >= this.worldH) graphics.fillRect(x0, this.worldH - 18, w, 18);
     return graphics;
+  }
+
+  private riverCenter(x: number): number {
+    return 2050 + Math.sin(x / 520) * 105 + Math.sin(x / 175) * 24;
+  }
+
+  private isRiver(x: number, y: number): boolean {
+    return x > 420 && x < 3300 && Math.abs(y - this.riverCenter(x)) < 78;
   }
 
   private biome(x: number, y: number): number {
@@ -152,7 +174,12 @@ export class WorldChunkManager {
   }
 
   private decor(g: Phaser.GameObjects.Graphics, x: number, y: number, biome: number, random: () => number): void {
-    if (biome === 0) {
+    if (biome === 0 && random() > 0.68) {
+      g.fillStyle(0x1c3028, 0.34).fillEllipse(x + 2, y + 8, 34, 12);
+      g.fillStyle(0x46584a, 1).fillRect(x - 13, y - 2, 22, 11).fillRect(x - 7, y - 7, 14, 10);
+      g.fillStyle(0x71816a, 1).fillRect(x - 7, y - 6, 9, 4).fillRect(x + 3, y, 5, 3);
+      g.fillStyle(0x293d32, 1).fillRect(x - 13, y + 5, 22, 3);
+    } else if (biome === 0) {
       // Greenwood tree: ground shadow, layered canopy, trunk and light pixels.
       g.fillStyle(0x1d3024, 0.34).fillEllipse(x + 2, y + 14, 39, 13);
       g.fillStyle(0x533d2b, 1).fillRect(x - 4, y - 2, 9, 22);

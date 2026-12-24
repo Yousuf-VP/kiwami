@@ -163,13 +163,22 @@ export class GreenwoodScene extends Phaser.Scene {
   }
 
   private createTree(x: number, y: number, index: number): void {
-    const greens = [0x34563b, 0x3d6240, 0x456b43];
-    const tree = this.add.graphics({ x: x - 28, y: y - 54 });
-    tree.fillStyle(0x1d3327, 0.35).fillRect(0, 78, 58, 12);
-    tree.fillStyle(0x684b32, 1).fillRect(22, 40, 14, 38);
-    tree.fillStyle(greens[index % greens.length], 1).fillRect(7, 8, 44, 42).fillRect(0, 20, 18, 30).fillRect(40, 18, 18, 32);
-    tree.fillStyle(0x638354, 1).fillRect(13, 12, 15, 9).fillRect(34, 25, 10, 7);
-    tree.fillStyle(0x2b4832, 1).fillRect(4, 42, 12, 8).fillRect(42, 42, 12, 8);
+    const palettes = [
+      { base: 0x31583a, mid: 0x477448, light: 0x6d9658, shade: 0x243f30 },
+      { base: 0x365f3d, mid: 0x4d7b4b, light: 0x7ba05d, shade: 0x294632 },
+      { base: 0x2d543b, mid: 0x426d47, light: 0x668d54, shade: 0x203d30 }
+    ];
+    const p = palettes[index % palettes.length];
+    const tree = this.add.graphics({ x: x - 34, y: y - 66 });
+    tree.fillStyle(0x1b3025, 0.42).fillEllipse(34, 83, 66, 17);
+    tree.fillStyle(0x543d2b, 1).fillRect(27, 46, 15, 38);
+    tree.fillStyle(0x79563a, 1).fillRect(29, 48, 5, 30);
+    tree.fillStyle(p.shade, 1).fillRect(4, 26, 60, 32).fillRect(10, 13, 48, 28).fillRect(18, 5, 30, 20);
+    tree.fillStyle(p.base, 1).fillRect(8, 21, 48, 35).fillRect(15, 10, 36, 34);
+    tree.fillStyle(p.mid, 1).fillRect(13, 15, 35, 27).fillRect(3, 30, 18, 19).fillRect(43, 28, 17, 20);
+    tree.fillStyle(p.light, 1).fillRect(17, 12, 14, 9).fillRect(34, 20, 12, 8).fillRect(8, 31, 9, 7);
+    tree.fillStyle(0x9bb46b, 0.85).fillRect(21, 14, 5, 3).fillRect(38, 24, 4, 3);
+    tree.fillStyle(p.shade, 0.9).fillRect(8, 49, 11, 6).fillRect(47, 46, 10, 7);
     tree.setDepth(y + 25);
     const obstacle = this.add.zone(x, y + 18, 34, 26);
     this.physics.add.existing(obstacle, true);

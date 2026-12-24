@@ -29,6 +29,8 @@ const game = new Phaser.Game({
 
 const helpButton = document.querySelector<HTMLButtonElement>("#help-button");
 const helpPanel = document.querySelector<HTMLElement>("#help-panel");
+const actionButton = document.querySelector<HTMLButtonElement>("#action-button");
+actionButton?.addEventListener("click", () => window.dispatchEvent(new Event("wildlast:interact")));
 helpButton?.addEventListener("click", () => {
   if (!helpPanel) return;
   helpPanel.hidden = !helpPanel.hidden;

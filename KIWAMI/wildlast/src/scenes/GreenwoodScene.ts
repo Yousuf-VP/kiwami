@@ -189,21 +189,6 @@ export class GreenwoodScene extends Phaser.Scene {
 
   private getBiome(x:number,y:number):number {
     const nx=x/this.worldWidth, ny=y/this.worldHeight;
-    if(nx>.66 && ny<.48) return 1; // sun-baked highlands
-    if(nx<.34 && ny>.58) return 2; // frost basin
-    if(nx>.58 && ny>.58) return 3; // hollow marsh
-    return 0; // Greenwood
-  }
-
-  private createLighting():void {
-    this.lighting=this.add.graphics().setDepth(15000).setScrollFactor(0);
-    this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);
-    this.scale.on("resize",()=>{this.lighting.clear();this.lighting.fillStyle(0x101a30,0.22).fillRect(0,0,this.scale.width,this.scale.height);});
-    this.cameras.cameras.forEach(camera=>camera.ignore(this.lighting));
-  }
-
-  private getBiome(x:number,y:number):number {
-    const nx=x/this.worldWidth, ny=y/this.worldHeight;
     if(nx>.66 && ny<.48) return 1;
     if(nx<.34 && ny>.58) return 2;
     if(nx>.58 && ny>.58) return 3;

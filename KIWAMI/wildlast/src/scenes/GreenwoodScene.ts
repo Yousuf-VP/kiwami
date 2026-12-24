@@ -56,6 +56,7 @@ export class GreenwoodScene extends Phaser.Scene {
     this.createResources();
     this.createLighting();
     this.createCampfire();
+    this.createWaterFeatures();
     this.cameraManager = new AdaptiveCameraManager(this, this.worldWidth, this.worldHeight);
     this.worldLabel = this.add.text(18, 18, "GREENWOOD  /  SHARED WORLD VIEW", {
       fontFamily: "monospace", fontSize: "12px", color: "#f0ead6",
@@ -204,6 +205,28 @@ export class GreenwoodScene extends Phaser.Scene {
     for(let i=18;i>=1;i--){glow.fillStyle(0xffb85c,0.012);glow.fillCircle(64,64,i*3.5);}
     glow.generateTexture("camp-warm-glow",128,128);glow.destroy();
     this.campGlow=this.add.image(1450,1235,"camp-warm-glow").setBlendMode(Phaser.BlendModes.ADD).setScale(3.2).setAlpha(0.28).setDepth(1200);
+  }
+
+  private createWaterFeatures():void {
+    // Small animated glints follow the winding river; they stay inside the water channel.
+    for(let i=0;i<19;i++){
+      const x=520+i*145;
+      const y=2050+Math.sin(x/520)*105+Math.sin(x/175)*24;
+      const ripple=this.add.ellipse(x,y+(i%2?18:-16),18+(i%3)*5,2,0xb7d8c1,0.38).setDepth(y-2);
+      this.tweens.add({targets:ripple,alpha:0.12,scaleX:1.45,duration:850+(i%4)*170,delay:(i%5)*130,yoyo:true,repeat:-1,ease:"Sine.InOut"});
+    }
+    // Reeds mark both banks without cluttering the navigable water centre.
+    for(let i=0;i<12;i++){
+      const x=650+i*205;
+      const y=2050+Math.sin(x/520)*105+Math.sin(x/175)*24;
+      const reeds=this.add.graphics().setDepth(y+76);
+      reeds.lineStyle(2,0x355d43,0.95);
+      for(let r=0;r<3;r++){
+        const side=r%2?1:-1;
+        reeds.lineBetween(x+r*5,y+side*88,x+r*5-3,y+side*70);
+        reeds.fillStyle(0x8ba66a,0.9).fillRect(x+r*5-4,y+side*72,3,7);
+      }
+    }
   }
 
   private createCampfire():void {

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { TouchJoysticks, type MoveVector } from "../input/TouchJoysticks";
 import { AdaptiveCameraManager } from "../camera/AdaptiveCameraManager";
+import { WorldChunkManager } from "../world/WorldChunkManager";
 
 type PlayerConfig = { name: string; color: number; dark: number; keys: string[]; interact: string };
 type ResourceKind = "wood" | "berry";
@@ -20,6 +21,7 @@ export class GreenwoodScene extends Phaser.Scene {
   private resources: ResourceNode[] = [];
   private touch!: TouchJoysticks;
   private cameraManager!: AdaptiveCameraManager;
+  private chunkManager!: WorldChunkManager;
   private worldLabel!: Phaser.GameObjects.Text;
   private inventoryLabel!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
@@ -47,6 +49,8 @@ export class GreenwoodScene extends Phaser.Scene {
     this.createTextures();
     this.createWorld();
     this.createPlayers();
+    this.chunkManager = new WorldChunkManager(this, this.worldWidth, this.worldHeight, this.worldSeed);
+    this.chunkManager.update(this.players);
     this.createResources();
     this.createLighting();
     this.cameraManager = new AdaptiveCameraManager(this, this.worldWidth, this.worldHeight);
@@ -72,7 +76,7 @@ export class GreenwoodScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:interact", this.onTouchInteract));
     this.showToast("Seed " + this.worldSeed + " · Explore, gather and build.");
     window.addEventListener("wildlast:start", this.onWorldStart);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener("wildlast:start", this.onWorldStart));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { window.removeEventListener("wildlast:start", this.onWorldStart); this.chunkManager?.destroy(); });
   }
 
   private onTouchInteract = (): void => { this.tryInteract(0); };
@@ -84,6 +88,7 @@ export class GreenwoodScene extends Phaser.Scene {
   private rand():number { let t=this.randomState+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
 
   update(_time: number, delta: number): void {
+    this.chunkManager?.update(this.players);
     this.players.forEach((player, index) => {
       const [up, left, down, right] = this.keyMaps[index];
       if (Phaser.Input.Keyboard.JustDown(this.actionKeys[index])) this.tryInteract(index);
@@ -146,46 +151,7 @@ export class GreenwoodScene extends Phaser.Scene {
     berry.generateTexture("resource-berry", 24, 24); berry.destroy();
   }
 
-  private createWorld(): void {
-    const bg = this.add.graphics();
-    bg.fillStyle(0x506c43, 1).fillRect(0, 0, this.worldWidth, this.worldHeight);
-    for (let y = 0; y < this.worldHeight; y += 32) {
-      for (let x = 0; x < this.worldWidth; x += 32) {
-        const biome = this.getBiome(x, y);
-        const roll = this.rand();
-        const color = biome === 0 ? (roll < .5 ? 0x58794a : 0x4c6b40) : biome === 1 ? (roll < .5 ? 0xc3b985 : 0xd0c596) : biome === 2 ? (roll < .5 ? 0x7d9caa : 0x6d8997) : (roll < .5 ? 0x465e4a : 0x3d5545);
-        const seed = Math.floor(roll * 17);
-        bg.fillStyle(color, 1).fillRect(x, y, 32, 32);
-        bg.fillStyle(0x354f35, 0.18).fillRect(x, y + 29, 32, 3);
-        if (seed === 2 || seed === 11 || seed === 15) { bg.fillStyle(0x91a96a, 0.8).fillRect(x + 7, y + 8, 3, 3).fillRect(x + 20, y + 19, 2, 3); bg.fillStyle(0x344f36, 0.45).fillRect(x + 12, y + 24, 4, 2); }
-        if (seed === 6 || seed === 13) { bg.fillStyle(0xb6b978, 0.8).fillRect(x + 22, y + 7, 3, 3); bg.fillStyle(0x718e53, 1).fillRect(x + 23, y + 5, 1, 2); }
-      }
-    }
-    // Winding dirt trail, biome landmarks and a small lake.
-    bg.fillStyle(0xb59a6c, 1);
-    bg.fillPoints([{ x: 95, y: 1690 }, { x: 500, y: 1460 }, { x: 850, y: 1500 }, { x: 1120, y: 1210 }, { x: 1550, y: 1110 }, { x: 2080, y: 780 }, { x: 2820, y: 410 }, { x: 2820, y: 475 }, { x: 2080, y: 845 }, { x: 1560, y: 1175 }, { x: 1150, y: 1270 }, { x: 880, y: 1560 }, { x: 520, y: 1525 }, { x: 125, y: 1750 }], true);
-    bg.fillStyle(0x2c514b, 1).fillRect(1944, 1384, 512, 332);
-    bg.fillStyle(0x477e72, 1).fillRect(1960, 1400, 480, 300);
-    bg.fillStyle(0x60998a, 1).fillRect(1980, 1420, 440, 260);
-    bg.fillStyle(0x8ab6a0, 0.8).fillRect(2010, 1440, 110, 5).fillRect(2190, 1500, 150, 5).fillRect(2040, 1610, 90, 4);
-    bg.fillStyle(0xc0cba0, 0.55).fillRect(2080, 1470, 30, 3).fillRect(2310, 1570, 38, 3);
-    bg.fillStyle(0x6d5a3d, 1).fillRect(1380, 1180, 150, 110);
-    bg.fillStyle(0x463a2c, 1).fillRect(1400, 1200, 110, 70);
-    bg.fillStyle(0xe8a75f, 1).fillRect(1448, 1216, 14, 30);
-    bg.fillStyle(0xffdc94, 1).fillRect(1452, 1208, 6, 20);
-
-    // Distant mountain/cliff boundary makes the generated world feel large but finite.
-    bg.fillStyle(0x27372d,1).fillRect(0,0,this.worldWidth,34).fillRect(0,this.worldHeight-34,this.worldWidth,34).fillRect(0,0,34,this.worldHeight).fillRect(this.worldWidth-34,0,34,this.worldHeight);
-    const trees: [number, number][] = [
-      [280, 300], [430, 380], [680, 260], [970, 300], [1280, 260], [1510, 410],
-      [2070, 280], [2600, 620], [340, 980], [620, 1100], [900, 850], [1240, 1380],
-      [1780, 1850], [2270, 1840], [2680, 1350], [520, 1850], [2900, 1900], [1000, 2050],
-      [750, 650], [1850, 520], [2450, 980], [1650, 1650], [300, 1450], [2800, 1150],
-      ...Array.from({length:90},()=>[180+Math.floor(this.rand()*(this.worldWidth-360)),180+Math.floor(this.rand()*(this.worldHeight-360))] as [number,number])
-    ];
-    trees.forEach(([x, y], index) => this.createTree(x, y, index));
-    this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
-  }
+  private createWorld(): void { this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight); }
 
   private getBiome(x:number,y:number):number {
     const nx=x/this.worldWidth, ny=y/this.worldHeight;

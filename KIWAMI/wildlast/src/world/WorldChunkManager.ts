@@ -107,13 +107,14 @@ export class WorldChunkManager {
           graphics.fillRect(px, py, pw, ph);
         }
 
-        if (river) {
+        if (!river && biome === 0) {
           const edgeDistance = Math.abs((worldY + 16) - this.riverCenter(worldX + 16));
-          if (edgeDistance > 78 && edgeDistance < 112 && roll > 0.28) {
-            graphics.fillStyle(0x344c43, 0.45).fillEllipse(worldX + 16, worldY + 16, 15, 8);
+          if (edgeDistance >= 78 && edgeDistance < 112 && roll > 0.28) {
+            graphics.fillStyle(0x344c43, 0.42).fillEllipse(worldX + 16, worldY + 16, 16, 8);
             graphics.fillStyle(0x87958a, 0.85).fillRect(worldX + 12, worldY + 13, 7, 3);
           }
-        } else if (biome === 0 && roll > 0.35) {
+        }
+        if (!river && biome === 0 && roll > 0.35) {
           graphics.fillStyle(palette.light, 0.8).fillRect(worldX + 7 + Math.floor(random() * 18), worldY + 7 + Math.floor(random() * 18), 2, 4);
           if (roll > 0.86) this.flower(graphics, worldX + 8 + random() * 16, worldY + 8 + random() * 16, random);
         } else if (biome === 1 && roll > 0.45) {

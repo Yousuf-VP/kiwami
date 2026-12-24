@@ -1,0 +1,78 @@
+name: Extract WILDLAST art pack
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-wildlast-pack.yml"
+      - "KIWAMI/assets/wildlast-pixel-art-pack.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Safely extract WILDLAST assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("KIWAMI/assets/wildlast-pixel-art-pack.zip")
+          target = Path("KIWAMI/wildlast/assets/pack")
+          if not archive.is_file():
+              raise SystemExit(f"Missing archive: {archive}")
+
+          if target.exists():
+              shutil.rmtree(target)
+          target.mkdir(parents=True)
+
+          with ZipFile(archive) as zf:
+              entries = []
+              for info in zf.infolist():
+                  path = PurePosixPath(info.filename)
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Unsafe ZIP entry: {info.filename}")
+                  if info.is_dir() or mode == 0o120000 or "__MACOSX" in path.parts:
+                      continue
+                  entries.append((info, path))
+
+              roots = {p.parts[0] for _, p in entries if p.parts}
+              strip_root = len(roots) == 1 and all(len(p.parts) > 1 for _, p in entries)
+              for info, path in entries:
+                  parts = path.parts[1:] if strip_root else path.parts
+                  if not parts:
+                      continue
+                  out = target.joinpath(*parts)
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info) as src, out.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+
+          files = sorted(p for p in target.rglob("*") if p.is_file())
+          if not files:
+              raise SystemExit("The WILDLAST archive contained no regular files.")
+          print(f"Extracted {len(files)} files into {target}")
+          for file in files:
+              print(file.as_posix())
+          PY
+
+      - name: Commit extracted assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add KIWAMI/wildlast/assets/pack
+          if git diff --cached --quiet; then
+            echo "No extracted asset changes."
+          else
+            git commit -m "Extract WILDLAST pixel art pack"
+            git push
+          fi

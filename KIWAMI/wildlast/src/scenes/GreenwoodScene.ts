@@ -121,17 +121,46 @@ export class GreenwoodScene extends Phaser.Scene {
       for (let frame = 0; frame < 3; frame++) {
         const g = this.make.graphics({ x: 0, y: 0 });
         const bob = frame === 1 ? 1 : frame === 2 ? -1 : 0;
-        // Chunky 16-bit-inspired explorer sprite, drawn on a strict pixel grid.
-        g.fillStyle(0x263324, 1).fillRect(7, 32 + bob, 18, 5);
-        g.fillStyle(config.dark, 1).fillRect(8, 19 + bob, 16, 14);
-        g.fillStyle(config.color, 1).fillRect(7, 18 + bob, 18, 12);
-        g.fillStyle(0xf0c99d, 1).fillRect(9, 5 + bob, 14, 13);
-        g.fillStyle(0x49392d, 1).fillRect(8, 3 + bob, 16, 6);
-        g.fillStyle(0x2b3029, 1).fillRect(7, 7 + bob, 3, 7).fillRect(22, 7 + bob, 3, 7);
-        g.fillStyle(0xffffff, 1).fillRect(12, 10 + bob, 2, 2).fillRect(19, 10 + bob, 2, 2);
-        g.fillStyle(0x49392d, 1).fillRect(13, 14 + bob, 6, 1);
-        g.fillStyle(config.dark, 1).fillRect(8, 31 + bob, 7, frame === 1 ? 5 : 4).fillRect(18, 31 + bob, 7, frame === 2 ? 5 : 4);
-        g.fillStyle(0xe8d8b4, 1).fillRect(5, 20 + bob, 3, 8).fillRect(24, 20 + bob, 3, 8);
+        // Layered 32x40 pixel explorer: shadow, boots, pack, tunic, belt, arms and face.
+        g.fillStyle(0x17251d, 0.38).fillRect(5, 35 + bob, 23, 3);
+        g.fillStyle(0x302b27, 1).fillRect(8, 31 + bob, 7, 7).fillRect(19, 31 + bob, 7, 7);
+        g.fillStyle(0x796247, 1).fillRect(8, 35 + bob, 8, 3).fillRect(18, 35 + bob, 8, 3);
+        g.fillStyle(0x3b3028, 1).fillRect(7, 33 + bob, 10, 2).fillRect(17, 33 + bob, 10, 2);
+        // Backpack and shoulder straps.
+        g.fillStyle(0x493b2b, 1).fillRect(5, 19 + bob, 6, 13);
+        g.fillStyle(0x8a6945, 1).fillRect(6, 21 + bob, 3, 8);
+        g.fillStyle(0x2a352d, 1).fillRect(9, 18 + bob, 14, 16);
+        // Tunic silhouette with shaded sides and a bright centre panel.
+        g.fillStyle(0x26352d, 1).fillRect(8, 17 + bob, 17, 17);
+        g.fillStyle(config.dark, 1).fillRect(9, 18 + bob, 15, 15);
+        g.fillStyle(config.color, 1).fillRect(11, 19 + bob, 11, 11);
+        g.fillStyle(0xffffff, 0.15).fillRect(12, 20 + bob, 3, 8);
+        // Arms and gloves.
+        g.fillStyle(0x3a3029, 1).fillRect(5, 21 + bob, 5, 10).fillRect(23, 21 + bob, 5, 10);
+        g.fillStyle(0xe2b58b, 1).fillRect(5, 28 + bob, 5, 4).fillRect(23, 28 + bob, 5, 4);
+        // Belt, buckle and small utility pouch.
+        g.fillStyle(0x463629, 1).fillRect(10, 29 + bob, 14, 3);
+        g.fillStyle(0xd7bd7b, 1).fillRect(15, 29 + bob, 4, 3);
+        g.fillStyle(0x765238, 1).fillRect(22, 27 + bob, 4, 5);
+        // Neck and face.
+        g.fillStyle(0xc58e68, 1).fillRect(13, 14 + bob, 8, 6);
+        g.fillStyle(0xf0c99d, 1).fillRect(10, 6 + bob, 14, 12);
+        g.fillStyle(0xd9a77e, 1).fillRect(11, 14 + bob, 12, 4);
+        // Hair silhouette; player variants get distinct headgear accents.
+        g.fillStyle(0x49392d, 1).fillRect(9, 4 + bob, 16, 6).fillRect(8, 7 + bob, 3, 8).fillRect(23, 7 + bob, 3, 7);
+        g.fillStyle(index === 1 ? 0x344a37 : index === 2 ? 0x39495b : index === 3 ? 0x5b4540 : 0x75513a, 1);
+        g.fillRect(11, 3 + bob, 12, 3);
+        if (index === 0) g.fillRect(8, 4 + bob, 5, 3);
+        if (index === 1) g.fillRect(19, 2 + bob, 6, 4);
+        if (index === 2) g.fillRect(9, 2 + bob, 14, 2);
+        if (index === 3) g.fillRect(12, 2 + bob, 8, 2);
+        // Face details and a small scarf/neck trim.
+        g.fillStyle(0x302d29, 1).fillRect(13, 10 + bob, 2, 2).fillRect(19, 10 + bob, 2, 2);
+        g.fillStyle(0xffffff, 0.9).fillRect(13, 10 + bob, 1, 1).fillRect(19, 10 + bob, 1, 1);
+        g.fillStyle(config.dark, 1).fillRect(13, 16 + bob, 8, 2);
+        g.fillStyle(config.color, 1).fillRect(14, 17 + bob, 6, 2);
+        // Crisp outline pixels improve readability at small viewport sizes.
+        g.fillStyle(0x202a24, 1).fillRect(8, 18 + bob, 2, 13).fillRect(24, 18 + bob, 2, 13);
         g.generateTexture(`player-${index}-${frame}`, 32, 40);
         g.destroy();
       }

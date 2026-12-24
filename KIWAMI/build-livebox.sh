@@ -59,3 +59,12 @@ if [ -f dist/assets/liveboxin.jpg ]; then mkdir -p assets && cp dist/assets/live
 if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi
 if [ -d dist/Gloves ]; then mkdir -p Gloves && cp -R dist/Gloves/. Gloves/; fi
 if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/GloveThumbnails/. GloveThumbnails/; fi
+
+# Build WILDLAST as a deployable static game at /wildlast/ as well as LIVEBOX.
+cd ..
+cd wildlast
+npm install
+npm run build
+# Publish Vite's compiled HTML, JavaScript, CSS, and assets into the /wildlast route.
+cp -R dist/. .
+echo "[WILDLAST] Vite production build copied to KIWAMI/wildlast/ for /wildlast/ hosting."

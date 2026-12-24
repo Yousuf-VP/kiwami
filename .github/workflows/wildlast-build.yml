@@ -18,6 +18,45 @@ jobs:
         working-directory: KIWAMI/wildlast
     steps:
       - uses: actions/checkout@v4
+      - name: Extract WILDLAST pixel art pack
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("KIWAMI/wildlast/assets/wildlast-pixel-art-pack.zip")
+          target = Path("KIWAMI/wildlast/public/assets/pack")
+          if not archive.is_file():
+              raise SystemExit(f"Missing WILDLAST asset pack: {archive}")
+          if target.exists():
+              shutil.rmtree(target)
+          target.mkdir(parents=True)
+          with ZipFile(archive) as zf:
+              entries = []
+              for info in zf.infolist():
+                  path = PurePosixPath(info.filename)
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Unsafe ZIP entry: {info.filename}")
+                  if info.is_dir() or mode == 0o120000 or "__MACOSX" in path.parts:
+                      continue
+                  entries.append((info, path))
+              roots = {p.parts[0] for _, p in entries if p.parts}
+              strip_root = len(roots) == 1 and all(len(p.parts) > 1 for _, p in entries)
+              for info, path in entries:
+                  parts = path.parts[1:] if strip_root else path.parts
+                  if not parts:
+                      continue
+                  out = target.joinpath(*parts)
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info) as src, out.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+          files = [p for p in target.rglob("*") if p.is_file()]
+          if not files:
+              raise SystemExit("WILDLAST asset pack extracted no files.")
+          print(f"Extracted {len(files)} WILDLAST assets.")
+          PY
       - uses: actions/setup-node@v4
         with:
           node-version: 22

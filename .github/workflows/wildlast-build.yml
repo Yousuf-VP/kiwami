@@ -56,6 +56,8 @@ jobs:
           if not files:
               raise SystemExit("WILDLAST asset pack extracted no files.")
           print(f"Extracted {len(files)} WILDLAST assets.")
+          for file in sorted(files):
+              print(file.relative_to(target).as_posix())
           PY
       - uses: actions/setup-node@v4
         with:

@@ -58,6 +58,7 @@ jobs:
           print(f"Extracted {len(files)} WILDLAST assets.")
           for file in sorted(files):
               print(file.relative_to(target).as_posix())
+          print("WILDLAST_PACK_FILE_LIST_END")
           PY
       - uses: actions/setup-node@v4
         with:

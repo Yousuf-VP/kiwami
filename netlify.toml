@@ -1,4 +1,30 @@
 "$schema" = "https://open-api.netlify.com/netlify.schema.json"
 
 [build]
+  command = "cd KIWAMI/wildlast && npm install && npm run build"
   publish = "KIWAMI"
+
+# Serve the compiled Vite app at /wildlast/ while keeping the KIWAMI site root intact.
+[[redirects]]
+  from = "/wildlast"
+  to = "/wildlast/dist/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/wildlast/"
+  to = "/wildlast/dist/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/wildlast/assets/*"
+  to = "/wildlast/dist/assets/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/wildlast/*"
+  to = "/wildlast/dist/:splat"
+  status = 200
+  force = true

@@ -82,12 +82,6 @@ export class GreenwoodScene extends Phaser.Scene {
   };
   private hashSeed(seed:string):number { let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0 || 1; }
   private rand():number { let t=this.randomState+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
-  private onWorldStart = (event: Event): void => {
-    const seed = (event as CustomEvent<{seed:string}>).detail?.seed || "WILDLAST";
-    this.scene.restart({ seed });
-  };
-  private hashSeed(seed:string):number { let h=2166136261; for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0 || 1; }
-  private rand():number { let t=this.randomState+=0x6D2B79F5; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }
 
   update(_time: number, delta: number): void {
     this.players.forEach((player, index) => {
@@ -104,8 +98,6 @@ export class GreenwoodScene extends Phaser.Scene {
       } else player.anims.play(`idle-${index}`, true);
     });
     this.cameraManager.update(this.players.map((player) => ({ x: player.x, y: player.y })), delta);
-    this.dayClock += delta;
-    if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
     this.dayClock += delta;
     if (this.lighting) this.lighting.setAlpha(0.12 + (0.5 + 0.5 * Math.sin(this.dayClock / 18000)) * 0.22);
     this.worldLabel.setText(`GREENWOOD  /  ${this.cameraManager.getGroupCount()} CAMERA GROUP${this.cameraManager.getGroupCount() === 1 ? "" : "S"}`);
@@ -183,7 +175,6 @@ export class GreenwoodScene extends Phaser.Scene {
     bg.fillStyle(0xffdc94, 1).fillRect(1452, 1208, 6, 20);
 
     // Distant mountain/cliff boundary makes the generated world feel large but finite.
-    bg.fillStyle(0x27372d,1).fillRect(0,0,this.worldWidth,34).fillRect(0,this.worldHeight-34,this.worldWidth,34).fillRect(0,0,34,this.worldHeight).fillRect(this.worldWidth-34,0,34,this.worldHeight);
     bg.fillStyle(0x27372d,1).fillRect(0,0,this.worldWidth,34).fillRect(0,this.worldHeight-34,this.worldWidth,34).fillRect(0,0,34,this.worldHeight).fillRect(this.worldWidth-34,0,34,this.worldHeight);
     const trees: [number, number][] = [
       [280, 300], [430, 380], [680, 260], [970, 300], [1280, 260], [1510, 410],

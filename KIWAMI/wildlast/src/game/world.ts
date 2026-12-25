@@ -83,10 +83,35 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
   };
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
     const k=y*MW+x;
-    if(wet[k]) water[k]=cornerMask(wet,x,y) || 15;
+    if(wet[k]) water[k]=cornerMask(wet,x,y);
     if(high[k] || cornerMask(high,x,y)) cliff[k]=cornerMask(high,x,y);
   }
-  const start={x:Math.floor(MW/2)*TS+TS/2,y:Math.floor(MH/2)*TS+TS/2};
+
+  // Find a genuinely walkable starting tile, then reserve a clear camp area.
+  // Spawn safety is applied after terrain masks so no cliff/water mask can
+  // accidentally leave the player standing on an elevated or blocked tile.
+  const cx=Math.floor(MW/2), cy=Math.floor(MH/2);
+  let sx=cx, sy=cy, best=Infinity;
+  for(let radius=0;radius<24;radius++){
+    for(let oy=-radius;oy<=radius;oy++) for(let ox=-radius;ox<=radius;ox++){
+      if(Math.max(Math.abs(ox),Math.abs(oy))!==radius) continue;
+      const tx=cx+ox, ty=cy+oy;
+      if(tx<5||ty<5||tx>=MW-5||ty>=MH-5) continue;
+      const k=ty*MW+tx;
+      if(water[k]!==0 || cliff[k]!==0) continue;
+      const score=ox*ox+oy*oy;
+      if(score<best){best=score;sx=tx;sy=ty;}
+    }
+    if(best<Infinity) break;
+  }
+  for(let oy=-3;oy<=3;oy++) for(let ox=-3;ox<=3;ox++){
+    const tx=sx+ox, ty=sy+oy;
+    if(tx<0||ty<0||tx>=MW||ty>=MH) continue;
+    const k=ty*MW+tx;
+    water[k]=0;
+    cliff[k]=0;
+  }
+  const start={x:sx*TS+TS/2,y:sy*TS+TS/2};
   const world:World={water,path,road,cliff,ground,biomes,bridges:new Set(),props:[],spawns:[],start};
   const taken:{x:number;y:number;r:number}[]=[];
   const put=(group:string,id:string,x:number,y:number,kind:Placed["kind"]="prop",r=22)=>{

@@ -29,7 +29,14 @@ const mulberry = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World {
+export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World {
+  // Put the selected starting biome in the central region where the player spawns.
+  // Keep every biome represented by swapping region assignments, not replacing one.
+  const biomeGrid = [...BIOME_GRID];
+  const selectedRegion = biomeGrid.indexOf(startingBiome);
+  if (selectedRegion >= 0 && selectedRegion !== 4) {
+    [biomeGrid[4], biomeGrid[selectedRegion]] = [biomeGrid[selectedRegion], biomeGrid[4]];
+  }
   const rand = mulberry(seed);
   const noiseGrid = Array.from({ length: 4096 }, () => rand());
   const noise = (x: number, y: number, scale: number) => {
@@ -44,7 +51,7 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
     const wy = y + (noise(x + 190, y + 630, 15) - 0.5) * 10;
     const bx = Math.max(0, Math.min(2, Math.floor(wx / REGION)));
     const by = Math.max(0, Math.min(2, Math.floor(wy / REGION)));
-    return BIOME_GRID[by * 3 + bx];
+    return biomeGrid[by * 3 + bx];
   };
   const size=MW*MH;
   const CW=MW+1, CH=MH+1;
@@ -122,7 +129,7 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
     return !taken.some(t=>Math.hypot(t.x-x,t.y-y)<t.r+r);
   };
   for(let rz=0;rz<3;rz++) for(let rx=0;rx<3;rx++){
-    const biome=BIOME_GRID[rz*3+rx], entries=Object.entries(propGroups[biome]??{});
+    const biome=biomeGrid[rz*3+rx], entries=Object.entries(propGroups[biome]??{});
     const pick=(test:(id:string,p:(typeof entries)[number][1])=>boolean)=>entries.filter(([id,p])=>test(id,p)).map(([id])=>id);
     const scatter=(count:number,ids:string[],radius:number,kind:Placed["kind"]="prop")=>{
       if(!ids.length)return;

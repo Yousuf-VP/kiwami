@@ -47,7 +47,7 @@ export class WorldScene extends Phaser.Scene {
   private objs: Obj[] = [];
   private buckets = new Map<string, Obj[]>();
   private water!: Phaser.Tilemaps.TilemapLayer;
-  private waterTiles: { x: number; y: number; mask: number }[] = [];
+  private waterTiles: { x: number; y: number; mask: number; firstgid: number }[] = [];
   private waterFrame = 0;
   private weather: { sprite: Phaser.GameObjects.TileSprite; frames: number; fps: number; vx: number }[] = [];
   private fires: Phaser.GameObjects.GameObject[] = [];
@@ -110,36 +110,39 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- world ----------
   private buildTiles() {
-    const { biome } = this.opts;
     const map = this.make.tilemap({ tileWidth: TS, tileHeight: TS, width: MW, height: MH });
-    const terrain = map.addTilesetImage("t", `${biome}-terrain`, TS, TS, 0, 0, 0)!;
-    const water = map.addTilesetImage("w", `${biome}-water`, TS, TS, 0, 0, 100)!;
-    const ground = map.createBlankLayer("ground", terrain)!.setDepth(-30);
-    const over = map.createBlankLayer("over", terrain)!.setDepth(-20);
-    this.water = map.createBlankLayer("water", water)!.setDepth(-25);
-    for (let y = 0; y < MH; y++)
-      for (let x = 0; x < MW; x++) {
-        const k = y * MW + x, w = this.world.water[k];
-        ground.putTileAt(this.world.ground[k], x, y);
-        if (w) {
-          this.water.putTileAt(100 + w, x, y);
-          this.waterTiles.push({ x, y, mask: w });
-        }
-        const { road, path, cliff } = this.world;
-        if (w) continue;
-        if (road[k]) over.putTileAt(24 + (road[k] | path[k]), x, y);
-        else if (path[k]) over.putTileAt(8 + path[k], x, y);
-        else if (cliff[k]) over.putTileAt(40 + cliff[k], x, y);
+    const biomeIds: BiomeId[] = ["greenwood", "frostpeak", "sunken-sands", "hollow-marsh", "forgotten-kingdom"];
+    const terrain = new Map<BiomeId, number>();
+    const waterSets = new Map<BiomeId, number>();
+    const all: Phaser.Tilemaps.Tileset[] = [];
+    for (let i = 0; i < biomeIds.length; i++) {
+      const id = biomeIds[i], tgid = 1 + i * 256, wgid = 2049 + i * 256;
+      const t = map.addTilesetImage(`t-${id}`, `${id}-terrain`, TS, TS, 0, 0, tgid)!;
+      const w = map.addTilesetImage(`w-${id}`, `${id}-water`, TS, TS, 0, 0, wgid)!;
+      terrain.set(id, tgid); waterSets.set(id, wgid); all.push(t, w);
+    }
+    const ground = map.createBlankLayer("ground", all)!.setDepth(-30);
+    const over = map.createBlankLayer("over", all)!.setDepth(-20);
+    this.water = map.createBlankLayer("water", all)!.setDepth(-25);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      const k = y * MW + x, biome = this.world.biomes[k];
+      const tg = terrain.get(biome)!, wg = waterSets.get(biome)!, w = this.world.water[k];
+      ground.putTileAt(tg + this.world.ground[k], x, y);
+      if (w) {
+        this.water.putTileAt(wg + 100 + w, x, y);
+        this.waterTiles.push({ x, y, mask: w, firstgid: wg });
       }
-    this.time.addEvent({
-      delay: 200, loop: true,
-      callback: () => {
-        this.waterFrame = (this.waterFrame + 1) % 4;
-        for (const t of this.waterTiles) this.water.getTileAt(t.x, t.y).index = 100 + this.waterFrame * 16 + t.mask;
-      },
-    });
+      if (w) continue;
+      const { road, path, cliff } = this.world;
+      if (road[k]) over.putTileAt(tg + 24 + (road[k] | path[k]), x, y);
+      else if (path[k]) over.putTileAt(tg + 8 + path[k], x, y);
+      else if (cliff[k]) over.putTileAt(tg + 40 + cliff[k], x, y);
+    }
+    this.time.addEvent({ delay: 200, loop: true, callback: () => {
+      this.waterFrame = (this.waterFrame + 1) % 4;
+      for (const t of this.waterTiles) this.water.getTileAt(t.x, t.y)!.index = t.firstgid + 100 + this.waterFrame * 16 + t.mask;
+    }});
   }
-
   private addObject(group: string, id: string, x: number, y: number, kind: string): Obj {
     const def = propGroups[group][id];
     const ox = def.anchor.x, oy = def.anchor.y;
@@ -180,7 +183,7 @@ export class WorldScene extends Phaser.Scene {
     const tx = Math.floor(x / TS), ty = Math.floor(y / TS), k = ty * MW + tx;
     const u = x / TS - tx, v = y / TS - ty;
     const inside = (m: number) => ((m & 1 ? 1 - u : 0) + (m & 2 ? u : 0)) * (1 - v) + ((m & 4 ? 1 - u : 0) + (m & 8 ? u : 0)) * v > 0.5;
-    if (this.opts.biome !== "frostpeak" && !this.world.bridges.has(k) && inside(this.world.water[k])) return true;
+    if (!this.world.bridges.has(k) && inside(this.world.water[k])) return true;
     if (inside(this.world.cliff[k])) return true;
     for (const o of this.buckets.get(`${Math.floor(x / 128)},${Math.floor(y / 128)}`) ?? []) if (!o.gone && o.solid?.contains(x, y)) return true;
     return false;

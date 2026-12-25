@@ -3,6 +3,14 @@ import { BiomeId, characters, creatures, propGroups, Prop, registerPack } from "
 import { generate, MH, MW, TS, World } from "./world";
 
 export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean }[]; message: string };
+export const CRAFT_RECIPES = [
+  { id: "plank", name: "Wooden Planks", result: "plank", amount: 2, cost: { wood: 3 }, detail: "Cut timber into building planks." },
+  { id: "rope", name: "Rope", result: "rope", amount: 1, cost: { fiber: 2 }, detail: "Twist plant fibers into strong rope." },
+  { id: "torch", name: "Torch", result: "torch", amount: 1, cost: { wood: 2, fiber: 1 }, detail: "A portable light for dark paths." },
+  { id: "axe", name: "Stone Axe", result: "axe", amount: 1, cost: { wood: 2, stone: 2 }, detail: "A useful tool for gathering." },
+  { id: "pickaxe", name: "Pickaxe", result: "pickaxe", amount: 1, cost: { wood: 2, stone: 3 }, detail: "A sturdy tool for mining." },
+  { id: "health-draught", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
+] as const;
 export type SceneOptions = {
   biome: BiomeId; heroes: string[]; night: boolean; preview?: boolean;
   images: Map<string, HTMLImageElement>; onHud: (h: Hud) => void;
@@ -85,7 +93,7 @@ export class WorldScene extends Phaser.Scene {
       const px = Phaser.Math.Between(12, MW - 12) * TS;
       const py = Phaser.Math.Between(12, MH - 12) * TS;
       this.cameras.main.centerOn(px, py);
-      this.cameras.main.setZoom(2);
+      this.cameras.main.setZoom(0.72);
     } else {
       this.cameras.main.centerOn(this.world.start.x, this.world.start.y);
     }

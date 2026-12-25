@@ -489,6 +489,10 @@ export class WorldScene extends Phaser.Scene {
 
   private addAmbience() {
     const { biome } = this.opts;
+    // A scene can be recreated when returning from the menu or changing regions.
+    // Always clear any previously registered overlay before installing this biome's weather.
+    for (const layer of this.weather) layer.sprite.destroy();
+    this.weather = [];
     const fire = this.objs.find((o) => o.id === "campfire")!;
     const flame = this.add.sprite(fire.x, fire.y + 1, "fx-fire").setOrigin(0.5, 41 / 48).setDepth(fire.y + 1).play("fx-fire-play");
     const smoke = this.add.sprite(fire.x, fire.y - 36, "fx-smoke").setDepth(fire.y + 2).setAlpha(0.7).play("fx-smoke-play");
@@ -501,7 +505,8 @@ export class WorldScene extends Phaser.Scene {
       const sprite = this.add.tileSprite(0, 0, 64, 64, `fx-${name}`, 0).setOrigin(0).setAlpha(alpha).setDepth(95000);
       this.weather.push({ sprite, frames, fps, vx });
     };
-    if (biome === "frostpeak") layer("snow", 0.9, 8, 8, 6);
+    // Snow is exclusive to Frostpeak. Never attach the snow overlay to other regions.
+    if (biome === "frostpeak") layer("snow", 0.72, 8, 8, 6);
     if (biome === "hollow-marsh") { layer("fog", 0.5, 0, 1, 9); layer("rain", 0.55, 14, 4); }
     if (biome === "forgotten-kingdom") layer("fog", 0.35, 0, 1, 6);
 

@@ -56,6 +56,9 @@ export class WorldScene extends Phaser.Scene {
   private message = "";
   private messageUntil = 0;
   private hudAt = 0;
+  private dayCycleStart = 0;
+  private readonly dayCycleDuration = 240000; // one full in-game day in four real minutes
+  private nightLevel = 0;
 
   constructor(opts: SceneOptions) {
     super("world");
@@ -536,19 +539,55 @@ export class WorldScene extends Phaser.Scene {
       },
     });
 
-    this.dark = this.add.rectangle(0, 0, MW * TS, MH * TS, 0x14163c, 0.62).setOrigin(0).setDepth(90000);
+    this.dark = this.add.rectangle(0, 0, MW * TS, MH * TS, 0x14163c, 0).setOrigin(0).setDepth(90000);
     // soft lights around buildings at night
     for (const o of this.objs.filter((o) => o.def.file?.includes("/buildings/")).slice(0, 4))
       this.glows.push(this.add.sprite(o.x, o.y - 20, "fx-campfire-light").setDepth(90001).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).play("fx-campfire-light-play"));
   }
 
   setNight(on: boolean) {
+    // The menu's Day/Night choice selects the starting time; the world then
+    // continues through a complete 24-hour cycle instead of staying fixed.
     this.opts.night = on;
-    this.dark?.setVisible(on);
-    this.glows.forEach((g, i) => (i > 0 ? g.setVisible(on) : g.setAlpha(on ? 1 : this.opts.biome === "frostpeak" || this.opts.biome === "sunken-sands" ? 0.12 : 0.25)));
+    const startHour = on ? 21 : 9;
+    this.dayCycleStart = this.time.now - (startHour / 24) * this.dayCycleDuration;
+    this.updateDayNight(this.time.now);
+  }
+
+  private updateDayNight(time: number) {
+    if (!this.dark) return;
+    const phase = ((time - this.dayCycleStart) % this.dayCycleDuration + this.dayCycleDuration) % this.dayCycleDuration / this.dayCycleDuration;
+    const hour = phase * 24;
+    const stops = [
+      { h: 0, color: 0x101b42, alpha: 0.62 },
+      { h: 5, color: 0x26365a, alpha: 0.48 },
+      { h: 7, color: 0xd18a62, alpha: 0.20 },
+      { h: 9, color: 0xffffff, alpha: 0.00 },
+      { h: 16, color: 0xffffff, alpha: 0.00 },
+      { h: 18, color: 0xd98758, alpha: 0.18 },
+      { h: 20, color: 0x29345f, alpha: 0.48 },
+      { h: 24, color: 0x101b42, alpha: 0.62 },
+    ];
+    let a = stops[0], b = stops[stops.length - 1];
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (hour >= stops[i].h && hour <= stops[i + 1].h) { a = stops[i]; b = stops[i + 1]; break; }
+    }
+    const t = Phaser.Math.Clamp((hour - a.h) / Math.max(0.001, b.h - a.h), 0, 1);
+    const color = Phaser.Display.Color.Interpolate.ColorWithColor(
+      Phaser.Display.Color.IntegerToColor(a.color),
+      Phaser.Display.Color.IntegerToColor(b.color), 1, t
+    );
+    const tint = Phaser.Display.Color.GetColor(color.r, color.g, color.b);
+    this.nightLevel = Phaser.Math.Linear(a.alpha, b.alpha, t);
+    this.dark.setFillStyle(tint, this.nightLevel).setVisible(this.nightLevel > 0.005);
+    this.glows.forEach((g, i) => {
+      if (i === 0) g.setVisible(true).setAlpha(Phaser.Math.Clamp(0.18 + this.nightLevel * 1.3, 0.18, 1));
+      else g.setVisible(this.nightLevel > 0.08).setAlpha(Phaser.Math.Clamp(this.nightLevel * 1.35, 0, 0.9));
+    });
   }
 
   update(time: number, delta: number) {
+    this.updateDayNight(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
     this.pressed.clear();

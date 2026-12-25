@@ -1,19 +1,26 @@
-/** Small seeded demo world built from the corner-Wang tilesets. */
+/** Seeded, seamless continental world split into distinct biome regions. */
 import { BiomeId, creatures, propGroups } from "./pack";
 
 export const TS = 32;
-// A compact 3×3 island: each region is a 16×16 tile sector.
-export const MW = 48;
-export const MH = 48;
+export const REGION = 48;
+export const MW = REGION * 3;
+export const MH = REGION * 3;
 
 export type Placed = { group: string; id: string; x: number; y: number; kind: "prop" | "tree" | "tuft" };
 export type World = {
   water: number[]; path: number[]; road: number[]; cliff: number[]; ground: number[];
+  biomes: BiomeId[];
   bridges: Set<number>;
   props: Placed[];
   spawns: { id: string; x: number; y: number }[];
   start: { x: number; y: number };
 };
+
+const BIOME_GRID: BiomeId[] = [
+  "frostpeak", "greenwood", "forgotten-kingdom",
+  "sunken-sands", "greenwood", "hollow-marsh",
+  "sunken-sands", "forgotten-kingdom", "hollow-marsh",
+];
 
 const mulberry = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -22,122 +29,68 @@ const mulberry = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-export function generate(biome: BiomeId, seed = 7): World {
-  const rand = mulberry(seed + biome.length * 131);
-  const CW = MW + 1;
-  const grid = () => new Array<boolean>(CW * (MH + 1)).fill(false);
-  const water = grid(), path = grid(), road = grid(), cliff = grid();
-  const sx = 24, sy = 24;
-
-  const noiseGrid = Array.from({ length: 400 }, () => rand());
-  const noise = (x: number, y: number, s: number) => {
-    const gx = x / s, gy = y / s, x0 = Math.floor(gx), y0 = Math.floor(gy);
-    const tx = gx - x0, ty = gy - y0;
-    const v = (i: number, j: number) => noiseGrid[(i * 37 + j * 101) % 400];
-    return (v(x0, y0) * (1 - tx) + v(x0 + 1, y0) * tx) * (1 - ty) + (v(x0, y0 + 1) * (1 - tx) + v(x0 + 1, y0 + 1) * tx) * ty;
+export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World {
+  const rand = mulberry(seed);
+  const noiseGrid = Array.from({ length: 4096 }, () => rand());
+  const noise = (x: number, y: number, scale: number) => {
+    const gx=x/scale, gy=y/scale, x0=Math.floor(gx), y0=Math.floor(gy), tx=gx-x0, ty=gy-y0;
+    const v=(i:number,j:number)=>noiseGrid[((i*73+j*151)%noiseGrid.length+noiseGrid.length)%noiseGrid.length];
+    return (v(x0,y0)*(1-tx)+v(x0+1,y0)*tx)*(1-ty)+(v(x0,y0+1)*(1-tx)+v(x0+1,y0+1)*tx)*ty;
   };
-
-  const pond = biome === "hollow-marsh" ? 0.965 : biome === "sunken-sands" ? 0.985 : 0.975;
-  const roadY = (x: number) => Math.round(sy + 1 + Math.sin(x / 7) * 2);
-  const set = (g: boolean[], x: number, y: number) => {
-    if (x >= 0 && y >= 0 && x <= MW && y <= MH) g[y * CW + x] = true;
+  const biomeAt = (x:number,y:number):BiomeId => BIOME_GRID[Math.min(2,Math.floor(y/REGION))*3+Math.min(2,Math.floor(x/REGION))];
+  const size=MW*MH;
+  const water=new Array<number>(size).fill(0), path=new Array<number>(size).fill(0), road=new Array<number>(size).fill(0), cliff=new Array<number>(size).fill(0);
+  const ground=new Array<number>(size), biomes=new Array<BiomeId>(size);
+  const land=(x:number,y:number) => {
+    const dx=(x-MW/2)/(MW*0.49), dy=(y-MH/2)/(MH*0.49);
+    const coast=Math.sqrt(dx*dx+dy*dy);
+    return coast < 0.91 + (noise(x+81,y+33,13)-0.5)*0.18;
   };
-  // A clear ocean ring surrounds the playable landmass. The irregular edge
-  // gives the shoreline a natural pixel-art silhouette instead of a square map.
-  const islandRadius = 20.5;
-  for (let y = 0; y <= MH; y++)
-    for (let x = 0; x <= MW; x++) {
-      const dx = x - sx, dy = y - sy;
-      const edgeNoise = (noise(x + 83, y + 29, 3) - 0.5) * 2.2;
-      const outsideIsland = Math.hypot(dx, dy) > islandRadius + edgeNoise;
-      const inlandPond = noise(x, y, 6) > pond && Math.hypot(dx, dy) > 10;
-      if (outsideIsland || inlandPond) set(water, x, y);
-    }
-  // Open natural ground: no roads, trails or paved footpaths.
-  const near = (g: boolean[], x: number, y: number, r: number) => {
-    for (let j = -r; j <= r; j++)
-      for (let i = -r; i <= r; i++) if (g[(y + j) * CW + x + i]) return true;
-    return false;
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    const k=y*MW+x, biome=biomeAt(x,y); biomes[k]=biome;
+    const inlandLake=noise(x+210,y+90,11)>(biome==="hollow-marsh"?0.78:0.91) && noise(x,y,4)>0.48;
+    const river=Math.abs(x-(MW*0.5+Math.sin(y/17)*13+Math.sin(y/7)*3))<1.05 && y>8 && y<MH-8;
+    if(!land(x,y)||inlandLake||river) water[k]=15;
+    const n=noise(x+30,y+70,4);
+    ground[k]=biome==="frostpeak" ? (n>.7?3:1) : biome==="sunken-sands" ? (n>.72?5:0) : biome==="hollow-marsh" ? (n>.72?4:2) : Math.floor(n*4);
+    if(land(x,y)&&noise(x+5,y+9,7)>.82) cliff[k]=15;
+  }
+  const start={x:Math.floor(MW*1.5)*TS,y:Math.floor(MH*1.5)*TS};
+  const world:World={water,path,road,cliff,ground,biomes,bridges:new Set(),props:[],spawns:[],start};
+  const taken:{x:number;y:number;r:number}[]=[];
+  const put=(group:string,id:string,x:number,y:number,kind:Placed["kind"]="prop",r=22)=>{
+    if(!propGroups[group]?.[id]) return;
+    world.props.push({group,id,x:Math.round(x),y:Math.round(y),kind}); taken.push({x,y,r});
   };
-  for (let y = 2; y < MH - 1; y++)
-    for (let x = 2; x < MW - 1; x++)
-      if (noise(x + 50, y + 50, 5) > 0.7 && Math.hypot(x - sx, y - sy) > 12 && !near(water, x, y, 2) && !near(path, x, y, 2)) set(cliff, x, y);
-
-  const masks = (g: boolean[]) => {
-    const out: number[] = [];
-    for (let y = 0; y < MH; y++)
-      for (let x = 0; x < MW; x++)
-        out.push((g[y * CW + x] ? 1 : 0) | (g[y * CW + x + 1] ? 2 : 0) | (g[(y + 1) * CW + x] ? 4 : 0) | (g[(y + 1) * CW + x + 1] ? 8 : 0));
-    return out;
+  put("structures","campfire",start.x,start.y+54,"prop",40);
+  const isFree=(x:number,y:number,r:number)=>{
+    const tx=Math.floor(x/TS),ty=Math.floor(y/TS),k=ty*MW+tx;
+    if(tx<2||ty<2||tx>=MW-2||ty>=MH-2||water[k]||cliff[k]) return false;
+    if(Math.hypot(x-start.x,y-start.y)<145) return false;
+    return !taken.some(t=>Math.hypot(t.x-x,t.y-y)<t.r+r);
   };
-  const world: World = {
-    water: masks(water), path: masks(path), road: masks(road), cliff: masks(cliff),
-    ground: Array.from({ length: MW * MH }, () => (rand() < 0.86 ? Math.floor(rand() * 4) : 4 + Math.floor(rand() * 4))),
-    bridges: new Set(),
-    props: [], spawns: [],
-    start: { x: sx * TS, y: (sy + 3) * TS },
-  };
-  // The island is surrounded by ocean; no river crossing is needed in this first playable slice.
-
-  // ---------- solitary campfire ----------
-  // Keep the island natural and open: the campfire is the only placed structure.
-  const taken: { x: number; y: number; r: number }[] = [];
-  const put = (group: string, id: string, tx: number, ty: number, kind: Placed["kind"] = "prop", r = 30) => {
-    if (!propGroups[group]?.[id]) return;
-    world.props.push({ group, id, x: Math.round(tx * TS), y: Math.round(ty * TS), kind });
-    taken.push({ x: tx * TS, y: ty * TS, r });
-  };
-  put("structures", "campfire", 24, 29.5, "prop", 34);
-
-  const free = (x: number, y: number, r: number) => {
-    const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
-    for (let j = -1; j <= 1; j++)
-      for (let i = -1; i <= 1; i++) {
-        const k = (ty + j) * MW + tx + i;
-        if (world.water[k] || world.path[k] || world.road[k] || world.cliff[k]) return false;
+  for(let rz=0;rz<3;rz++) for(let rx=0;rx<3;rx++){
+    const biome=BIOME_GRID[rz*3+rx], entries=Object.entries(propGroups[biome]??{});
+    const pick=(test:(id:string,p:(typeof entries)[number][1])=>boolean)=>entries.filter(([id,p])=>test(id,p)).map(([id])=>id);
+    const scatter=(count:number,ids:string[],radius:number,kind:Placed["kind"]="prop")=>{
+      if(!ids.length)return;
+      for(let n=0,tries=0;n<count&&tries<count*35;tries++){
+        const x=(rx*REGION+3+rand()*(REGION-6))*TS,y=(rz*REGION+3+rand()*(REGION-6))*TS;
+        if(!isFree(x,y,radius))continue;
+        put(biome,ids[Math.floor(rand()*ids.length)],x,y,kind,radius); n++;
       }
-    return !taken.some((t) => Math.hypot(t.x - x, t.y - y) < t.r + r);
-  };
-  const scatter = (count: number, group: string, ids: string[], r: number, kind: Placed["kind"] = "prop") => {
-    if (!ids.length) return;
-    for (let n = 0, tries = 0; n < count && tries < count * 20; tries++) {
-      const x = 48 + rand() * (MW * TS - 96), y = 96 + rand() * (MH * TS - 128);
-      const camp = x > 15 * TS && x < 33 * TS && y > 19 * TS && y < 44 * TS;
-      if (!free(x, y, r) || (camp && kind !== "tuft" && r > 10)) continue;
-      put(group, ids[Math.floor(rand() * ids.length)], x / TS, y / TS, kind, r);
-      n++;
-    }
-  };
-  const list = Object.entries(propGroups[biome]);
-  const pick = (test: (id: string, p: (typeof list)[number][1]) => boolean) => list.filter(([id, p]) => test(id, p)).map(([id]) => id);
-  scatter(150, biome, pick((_, p) => !!p.layers), 34, "tree");
-  scatter(50, biome, pick((id, p) => !!p.file?.includes("/rocks/") && !id.startsWith("wall")), 22);
-  scatter(36, "resources", ["node-stone", "node-iron", "node-copper", "node-gold", "node-coal", "node-crystal", "node-wood", "node-herb"], 24);
-  scatter(60, biome, pick((id, p) => !!p.file?.includes("/vegetation/") && !p.frames && !id.startsWith("flower") && !id.startsWith("lily")), 18);
-  scatter(150, biome, pick((id) => id.startsWith("flower")), 8);
-  scatter(260, biome, pick((_, p) => !!p.frames), 6, "tuft");
-  for (let n = 0, tries = 0; n < 12 && tries < 3000; tries++) {
-    const k = Math.floor(rand() * MW * MH);
-    const lilies = pick((id) => id.startsWith("lily"));
-    if (lilies.length && world.water[k] === 15) {
-      world.props.push({ group: biome, id: lilies[n % lilies.length], x: (k % MW) * TS + 16, y: Math.floor(k / MW) * TS + 16, kind: "prop" });
-      n++;
+    };
+    scatter(34,pick((_,p)=>!!p.layers),30,"tree");
+    scatter(14,pick((id,p)=>!!p.file?.includes("/rocks/")&&!id.startsWith("wall")),20);
+    scatter(11,["node-stone","node-iron","node-copper","node-gold","node-coal","node-crystal","node-wood","node-herb"],21);
+    scatter(22,pick((id,p)=>!!p.file?.includes("/vegetation/")&&!p.frames&&!id.startsWith("flower")&&!id.startsWith("lily")),16);
+    scatter(38,pick(id=>id.startsWith("flower")),8);
+    scatter(65,pick((_,p)=>!!p.frames),5,"tuft");
+    const creaturesHere=Object.entries(creatures).filter(([,c])=>c.biome===biome).map(([id])=>id);
+    for(const id of creaturesHere){
+      const x=(rx*REGION+10+rand()*(REGION-20))*TS,y=(rz*REGION+10+rand()*(REGION-20))*TS;
+      if(isFree(x,y,12)) world.spawns.push({id,x,y});
     }
   }
-
-  const ids = Object.entries(creatures).filter(([, c]) => c.biome === biome).map(([id]) => id);
-  ids.forEach((id) => {
-    const hostile = creatures[id].behaviour === "hostile";
-    // one of each near camp so every creature is easy to find
-    const near0 = { x: (hostile ? 12 : 30) * TS + rand() * 120, y: (hostile ? 34 : 34) * TS + rand() * 90 };
-    world.spawns.push({ id, ...near0 });
-    for (let n = 0, tries = 0; n < 3 && tries < 200; tries++) {
-      const x = 64 + rand() * (MW * TS - 128), y = 64 + rand() * (MH * TS - 128);
-      if (free(x, y, 10) && Math.hypot(x - world.start.x, y - world.start.y) > 330) {
-        world.spawns.push({ id, x, y });
-        n++;
-      }
-    }
-  });
   return world;
 }

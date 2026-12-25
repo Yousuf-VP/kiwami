@@ -177,6 +177,9 @@ export class WorldScene extends Phaser.Scene {
     } else if (kind === "tuft") {
       const s = this.add.sprite(x, y, `${group}/${id}`).setOrigin(ox / def.frameWidth!, oy / def.frameHeight!).setDepth(y - 4);
       s.play({ key: `${group}/${id}-sway`, startFrame: (x * 7 + y) % 4 });
+      // Natural scatter: vary size, opacity, and mirroring so grass patches do not look stamped.
+      s.setScale(Phaser.Math.FloatBetween(0.78, 1.24)).setAlpha(Phaser.Math.FloatBetween(0.72, 1));
+      s.setFlipX(Phaser.Math.Between(0, 1) === 1);
       img = s;
     } else {
       img = this.add.image(x, y, def.atlas, id).setOrigin(ox / def.width, oy / def.height);

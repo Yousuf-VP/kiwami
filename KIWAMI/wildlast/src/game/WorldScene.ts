@@ -131,9 +131,9 @@ export class WorldScene extends Phaser.Scene {
     this.selectedItem = item;
     this.placementGhost?.destroy(); this.placementGhost = undefined;
     this.placementOutline?.destroy(); this.placementOutline = undefined;
-    if (item === "plank" || item === "torch") {
+    if (item === "plank" || item === "torch" || item === "rope") {
       if (this.textures.exists("items-atlas")) {
-        this.placementGhost = this.add.image(0, 0, "items-atlas", item).setDisplaySize(24, 24).setAlpha(0.55).setDepth(1e5);
+        this.placementGhost = this.add.image(0, 0, "items-atlas", item).setDisplaySize(item === "rope" ? 22 : 24, item === "rope" ? 14 : 24).setAlpha(0.55).setDepth(1e5);
         this.placementOutline = this.add.rectangle(0, 0, 30, 22).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
       }
     }
@@ -253,6 +253,7 @@ export class WorldScene extends Phaser.Scene {
     sprite.on("animationupdate", (anim: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame) => this.heroEvent(hero, anim.key, frame.index - 1));
     sprite.on("animationcomplete", () => {
       if (hero.state !== "down") hero.state = "free";
+      if (hero.state === "free") this.held.delete(CONTROLS[0].gather);
     });
     this.heroes.push(hero);
   }
@@ -444,7 +445,19 @@ export class WorldScene extends Phaser.Scene {
     if (!id) return this.interact(h);
     const count = h.inv[id] ?? 0;
     if (count <= 0) { this.say("You no longer have that item."); this.setSelectedItem(null); return; }
-    if (id === "plank" || id === "torch") {
+    if (id === "axe" || id === "pickaxe") {
+      const node = this.nearest(h.sprite.x, h.sprite.y, 44, (o) => {
+        if (!o.def.drops) return false;
+        return id === "axe" ? /tree|log|stump/.test(o.id) : /rock|boulder|ore|crystal/.test(o.id);
+      });
+      if (!node) { this.say(id === "axe" ? "Move near a tree to use the axe." : "Move near a rock to use the pickaxe."); return; }
+      h.node = node; h.dir = this.face(node.x - h.sprite.x, node.y - h.sprite.y); h.state = "gather";
+      this.held.add(CONTROLS[0].gather);
+      h.sprite.play(`${h.id}-gather-${h.dir}`);
+      this.say(`${items[id].name} used. Keep tapping ACTION to gather.`);
+      return;
+    }
+    if (id === "plank" || id === "torch" || id === "rope") {
       const [vx, vy] = VEC[h.dir];
       const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
@@ -453,10 +466,10 @@ export class WorldScene extends Phaser.Scene {
       }
       const key = "items-atlas";
       if (!this.textures.exists(key)) { this.say("Item artwork is not ready."); return; }
-      const placed = this.add.image(x, y, key, id).setDisplaySize(id === "plank" ? 26 : 22, id === "plank" ? 16 : 24).setDepth(y + 1);
-      const solid = new Phaser.Geom.Rectangle(x - 11, y - 7, 22, 14);
-      const obj: Obj = { group: "placed", id: `placed-${id}`, def: { atlas: key, width: 24, height: 24, anchor: { x: 12, y: 12 }, collision: { x: -11, y: -7, w: 22, h: 14 }, interact: null }, x, y, img: placed, solid, hits: 0 };
-      this.objs.push(obj); this.bucket(obj);
+      const placed = this.add.image(x, y, key, id).setDisplaySize(id === "plank" ? 26 : id === "rope" ? 22 : 22, id === "plank" ? 16 : id === "rope" ? 14 : 24).setDepth(y + 1);
+      const solid = id === "rope" ? null : new Phaser.Geom.Rectangle(x - 11, y - 7, 22, 14);
+      const obj: Obj = { group: "placed", id: `placed-${id}`, def: { atlas: key, width: 24, height: 24, anchor: { x: 12, y: 12 }, collision: solid ? { x: -11, y: -7, w: 22, h: 14 } : null, interact: null }, x, y, img: placed, solid, hits: 0 };
+      this.objs.push(obj); if (solid) this.bucket(obj);
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${items[id].name} placed!`);
       this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down" })), message: this.message });

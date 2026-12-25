@@ -23,7 +23,7 @@ export default function Play() {
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
-  const heroes = ["rowan"];
+  const heroes = ["kael"];
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
@@ -99,15 +99,15 @@ export default function Play() {
       { id: "forgotten-kingdom", name: "FORGOTTEN KINGDOM", detail: "Overgrown ruins • lost paths" },
     ];
     return (
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-[#10150f] px-4 py-8 text-amber-50">
-        <div className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(ellipse at 50% 0%, #647b42 0%, transparent 60%), linear-gradient(135deg, transparent 45%, #26351e 100%)" }} />
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-transparent px-4 py-8 text-amber-50">
+        <div className="pointer-events-none absolute inset-0 bg-black/10" />
         <div className="relative z-10 w-full max-w-2xl">
           <header className="mb-7 text-center">
             <div className="mb-2 text-xs font-bold tracking-[0.45em] text-amber-300">KIWAMI ORIGINAL SURVIVAL</div>
             <h1 className="text-5xl font-black tracking-[0.18em] text-amber-100 drop-shadow-[0_4px_0_#49351b] sm:text-7xl">WILDLAST</h1>
             <p className="mt-3 text-sm text-stone-300 sm:text-base">Explore a living wilderness. Gather, craft, and survive.</p>
           </header>
-          <section className="rounded-2xl border border-amber-200/25 bg-black/45 p-4 shadow-2xl backdrop-blur-md sm:p-5">
+          <section className="rounded-2xl border border-amber-200/25 bg-stone-950/35 p-4 shadow-2xl backdrop-blur-sm sm:p-5">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-bold tracking-[0.25em] text-amber-300">CHOOSE YOUR REGION</h2><span className="text-[10px] text-stone-400">5 BIOMES</span></div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {BIOMES.map((b) => (

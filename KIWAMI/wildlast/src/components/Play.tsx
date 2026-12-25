@@ -25,7 +25,7 @@ export default function Play() {
   const [started, setStarted] = useState(false);
   const [craftOpen, setCraftOpen] = useState(false); // crafting overlay state
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
-  const heroes = ["kael"]; // Kael is the sword-wielding starter character.
+  const heroes = ["rowan", "brenna", "kael", "mira"]; // Four-character party; P1 is the mobile lead.
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
@@ -82,11 +82,12 @@ export default function Play() {
 
   const touch = (action: Parameters<WorldScene["press"]>[0], label: string) => (
     <button
-      className="h-12 w-12 touch-none select-none rounded-full border-2 border-amber-200/70 bg-stone-900/70 text-xs font-bold text-amber-100 active:bg-amber-300 active:text-stone-900"
-      onPointerDown={() => scene.current?.press(action, true)}
-      onPointerUp={() => scene.current?.press(action, false)}
+      className={cn("h-16 w-16 touch-none select-none rounded-full border-2 bg-stone-950/90 text-2xl font-black text-amber-100 shadow-[0_0_20px_#d69e3540] active:scale-95 active:bg-amber-300 active:text-stone-900", action === "interact" ? "border-amber-200" : "border-red-300/80 text-red-100") }
+      onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); scene.current?.press(action, true); }}
+      onPointerUp={(e) => { scene.current?.press(action, false); }}
       onPointerLeave={() => scene.current?.press(action, false)}
       onPointerCancel={() => scene.current?.press(action, false)}
+      onContextMenu={(e) => e.preventDefault()}
     >
       {label}
     </button>
@@ -171,25 +172,16 @@ export default function Play() {
         )}
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
-        <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-between gap-2">
+        <div className="pointer-events-none absolute inset-x-2 top-2 grid grid-cols-2 gap-1.5 md:grid-cols-4">
           {hud.players.map((p, i) => (
-            <div key={i} className={cn("flex max-w-[48%] gap-2 rounded border-2 border-amber-700 bg-stone-900/85 p-2", i === 1 && "ml-auto")}>
-              <img src={url(`ui/portrait-${p.id}.png`)} alt={characters[p.id].name} className="h-10 w-10 [image-rendering:pixelated]" />
-              <div>
-                <div className="flex items-center gap-0.5">
-                  {[0, 1, 2, 3, 4].map((n) => (
-                    <img key={n} alt="" src={url(`ui/heart-${n < p.hp ? "full" : "empty"}.png`)} className="h-4 w-[18px] [image-rendering:pixelated]" />
-                  ))}
-                  {p.down && <span className="ml-2 text-xs text-red-300">Down</span>}
+            <div key={p.id} className={cn("flex min-w-0 items-center gap-1.5 rounded-xl border border-amber-300/35 bg-stone-950/85 px-2 py-1.5 shadow-lg backdrop-blur-sm", p.down && "border-red-400/60 opacity-75")}>
+              <img src={url(`ui/portrait-${p.id}.png`)} alt={characters[p.id].name} className="h-8 w-8 shrink-0 [image-rendering:pixelated] sm:h-10 sm:w-10" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1"><b className="truncate text-[10px] tracking-wide text-amber-100 sm:text-xs">P{i + 1} · {characters[p.id].name}</b>{p.down && <span className="text-[9px] text-red-300">DOWN</span>}</div>
+                <div className="mt-0.5 flex items-center gap-0.5">
+                  {[0, 1, 2, 3, 4].map((n) => <img key={n} alt="" src={url(`ui/heart-${n < p.hp ? "full" : "empty"}.png`)} className="h-3 w-3 [image-rendering:pixelated] sm:h-3.5 sm:w-3.5" />)}
                 </div>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {Object.entries(p.inv).map(([id, n]) => (
-                    <span key={id} title={items[id].name} className="relative">
-                      <img src={url(items[id].file)} alt={items[id].name} className="h-7 w-7 [image-rendering:pixelated]" />
-                      <b className="absolute -bottom-1 right-0 text-[10px] text-white [text-shadow:0_1px_2px_#000]">{n}</b>
-                    </span>
-                  ))}
-                </div>
+                <div className="mt-0.5 truncate text-[9px] text-stone-400">{Object.entries(p.inv).filter(([,n])=>n>0).slice(0,3).map(([id,n])=>`${items[id]?.name ?? id} ×${n}`).join(" · ") || "No items"}</div>
               </div>
             </div>
           ))}
@@ -210,9 +202,9 @@ export default function Play() {
           {selectedItem && <button onClick={() => setSelectedItem(null)} className="shrink-0 rounded-lg border border-red-300/40 px-2 text-[10px] text-red-200">✕</button>}
         </div>
 
-        <div className="absolute inset-x-3 bottom-5 hidden items-end justify-between pointer-coarse:flex">
+        <div className="absolute inset-x-3 bottom-4 z-[100000] flex items-end justify-between pointer-coarse:flex">
           <div
-            className="relative h-28 w-28 touch-none rounded-full border-2 border-amber-200/70 bg-stone-950/45 shadow-lg"
+            className="relative h-24 w-24 touch-none rounded-full border-2 border-amber-200/80 bg-stone-950/65 shadow-[0_0_24px_#d69e3540] sm:h-28 sm:w-28"
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); moveStick(e); }}
             onPointerMove={(e) => { if (e.buttons) moveStick(e); }}
             onPointerUp={resetStick}
@@ -220,8 +212,9 @@ export default function Play() {
           >
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
           </div>
-          <div className="flex items-end gap-2">
-            {touch("interact", "ACTION")}{touch("attack", "ATK")}
+          <div className="flex items-end gap-3">
+            <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-amber-100">USE / GATHER</span>{touch("interact", "✋")}</div>
+            <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-red-200">ATTACK</span>{touch("attack", "⚔")}</div>
           </div>
         </div>
       </div>

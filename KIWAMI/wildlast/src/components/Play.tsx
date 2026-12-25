@@ -24,6 +24,7 @@ export default function Play() {
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
   const [craftOpen, setCraftOpen] = useState(false); // crafting overlay state
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const heroes = ["kael"]; // Kael is the sword-wielding starter character.
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
@@ -77,6 +78,7 @@ export default function Play() {
   }, [biome, started]);
 
   useEffect(() => scene.current?.setNight(night), [night]);
+  useEffect(() => scene.current?.setSelectedItem(selectedItem), [selectedItem, started]);
 
   const touch = (action: Parameters<WorldScene["press"]>[0], label: string) => (
     <button
@@ -197,6 +199,17 @@ export default function Play() {
             {hud.message}
           </p>
         )}
+
+        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[100000] flex max-w-[92%] -translate-x-1/2 gap-1 overflow-x-auto rounded-xl border border-amber-200/30 bg-stone-950/80 p-1.5 backdrop-blur-sm">
+          {Object.entries(hud.players[0]?.inv ?? {}).filter(([, n]) => n > 0).map(([id, n]) => (
+            <button key={id} onClick={() => setSelectedItem(selectedItem === id ? null : id)} className={cn("relative flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[10px]", selectedItem === id ? "border-emerald-300 bg-emerald-300/20 text-emerald-100" : "border-white/10 bg-white/5 text-stone-200")}>
+              <img src={url(items[id]?.file ?? "")} alt="" className="h-6 w-6 [image-rendering:pixelated]" />
+              <span>{items[id]?.name ?? id}</span><b>×{n}</b>
+            </button>
+          ))}
+          {selectedItem && <button onClick={() => setSelectedItem(null)} className="shrink-0 rounded-lg border border-red-300/40 px-2 text-[10px] text-red-200">✕</button>}
+        </div>
+
         <div className="absolute inset-x-3 bottom-5 hidden items-end justify-between pointer-coarse:flex">
           <div
             className="relative h-28 w-28 touch-none rounded-full border-2 border-amber-200/70 bg-stone-950/45 shadow-lg"
@@ -208,7 +221,7 @@ export default function Play() {
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
           </div>
           <div className="flex items-end gap-2">
-            {touch("run", "RUN")}{touch("interact", "USE")}{touch("gather", "GET")}{touch("attack", "ATK")}
+            {touch("interact", "ACTION")}{touch("attack", "ATK")}
           </div>
         </div>
       </div>

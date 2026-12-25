@@ -22,7 +22,7 @@ export default function Play() {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
-  const [started, setStarted] = useState(false);\n  const [craftOpen, setCraftOpen] = useState(false);
+  const [started, setStarted] = useState(false);\n  const [craftOpen, setCraftOpen] = useState(false); // crafting overlay state
   const heroes = ["kael"]; // Kael is the sword-wielding starter character.
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });

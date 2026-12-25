@@ -172,9 +172,9 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
     scatter(42,pick((_,p)=>!!p.layers),30,"tree");
     scatter(14,pick((id,p)=>!!p.file?.includes("/rocks/")&&!id.startsWith("wall")),20);
     scatter(11,["node-stone","node-iron","node-copper","node-gold","node-coal","node-crystal","node-wood","node-herb"],21);
-    scatter(30,pick((id,p)=>!!p.file?.includes("/vegetation/")&&!p.frames&&!id.startsWith("flower")&&!id.startsWith("lily")),16);
-    scatter(38,pick(id=>id.startsWith("flower")),8);
-    scatter(65,pick((_,p)=>!!p.frames),5,"tuft");
+    scatter(42,pick((id,p)=>!!p.file?.includes("/vegetation/")&&!p.frames&&!id.startsWith("flower")&&!id.startsWith("lily")),13);
+    scatter(48,pick(id=>id.startsWith("flower")),7);
+    scatter(170,pick((_,p)=>!!p.frames),2,"tuft");
     const creaturesHere=Object.entries(creatures).filter(([,c])=>c.biome===biome).map(([id])=>id);
     for(const id of creaturesHere){
       const x=(rx*REGION+10+rand()*(REGION-20))*TS,y=(rz*REGION+10+rand()*(REGION-20))*TS;

@@ -50,6 +50,10 @@ export class WorldScene extends Phaser.Scene {
   private waterTiles: { x: number; y: number; mask: number; firstgid: number }[] = [];
   private waterFrame = 0;
   private weather: { sprite: Phaser.GameObjects.TileSprite; frames: number; fps: number; vx: number }[] = [];
+  private weatherEvent?: Phaser.Time.TimerEvent;
+  private weatherExtras: Phaser.GameObjects.GameObject[] = [];
+  private activeWeatherBiome?: BiomeId;
+  private biomeCheckAt = 0;
   private fires: Phaser.GameObjects.GameObject[] = [];
   private dark!: Phaser.GameObjects.Rectangle;
   private glows: Phaser.GameObjects.Sprite[] = [];
@@ -501,53 +505,77 @@ export class WorldScene extends Phaser.Scene {
     this.glows.push(glow);
     this.fires = [flame, smoke, embers, glow];
 
-    const layer = (name: string, alpha: number, fps: number, frames: number, vx = 0) => {
-      const sprite = this.add.tileSprite(0, 0, 64, 64, `fx-${name}`, 0).setOrigin(0).setAlpha(alpha).setDepth(95000);
-      this.weather.push({ sprite, frames, fps, vx });
-    };
-    // Snow is exclusive to Frostpeak. Never attach the snow overlay to other regions.
-    if (biome === "frostpeak") layer("snow", 0.72, 8, 8, 6);
-    if (biome === "hollow-marsh") { layer("fog", 0.5, 0, 1, 9); layer("rain", 0.55, 14, 4); }
-    if (biome === "forgotten-kingdom") layer("fog", 0.35, 0, 1, 6);
-
-    const rnd = (n: number) => Math.random() * n;
-    const scatterFx = (name: string, n: number, depth = 80000) => {
-      for (let i = 0; i < n; i++)
-        this.add.sprite(rnd(MW * TS), rnd(MH * TS), `fx-${name}`).setDepth(depth).play({ key: `fx-${name}-play`, startFrame: i % 4 });
-    };
-    if (biome === "greenwood") scatterFx("fireflies", 45);
-    if (biome === "hollow-marsh") scatterFx("fireflies", 70);
-
-    const full = this.waterTiles.filter((t) => t.mask === 15);
-    const water = biome === "hollow-marsh" ? "swamp-bubbles" : "water-ripple";
-    if (biome !== "frostpeak")
-      for (let i = 0; i < Math.min(40, full.length); i++) {
-        const t = full[Math.floor(rnd(full.length))];
-        this.add.sprite(t.x * TS + 16, t.y * TS + 16, `fx-${water}`).setDepth(-15).play({ key: `fx-${water}-play`, startFrame: i % 6 });
-      }
-
-    const drift: Record<string, [string, number]> = {
-      greenwood: ["leaf-green", 420], frostpeak: ["wind", 900], "sunken-sands": ["sand-gust", 280],
-      "hollow-marsh": ["rain-splash", 90], "forgotten-kingdom": ["leaf-blossom", 450],
-    };
-    const [name, delay] = drift[biome];
-    this.time.addEvent({
-      delay, loop: true,
-      callback: () => {
-        const v = this.cameras.main.worldView;
-        const x = v.x + rnd(v.width), y = v.y + rnd(v.height);
-        if (name === "rain-splash") return this.burst(name, x, y, -12);
-        const leaf = name.startsWith("leaf");
-        const f = this.add.sprite(x, leaf ? y - 80 : y, `fx-${name}`).setDepth(85000).play(`fx-${name}-play`);
-        this.tweens.add({ targets: f, x: x + (leaf ? 50 : 160), y: leaf ? y + 40 : f.y, alpha: { from: 1, to: 0 }, duration: leaf ? 3500 : 1600, ease: "Sine.easeIn", onComplete: () => f.destroy() });
-        if (biome === "greenwood" && Math.random() < 0.15) this.burst("water-splash", -99, -99, 0);
-      },
-    });
+    this.installBiomeWeather(biome);
 
     this.dark = this.add.rectangle(0, 0, MW * TS, MH * TS, 0x14163c, 0).setOrigin(0).setDepth(90000);
     // soft lights around buildings at night
     for (const o of this.objs.filter((o) => o.def.file?.includes("/buildings/")).slice(0, 4))
       this.glows.push(this.add.sprite(o.x, o.y - 20, "fx-campfire-light").setDepth(90001).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).play("fx-campfire-light-play"));
+  }
+
+  private installBiomeWeather(biome: BiomeId) {
+    this.activeWeatherBiome = biome;
+    for (const layer of this.weather) layer.sprite.destroy();
+    this.weather = [];
+    this.weatherEvent?.remove(false);
+    this.weatherEvent = undefined;
+    for (const extra of this.weatherExtras) extra.destroy();
+    this.weatherExtras = [];
+
+    const layer = (name: string, alpha: number, fps: number, frames: number, vx = 0) => {
+      const sprite = this.add.tileSprite(0, 0, 64, 64, `fx-${name}`, 0).setOrigin(0).setAlpha(alpha).setDepth(95000);
+      this.weather.push({ sprite, frames, fps, vx });
+    };
+    if (biome === "frostpeak") layer("snow", 0.72, 8, 8, 6);
+    if (biome === "hollow-marsh") { layer("fog", 0.5, 0, 1, 9); layer("rain", 0.55, 14, 4); }
+    if (biome === "forgotten-kingdom") layer("fog", 0.35, 0, 1, 6);
+
+    const rnd = (n: number) => Math.random() * n;
+    const scatterFx = (name: string, n: number) => {
+      for (let i = 0; i < n; i++) {
+        const fx = this.add.sprite(rnd(MW * TS), rnd(MH * TS), `fx-${name}`)
+          .setDepth(80000).play({ key: `fx-${name}-play`, startFrame: i % 4 });
+        this.weatherExtras.push(fx);
+      }
+    };
+    if (biome === "greenwood") scatterFx("fireflies", 45);
+    if (biome === "hollow-marsh") scatterFx("fireflies", 70);
+
+    const full = this.waterTiles.filter((t) => t.mask === 15);
+    const waterFx = biome === "hollow-marsh" ? "swamp-bubbles" : "water-ripple";
+    if (biome !== "frostpeak") for (let i = 0; i < Math.min(40, full.length); i++) {
+      const t = full[Math.floor(rnd(full.length))];
+      const fx = this.add.sprite(t.x * TS + 16, t.y * TS + 16, `fx-${waterFx}`)
+        .setDepth(-15).play({ key: `fx-${waterFx}-play`, startFrame: i % 6 });
+      this.weatherExtras.push(fx);
+    }
+
+    const drift: Record<BiomeId, [string, number]> = {
+      greenwood: ["leaf-green", 420], frostpeak: ["wind", 900], "sunken-sands": ["sand-gust", 280],
+      "hollow-marsh": ["rain-splash", 90], "forgotten-kingdom": ["leaf-blossom", 450],
+    };
+    const [effect, delay] = drift[biome];
+    this.weatherEvent = this.time.addEvent({
+      delay, loop: true,
+      callback: () => {
+        if (this.activeWeatherBiome !== biome) return;
+        const v = this.cameras.main.worldView;
+        const x = v.x + rnd(v.width), y = v.y + rnd(v.height);
+        if (effect === "rain-splash") return this.burst(effect, x, y, -12);
+        const leaf = effect.startsWith("leaf");
+        const f = this.add.sprite(x, leaf ? y - 80 : y, `fx-${effect}`).setDepth(85000).play(`fx-${effect}-play`);
+        this.tweens.add({ targets: f, x: x + (leaf ? 50 : 160), y: leaf ? y + 40 : f.y, alpha: { from: 1, to: 0 }, duration: leaf ? 3500 : 1600, ease: "Sine.easeIn", onComplete: () => f.destroy() });
+      },
+    });
+  }
+
+  private updateBiomeWeather() {
+    const hero = this.heroes[0];
+    if (!hero) return;
+    const tx = Phaser.Math.Clamp(Math.floor(hero.sprite.x / TS), 0, MW - 1);
+    const ty = Phaser.Math.Clamp(Math.floor(hero.sprite.y / TS), 0, MH - 1);
+    const biome = this.world.biomes[ty * MW + tx];
+    if (biome && biome !== this.activeWeatherBiome) this.installBiomeWeather(biome);
   }
 
   setNight(on: boolean) {
@@ -592,6 +620,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    if (time >= this.biomeCheckAt) {
+      this.biomeCheckAt = time + 250;
+      this.updateBiomeWeather();
+    }
     this.updateDayNight(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));

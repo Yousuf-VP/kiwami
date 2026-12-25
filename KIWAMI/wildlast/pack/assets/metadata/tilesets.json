@@ -1,0 +1,444 @@
+{
+ "wang": {
+  "type": "corner",
+  "bits": {
+   "topLeft": 1,
+   "topRight": 2,
+   "bottomLeft": 4,
+   "bottomRight": 8
+  },
+  "note": "tile index = set[mask]; a bit means that corner is path/road/cliff/water"
+ },
+ "biomes": {
+  "greenwood": {
+   "terrain": {
+    "file": "tilesets/greenwood-terrain.png",
+    "tileSize": 32,
+    "columns": 8,
+    "margin": 0,
+    "spacing": 0,
+    "ground": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "path": [
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ],
+    "road": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "cliff": [
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ],
+    "solid": {
+     "cliff": true
+    }
+   },
+   "water": {
+    "file": "tilesets/greenwood-water.png",
+    "tileSize": 32,
+    "columns": 16,
+    "frames": 4,
+    "frameRate": 5,
+    "frameFor": "frame = animationFrame * 16 + mask",
+    "solid": true,
+    "frozen": false
+   }
+  },
+  "frostpeak": {
+   "terrain": {
+    "file": "tilesets/frostpeak-terrain.png",
+    "tileSize": 32,
+    "columns": 8,
+    "margin": 0,
+    "spacing": 0,
+    "ground": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "path": [
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ],
+    "road": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "cliff": [
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ],
+    "solid": {
+     "cliff": true
+    }
+   },
+   "water": {
+    "file": "tilesets/frostpeak-water.png",
+    "tileSize": 32,
+    "columns": 16,
+    "frames": 4,
+    "frameRate": 5,
+    "frameFor": "frame = animationFrame * 16 + mask",
+    "solid": false,
+    "frozen": true
+   }
+  },
+  "sunken-sands": {
+   "terrain": {
+    "file": "tilesets/sunken-sands-terrain.png",
+    "tileSize": 32,
+    "columns": 8,
+    "margin": 0,
+    "spacing": 0,
+    "ground": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "path": [
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ],
+    "road": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "cliff": [
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ],
+    "solid": {
+     "cliff": true
+    }
+   },
+   "water": {
+    "file": "tilesets/sunken-sands-water.png",
+    "tileSize": 32,
+    "columns": 16,
+    "frames": 4,
+    "frameRate": 5,
+    "frameFor": "frame = animationFrame * 16 + mask",
+    "solid": true,
+    "frozen": false
+   }
+  },
+  "hollow-marsh": {
+   "terrain": {
+    "file": "tilesets/hollow-marsh-terrain.png",
+    "tileSize": 32,
+    "columns": 8,
+    "margin": 0,
+    "spacing": 0,
+    "ground": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "path": [
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ],
+    "road": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "cliff": [
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ],
+    "solid": {
+     "cliff": true
+    }
+   },
+   "water": {
+    "file": "tilesets/hollow-marsh-water.png",
+    "tileSize": 32,
+    "columns": 16,
+    "frames": 4,
+    "frameRate": 5,
+    "frameFor": "frame = animationFrame * 16 + mask",
+    "solid": true,
+    "frozen": false
+   }
+  },
+  "forgotten-kingdom": {
+   "terrain": {
+    "file": "tilesets/forgotten-kingdom-terrain.png",
+    "tileSize": 32,
+    "columns": 8,
+    "margin": 0,
+    "spacing": 0,
+    "ground": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "path": [
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
+    ],
+    "road": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ],
+    "cliff": [
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55
+    ],
+    "solid": {
+     "cliff": true
+    }
+   },
+   "water": {
+    "file": "tilesets/forgotten-kingdom-water.png",
+    "tileSize": 32,
+    "columns": 16,
+    "frames": 4,
+    "frameRate": 5,
+    "frameFor": "frame = animationFrame * 16 + mask",
+    "solid": true,
+    "frozen": false
+   }
+  }
+ }
+}

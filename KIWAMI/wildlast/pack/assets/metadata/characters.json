@@ -1,0 +1,1643 @@
+{
+ "directions": [
+  "down",
+  "left",
+  "right",
+  "up"
+ ],
+ "animations": [
+  {
+   "name": "idle",
+   "frames": 4,
+   "fps": 5,
+   "repeat": -1
+  },
+  {
+   "name": "walk",
+   "frames": 6,
+   "fps": 10,
+   "repeat": -1
+  },
+  {
+   "name": "run",
+   "frames": 6,
+   "fps": 13,
+   "repeat": -1
+  },
+  {
+   "name": "attack",
+   "frames": 6,
+   "fps": 14,
+   "repeat": 0,
+   "hitFrame": 3
+  },
+  {
+   "name": "gather",
+   "frames": 6,
+   "fps": 10,
+   "repeat": -1,
+   "hitFrame": 3
+  },
+  {
+   "name": "interact",
+   "frames": 4,
+   "fps": 7,
+   "repeat": 0,
+   "hitFrame": 2
+  },
+  {
+   "name": "damage",
+   "frames": 3,
+   "fps": 10,
+   "repeat": 0
+  },
+  {
+   "name": "defeat",
+   "frames": 6,
+   "fps": 7,
+   "repeat": 0
+  }
+ ],
+ "characters": {
+  "rowan": {
+   "name": "Rowan",
+   "role": "Ranger",
+   "bio": "Hooded pathfinder of the Greenwood. Longbow and quiver.",
+   "weapon": "bow",
+   "file": "characters/rowan.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "columns": 6,
+   "anchor": {
+    "x": 32,
+    "y": 57
+   },
+   "collision": {
+    "x": -8,
+    "y": -10,
+    "w": 16,
+    "h": 12
+   },
+   "interactPoint": {
+    "x": 0,
+    "y": -10
+   },
+   "interactReach": 30,
+   "anims": {
+    "idle-down": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-left": {
+     "frames": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-right": {
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-up": {
+     "frames": [
+      18,
+      19,
+      20,
+      21
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "walk-down": {
+     "frames": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-left": {
+     "frames": [
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-right": {
+     "frames": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-up": {
+     "frames": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "run-down": {
+     "frames": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-left": {
+     "frames": [
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-right": {
+     "frames": [
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-up": {
+     "frames": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "attack-down": {
+     "frames": [
+      72,
+      73,
+      74,
+      75,
+      76,
+      77
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-left": {
+     "frames": [
+      78,
+      79,
+      80,
+      81,
+      82,
+      83
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-right": {
+     "frames": [
+      84,
+      85,
+      86,
+      87,
+      88,
+      89
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-up": {
+     "frames": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "gather-down": {
+     "frames": [
+      96,
+      97,
+      98,
+      99,
+      100,
+      101
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-left": {
+     "frames": [
+      102,
+      103,
+      104,
+      105,
+      106,
+      107
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-right": {
+     "frames": [
+      108,
+      109,
+      110,
+      111,
+      112,
+      113
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-up": {
+     "frames": [
+      114,
+      115,
+      116,
+      117,
+      118,
+      119
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "interact-down": {
+     "frames": [
+      120,
+      121,
+      122,
+      123
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-left": {
+     "frames": [
+      126,
+      127,
+      128,
+      129
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-right": {
+     "frames": [
+      132,
+      133,
+      134,
+      135
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-up": {
+     "frames": [
+      138,
+      139,
+      140,
+      141
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "damage-down": {
+     "frames": [
+      144,
+      145,
+      146
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-left": {
+     "frames": [
+      150,
+      151,
+      152
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-right": {
+     "frames": [
+      156,
+      157,
+      158
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-up": {
+     "frames": [
+      162,
+      163,
+      164
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "defeat-down": {
+     "frames": [
+      168,
+      169,
+      170,
+      171,
+      172,
+      173
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-left": {
+     "frames": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-right": {
+     "frames": [
+      180,
+      181,
+      182,
+      183,
+      184,
+      185
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-up": {
+     "frames": [
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    }
+   }
+  },
+  "brenna": {
+   "name": "Brenna",
+   "role": "Warden",
+   "bio": "Forge-raised guardian with a steel pauldron and war hammer.",
+   "weapon": "hammer",
+   "file": "characters/brenna.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "columns": 6,
+   "anchor": {
+    "x": 32,
+    "y": 57
+   },
+   "collision": {
+    "x": -8,
+    "y": -10,
+    "w": 16,
+    "h": 12
+   },
+   "interactPoint": {
+    "x": 0,
+    "y": -10
+   },
+   "interactReach": 30,
+   "anims": {
+    "idle-down": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-left": {
+     "frames": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-right": {
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-up": {
+     "frames": [
+      18,
+      19,
+      20,
+      21
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "walk-down": {
+     "frames": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-left": {
+     "frames": [
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-right": {
+     "frames": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-up": {
+     "frames": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "run-down": {
+     "frames": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-left": {
+     "frames": [
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-right": {
+     "frames": [
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-up": {
+     "frames": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "attack-down": {
+     "frames": [
+      72,
+      73,
+      74,
+      75,
+      76,
+      77
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-left": {
+     "frames": [
+      78,
+      79,
+      80,
+      81,
+      82,
+      83
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-right": {
+     "frames": [
+      84,
+      85,
+      86,
+      87,
+      88,
+      89
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-up": {
+     "frames": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "gather-down": {
+     "frames": [
+      96,
+      97,
+      98,
+      99,
+      100,
+      101
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-left": {
+     "frames": [
+      102,
+      103,
+      104,
+      105,
+      106,
+      107
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-right": {
+     "frames": [
+      108,
+      109,
+      110,
+      111,
+      112,
+      113
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-up": {
+     "frames": [
+      114,
+      115,
+      116,
+      117,
+      118,
+      119
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "interact-down": {
+     "frames": [
+      120,
+      121,
+      122,
+      123
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-left": {
+     "frames": [
+      126,
+      127,
+      128,
+      129
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-right": {
+     "frames": [
+      132,
+      133,
+      134,
+      135
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-up": {
+     "frames": [
+      138,
+      139,
+      140,
+      141
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "damage-down": {
+     "frames": [
+      144,
+      145,
+      146
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-left": {
+     "frames": [
+      150,
+      151,
+      152
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-right": {
+     "frames": [
+      156,
+      157,
+      158
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-up": {
+     "frames": [
+      162,
+      163,
+      164
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "defeat-down": {
+     "frames": [
+      168,
+      169,
+      170,
+      171,
+      172,
+      173
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-left": {
+     "frames": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-right": {
+     "frames": [
+      180,
+      181,
+      182,
+      183,
+      184,
+      185
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-up": {
+     "frames": [
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    }
+   }
+  },
+  "kael": {
+   "name": "Kael",
+   "role": "Blade",
+   "bio": "Wandering swordsman in a weathered coat and crimson scarf.",
+   "weapon": "sword",
+   "file": "characters/kael.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "columns": 6,
+   "anchor": {
+    "x": 32,
+    "y": 57
+   },
+   "collision": {
+    "x": -8,
+    "y": -10,
+    "w": 16,
+    "h": 12
+   },
+   "interactPoint": {
+    "x": 0,
+    "y": -10
+   },
+   "interactReach": 30,
+   "anims": {
+    "idle-down": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-left": {
+     "frames": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-right": {
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-up": {
+     "frames": [
+      18,
+      19,
+      20,
+      21
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "walk-down": {
+     "frames": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-left": {
+     "frames": [
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-right": {
+     "frames": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-up": {
+     "frames": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "run-down": {
+     "frames": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-left": {
+     "frames": [
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-right": {
+     "frames": [
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-up": {
+     "frames": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "attack-down": {
+     "frames": [
+      72,
+      73,
+      74,
+      75,
+      76,
+      77
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-left": {
+     "frames": [
+      78,
+      79,
+      80,
+      81,
+      82,
+      83
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-right": {
+     "frames": [
+      84,
+      85,
+      86,
+      87,
+      88,
+      89
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-up": {
+     "frames": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "gather-down": {
+     "frames": [
+      96,
+      97,
+      98,
+      99,
+      100,
+      101
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-left": {
+     "frames": [
+      102,
+      103,
+      104,
+      105,
+      106,
+      107
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-right": {
+     "frames": [
+      108,
+      109,
+      110,
+      111,
+      112,
+      113
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-up": {
+     "frames": [
+      114,
+      115,
+      116,
+      117,
+      118,
+      119
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "interact-down": {
+     "frames": [
+      120,
+      121,
+      122,
+      123
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-left": {
+     "frames": [
+      126,
+      127,
+      128,
+      129
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-right": {
+     "frames": [
+      132,
+      133,
+      134,
+      135
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-up": {
+     "frames": [
+      138,
+      139,
+      140,
+      141
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "damage-down": {
+     "frames": [
+      144,
+      145,
+      146
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-left": {
+     "frames": [
+      150,
+      151,
+      152
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-right": {
+     "frames": [
+      156,
+      157,
+      158
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-up": {
+     "frames": [
+      162,
+      163,
+      164
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "defeat-down": {
+     "frames": [
+      168,
+      169,
+      170,
+      171,
+      172,
+      173
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-left": {
+     "frames": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-right": {
+     "frames": [
+      180,
+      181,
+      182,
+      183,
+      184,
+      185
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-up": {
+     "frames": [
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    }
+   }
+  },
+  "mira": {
+   "name": "Mira",
+   "role": "Herbalist",
+   "bio": "Marsh-born healer. Wide hat, teal robes, crystal staff.",
+   "weapon": "staff",
+   "file": "characters/mira.png",
+   "frameWidth": 64,
+   "frameHeight": 64,
+   "columns": 6,
+   "anchor": {
+    "x": 32,
+    "y": 57
+   },
+   "collision": {
+    "x": -8,
+    "y": -10,
+    "w": 16,
+    "h": 12
+   },
+   "interactPoint": {
+    "x": 0,
+    "y": -10
+   },
+   "interactReach": 30,
+   "anims": {
+    "idle-down": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-left": {
+     "frames": [
+      6,
+      7,
+      8,
+      9
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-right": {
+     "frames": [
+      12,
+      13,
+      14,
+      15
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "idle-up": {
+     "frames": [
+      18,
+      19,
+      20,
+      21
+     ],
+     "frameRate": 5,
+     "repeat": -1
+    },
+    "walk-down": {
+     "frames": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-left": {
+     "frames": [
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-right": {
+     "frames": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "walk-up": {
+     "frames": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+     ],
+     "frameRate": 10,
+     "repeat": -1
+    },
+    "run-down": {
+     "frames": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-left": {
+     "frames": [
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-right": {
+     "frames": [
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "run-up": {
+     "frames": [
+      66,
+      67,
+      68,
+      69,
+      70,
+      71
+     ],
+     "frameRate": 13,
+     "repeat": -1
+    },
+    "attack-down": {
+     "frames": [
+      72,
+      73,
+      74,
+      75,
+      76,
+      77
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-left": {
+     "frames": [
+      78,
+      79,
+      80,
+      81,
+      82,
+      83
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-right": {
+     "frames": [
+      84,
+      85,
+      86,
+      87,
+      88,
+      89
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "attack-up": {
+     "frames": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95
+     ],
+     "frameRate": 14,
+     "repeat": 0,
+     "eventFrame": 3
+    },
+    "gather-down": {
+     "frames": [
+      96,
+      97,
+      98,
+      99,
+      100,
+      101
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-left": {
+     "frames": [
+      102,
+      103,
+      104,
+      105,
+      106,
+      107
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-right": {
+     "frames": [
+      108,
+      109,
+      110,
+      111,
+      112,
+      113
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "gather-up": {
+     "frames": [
+      114,
+      115,
+      116,
+      117,
+      118,
+      119
+     ],
+     "frameRate": 10,
+     "repeat": -1,
+     "eventFrame": 3
+    },
+    "interact-down": {
+     "frames": [
+      120,
+      121,
+      122,
+      123
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-left": {
+     "frames": [
+      126,
+      127,
+      128,
+      129
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-right": {
+     "frames": [
+      132,
+      133,
+      134,
+      135
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "interact-up": {
+     "frames": [
+      138,
+      139,
+      140,
+      141
+     ],
+     "frameRate": 7,
+     "repeat": 0,
+     "eventFrame": 2
+    },
+    "damage-down": {
+     "frames": [
+      144,
+      145,
+      146
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-left": {
+     "frames": [
+      150,
+      151,
+      152
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-right": {
+     "frames": [
+      156,
+      157,
+      158
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "damage-up": {
+     "frames": [
+      162,
+      163,
+      164
+     ],
+     "frameRate": 10,
+     "repeat": 0
+    },
+    "defeat-down": {
+     "frames": [
+      168,
+      169,
+      170,
+      171,
+      172,
+      173
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-left": {
+     "frames": [
+      174,
+      175,
+      176,
+      177,
+      178,
+      179
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-right": {
+     "frames": [
+      180,
+      181,
+      182,
+      183,
+      184,
+      185
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    },
+    "defeat-up": {
+     "frames": [
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+     ],
+     "frameRate": 7,
+     "repeat": 0
+    }
+   }
+  }
+ }
+}

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { BiomeId, characters, creatures, propGroups, Prop, registerPack } from "./pack";
+import { BiomeId, characters, creatures, items, propGroups, Prop, registerPack } from "./pack";
 import { generate, MH, MW, TS, World } from "./world";
 
 export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean }[]; message: string };
@@ -71,6 +71,9 @@ export class WorldScene extends Phaser.Scene {
   private dayCycleStart = 0;
   private readonly dayCycleDuration = 240000; // one full in-game day in four real minutes
   private nightLevel = 0;
+  private selectedItem: string | null = null;
+  private placementGhost?: Phaser.GameObjects.Image;
+  private placementOutline?: Phaser.GameObjects.Rectangle;
 
   constructor(opts: SceneOptions) {
     super("world");
@@ -123,7 +126,25 @@ export class WorldScene extends Phaser.Scene {
     this.events.once("destroy", off);
   }
 
+
+  setSelectedItem(item: string | null) {
+    this.selectedItem = item;
+    this.placementGhost?.destroy(); this.placementGhost = undefined;
+    this.placementOutline?.destroy(); this.placementOutline = undefined;
+    if (item === "plank" || item === "torch") {
+      const img = this.opts.images.get(items[item].file);
+      if (img) {
+        const key = `placed-item-${item}`;
+        if (!this.textures.exists(key)) this.textures.addImage(key, img);
+        this.placementGhost = this.add.image(0, 0, key).setDisplaySize(24, 24).setAlpha(0.55).setDepth(1e5);
+        this.placementOutline = this.add.rectangle(0, 0, 30, 22).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
+      }
+    }
+    this.say(item ? `${items[item]?.name ?? item} selected. Tap ACTION to use/place.` : "No item selected.");
+  }
+
   /** Touch buttons feed the same input path as the keyboard (player 1). */
+
   setJoystick(x: number, y: number) { this.joystick = { x: Phaser.Math.Clamp(x, -1, 1), y: Phaser.Math.Clamp(y, -1, 1) }; }
 
   press(action: keyof (typeof CONTROLS)[number], on: boolean) {
@@ -286,6 +307,7 @@ export class WorldScene extends Phaser.Scene {
       this.say("Nothing to gather here.");
     }
     if (this.pressed.has(keys.interact)) {
+      if (i === 0 && this.selectedItem) { this.useSelected(h); return; }
       h.state = "interact";
       s.play(`${h.id}-interact-${h.dir}`);
       return;
@@ -419,6 +441,44 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Craft an item from the active player's gathered inventory; update the HUD immediately. */
+
+  private useSelected(h: Hero) {
+    const id = this.selectedItem;
+    if (!id) return this.interact(h);
+    const count = h.inv[id] ?? 0;
+    if (count <= 0) { this.say("You no longer have that item."); this.setSelectedItem(null); return; }
+    if (id === "plank" || id === "torch") {
+      const [vx, vy] = VEC[h.dir];
+      const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
+      const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
+      if (this.blocked(x, y) || Math.hypot(x - h.sprite.x, y - h.sprite.y) < 24) {
+        this.say("That spot is blocked. Move to an open space."); return;
+      }
+      const img = this.opts.images.get(items[id].file);
+      if (!img) { this.say("That item image could not be loaded."); return; }
+      const key = `placed-item-${id}`;
+      if (!this.textures.exists(key)) this.textures.addImage(key, img);
+      const placed = this.add.image(x, y, key).setDisplaySize(id === "plank" ? 26 : 22, id === "plank" ? 16 : 24).setDepth(y + 1);
+      const solid = new Phaser.Geom.Rectangle(x - 11, y - 7, 22, 14);
+      const obj: Obj = { group: "placed", id: `placed-${id}`, def: { atlas: key, width: 24, height: 24, anchor: { x: 12, y: 12 }, collision: { x: -11, y: -7, w: 22, h: 14 }, interact: null }, x, y, img: placed, solid, hits: 0 };
+      this.objs.push(obj); this.bucket(obj);
+      h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
+      this.say(`${items[id].name} placed!`);
+      this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down" })), message: this.message });
+      if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
+      return;
+    }
+    if (id === "potion-health") {
+      h.hp = 5; h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
+      this.burst("heal-rise", h.sprite.x, h.sprite.y - 20, 1e5);
+      this.say("Health restored!");
+      this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down" })), message: this.message });
+      if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
+      return;
+    }
+    this.say(`${items[id]?.name ?? id} is not placeable yet.`);
+  }
+
   craft(recipeId: string) {
     const hero = this.heroes[0];
     const recipe = CRAFT_RECIPES.find((entry) => entry.id === recipeId);
@@ -703,6 +763,14 @@ export class WorldScene extends Phaser.Scene {
       cam.centerOn(Phaser.Math.Linear(cam.midPoint.x, mx, k), Phaser.Math.Linear(cam.midPoint.y, my, k));
     }
 
+    if (this.placementGhost && this.heroes[0]) {
+      const h = this.heroes[0], [vx, vy] = VEC[h.dir];
+      const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
+      const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
+      const valid = !this.blocked(x, y) && Math.hypot(x - h.sprite.x, y - h.sprite.y) >= 24;
+      this.placementGhost.setPosition(x, y).setTint(valid ? 0x9dffb0 : 0xff7777).setAlpha(valid ? 0.58 : 0.3);
+      this.placementOutline?.setPosition(x, y).setStrokeStyle(2, valid ? 0x55ee88 : 0xff5555).setFillStyle(valid ? 0x55ee88 : 0xff5555, 0.12);
+    }
     const v = cam.worldView;
     for (const w of this.weather) {
       w.sprite.setPosition(Math.floor(v.x), Math.floor(v.y)).setSize(Math.ceil(v.width) + 2, Math.ceil(v.height) + 2);

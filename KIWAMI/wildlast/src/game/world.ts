@@ -53,11 +53,7 @@ export function generate(biome: BiomeId, seed = 7): World {
       const inlandPond = noise(x, y, 6) > pond && Math.hypot(dx, dy) > 10;
       if (outsideIsland || inlandPond) set(water, x, y);
     }
-  for (let x = 0; x <= MW; x++) {
-    const y = roadY(x);
-    const paved = Math.abs(x - sx) < 9;
-    for (const yy of [y, y + 1]) set(paved ? road : path, x, yy);
-  }
+  // Open natural ground: no roads, trails or paved footpaths.
   const near = (g: boolean[], x: number, y: number, r: number) => {
     for (let j = -r; j <= r; j++)
       for (let i = -r; i <= r; i++) if (g[(y + j) * CW + x + i]) return true;
@@ -83,30 +79,15 @@ export function generate(biome: BiomeId, seed = 7): World {
   };
   // The island is surrounded by ocean; no river crossing is needed in this first playable slice.
 
-  // ---------- camp / village ----------
-  const taken: { x: number; y: number; r: number }[] = [{ x: world.start.x, y: world.start.y, r: 90 }];
+  // ---------- solitary campfire ----------
+  // Keep the island natural and open: the campfire is the only placed structure.
+  const taken: { x: number; y: number; r: number }[] = [];
   const put = (group: string, id: string, tx: number, ty: number, kind: Placed["kind"] = "prop", r = 30) => {
     if (!propGroups[group]?.[id]) return;
     world.props.push({ group, id, x: Math.round(tx * TS), y: Math.round(ty * TS), kind });
     taken.push({ x: tx * TS, y: ty * TS, r });
   };
-  const buildings = Object.entries(propGroups[biome]).filter(([, p]) => p.file?.includes("/buildings/")).map(([id]) => id);
-  put(biome, buildings[0], 19, 22, "prop", 80);
-  put(biome, buildings[1], 29.5, 21.5, "prop", 80);
-  put("structures", "campfire", 24, 29.5);
-  put("structures", biome === "greenwood" ? "outpost-tent-green" : "outpost-tent", 20, 31, "prop", 46);
-  put("structures", "chest-closed", 27.5, 29);
-  put("structures", "workbench", 28.5, 31.5);
-  put("structures", "outpost-watchtower", 16, 30, "prop", 46);
-  put("structures", "outpost-well", 32.5, 30);
-  put("structures", "outpost-banner", 22, 23.5);
-  for (let i = 0; i < 4; i++) put("structures", "fence-h", 18.5 + i, 33.5, "prop", 18);
-  put("structures", "gate-closed", 23.5, 33.5, "prop", 34);
-  for (let i = 0; i < 4; i++) put("structures", "fence-h", 25.5 + i, 33.5, "prop", 18);
-  for (let i = 0; i < 3; i++) put("structures", "wall-stone-h", 30 + i, 24, "prop", 18);
-  ["node-wood", "node-stone", "node-iron", "node-herb", "node-berries", "node-fiber", "node-crystal", "node-gold"].forEach((id, i) =>
-    put("resources", id, 17.5 + i * 2, 36 + (i % 2), "prop", 24),
-  );
+  put("structures", "campfire", 24, 29.5, "prop", 34);
 
   const free = (x: number, y: number, r: number) => {
     const tx = Math.floor(x / TS), ty = Math.floor(y / TS);

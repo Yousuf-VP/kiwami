@@ -132,11 +132,8 @@ export class WorldScene extends Phaser.Scene {
     this.placementGhost?.destroy(); this.placementGhost = undefined;
     this.placementOutline?.destroy(); this.placementOutline = undefined;
     if (item === "plank" || item === "torch") {
-      const img = this.opts.images.get(items[item].file);
-      if (img) {
-        const key = `placed-item-${item}`;
-        if (!this.textures.exists(key)) this.textures.addImage(key, img);
-        this.placementGhost = this.add.image(0, 0, key).setDisplaySize(24, 24).setAlpha(0.55).setDepth(1e5);
+      if (this.textures.exists("items-atlas")) {
+        this.placementGhost = this.add.image(0, 0, "items-atlas", item).setDisplaySize(24, 24).setAlpha(0.55).setDepth(1e5);
         this.placementOutline = this.add.rectangle(0, 0, 30, 22).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
       }
     }
@@ -454,11 +451,9 @@ export class WorldScene extends Phaser.Scene {
       if (this.blocked(x, y) || Math.hypot(x - h.sprite.x, y - h.sprite.y) < 24) {
         this.say("That spot is blocked. Move to an open space."); return;
       }
-      const img = this.opts.images.get(items[id].file);
-      if (!img) { this.say("That item image could not be loaded."); return; }
-      const key = `placed-item-${id}`;
-      if (!this.textures.exists(key)) this.textures.addImage(key, img);
-      const placed = this.add.image(x, y, key).setDisplaySize(id === "plank" ? 26 : 22, id === "plank" ? 16 : 24).setDepth(y + 1);
+      const key = "items-atlas";
+      if (!this.textures.exists(key)) { this.say("Item artwork is not ready."); return; }
+      const placed = this.add.image(x, y, key, id).setDisplaySize(id === "plank" ? 26 : 22, id === "plank" ? 16 : 24).setDepth(y + 1);
       const solid = new Phaser.Geom.Rectangle(x - 11, y - 7, 22, 14);
       const obj: Obj = { group: "placed", id: `placed-${id}`, def: { atlas: key, width: 24, height: 24, anchor: { x: 12, y: 12 }, collision: { x: -11, y: -7, w: 22, h: 14 }, interact: null }, x, y, img: placed, solid, hits: 0 };
       this.objs.push(obj); this.bucket(obj);

@@ -1,0 +1,58 @@
+name: Import WILDLAST project from uploaded ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "KIWAMI/assets/WILDLAST-extracted-assets-upload.zip"
+      - ".github/workflows/import-wildlast-project.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract uploaded project safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wildlast-import
+          python - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          import os
+          archive = Path("KIWAMI/assets/WILDLAST-extracted-assets-upload.zip")
+          target = Path("/tmp/wildlast-import").resolve()
+          with ZipFile(archive) as z:
+              for info in z.infolist():
+                  name = info.filename.replace("\\\\", "/")
+                  dest = (target / name).resolve()
+                  if dest != target and target not in dest.parents:
+                      raise SystemExit(f"Unsafe archive path: {info.filename}")
+              z.extractall(target)
+          root = target / "WILDLAST"
+          required = ["package.json", "index.html", "src/main.tsx", "assets"]
+          missing = [p for p in required if not (root / p).exists()]
+          if missing:
+              raise SystemExit(f"Archive missing required project files: {missing}")
+          PY
+      - name: Replace WILDLAST app folder on game branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin wildlast
+          git checkout -B wildlast origin/wildlast
+          rm -rf KIWAMI/wildlast
+          mkdir -p KIWAMI/wildlast
+          cp -a /tmp/wildlast-import/WILDLAST/. KIWAMI/wildlast/
+          git add -A KIWAMI/wildlast
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Import WILDLAST game project and asset pack"
+          git push origin wildlast

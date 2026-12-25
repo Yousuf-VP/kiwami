@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
-import { BIOMES, BiomeId, characters, items, loadImages, url } from "../game/pack";
+import { BiomeId, characters, items, loadImages, url } from "../game/pack";
 import { Hud, WorldScene } from "../game/WorldScene";
 import { cn } from "../utils/cn";
 
@@ -22,8 +22,7 @@ export default function Play() {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
-  const [heroes, setHeroes] = useState(["rowan", "mira"]);
-  const [two, setTwo] = useState(false);
+  const heroes = ["rowan"];
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
@@ -36,7 +35,7 @@ export default function Play() {
       .then((images) => {
         if (dead || !host.current) return;
         const el = host.current;
-        const world = new WorldScene({ biome, heroes: heroes.slice(0, two ? 2 : 1), night, images, onHud: setHud });
+        const world = new WorldScene({ biome, heroes, night, images, onHud: setHud });
         scene.current = world;
         game = new Phaser.Game({
           type: Phaser.AUTO, parent: el, width: el.clientWidth, height: el.clientHeight,
@@ -55,7 +54,7 @@ export default function Play() {
     };
     // night is applied live below, without rebuilding the world
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [biome, heroes, two]);
+  }, [biome]);
 
   useEffect(() => scene.current?.setNight(night), [night]);
 
@@ -72,29 +71,8 @@ export default function Play() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-stone-700 px-3 py-2">
-        {BIOMES.map((b) => (
-          <Btn key={b.id} active={biome === b.id} onClick={() => setBiome(b.id)}>{b.name}</Btn>
-        ))}
-        <span className="mx-1 h-5 w-px bg-stone-600" />
-        {[0, 1].slice(0, two ? 2 : 1).map((slot) => (
-          <label key={slot} className="flex items-center gap-1 text-sm">
-            P{slot + 1}
-            <select
-              className="rounded border-2 border-stone-600 bg-stone-800 px-1 py-1"
-              value={heroes[slot]}
-              onChange={(e) => { setHeroes(heroes.map((h, i) => (i === slot ? e.target.value : h))); e.target.blur(); }}
-            >
-              {HEROES.map((h) => <option key={h} value={h}>{characters[h].name} · {characters[h].role}</option>)}
-            </select>
-          </label>
-        ))}
-        <Btn active={two} onClick={() => setTwo(!two)}>2 players</Btn>
-        <Btn active={night} onClick={() => setNight(!night)}>Night</Btn>
-      </div>
-
-      <div className="relative min-h-[320px] flex-1">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative min-h-0 flex-1">
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
         <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-between gap-2">
@@ -135,11 +113,6 @@ export default function Play() {
         </div>
       </div>
 
-      <div className="border-t border-stone-700 px-3 py-1.5 text-xs text-stone-400">
-        <b className="text-amber-200">P1</b> WASD move · L-Shift run · F attack · hold G gather · E interact
-        <span className="mx-2">|</span>
-        <b className="text-sky-300">P2</b> Arrows · R-Shift run · , attack · hold . gather · / interact
-      </div>
     </div>
   );
 }

@@ -37,7 +37,15 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
     const v=(i:number,j:number)=>noiseGrid[((i*73+j*151)%noiseGrid.length+noiseGrid.length)%noiseGrid.length];
     return (v(x0,y0)*(1-tx)+v(x0+1,y0)*tx)*(1-ty)+(v(x0,y0+1)*(1-tx)+v(x0+1,y0+1)*tx)*ty;
   };
-  const biomeAt = (x:number,y:number):BiomeId => BIOME_GRID[Math.min(2,Math.floor(y/REGION))*3+Math.min(2,Math.floor(x/REGION))];
+  // Warp region borders with low-frequency noise so biome boundaries are organic,
+  // not perfectly straight 48-tile grid seams.
+  const biomeAt = (x:number,y:number):BiomeId => {
+    const wx = x + (noise(x + 510, y + 170, 15) - 0.5) * 10;
+    const wy = y + (noise(x + 190, y + 630, 15) - 0.5) * 10;
+    const bx = Math.max(0, Math.min(2, Math.floor(wx / REGION)));
+    const by = Math.max(0, Math.min(2, Math.floor(wy / REGION)));
+    return BIOME_GRID[by * 3 + bx];
+  };
   const size=MW*MH;
   const water=new Array<number>(size).fill(0), path=new Array<number>(size).fill(0), road=new Array<number>(size).fill(0), cliff=new Array<number>(size).fill(0);
   const ground=new Array<number>(size), biomes=new Array<BiomeId>(size);
@@ -54,6 +62,21 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
     const n=noise(x+30,y+70,4);
     ground[k]=biome==="frostpeak" ? (n>.7?3:1) : biome==="sunken-sands" ? (n>.72?5:0) : biome==="hollow-marsh" ? (n>.72?4:2) : Math.floor(n*4);
     if(land(x,y)&&noise(x+5,y+9,7)>.82) cliff[k]=15;
+  }
+  // Derive per-corner water masks from neighboring water cells. The 4x4
+  // water atlas uses 16 shoreline shapes per animation frame.
+  const wet = water.map(v => v !== 0);
+  const wetAt = (x:number,y:number) => x < 0 || y < 0 || x >= MW || y >= MH || wet[y * MW + x];
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    const k=y*MW+x;
+    if(!wet[k]) continue;
+    const corner=(cx:number,cy:number) => {
+      let count=0;
+      for(let oy=cy-1;oy<=cy;oy++) for(let ox=cx-1;ox<=cx;ox++) if(wetAt(ox,oy)) count++;
+      return count>=3;
+    };
+    const mask=(corner(x,y)?1:0)|(corner(x+1,y)?2:0)|(corner(x,y+1)?4:0)|(corner(x+1,y+1)?8:0);
+    water[k]=mask || 15;
   }
   const start={x:Math.floor(MW/2)*TS+TS/2,y:Math.floor(MH/2)*TS+TS/2};
   const world:World={water,path,road,cliff,ground,biomes,bridges:new Set(),props:[],spawns:[],start};
@@ -80,10 +103,10 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
         put(biome,ids[Math.floor(rand()*ids.length)],x,y,kind,radius); n++;
       }
     };
-    scatter(34,pick((_,p)=>!!p.layers),30,"tree");
+    scatter(42,pick((_,p)=>!!p.layers),30,"tree");
     scatter(14,pick((id,p)=>!!p.file?.includes("/rocks/")&&!id.startsWith("wall")),20);
     scatter(11,["node-stone","node-iron","node-copper","node-gold","node-coal","node-crystal","node-wood","node-herb"],21);
-    scatter(22,pick((id,p)=>!!p.file?.includes("/vegetation/")&&!p.frames&&!id.startsWith("flower")&&!id.startsWith("lily")),16);
+    scatter(30,pick((id,p)=>!!p.file?.includes("/vegetation/")&&!p.frames&&!id.startsWith("flower")&&!id.startsWith("lily")),16);
     scatter(38,pick(id=>id.startsWith("flower")),8);
     scatter(65,pick((_,p)=>!!p.frames),5,"tuft");
     const creaturesHere=Object.entries(creatures).filter(([,c])=>c.biome===biome).map(([id])=>id);

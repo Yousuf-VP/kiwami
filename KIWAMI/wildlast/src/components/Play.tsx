@@ -23,7 +23,7 @@ export default function Play() {
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
-  const heroes = ["kael"];
+  const heroes = ["kael"]; // Kael is the sword-wielding starter character.
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
@@ -47,7 +47,6 @@ export default function Play() {
   };
 
   useEffect(() => {
-    if (!started) return;
     let game: Phaser.Game | null = null;
     let dead = false;
     let observer: ResizeObserver | null = null;
@@ -55,7 +54,7 @@ export default function Play() {
       .then((images) => {
         if (dead || !host.current) return;
         const el = host.current;
-        const world = new WorldScene({ biome, heroes, night, images, onHud: setHud });
+        const world = new WorldScene({ biome, heroes, night, preview: !started, images, onHud: setHud });
         scene.current = world;
         game = new Phaser.Game({
           type: Phaser.AUTO, parent: el, width: el.clientWidth, height: el.clientHeight,
@@ -99,8 +98,8 @@ export default function Play() {
       { id: "forgotten-kingdom", name: "FORGOTTEN KINGDOM", detail: "Overgrown ruins • lost paths" },
     ];
     return (
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-transparent px-4 py-8 text-amber-50">
-        <div className="pointer-events-none absolute inset-0 bg-black/10" />
+      <div className="absolute inset-0 z-20 flex min-h-0 items-center justify-center overflow-y-auto bg-transparent px-4 py-8 text-amber-50">
+        <div className="pointer-events-none absolute inset-0 bg-black/25" />
         <div className="relative z-10 w-full max-w-2xl">
           <header className="mb-7 text-center">
             <div className="mb-2 text-xs font-bold tracking-[0.45em] text-amber-300">KIWAMI ORIGINAL SURVIVAL</div>

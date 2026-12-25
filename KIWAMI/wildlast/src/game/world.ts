@@ -81,15 +81,7 @@ export function generate(biome: BiomeId, seed = 7): World {
     props: [], spawns: [],
     start: { x: sx * TS, y: (sy + 3) * TS },
   };
-  // bridge wherever the road meets the river
-  for (let x = 1; x < MW - 1; x++) {
-    const y = roadY(x);
-    if (Math.abs(x + 0.5 - river(y)) <= 3) {
-      for (let yy = y - 1; yy <= y + 1; yy++) world.bridges.add(yy * MW + x);
-      world.props.push({ group: "structures", id: "bridge-h", x: x * TS + 16, y: y * TS + 8, kind: "prop" });
-      world.props.push({ group: "structures", id: "bridge-h", x: x * TS + 16, y: y * TS + 34, kind: "prop" });
-    }
-  }
+  // The island is surrounded by ocean; no river crossing is needed in this first playable slice.
 
   // ---------- camp / village ----------
   const taken: { x: number; y: number; r: number }[] = [{ x: world.start.x, y: world.start.y, r: 90 }];

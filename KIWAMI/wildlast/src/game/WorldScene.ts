@@ -418,7 +418,7 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Craft an item from the active player's gathered inventory. */
+  /** Craft an item from the active player's gathered inventory; update the HUD immediately. */
   craft(recipeId: string) {
     const hero = this.heroes[0];
     const recipe = CRAFT_RECIPES.find((entry) => entry.id === recipeId);

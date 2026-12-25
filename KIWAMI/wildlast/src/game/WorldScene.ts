@@ -22,6 +22,8 @@ const VEC: Record<Dir, [number, number]> = { down: [0, 1], left: [-1, 0], right:
 const CONTROLS = [
   { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", run: "ShiftLeft", attack: "KeyF", gather: "KeyG", interact: "KeyE" },
   { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", run: "ShiftRight", attack: "Comma", gather: "Period", interact: "Slash" },
+  { up: "KeyI", down: "KeyK", left: "KeyJ", right: "KeyL", run: "KeyU", attack: "KeyO", gather: "KeyP", interact: "Semicolon" },
+  { up: "Numpad8", down: "Numpad5", left: "Numpad4", right: "Numpad6", run: "NumpadAdd", attack: "Numpad0", gather: "Numpad1", interact: "Numpad2" },
 ];
 const DROPS: Record<string, string> = {
   deer: "raw-meat", rabbit: "raw-meat", fox: "leather", boar: "raw-meat", "frost-wolf": "hide", "snow-goat": "hide",
@@ -245,7 +247,9 @@ export class WorldScene extends Phaser.Scene {
   // ---------- heroes ----------
   private addHero(id: string, i: number) {
     const def = characters[id];
-    const x = this.world.start.x - 24 + i * 48, y = this.world.start.y - 8;
+    const offsets: [number, number][] = [[-28, -18], [28, -18], [-28, 22], [28, 22]];
+    const [ox, oy] = offsets[i] ?? [i * 24, 0];
+    const x = this.world.start.x + ox, y = this.world.start.y + oy;
     const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(y);
     sprite.play(`${id}-idle-down`);
     const marker = this.add.image(x, y - 50, this.uiTexture(i)).setDepth(1e5);
@@ -391,7 +395,7 @@ export class WorldScene extends Phaser.Scene {
           if (!b.dead && Math.hypot(b.sprite.x - (s.x + vx * 24), b.sprite.y - (s.y + vy * 20)) < 30) this.hurtBeast(b, h);
       }
     }
-    if (key.includes("-interact-") && frame === 2) this.interact(h);
+    if (key.includes("-interact-") && frame === 2) this.useSelected(h);
   }
 
   private nearest(x: number, y: number, reach: number, test: (o: Obj) => boolean) {
@@ -453,7 +457,19 @@ export class WorldScene extends Phaser.Scene {
 
   private useSelected(h: Hero) {
     const id = this.selectedItem;
-    if (!id) return this.interact(h);
+    if (!id) {
+      const node = this.nearest(h.sprite.x, h.sprite.y, 58, (o) => !!o.def.drops);
+      if (node) {
+        h.node = node;
+        h.dir = this.face(node.x - h.sprite.x, node.y - h.sprite.y);
+        h.state = "gather";
+        h.sprite.play(`${h.id}-gather-${h.dir}`);
+        this.say("Gathering… tap ACTION again to keep working.");
+        return;
+      }
+      this.interact(h);
+      return;
+    }
     const count = h.inv[id] ?? 0;
     if (count <= 0) { this.say("You no longer have that item."); this.setSelectedItem(null); return; }
     if (id === "axe" || id === "pickaxe") {

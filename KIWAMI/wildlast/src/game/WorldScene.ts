@@ -4,7 +4,7 @@ import { generate, MH, MW, TS, World } from "./world";
 
 export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean }[]; message: string };
 export type SceneOptions = {
-  biome: BiomeId; heroes: string[]; night: boolean;
+  biome: BiomeId; heroes: string[]; night: boolean; preview?: boolean;
   images: Map<string, HTMLImageElement>; onHud: (h: Hud) => void;
 };
 
@@ -75,12 +75,20 @@ export class WorldScene extends Phaser.Scene {
     this.world = generate(biome);
     this.buildTiles();
     this.world.props.forEach((p) => this.addObject(p.group, p.id, p.x, p.y, p.kind));
-    this.opts.heroes.forEach((id, i) => this.addHero(id, i));
+    if (!this.opts.preview) this.opts.heroes.forEach((id, i) => this.addHero(id, i));
     this.world.spawns.forEach((s) => this.addBeast(s.id, s.x, s.y));
     this.addAmbience();
     this.setNight(this.opts.night);
     this.cameras.main.setBounds(0, 0, MW * TS, MH * TS).setRoundPixels(true);
-    this.cameras.main.centerOn(this.world.start.x, this.world.start.y);
+    if (this.opts.preview) {
+      // Showcase a different safe-looking map location behind the menu on each visit.
+      const px = Phaser.Math.Between(12, MW - 12) * TS;
+      const py = Phaser.Math.Between(12, MH - 12) * TS;
+      this.cameras.main.centerOn(px, py);
+      this.cameras.main.setZoom(2);
+    } else {
+      this.cameras.main.centerOn(this.world.start.x, this.world.start.y);
+    }
     this.bindKeys();
     this.say("Explore the camp: gather the nodes, open the chest, light up the night.");
   }
@@ -652,13 +660,15 @@ export class WorldScene extends Phaser.Scene {
     for (const b of this.beasts) if (Math.abs(b.sprite.x - cam.midPoint.x) < 700) this.updateBeast(b, dt, time);
 
     // camera: follow the midpoint, zoom out one whole step when players drift apart
-    const xs = this.heroes.map((h) => h.sprite.x), ys = this.heroes.map((h) => h.sprite.y);
-    const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length - 16;
-    let zoom = Math.max(1, Math.min(3, Math.round(Math.min(this.scale.width / 520, this.scale.height / 320))));
-    while (zoom > 1 && (Math.max(...xs) - Math.min(...xs) > this.scale.width / zoom - 100 || Math.max(...ys) - Math.min(...ys) > this.scale.height / zoom - 120)) zoom--;
-    cam.setZoom(zoom);
-    const k = 1 - Math.pow(0.001, dt);
-    cam.centerOn(Phaser.Math.Linear(cam.midPoint.x, mx, k), Phaser.Math.Linear(cam.midPoint.y, my, k));
+    if (this.heroes.length) {
+      const xs = this.heroes.map((h) => h.sprite.x), ys = this.heroes.map((h) => h.sprite.y);
+      const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length - 16;
+      let zoom = Math.max(1, Math.min(3, Math.round(Math.min(this.scale.width / 520, this.scale.height / 320))));
+      while (zoom > 1 && (Math.max(...xs) - Math.min(...xs) > this.scale.width / zoom - 100 || Math.max(...ys) - Math.min(...ys) > this.scale.height / zoom - 120)) zoom--;
+      cam.setZoom(zoom);
+      const k = 1 - Math.pow(0.001, dt);
+      cam.centerOn(Phaser.Math.Linear(cam.midPoint.x, mx, k), Phaser.Math.Linear(cam.midPoint.y, my, k));
+    }
 
     const v = cam.worldView;
     for (const w of this.weather) {

@@ -418,6 +418,28 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Craft an item from the active player's gathered inventory. */
+  craft(recipeId: string) {
+    const hero = this.heroes[0];
+    const recipe = CRAFT_RECIPES.find((entry) => entry.id === recipeId);
+    if (!hero || !recipe) return;
+    const missing = Object.entries(recipe.cost).filter(([item, amount]) => (hero.inv[item] ?? 0) < amount);
+    if (missing.length) {
+      this.say("Not enough materials. Gather the missing resources first.");
+      return;
+    }
+    for (const [item, amount] of Object.entries(recipe.cost)) {
+      hero.inv[item] = (hero.inv[item] ?? 0) - amount;
+      if (hero.inv[item] <= 0) delete hero.inv[item];
+    }
+    this.give(hero, recipe.result, recipe.amount);
+    this.say(`Crafted ${recipe.name} ×${recipe.amount}!`);
+    this.opts.onHud({
+      players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down" })),
+      message: this.message,
+    });
+  }
+
   private give(h: Hero, item: string, n: number) {
     h.inv[item] = (h.inv[item] ?? 0) + n;
   }

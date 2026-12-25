@@ -20,8 +20,8 @@ type Dir = "down" | "left" | "right" | "up";
 const VEC: Record<Dir, [number, number]> = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] };
 
 const CONTROLS = [
-  { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", run: "ShiftLeft", attack: "KeyF", gather: "KeyG", interact: "KeyE" },
-  { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", run: "ShiftRight", attack: "Comma", gather: "Period", interact: "Slash" },
+  { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", run: "ShiftLeft", attack: "KeyF", gather: "KeyG", interact: "KeyE", use: "KeyE" },
+  { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", run: "ShiftRight", attack: "Comma", gather: "Period", interact: "Slash", use: "Slash" },
 ];
 const DROPS: Record<string, string> = {
   deer: "raw-meat", rabbit: "raw-meat", fox: "leather", boar: "raw-meat", "frost-wolf": "hide", "snow-goat": "hide",
@@ -272,6 +272,35 @@ export class WorldScene extends Phaser.Scene {
     if (this.pressed.has(keys.attack)) {
       h.state = "attack";
       s.play(`${h.id}-attack-${h.dir}`);
+      return;
+    }
+    if (this.pressed.has(keys.use)) {
+      // One contextual hand action: gather first, then interact, then eat.
+      const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops);
+      if (node) {
+        h.node = node;
+        h.dir = this.face(node.x - s.x, node.y - s.y);
+        h.state = "gather";
+        s.play(`${h.id}-gather-${h.dir}`);
+        return;
+      }
+      const target = this.nearest(s.x, s.y, 52, (o) => !!o.def.interact && !o.def.drops);
+      if (target) {
+        h.dir = this.face(target.x - s.x, target.y - s.y);
+        h.state = "interact";
+        s.play(`${h.id}-interact-${h.dir}`);
+        return;
+      }
+      const food = ["berries", "apple", "mushroom", "cooked-meat", "fish", "bread"]
+        .find((id) => (h.inv[id] ?? 0) > 0);
+      if (food && h.hp < 5) {
+        h.inv[food]--;
+        if (!h.inv[food]) delete h.inv[food];
+        h.hp = Math.min(5, h.hp + (food === "berries" || food === "apple" ? 1 : 2));
+        this.say(`Used ${food.replace("-", " ")}.`);
+        return;
+      }
+      this.say(food ? "You are already healthy." : "Nothing nearby to use.");
       return;
     }
     if (this.pressed.has(keys.gather)) {

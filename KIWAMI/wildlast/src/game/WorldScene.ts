@@ -515,15 +515,23 @@ export class WorldScene extends Phaser.Scene {
 
   private installBiomeWeather(biome: BiomeId) {
     this.activeWeatherBiome = biome;
-    for (const layer of this.weather) layer.sprite.destroy();
+    // Cross-fade ambience instead of popping weather on biome boundaries.
+    for (const layer of this.weather) {
+      const old = layer.sprite;
+      this.tweens.add({ targets: old, alpha: 0, duration: 1100, ease: "Sine.easeInOut", onComplete: () => old.destroy() });
+    }
     this.weather = [];
     this.weatherEvent?.remove(false);
     this.weatherEvent = undefined;
-    for (const extra of this.weatherExtras) extra.destroy();
+    for (const extra of this.weatherExtras) {
+      const old = extra as Phaser.GameObjects.Sprite;
+      this.tweens.add({ targets: old, alpha: 0, duration: 1100, ease: "Sine.easeInOut", onComplete: () => old.destroy() });
+    }
     this.weatherExtras = [];
 
     const layer = (name: string, alpha: number, fps: number, frames: number, vx = 0) => {
-      const sprite = this.add.tileSprite(0, 0, 64, 64, `fx-${name}`, 0).setOrigin(0).setAlpha(alpha).setDepth(95000);
+      const sprite = this.add.tileSprite(0, 0, 64, 64, `fx-${name}`, 0).setOrigin(0).setAlpha(0).setDepth(95000);
+      this.tweens.add({ targets: sprite, alpha, duration: 1500, ease: "Sine.easeInOut" });
       this.weather.push({ sprite, frames, fps, vx });
     };
     if (biome === "frostpeak") layer("snow", 0.72, 8, 8, 6);
@@ -535,6 +543,8 @@ export class WorldScene extends Phaser.Scene {
       for (let i = 0; i < n; i++) {
         const fx = this.add.sprite(rnd(MW * TS), rnd(MH * TS), `fx-${name}`)
           .setDepth(80000).play({ key: `fx-${name}-play`, startFrame: i % 4 });
+        fx.setAlpha(0);
+        this.tweens.add({ targets: fx, alpha: 1, duration: 1400, ease: "Sine.easeInOut" });
         this.weatherExtras.push(fx);
       }
     };
@@ -547,6 +557,8 @@ export class WorldScene extends Phaser.Scene {
       const t = full[Math.floor(rnd(full.length))];
       const fx = this.add.sprite(t.x * TS + 16, t.y * TS + 16, `fx-${waterFx}`)
         .setDepth(-15).play({ key: `fx-${waterFx}-play`, startFrame: i % 6 });
+      fx.setAlpha(0);
+      this.tweens.add({ targets: fx, alpha: 1, duration: 1400, ease: "Sine.easeInOut" });
       this.weatherExtras.push(fx);
     }
 
@@ -563,8 +575,16 @@ export class WorldScene extends Phaser.Scene {
         const x = v.x + rnd(v.width), y = v.y + rnd(v.height);
         if (effect === "rain-splash") return this.burst(effect, x, y, -12);
         const leaf = effect.startsWith("leaf");
-        const f = this.add.sprite(x, leaf ? y - 80 : y, `fx-${effect}`).setDepth(85000).play(`fx-${effect}-play`);
-        this.tweens.add({ targets: f, x: x + (leaf ? 50 : 160), y: leaf ? y + 40 : f.y, alpha: { from: 1, to: 0 }, duration: leaf ? 3500 : 1600, ease: "Sine.easeIn", onComplete: () => f.destroy() });
+        const f = this.add.sprite(x, leaf ? y - 80 : y, `fx-${effect}`).setDepth(85000).setAlpha(0).play(`fx-${effect}-play`);
+        this.tweens.add({
+          targets: f,
+          x: x + (leaf ? 50 : 160),
+          y: leaf ? y + 40 : f.y,
+          alpha: { from: 0, to: 1 },
+          duration: 650,
+          ease: "Sine.easeInOut",
+          onComplete: () => this.tweens.add({ targets: f, alpha: 0, duration: leaf ? 2600 : 900, ease: "Sine.easeIn", onComplete: () => f.destroy() }),
+        });
       },
     });
   }

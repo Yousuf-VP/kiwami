@@ -306,6 +306,17 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.pressed.has(keys.interact)) {
       if (i === 0 && this.selectedItem) { this.useSelected(h); return; }
+      // Mobile ACTION is context-sensitive: gather nearby resource nodes first,
+      // otherwise use it for chests, gates, campfires and other interactions.
+      const resource = this.nearest(s.x, s.y, 52, (o) => !!o.def.drops);
+      if (resource) {
+        h.node = resource;
+        h.dir = this.face(resource.x - s.x, resource.y - s.y);
+        h.state = "gather";
+        s.play(`${h.id}-gather-${h.dir}`);
+        this.say(resource.def.drops === "wood" ? "Chopping wood: tap ACTION three times." : `Gathering ${items[resource.def.drops]?.name ?? resource.def.drops}: tap ACTION three times.`);
+        return;
+      }
       h.state = "interact";
       s.play(`${h.id}-interact-${h.dir}`);
       return;

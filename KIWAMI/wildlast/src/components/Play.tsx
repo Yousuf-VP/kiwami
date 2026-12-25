@@ -26,6 +26,24 @@ export default function Play() {
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
+  const [stick, setStick] = useState({ x: 0, y: 0 });
+
+  const moveStick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const dx = e.clientX - (rect.left + rect.width / 2);
+    const dy = e.clientY - (rect.top + rect.height / 2);
+    const radius = rect.width * 0.34;
+    const length = Math.hypot(dx, dy);
+    const scale = length > radius ? radius / length : 1;
+    const x = (dx * scale) / radius, y = (dy * scale) / radius;
+    setStick({ x, y });
+    scene.current?.setJoystick(x, y);
+  };
+
+  const resetStick = () => {
+    setStick({ x: 0, y: 0 });
+    scene.current?.setJoystick(0, 0);
+  };
 
   useEffect(() => {
     let game: Phaser.Game | null = null;
@@ -103,13 +121,19 @@ export default function Play() {
             {hud.message}
           </p>
         )}
-        <div className="absolute inset-x-3 bottom-12 hidden justify-between pointer-coarse:flex">
-          <div className="grid grid-cols-3 gap-1">
-            <span />{touch("up", "▲")}<span />
-            {touch("left", "◀")}{touch("run", "RUN")}{touch("right", "▶")}
-            <span />{touch("down", "▼")}<span />
+        <div className="absolute inset-x-3 bottom-5 hidden items-end justify-between pointer-coarse:flex">
+          <div
+            className="relative h-28 w-28 touch-none rounded-full border-2 border-amber-200/70 bg-stone-950/45 shadow-lg"
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); moveStick(e); }}
+            onPointerMove={(e) => { if (e.buttons) moveStick(e); }}
+            onPointerUp={resetStick}
+            onPointerCancel={resetStick}
+          >
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
           </div>
-          <div className="flex items-end gap-2">{touch("interact", "USE")}{touch("gather", "GET")}{touch("attack", "ATK")}</div>
+          <div className="flex items-end gap-2">
+            {touch("run", "RUN")}{touch("interact", "USE")}{touch("gather", "GET")}{touch("attack", "ATK")}
+          </div>
         </div>
       </div>
 

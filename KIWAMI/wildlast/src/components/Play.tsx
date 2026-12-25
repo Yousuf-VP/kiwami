@@ -22,6 +22,7 @@ export default function Play() {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
+  const [started, setStarted] = useState(false);
   const heroes = ["rowan"];
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
@@ -46,6 +47,7 @@ export default function Play() {
   };
 
   useEffect(() => {
+    if (!started) return;
     let game: Phaser.Game | null = null;
     let dead = false;
     let observer: ResizeObserver | null = null;
@@ -72,7 +74,7 @@ export default function Play() {
     };
     // night is applied live below, without rebuilding the world
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [biome]);
+  }, [biome, started]);
 
   useEffect(() => scene.current?.setNight(night), [night]);
 
@@ -87,6 +89,47 @@ export default function Play() {
       {label}
     </button>
   );
+
+  if (!started) {
+    const BIOMES: { id: BiomeId; name: string; detail: string }[] = [
+      { id: "greenwood", name: "GREENWOOD", detail: "Lush forests • gentle rivers" },
+      { id: "frostpeak", name: "FROSTPEAK", detail: "Frozen peaks • drifting snow" },
+      { id: "sunken-sands", name: "SUNKEN SANDS", detail: "Golden dunes • ancient secrets" },
+      { id: "hollow-marsh", name: "HOLLOW MARSH", detail: "Misty wetlands • strange lights" },
+      { id: "forgotten-kingdom", name: "FORGOTTEN KINGDOM", detail: "Overgrown ruins • lost paths" },
+    ];
+    return (
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-[#10150f] px-4 py-8 text-amber-50">
+        <div className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(ellipse at 50% 0%, #647b42 0%, transparent 60%), linear-gradient(135deg, transparent 45%, #26351e 100%)" }} />
+        <div className="relative z-10 w-full max-w-2xl">
+          <header className="mb-7 text-center">
+            <div className="mb-2 text-xs font-bold tracking-[0.45em] text-amber-300">KIWAMI ORIGINAL SURVIVAL</div>
+            <h1 className="text-5xl font-black tracking-[0.18em] text-amber-100 drop-shadow-[0_4px_0_#49351b] sm:text-7xl">WILDLAST</h1>
+            <p className="mt-3 text-sm text-stone-300 sm:text-base">Explore a living wilderness. Gather, craft, and survive.</p>
+          </header>
+          <section className="rounded-2xl border border-amber-200/25 bg-black/45 p-4 shadow-2xl backdrop-blur-md sm:p-5">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-bold tracking-[0.25em] text-amber-300">CHOOSE YOUR REGION</h2><span className="text-[10px] text-stone-400">5 BIOMES</span></div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {BIOMES.map((b) => (
+                <button key={b.id} onClick={() => setBiome(b.id)} className={cn("rounded-xl border p-3 text-left transition-all", biome === b.id ? "border-amber-300 bg-amber-300/15 ring-1 ring-amber-300/50" : "border-white/10 bg-white/5 hover:border-amber-200/50")}>
+                  <span className="block text-sm font-extrabold tracking-wider">{b.name}</span><span className="mt-1 block text-xs text-stone-400">{b.detail}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/25 p-3">
+              <div><div className="text-sm font-bold">Starting time</div><div className="text-xs text-stone-400">Day and night continue automatically.</div></div>
+              <button onClick={() => setNight(!night)} className="rounded-lg border border-amber-200/40 px-4 py-2 text-xs font-bold text-amber-100">{night ? "🌙 NIGHT" : "☀️ DAY"}</button>
+            </div>
+            <button onClick={() => setStarted(true)} className="mt-4 w-full rounded-xl border border-amber-200 bg-amber-300 px-5 py-4 text-base font-black tracking-[0.22em] text-stone-950 shadow-[0_5px_0_#80551a] transition hover:bg-amber-200 active:translate-y-1 active:shadow-none">ENTER THE WILDERNESS</button>
+          </section>
+          <div className="mt-5 grid grid-cols-2 gap-2 text-center text-[11px] text-stone-400 sm:grid-cols-4">
+            <div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">WASD</b>Move</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">SHIFT</b>Run</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">G</b>Gather</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">E</b>Interact</div>
+          </div>
+          <p className="mt-5 text-center text-[10px] tracking-widest text-stone-600">WILDLAST • SURVIVE THE WILD</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">

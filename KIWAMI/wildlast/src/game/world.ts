@@ -2,7 +2,8 @@
 import { BiomeId, creatures, propGroups } from "./pack";
 
 export const TS = 32;
-export const MW = 64;
+// A compact 3×3 island: each region is a 16×16 tile sector.
+export const MW = 48;
 export const MH = 48;
 
 export type Placed = { group: string; id: string; x: number; y: number; kind: "prop" | "tree" | "tuft" };
@@ -36,17 +37,21 @@ export function generate(biome: BiomeId, seed = 7): World {
     return (v(x0, y0) * (1 - tx) + v(x0 + 1, y0) * tx) * (1 - ty) + (v(x0, y0 + 1) * (1 - tx) + v(x0 + 1, y0 + 1) * tx) * ty;
   };
 
-  const pond = biome === "hollow-marsh" ? 0.62 : biome === "sunken-sands" ? 0.78 : 0.72;
+  const pond = biome === "hollow-marsh" ? 0.965 : biome === "sunken-sands" ? 0.985 : 0.975;
   const roadY = (x: number) => Math.round(sy + 1 + Math.sin(x / 7) * 2);
-  const river = (y: number) => 39 + Math.sin(y / 5) * 3;
   const set = (g: boolean[], x: number, y: number) => {
     if (x >= 0 && y >= 0 && x <= MW && y <= MH) g[y * CW + x] = true;
   };
+  // A clear ocean ring surrounds the playable landmass. The irregular edge
+  // gives the shoreline a natural pixel-art silhouette instead of a square map.
+  const islandRadius = 20.5;
   for (let y = 0; y <= MH; y++)
     for (let x = 0; x <= MW; x++) {
-      const nearStart = Math.hypot(x - sx, y - sy) < 11;
-      if (Math.abs(x - river(y)) <= 1.3) set(water, x, y);
-      else if (!nearStart && noise(x, y, 6) > pond) set(water, x, y);
+      const dx = x - sx, dy = y - sy;
+      const edgeNoise = (noise(x + 83, y + 29, 3) - 0.5) * 2.2;
+      const outsideIsland = Math.hypot(dx, dy) > islandRadius + edgeNoise;
+      const inlandPond = noise(x, y, 6) > pond && Math.hypot(dx, dy) > 10;
+      if (outsideIsland || inlandPond) set(water, x, y);
     }
   for (let x = 0; x <= MW; x++) {
     const y = roadY(x);

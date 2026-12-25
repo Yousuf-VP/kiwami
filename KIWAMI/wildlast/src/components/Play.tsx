@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
 import { BiomeId, characters, items, loadImages, url } from "../game/pack";
-import { Hud, WorldScene } from "../game/WorldScene";
+import { CRAFT_RECIPES, Hud, WorldScene } from "../game/WorldScene";
 import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
@@ -22,7 +22,7 @@ export default function Play() {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(false);\n  const [craftOpen, setCraftOpen] = useState(false);
   const heroes = ["kael"]; // Kael is the sword-wielding starter character.
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
@@ -134,7 +134,38 @@ export default function Play() {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">
-        <button onClick={() => setStarted(false)} className="absolute right-2 top-2 z-[100001] rounded border border-amber-200/60 bg-stone-950/80 px-3 py-1 text-xs font-bold text-amber-100">MENU</button>
+        <div className="absolute right-2 top-2 z-[100001] flex gap-2">
+          <button onClick={() => setCraftOpen((v) => !v)} className="rounded border border-amber-200/60 bg-stone-950/85 px-3 py-1 text-xs font-bold text-amber-100">CRAFT</button>
+          <button onClick={() => { setCraftOpen(false); setStarted(false); }} className="rounded border border-amber-200/60 bg-stone-950/80 px-3 py-1 text-xs font-bold text-amber-100">MENU</button>
+        </div>
+        {craftOpen && (
+          <section className="absolute right-2 top-12 z-[100001] max-h-[75%] w-[min(340px,calc(100%-16px))] overflow-y-auto rounded-2xl border border-amber-200/40 bg-stone-950/95 p-3 text-amber-50 shadow-2xl backdrop-blur-md">
+            <div className="mb-3 flex items-center justify-between">
+              <div><h2 className="text-sm font-black tracking-[0.2em] text-amber-200">CRAFTING</h2><p className="text-[10px] text-stone-400">Combine gathered materials</p></div>
+              <button onClick={() => setCraftOpen(false)} className="rounded border border-white/20 px-2 py-1 text-xs">CLOSE</button>
+            </div>
+            <div className="mb-3 flex flex-wrap gap-2 rounded-lg bg-white/5 p-2">
+              {Object.entries(hud.players[0]?.inv ?? {}).filter(([, n]) => n > 0).map(([id, n]) => (
+                <span key={id} className="flex items-center gap-1 text-[10px] text-stone-200"><img src={url(items[id]?.file ?? "")} alt="" className="h-5 w-5 [image-rendering:pixelated]" />{items[id]?.name ?? id} ×{n}</span>
+              ))}
+              {!Object.values(hud.players[0]?.inv ?? {}).some((n) => n > 0) && <span className="text-xs text-stone-500">Gather resources to begin.</span>}
+            </div>
+            <div className="grid gap-2">
+              {CRAFT_RECIPES.map((recipe) => {
+                const inv = hud.players[0]?.inv ?? {};
+                const ready = Object.entries(recipe.cost).every(([id, n]) => (inv[id] ?? 0) >= n);
+                return <div key={recipe.id} className="rounded-xl border border-white/10 bg-white/5 p-2">
+                  <div className="flex items-center gap-2">
+                    <img src={url(items[recipe.result].file)} alt="" className="h-9 w-9 [image-rendering:pixelated]" />
+                    <div className="min-w-0 flex-1"><b className="block text-xs">{recipe.name} ×{recipe.amount}</b><span className="text-[10px] text-stone-400">{recipe.detail}</span></div>
+                    <button disabled={!ready} onClick={() => scene.current?.craft(recipe.id)} className="rounded-lg border border-amber-200/40 px-3 py-2 text-[10px] font-black text-amber-100 disabled:cursor-not-allowed disabled:opacity-30">MAKE</button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">{Object.entries(recipe.cost).map(([id, n]) => <span key={id} className={cn("text-[10px]", (inv[id] ?? 0) >= n ? "text-emerald-300" : "text-red-300")}>{items[id]?.name ?? id}: {inv[id] ?? 0}/{n}</span>)}</div>
+                </div>;
+              })}
+            </div>
+          </section>
+        )}
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
         <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-between gap-2">

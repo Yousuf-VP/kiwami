@@ -116,7 +116,7 @@ export class WorldScene extends Phaser.Scene {
     const waterSets = new Map<BiomeId, number>();
     const all: Phaser.Tilemaps.Tileset[] = [];
     for (let i = 0; i < biomeIds.length; i++) {
-      const id = biomeIds[i], tgid = 1 + i * 256, wgid = 2049 + i * 256;
+      const id = biomeIds[i], tgid = 1 + i * 128, wgid = 65 + i * 128;
       const t = map.addTilesetImage(`t-${id}`, `${id}-terrain`, TS, TS, 0, 0, tgid)!;
       const w = map.addTilesetImage(`w-${id}`, `${id}-water`, TS, TS, 0, 0, wgid)!;
       terrain.set(id, tgid); waterSets.set(id, wgid); all.push(t, w);
@@ -129,7 +129,7 @@ export class WorldScene extends Phaser.Scene {
       const tg = terrain.get(biome)!, wg = waterSets.get(biome)!, w = this.world.water[k];
       ground.putTileAt(tg + this.world.ground[k], x, y);
       if (w) {
-        this.water.putTileAt(wg + 100 + w, x, y);
+        this.water.putTileAt(wg + (w % 64), x, y);
         this.waterTiles.push({ x, y, mask: w, firstgid: wg });
       }
       if (w) continue;
@@ -140,7 +140,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.time.addEvent({ delay: 200, loop: true, callback: () => {
       this.waterFrame = (this.waterFrame + 1) % 4;
-      for (const t of this.waterTiles) this.water.getTileAt(t.x, t.y)!.index = t.firstgid + 100 + this.waterFrame * 16 + t.mask;
+      for (const t of this.waterTiles) this.water.getTileAt(t.x, t.y)!.index = t.firstgid + ((this.waterFrame * 16 + t.mask) % 64);
     }});
   }
   private addObject(group: string, id: string, x: number, y: number, kind: string): Obj {

@@ -44,14 +44,44 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
     const v=(i:number,j:number)=>noiseGrid[((i*73+j*151)%noiseGrid.length+noiseGrid.length)%noiseGrid.length];
     return (v(x0,y0)*(1-tx)+v(x0+1,y0)*tx)*(1-ty)+(v(x0,y0+1)*(1-tx)+v(x0+1,y0+1)*tx)*ty;
   };
-  // Warp region borders with low-frequency noise so biome boundaries are organic,
-  // not perfectly straight 48-tile grid seams.
+  // Organic biome ecotones: instead of a single hard grid edge, create a
+  // several-tile transition belt. Low-frequency noise forms broad patches,
+  // so neighboring ground palettes interleave naturally rather than checkerboard.
   const biomeAt = (x:number,y:number):BiomeId => {
-    const wx = x + (noise(x + 510, y + 170, 15) - 0.5) * 10;
-    const wy = y + (noise(x + 190, y + 630, 15) - 0.5) * 10;
+    const wx = x + (noise(x + 510, y + 170, 18) - 0.5) * 13;
+    const wy = y + (noise(x + 190, y + 630, 18) - 0.5) * 13;
     const bx = Math.max(0, Math.min(2, Math.floor(wx / REGION)));
     const by = Math.max(0, Math.min(2, Math.floor(wy / REGION)));
-    return biomeGrid[by * 3 + bx];
+    const base = biomeGrid[by * 3 + bx];
+    const band = 7; // transition width in tiles on either side of a region edge
+    const candidates: { biome: BiomeId; influence: number; salt: number }[] = [];
+    const localX = wx - bx * REGION, localY = wy - by * REGION;
+    if (bx < 2 && REGION - localX < band) {
+      const d = REGION - localX;
+      const field = noise(x + 1100, y + 2100, 5);
+      candidates.push({ biome: biomeGrid[by * 3 + bx + 1], influence: (1 - d / band) * 0.72, salt: field });
+    }
+    if (bx > 0 && localX < band) {
+      const d = localX;
+      const field = noise(x + 3100, y + 4100, 5);
+      candidates.push({ biome: biomeGrid[by * 3 + bx - 1], influence: (1 - d / band) * 0.72, salt: field });
+    }
+    if (by < 2 && REGION - localY < band) {
+      const d = REGION - localY;
+      const field = noise(x + 5100, y + 6100, 5);
+      candidates.push({ biome: biomeGrid[(by + 1) * 3 + bx], influence: (1 - d / band) * 0.72, salt: field });
+    }
+    if (by > 0 && localY < band) {
+      const d = localY;
+      const field = noise(x + 7100, y + 8100, 5);
+      candidates.push({ biome: biomeGrid[(by - 1) * 3 + bx], influence: (1 - d / band) * 0.72, salt: field });
+    }
+    // Only switch where the broad noise patch crosses the distance-weighted
+    // threshold. This leaves coherent tongues and coves of each biome.
+    const chosen = candidates
+      .filter(c => c.salt > 1 - c.influence)
+      .sort((a,b) => b.influence - a.influence)[0];
+    return chosen?.biome ?? base;
   };
   const size=MW*MH;
   const CW=MW+1, CH=MH+1;

@@ -99,6 +99,7 @@ export default function Play() {
     ];
     return (
       <div className="absolute inset-0 z-20 flex min-h-0 items-center justify-center overflow-y-auto bg-transparent px-4 py-8 text-amber-50">
+        <div ref={host} className="pointer-events-none absolute inset-0 -z-10 overflow-hidden [image-rendering:pixelated]" />
         <div className="pointer-events-none absolute inset-0 bg-black/25" />
         <div className="relative z-10 w-full max-w-2xl">
           <header className="mb-7 text-center">

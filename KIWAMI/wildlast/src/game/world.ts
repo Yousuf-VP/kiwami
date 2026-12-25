@@ -52,31 +52,39 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
   const land=(x:number,y:number) => {
     const dx=(x-MW/2)/(MW*0.49), dy=(y-MH/2)/(MH*0.49);
     const coast=Math.sqrt(dx*dx+dy*dy);
-    return coast < 0.91 + (noise(x+81,y+33,13)-0.5)*0.18;
+    // Broad, low-frequency coastline variation avoids one-tile sawtooth bays.
+    return coast < 0.91 + (noise(x+81,y+33,22)-0.5)*0.12;
   };
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
     const k=y*MW+x, biome=biomeAt(x,y); biomes[k]=biome;
     const inlandLake=noise(x+210,y+90,11)>(biome==="hollow-marsh"?0.78:0.91) && noise(x,y,4)>0.48;
-    const river=Math.abs(x-(MW*0.5+Math.sin(y/17)*13+Math.sin(y/7)*3))<1.05 && y>8 && y<MH-8;
+    // A wider, slowly meandering river gives the shoreline atlas room to form
+    // proper banks instead of a one- or two-tile diagonal ribbon.
+    const riverCenter = MW*0.5 + Math.sin(y/23)*12 + Math.sin(y/41)*7 + (noise(x+800,y+400,18)-0.5)*3;
+    const river = Math.abs(x-riverCenter) < 2.35 && y>7 && y<MH-7;
     if(!land(x,y)||inlandLake||river) water[k]=15;
     const n=noise(x+30,y+70,4);
     ground[k]=biome==="frostpeak" ? (n>.7?3:1) : biome==="sunken-sands" ? (n>.72?5:0) : biome==="hollow-marsh" ? (n>.72?4:2) : Math.floor(n*4);
-    if(land(x,y)&&noise(x+5,y+9,7)>.82) cliff[k]=15;
+    // Elevated ground is a continuous plateau field, not scattered single tiles.
+    if(land(x,y) && noise(x+405,y+260,9) > 0.69) cliff[k]=15;
   }
-  // Derive per-corner water masks from neighboring water cells. The 4x4
-  // water atlas uses 16 shoreline shapes per animation frame.
+  // Convert the raw water/elevation fields into the 4-corner masks used
+  // by the pack's 4x4 autotile atlases. Each bit represents one tile corner.
   const wet = water.map(v => v !== 0);
-  const wetAt = (x:number,y:number) => x < 0 || y < 0 || x >= MW || y >= MH || wet[y * MW + x];
+  const high = cliff.map(v => v !== 0);
+  const cornerMask = (field:boolean[], x:number, y:number) => {
+    const at=(cx:number,cy:number) => {
+      let count=0;
+      for(let oy=cy-1;oy<=cy;oy++) for(let ox=cx-1;ox<=cx;ox++)
+        if(ox>=0&&oy>=0&&ox<MW&&oy<MH&&field[oy*MW+ox]) count++;
+      return count>=2;
+    };
+    return (at(x,y)?1:0)|(at(x+1,y)?2:0)|(at(x,y+1)?4:0)|(at(x+1,y+1)?8:0);
+  };
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
     const k=y*MW+x;
-    if(!wet[k]) continue;
-    const corner=(cx:number,cy:number) => {
-      let count=0;
-      for(let oy=cy-1;oy<=cy;oy++) for(let ox=cx-1;ox<=cx;ox++) if(wetAt(ox,oy)) count++;
-      return count>=3;
-    };
-    const mask=(corner(x,y)?1:0)|(corner(x+1,y)?2:0)|(corner(x,y+1)?4:0)|(corner(x+1,y+1)?8:0);
-    water[k]=mask || 15;
+    if(wet[k]) water[k]=cornerMask(wet,x,y) || 15;
+    if(high[k] || cornerMask(high,x,y)) cliff[k]=cornerMask(high,x,y);
   }
   const start={x:Math.floor(MW/2)*TS+TS/2,y:Math.floor(MH/2)*TS+TS/2};
   const world:World={water,path,road,cliff,ground,biomes,bridges:new Set(),props:[],spawns:[],start};

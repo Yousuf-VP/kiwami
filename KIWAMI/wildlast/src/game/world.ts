@@ -55,7 +55,7 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
     ground[k]=biome==="frostpeak" ? (n>.7?3:1) : biome==="sunken-sands" ? (n>.72?5:0) : biome==="hollow-marsh" ? (n>.72?4:2) : Math.floor(n*4);
     if(land(x,y)&&noise(x+5,y+9,7)>.82) cliff[k]=15;
   }
-  const start={x:Math.floor(MW*1.5)*TS,y:Math.floor(MH*1.5)*TS};
+  const start={x:Math.floor(MW/2)*TS+TS/2,y:Math.floor(MH/2)*TS+TS/2};
   const world:World={water,path,road,cliff,ground,biomes,bridges:new Set(),props:[],spawns:[],start};
   const taken:{x:number;y:number;r:number}[]=[];
   const put=(group:string,id:string,x:number,y:number,kind:Placed["kind"]="prop",r=22)=>{

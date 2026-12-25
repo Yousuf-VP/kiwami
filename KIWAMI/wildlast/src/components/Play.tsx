@@ -134,6 +134,7 @@ export default function Play() {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">
+        <button onClick={() => setStarted(false)} className="absolute right-2 top-2 z-[100001] rounded border border-amber-200/60 bg-stone-950/80 px-3 py-1 text-xs font-bold text-amber-100">MENU</button>
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
         <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-between gap-2">

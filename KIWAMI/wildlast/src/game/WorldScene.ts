@@ -40,6 +40,7 @@ export class WorldScene extends Phaser.Scene {
   private opts!: SceneOptions;
   private world!: World;
   private held = new Set<string>();
+  private joystick = { x: 0, y: 0 };
   private pressed = new Set<string>();
   private heroes: Hero[] = [];
   private beasts: Beast[] = [];
@@ -100,6 +101,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Touch buttons feed the same input path as the keyboard (player 1). */
+  setJoystick(x: number, y: number) { this.joystick = { x: Phaser.Math.Clamp(x, -1, 1), y: Phaser.Math.Clamp(y, -1, 1) }; }
+
   press(action: keyof (typeof CONTROLS)[number], on: boolean) {
     const code = CONTROLS[0][action];
     if (on) { this.pressed.add(code); this.held.add(code); } else this.held.delete(code);
@@ -260,6 +263,10 @@ export class WorldScene extends Phaser.Scene {
     }
     let dx = (this.held.has(keys.right) ? 1 : 0) - (this.held.has(keys.left) ? 1 : 0);
     let dy = (this.held.has(keys.down) ? 1 : 0) - (this.held.has(keys.up) ? 1 : 0);
+    if (i === 0 && (Math.abs(this.joystick.x) > 0.08 || Math.abs(this.joystick.y) > 0.08)) {
+      dx = this.joystick.x;
+      dy = this.joystick.y;
+    }
     if (!dx && !dy) {
       s.play(`${h.id}-idle-${h.dir}`, true);
       return;

@@ -1,0 +1,3620 @@
+{
+ "deer": {
+  "name": "Greenwood Stag",
+  "biome": "greenwood",
+  "behaviour": "passive",
+  "file": "creatures/deer.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "rabbit": {
+  "name": "Meadow Rabbit",
+  "biome": "greenwood",
+  "behaviour": "passive",
+  "file": "creatures/rabbit.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "fox": {
+  "name": "Red Fox",
+  "biome": "greenwood",
+  "behaviour": "passive",
+  "file": "creatures/fox.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "boar": {
+  "name": "Bristle Boar",
+  "biome": "greenwood",
+  "behaviour": "hostile",
+  "file": "creatures/boar.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "frost-wolf": {
+  "name": "Frost Wolf",
+  "biome": "frostpeak",
+  "behaviour": "hostile",
+  "file": "creatures/frost-wolf.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "snow-goat": {
+  "name": "Snow Goat",
+  "biome": "frostpeak",
+  "behaviour": "passive",
+  "file": "creatures/snow-goat.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "snow-bear": {
+  "name": "Snow Bear",
+  "biome": "frostpeak",
+  "behaviour": "hostile",
+  "file": "creatures/snow-bear.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "yeti": {
+  "name": "Frostpeak Yeti",
+  "biome": "frostpeak",
+  "behaviour": "hostile",
+  "file": "creatures/yeti.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "camel": {
+  "name": "Dune Camel",
+  "biome": "sunken-sands",
+  "behaviour": "passive",
+  "file": "creatures/camel.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "sand-lizard": {
+  "name": "Sand Lizard",
+  "biome": "sunken-sands",
+  "behaviour": "passive",
+  "file": "creatures/sand-lizard.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "scorpion": {
+  "name": "Dune Scorpion",
+  "biome": "sunken-sands",
+  "behaviour": "hostile",
+  "file": "creatures/scorpion.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "bog-toad": {
+  "name": "Bog Toad",
+  "biome": "hollow-marsh",
+  "behaviour": "passive",
+  "file": "creatures/bog-toad.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "marsh-wisp": {
+  "name": "Marsh Wisp",
+  "biome": "hollow-marsh",
+  "behaviour": "spirit",
+  "file": "creatures/marsh-wisp.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "mire-lurker": {
+  "name": "Mire Lurker",
+  "biome": "hollow-marsh",
+  "behaviour": "hostile",
+  "file": "creatures/mire-lurker.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "stone-golem": {
+  "name": "Ruin Golem",
+  "biome": "forgotten-kingdom",
+  "behaviour": "hostile",
+  "file": "creatures/stone-golem.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "sentinel": {
+  "name": "Hollow Sentinel",
+  "biome": "forgotten-kingdom",
+  "behaviour": "hostile",
+  "file": "creatures/sentinel.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "shadow-hound": {
+  "name": "Shadow Hound",
+  "biome": "forgotten-kingdom",
+  "behaviour": "hostile",
+  "file": "creatures/shadow-hound.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ },
+ "crow": {
+  "name": "Keep Crow",
+  "biome": "forgotten-kingdom",
+  "behaviour": "passive",
+  "file": "creatures/crow.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columns": 6,
+  "anchor": {
+   "x": 32,
+   "y": 56
+  },
+  "collision": {
+   "x": -11,
+   "y": -10,
+   "w": 22,
+   "h": 12
+  },
+  "interactPoint": {
+   "x": 0,
+   "y": -10
+  },
+  "anims": {
+   "idle-down": {
+    "frames": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-left": {
+    "frames": [
+     6,
+     7,
+     8,
+     9
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-right": {
+    "frames": [
+     12,
+     13,
+     14,
+     15
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "idle-up": {
+    "frames": [
+     18,
+     19,
+     20,
+     21
+    ],
+    "frameRate": 4,
+    "repeat": -1
+   },
+   "walk-down": {
+    "frames": [
+     24,
+     25,
+     26,
+     27,
+     28,
+     29
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-left": {
+    "frames": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-right": {
+    "frames": [
+     36,
+     37,
+     38,
+     39,
+     40,
+     41
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "walk-up": {
+    "frames": [
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "frameRate": 8,
+    "repeat": -1
+   },
+   "run-down": {
+    "frames": [
+     48,
+     49,
+     50,
+     51,
+     52,
+     53
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-left": {
+    "frames": [
+     54,
+     55,
+     56,
+     57,
+     58,
+     59
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-right": {
+    "frames": [
+     60,
+     61,
+     62,
+     63,
+     64,
+     65
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "run-up": {
+    "frames": [
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "frameRate": 13,
+    "repeat": -1
+   },
+   "interact-down": {
+    "frames": [
+     72,
+     73,
+     74,
+     75
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-left": {
+    "frames": [
+     78,
+     79,
+     80,
+     81
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-right": {
+    "frames": [
+     84,
+     85,
+     86,
+     87
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   },
+   "interact-up": {
+    "frames": [
+     90,
+     91,
+     92,
+     93
+    ],
+    "frameRate": 5,
+    "repeat": 0
+   }
+  }
+ }
+}

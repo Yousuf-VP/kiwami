@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { IslandTestScene } from "./scenes/IslandTestScene";
-import "../src/style.css";
+import "./style.css";
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -23,7 +23,6 @@ const game = new Phaser.Game({
 const lobby = document.querySelector<HTMLElement>("#lobby");
 document.querySelector<HTMLButtonElement>("#start-world")?.addEventListener("click", () => {
   if (lobby) lobby.hidden = true;
-  game.scene.start("IslandTest");
 });
 document.querySelector<HTMLButtonElement>("#help-button")?.addEventListener("click", () => {
   const panel = document.querySelector<HTMLElement>("#help-panel");

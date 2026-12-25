@@ -124,7 +124,7 @@ export default function Play() {
             <button onClick={() => setStarted(true)} className="mt-4 w-full rounded-xl border border-amber-200 bg-amber-300 px-5 py-4 text-base font-black tracking-[0.22em] text-stone-950 shadow-[0_5px_0_#80551a] transition hover:bg-amber-200 active:translate-y-1 active:shadow-none">ENTER THE WILDERNESS</button>
           </section>
           <div className="mt-5 grid grid-cols-2 gap-2 text-center text-[11px] text-stone-400 sm:grid-cols-4">
-            <div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">WASD</b>Move</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">SHIFT</b>Run</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">G</b>Gather</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">E</b>Interact</div>
+            <div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">WASD</b>Move</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">SHIFT</b>Run</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">G / E</b>Gather / interact</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">✋</b>Context action</div>
           </div>
           <p className="mt-5 text-center text-[10px] tracking-widest text-stone-600">WILDLAST • SURVIVE THE WILD</p>
         </div>
@@ -208,7 +208,7 @@ export default function Play() {
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
           </div>
           <div className="flex items-end gap-2">
-            {touch("run", "RUN")}{touch("interact", "USE")}{touch("gather", "GET")}{touch("attack", "ATK")}
+            {touch("use", "✋")}{touch("attack", "ATK")}
           </div>
         </div>
       </div>

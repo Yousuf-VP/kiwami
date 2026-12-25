@@ -256,8 +256,13 @@ export class WorldScene extends Phaser.Scene {
     const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0 };
     sprite.on("animationupdate", (anim: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame) => this.heroEvent(hero, anim.key, frame.index - 1));
     sprite.on("animationcomplete", () => {
-      if (hero.state !== "down") hero.state = "free";
-      if (hero.state === "free") this.held.delete(CONTROLS[0].gather);
+      if (hero.state === "down") return;
+      hero.state = "free";
+      const actionHeld = this.held.has(CONTROLS[0].interact) || this.held.has(CONTROLS[0].gather);
+      if (actionHeld && hero.node && !hero.node.gone) {
+        hero.state = "gather";
+        sprite.play(`${hero.id}-gather-${hero.dir}`);
+      }
     });
     this.heroes.push(hero);
   }
@@ -287,7 +292,7 @@ export class WorldScene extends Phaser.Scene {
     }
     s.setAlpha(time < h.safeUntil && Math.floor(time / 100) % 2 ? 0.55 : 1);
     if (h.state === "gather") {
-      if (this.held.has(keys.gather) && h.node && !h.node.gone) return;
+      if ((this.held.has(keys.gather) || (i === 0 && this.held.has(keys.interact))) && h.node && !h.node.gone) return;
       h.state = "free";
     }
     if (h.state !== "free") return;
@@ -318,7 +323,7 @@ export class WorldScene extends Phaser.Scene {
         h.dir = this.face(resource.x - s.x, resource.y - s.y);
         h.state = "gather";
         s.play(`${h.id}-gather-${h.dir}`);
-        this.say(resource.def.drops === "wood" ? "Chopping wood: tap ACTION three times." : `Gathering ${items[resource.def.drops]?.name ?? resource.def.drops}: tap ACTION three times.`);
+        this.say(resource.def.drops === "wood" ? "Chopping wood… hold ACTION." : `Mining / gathering ${items[resource.def.drops]?.name ?? resource.def.drops}… hold ACTION.`);
         return;
       }
       h.state = "interact";
@@ -464,7 +469,7 @@ export class WorldScene extends Phaser.Scene {
         h.dir = this.face(node.x - h.sprite.x, node.y - h.sprite.y);
         h.state = "gather";
         h.sprite.play(`${h.id}-gather-${h.dir}`);
-        this.say("Gathering… tap ACTION again to keep working.");
+        this.say("Gathering… keep holding ACTION.");
         return;
       }
       this.interact(h);

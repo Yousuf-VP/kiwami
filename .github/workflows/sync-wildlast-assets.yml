@@ -1,0 +1,36 @@
+name: Sync WILDLAST asset pack to game branch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-wildlast-assets.yml"
+      - "KIWAMI/wildlast/assets/pack/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Copy extracted pack into wildlast branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main wildlast
+          git checkout wildlast
+          mkdir -p KIWAMI/wildlast/assets
+          git archive origin/main KIWAMI/wildlast/assets/pack | tar -x
+          git add KIWAMI/wildlast/assets/pack
+          if git diff --cached --quiet; then
+            echo "Asset pack already synchronized."
+          else
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Sync WILDLAST extracted asset pack"
+            git push origin wildlast
+          fi

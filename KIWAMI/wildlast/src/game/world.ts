@@ -47,71 +47,67 @@ export function generate(_startingBiome: BiomeId = "greenwood", seed = 7): World
     return BIOME_GRID[by * 3 + bx];
   };
   const size=MW*MH;
+  const CW=MW+1, CH=MH+1;
+  const waterCorners=new Array<boolean>(CW*CH).fill(false);
+  const cliffCorners=new Array<boolean>(CW*CH).fill(false);
+  const pathCorners=new Array<boolean>(CW*CH).fill(false);
   const water=new Array<number>(size).fill(0), path=new Array<number>(size).fill(0), road=new Array<number>(size).fill(0), cliff=new Array<number>(size).fill(0);
   const ground=new Array<number>(size), biomes=new Array<BiomeId>(size);
   const land=(x:number,y:number) => {
     const dx=(x-MW/2)/(MW*0.49), dy=(y-MH/2)/(MH*0.49);
     const coast=Math.sqrt(dx*dx+dy*dy);
-    // Broad, low-frequency coastline variation avoids one-tile sawtooth bays.
     return coast < 0.91 + (noise(x+81,y+33,22)-0.5)*0.12;
   };
-  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
-    const k=y*MW+x, biome=biomeAt(x,y); biomes[k]=biome;
-    const inlandLake=noise(x+210,y+90,11)>(biome==="hollow-marsh"?0.78:0.91) && noise(x,y,4)>0.48;
-    // A wider, slowly meandering river gives the shoreline atlas room to form
-    // proper banks instead of a one- or two-tile diagonal ribbon.
-    const riverCenter = MW*0.5 + Math.sin(y/23)*12 + Math.sin(y/41)*7 + (noise(x+800,y+400,18)-0.5)*3;
-    const river = Math.abs(x-riverCenter) < 2.35 && y>7 && y<MH-7;
-    if(!land(x,y)||inlandLake||river) water[k]=15;
-    const n=noise(x+30,y+70,4);
-    ground[k]=biome==="frostpeak" ? (n>.7?3:1) : biome==="sunken-sands" ? (n>.72?5:0) : biome==="hollow-marsh" ? (n>.72?4:2) : Math.floor(n*4);
-    // Elevated ground is a continuous plateau field, not scattered single tiles.
-    if(land(x,y) && noise(x+405,y+260,9) > 0.69) cliff[k]=15;
-  }
-  // Convert the raw water/elevation fields into the 4-corner masks used
-  // by the pack's 4x4 autotile atlases. Each bit represents one tile corner.
-  const wet = water.map(v => v !== 0);
-  const high = cliff.map(v => v !== 0);
-  const cornerMask = (field:boolean[], x:number, y:number) => {
-    const at=(cx:number,cy:number) => {
-      let count=0;
-      for(let oy=cy-1;oy<=cy;oy++) for(let ox=cx-1;ox<=cx;ox++)
-        if(ox>=0&&oy>=0&&ox<MW&&oy<MH&&field[oy*MW+ox]) count++;
-      return count>=2;
-    };
-    return (at(x,y)?1:0)|(at(x+1,y)?2:0)|(at(x,y+1)?4:0)|(at(x+1,y+1)?8:0);
+  const setCorner=(grid:boolean[],x:number,y:number)=>{
+    if(x>=0&&y>=0&&x<=MW&&y<=MH) grid[y*CW+x]=true;
   };
+  const nearCorner=(grid:boolean[],x:number,y:number,r:number)=>{
+    for(let oy=-r;oy<=r;oy++) for(let ox=-r;ox<=r;ox++)
+      if(grid[(y+oy)*CW+x+ox]) return true;
+    return false;
+  };
+  const riverCenter=(y:number)=>MW*0.5+Math.sin(y/23)*12+Math.sin(y/41)*7;
+  for(let y=0;y<=MH;y++) for(let x=0;x<=MW;x++){
+    const biome=biomeAt(Math.min(x,MW-1),Math.min(y,MH-1));
+    const inlandLake=noise(x+210,y+90,11)>(biome==="hollow-marsh"?0.78:0.91)&&noise(x,y,4)>0.48;
+    const river=Math.abs(x-riverCenter(y))<=2.1&&y>7&&y<MH-7;
+    if(!land(x,y)||inlandLake||river) setCorner(waterCorners,x,y);
+  }
+  // Match the demo's Wang-corner generation exactly: each tile mask is made
+  // from its four surrounding corner samples (TL=1, TR=2, BL=4, BR=8).
+  const masks=(grid:boolean[])=>{
+    const out:number[]=[];
+    for(let y=0;y<MH;y++) for(let x=0;x<MW;x++)
+      out.push((grid[y*CW+x]?1:0)|(grid[y*CW+x+1]?2:0)|(grid[(y+1)*CW+x]?4:0)|(grid[(y+1)*CW+x+1]?8:0));
+    return out;
+  };
+  // Elevated plateaus use the same corner-mask system and avoid water edges
+  // and the protected starting clearing, as in the original demo generator.
+  const sx=Math.floor(MW/2), sy=Math.floor(MH/2);
+  for(let y=2;y<MH;y++) for(let x=2;x<MW;x++){
+    const nearStart=Math.hypot(x-sx,y-sy)<12;
+    if(!nearStart&&!nearCorner(waterCorners,x,y,2)&&noise(x+50,y+50,5)>0.7)
+      setCorner(cliffCorners,x,y);
+  }
+  const waterMasks=masks(waterCorners);
+  const cliffMasks=masks(cliffCorners);
   for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
-    const k=y*MW+x;
-    if(wet[k]) water[k]=cornerMask(wet,x,y);
-    if(high[k] || cornerMask(high,x,y)) cliff[k]=cornerMask(high,x,y);
+    const k=y*MW+x,biome=biomeAt(x,y);biomes[k]=biome;
+    const n=noise(x+30,y+70,4);
+    ground[k]=biome==="frostpeak"?(n>.7?3:1):biome==="sunken-sands"?(n>.72?5:0):biome==="hollow-marsh"?(n>.72?4:2):Math.floor(n*4);
+    water[k]=waterMasks[k];
+    cliff[k]=cliffMasks[k];
   }
-
-  // Find a genuinely walkable starting tile, then reserve a clear camp area.
-  // Spawn safety is applied after terrain masks so no cliff/water mask can
-  // accidentally leave the player standing on an elevated or blocked tile.
-  const cx=Math.floor(MW/2), cy=Math.floor(MH/2);
-  let sx=cx, sy=cy, best=Infinity;
-  for(let radius=0;radius<24;radius++){
-    for(let oy=-radius;oy<=radius;oy++) for(let ox=-radius;ox<=radius;ox++){
-      if(Math.max(Math.abs(ox),Math.abs(oy))!==radius) continue;
-      const tx=cx+ox, ty=cy+oy;
-      if(tx<5||ty<5||tx>=MW-5||ty>=MH-5) continue;
-      const k=ty*MW+tx;
-      if(water[k]!==0 || cliff[k]!==0) continue;
-      const score=ox*ox+oy*oy;
-      if(score<best){best=score;sx=tx;sy=ty;}
-    }
-    if(best<Infinity) break;
+  // Keep a guaranteed walkable starting clearing; this is a small local edit
+  // to the corner grids, then masks are rebuilt so visuals and collision agree.
+  for(let y=sy-4;y<=sy+4;y++) for(let x=sx-4;x<=sx+4;x++){
+    if(x<0||y<0||x>CW-1||y>CH-1) continue;
+    waterCorners[y*CW+x]=false;
+    cliffCorners[y*CW+x]=false;
   }
-  for(let oy=-3;oy<=3;oy++) for(let ox=-3;ox<=3;ox++){
-    const tx=sx+ox, ty=sy+oy;
-    if(tx<0||ty<0||tx>=MW||ty>=MH) continue;
-    const k=ty*MW+tx;
-    water[k]=0;
-    cliff[k]=0;
-  }
-  const start={x:sx*TS+TS/2,y:sy*TS+TS/2};
+  const finalWater=masks(waterCorners), finalCliff=masks(cliffCorners);
+  for(let k=0;k<size;k++){water[k]=finalWater[k];cliff[k]=finalCliff[k];}
+  const start={x:sx*TS+TS/2,y:(sy+3)*TS};
   const world:World={water,path,road,cliff,ground,biomes,bridges:new Set(),props:[],spawns:[],start};
   const taken:{x:number;y:number;r:number}[]=[];
   const put=(group:string,id:string,x:number,y:number,kind:Placed["kind"]="prop",r=22)=>{

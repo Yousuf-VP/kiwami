@@ -98,7 +98,7 @@ export default function Play() {
 
   const touch = (player: number, action: Parameters<WorldScene["press"]>[0], label: string) => (
     <button
-      className={cn("h-9 w-9 touch-none select-none rounded-full border bg-stone-950/90 text-sm font-black shadow-[0_0_12px_#d69e3540] active:scale-95", action === "attack" ? "border-red-300/80 text-red-100 active:bg-red-300 active:text-stone-900" : "border-amber-200 text-amber-100 active:bg-amber-300 active:text-stone-900") }
+      className={cn("h-8 w-8 touch-none select-none rounded-full border bg-stone-950/90 text-xs font-black shadow-[0_0_10px_#d69e3540] active:scale-95", action === "attack" ? "border-red-300/80 text-red-100 active:bg-red-300 active:text-stone-900" : "border-amber-200 text-amber-100 active:bg-amber-300 active:text-stone-900") }
       onPointerDown={(e) => { e.preventDefault(); revealTouchControls(); e.currentTarget.setPointerCapture(e.pointerId); scene.current?.pressForPlayer(player, action, true); }}
       onPointerUp={() => scene.current?.pressForPlayer(player, action, false)}
       onPointerLeave={() => scene.current?.pressForPlayer(player, action, false)}
@@ -190,7 +190,7 @@ export default function Play() {
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
         <div className="pointer-events-none absolute inset-0 z-[100001]">
           {hud.players.map((p, i) => {
-            const corner = ["left-2 top-2", "right-2 top-2", "left-2 bottom-24", "right-2 bottom-24"][i];
+            const corner = ["left-2 top-2", "right-2 top-2", "left-2 bottom-32", "right-2 bottom-32"][i];
             return <div key={p.id} className={cn("absolute flex max-w-[118px] items-center gap-1 rounded-lg border border-amber-300/35 bg-stone-950/80 px-1.5 py-1 shadow-lg backdrop-blur-sm", corner, p.down && "border-red-400/60 opacity-75")}>
               <img src={url(`ui/portrait-${p.id}.png`)} alt={characters[p.id].name} className="h-7 w-7 shrink-0 [image-rendering:pixelated]" />
               <div className="min-w-0"><b className="block truncate text-[9px] text-amber-100">P{i+1} · {characters[p.id].name}</b>
@@ -218,19 +218,19 @@ export default function Play() {
         {(isTouchDevice || touchControlsVisible) && (
           <div className="pointer-events-none absolute inset-0 z-[100000]">
             {hud.players.map((player, i) => {
-              const pos = ["left-3 bottom-3", "right-3 bottom-3", "left-3 top-14", "right-3 top-14"][i];
+              const pos = ["left-3 top-14", "right-3 top-14", "left-3 bottom-3", "right-3 bottom-3"][i];
               const stick = sticks[i];
-              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-end gap-1.5 rounded-xl border border-amber-200/20 bg-stone-950/40 p-1.5 backdrop-blur-[2px]", pos)}>
-                <div className="relative h-[104px] w-[104px] touch-none rounded-full border border-amber-200/45 bg-stone-900/45 shadow-[inset_0_0_18px_#0008] sm:h-[112px] sm:w-[112px]"
+              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 rounded-xl border border-amber-200/20 bg-stone-950/35 p-1 backdrop-blur-[2px]", pos, i % 2 === 1 && "flex-row-reverse")}>
+                <div className="relative h-[84px] w-[84px] shrink-0 touch-none rounded-full border border-amber-200/45 bg-stone-900/45 shadow-[inset_0_0_14px_#0008] sm:h-[92px] sm:w-[92px]"
                   onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
                   onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
                   onLostPointerCapture={e => resetStick(i,e)}>
-                  <div className="pointer-events-none absolute inset-[25%] rounded-full border border-white/15" />
-                  <div className="pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-amber-100/70 bg-amber-300/35 shadow-[0_0_12px_#e5b84a55]"
-                    style={{ transform: `translate(calc(-50% + ${stick.x*27}px), calc(-50% + ${stick.y*27}px))` }} />
-                  <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[8px] font-black text-amber-100/70">P{i+1}</span>
+                  <div className="pointer-events-none absolute inset-[27%] rounded-full border border-white/15" />
+                  <div className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 rounded-full border border-amber-100/70 bg-amber-300/35 shadow-[0_0_10px_#e5b84a55]"
+                    style={{ transform: `translate(calc(-50% + ${stick.x*22}px), calc(-50% + ${stick.y*22}px))` }} />
+                  <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-[7px] font-black text-amber-100/70">P{i+1}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1">{touch(i,"interact","✋")}{touch(i,"gather","⛏")}{touch(i,"run","➤")}{touch(i,"attack","⚔")}</div>
+                <div className="grid grid-cols-2 gap-0.5">{touch(i,"interact","✋")}{touch(i,"gather","⛏")}{touch(i,"run","➤")}{touch(i,"attack","⚔")}</div>
               </section>;
             })}
           </div>

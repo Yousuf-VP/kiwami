@@ -40,11 +40,11 @@ type Obj = {
 type Hero = {
   id: string; sprite: Phaser.GameObjects.Sprite; marker: Phaser.GameObjects.Image; dir: Dir; hp: number; vx: number; vy: number;
   inv: Record<string, number>; state: "free" | "attack" | "gather" | "interact" | "damage" | "down";
-  node?: Obj; dust: number; downAt: number; safeUntil: number;
+  node?: Obj; dust: number; downAt: number; safeUntil: number; nextAutoAttack: number;
 };
 type Beast = {
   id: string; sprite: Phaser.GameObjects.Sprite; dir: Dir; mode: "idle" | "walk" | "run" | "interact";
-  until: number; vx: number; vy: number; hp: number; home: Phaser.Math.Vector2; dead: boolean;
+  until: number; vx: number; vy: number; hp: number; home: Phaser.Math.Vector2; dead: boolean; nightZombie?: boolean;
 };
 
 export class WorldScene extends Phaser.Scene {
@@ -74,6 +74,8 @@ export class WorldScene extends Phaser.Scene {
   private dayCycleStart = 0;
   private readonly dayCycleDuration = 240000; // one full in-game day in four real minutes
   private nightLevel = 0;
+  private nightSpawnAt = 0;
+  private autoAttack = true;
   private selectedItem: string | null = null;
   private placementGhost?: Phaser.GameObjects.Image;
   private placementOutline?: Phaser.GameObjects.Rectangle;
@@ -129,6 +131,8 @@ export class WorldScene extends Phaser.Scene {
     this.events.once("destroy", off);
   }
 
+
+  setAutoAttack(on: boolean) { this.autoAttack = on; }
 
   setSelectedItem(item: string | null) {
     this.selectedItem = item;
@@ -263,7 +267,7 @@ export class WorldScene extends Phaser.Scene {
     const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(y);
     sprite.play(`${id}-idle-down`);
     const marker = this.add.image(x, y - 50, this.uiTexture(i)).setDepth(1e5);
-    const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, vx: 0, vy: 0, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0 };
+    const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, vx: 0, vy: 0, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0, nextAutoAttack: 0 };
     sprite.on("animationupdate", (anim: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame) => this.heroEvent(hero, anim.key, frame.index - 1));
     sprite.on("animationcomplete", () => {
       if (hero.state === "down") return;
@@ -311,6 +315,22 @@ export class WorldScene extends Phaser.Scene {
       h.state = "attack";
       s.play(`${h.id}-attack-${h.dir}`);
       return;
+    }
+    // Automatically engage the nearest hostile creature when it enters attack range.
+    if (this.autoAttack && time >= h.nextAutoAttack) {
+      let target: Beast | undefined, nearest = 54;
+      for (const beast of this.beasts) {
+        if (beast.dead || creatures[beast.id]?.behaviour !== "hostile") continue;
+        const distance = Math.hypot(beast.sprite.x - s.x, beast.sprite.y - s.y);
+        if (distance < nearest) { nearest = distance; target = beast; }
+      }
+      if (target) {
+        h.dir = this.face(target.sprite.x - s.x, target.sprite.y - s.y);
+        h.nextAutoAttack = time + 720;
+        h.state = "attack";
+        s.play(`${h.id}-attack-${h.dir}`);
+        return;
+      }
     }
     if (this.pressed.has(keys.gather)) {
       const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops);
@@ -581,13 +601,14 @@ export class WorldScene extends Phaser.Scene {
   }
 
   // ---------- creatures ----------
-  private addBeast(id: string, x: number, y: number) {
+  private addBeast(id: string, x: number, y: number, nightZombie = false) {
     const spirit = creatures[id].behaviour === "spirit";
     for (let r = 0; r < 200 && this.blocked(x, y, spirit); r += 12) { x += Math.cos(r) * 14; y += Math.sin(r) * 14; }
     const sprite = this.add.sprite(x, y, id).setOrigin(0.5, 56 / 64).setDepth(y);
+    if (nightZombie) sprite.setTint(0x9bbd78).setScale(1.08);
     sprite.play(`${id}-idle-down`);
     const hp = /bear|golem|yeti|lurker/.test(id) ? 5 : /rabbit|crow|lizard/.test(id) ? 1 : 3;
-    this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp, home: new Phaser.Math.Vector2(x, y), dead: false });
+    this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp: nightZombie ? 4 : hp, home: new Phaser.Math.Vector2(x, y), dead: false, nightZombie });
   }
 
   private updateBeast(b: Beast, dt: number, time: number) {
@@ -636,8 +657,9 @@ export class WorldScene extends Phaser.Scene {
     this.give(h, DROPS[b.id] ?? "bone", 1);
     this.burst("collect-sparkle", s.x, s.y - 14, 1e5);
     this.time.delayedCall(25000, () => {
+      if (b.nightZombie && this.nightLevel < 0.35) return;
       s.setPosition(b.home.x, b.home.y).setAlpha(1);
-      b.hp = 3; b.dead = false; b.until = 0;
+      b.hp = b.nightZombie ? 4 : 3; b.dead = false; b.until = 0;
     });
   }
 
@@ -811,12 +833,33 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  private spawnNightZombie(time: number) {
+    const active = this.beasts.filter((b) => b.nightZombie && !b.dead).length;
+    if (active >= 6) { this.nightSpawnAt = time + 6500; return; }
+    const heroes = this.heroes.filter((h) => h.state !== "down");
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const hero = heroes[Phaser.Math.Between(0, Math.max(0, heroes.length - 1))];
+      if (!hero) return;
+      const angle = Math.random() * Math.PI * 2;
+      const radius = Phaser.Math.Between(190, 280);
+      const x = Phaser.Math.Clamp(hero.sprite.x + Math.cos(angle) * radius, 24, MW * TS - 24);
+      const y = Phaser.Math.Clamp(hero.sprite.y + Math.sin(angle) * radius, 24, MH * TS - 24);
+      if (this.blocked(x, y)) continue;
+      this.addBeast("mire-lurker", x, y, true);
+      this.say("Nightfall! A zombie has entered the wilderness.");
+      this.nightSpawnAt = time + (active < 2 ? 4200 : 8500);
+      return;
+    }
+    this.nightSpawnAt = time + 1800;
+  }
+
   update(time: number, delta: number) {
     if (time >= this.biomeCheckAt) {
       this.biomeCheckAt = time + 250;
       this.updateBiomeWeather();
     }
     this.updateDayNight(time);
+    if (this.nightLevel > 0.38 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
     this.pressed.clear();

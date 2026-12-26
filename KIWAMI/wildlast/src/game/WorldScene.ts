@@ -51,7 +51,7 @@ export class WorldScene extends Phaser.Scene {
   private opts!: SceneOptions;
   private world!: World;
   private held = new Set<string>();
-  private joystick = { x: 0, y: 0 };
+  private joysticks = Array.from({ length: 4 }, () => ({ x: 0, y: 0 }));
   private pressed = new Set<string>();
   private heroes: Hero[] = [];
   private beasts: Beast[] = [];
@@ -143,9 +143,14 @@ export class WorldScene extends Phaser.Scene {
     this.say(item ? `${items[item]?.name ?? item} selected. Tap ACTION to use/place.` : "No item selected.");
   }
 
-  /** Touch buttons feed the same input path as the keyboard (player 1). */
+  /** Independent touch joysticks feed each player's own movement input. */
 
-  setJoystick(x: number, y: number) { this.joystick = { x: Phaser.Math.Clamp(x, -1, 1), y: Phaser.Math.Clamp(y, -1, 1) }; }
+  setJoystickForPlayer(player: number, x: number, y: number) {
+    if (player < 0 || player >= this.joysticks.length) return;
+    this.joysticks[player] = { x: Phaser.Math.Clamp(x, -1, 1), y: Phaser.Math.Clamp(y, -1, 1) };
+  }
+
+  setJoystick(x: number, y: number) { this.setJoystickForPlayer(0, x, y); }
 
   press(action: keyof (typeof CONTROLS)[number], on: boolean) { this.pressForPlayer(0, action, on); }
 
@@ -337,9 +342,10 @@ export class WorldScene extends Phaser.Scene {
     }
     let inputX = (this.held.has(keys.right) ? 1 : 0) - (this.held.has(keys.left) ? 1 : 0);
     let inputY = (this.held.has(keys.down) ? 1 : 0) - (this.held.has(keys.up) ? 1 : 0);
-    if (i === 0 && (Math.abs(this.joystick.x) > 0.01 || Math.abs(this.joystick.y) > 0.01)) {
-      inputX = this.joystick.x;
-      inputY = this.joystick.y;
+    const joystick = this.joysticks[i];
+    if (Math.abs(joystick.x) > 0.01 || Math.abs(joystick.y) > 0.01) {
+      inputX = joystick.x;
+      inputY = joystick.y;
     }
     const inputLength = Math.hypot(inputX, inputY);
     if (inputLength > 1) { inputX /= inputLength; inputY /= inputLength; }

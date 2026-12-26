@@ -109,7 +109,7 @@ export class WorldScene extends Phaser.Scene {
       this.cameras.main.centerOn(this.world.start.x, this.world.start.y);
     }
     this.bindKeys();
-    this.say("Explore the camp: gather the nodes, open the chest, light up the night.");
+    this.say("Explore the camp: gather resources, craft gear, and defend against zombie waves.");
   }
 
   private bindKeys() {

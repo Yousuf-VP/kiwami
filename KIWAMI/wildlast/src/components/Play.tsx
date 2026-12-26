@@ -24,7 +24,6 @@ export default function Play() {
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
   const heroes = ["rowan", "brenna", "kael", "mira"]; // Four-character party; P1 is the mobile lead.
-  const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
@@ -70,7 +69,7 @@ export default function Play() {
       .then((images) => {
         if (dead || !host.current) return;
         const el = host.current;
-        const world = new WorldScene({ biome, heroes, night, preview: !started, images, onHud: setHud });
+        const world = new WorldScene({ biome, heroes, preview: !started, images, onHud: setHud });
         scene.current = world;
         game = new Phaser.Game({
           type: Phaser.AUTO, parent: el, width: el.clientWidth, height: el.clientHeight,
@@ -87,11 +86,8 @@ export default function Play() {
       scene.current = null;
       game?.destroy(true);
     };
-    // night is applied live below, without rebuilding the world
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [biome, started]);
-
-  useEffect(() => scene.current?.setNight(night), [night]);
   useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
 
 
@@ -116,25 +112,21 @@ export default function Play() {
               <div><div className="text-[10px] font-black tracking-[0.35em] text-amber-200">KIWAMI STUDIOS</div><div className="mt-0.5 text-[9px] tracking-[0.24em] text-stone-400">CO-OP SURVIVAL EXPERIENCE</div></div>
             </div>
             <div className="mb-3 flex items-center gap-2 rounded-full border border-red-300/25 bg-red-950/35 px-3 py-1 text-[9px] font-black tracking-[0.22em] text-red-200">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" /> SURVIVE THE NIGHTFALL
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" /> ZOMBIES IN THE WILDERNESS
             </div>
             <h1 className="text-6xl font-black leading-[0.82] tracking-[-0.07em] text-white drop-shadow-[0_8px_24px_#000] sm:text-8xl">
               WILD<span className="text-amber-300">LAST</span>
             </h1>
-            <p className="mt-5 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">A living wilderness. Four survivors. One rule: make it through the night.</p>
+            <p className="mt-5 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">A living wilderness. Four survivors. Explore, build, and defend your camp from zombie waves.</p>
             <div className="mt-7 flex w-full flex-wrap items-center gap-3">
               <button onClick={() => setStarted(true)} className="group flex min-h-14 min-w-[210px] items-center justify-center gap-3 rounded-xl border border-amber-200 bg-gradient-to-b from-amber-200 to-amber-400 px-7 text-sm font-black tracking-[0.2em] text-stone-950 shadow-[0_8px_28px_#d99a3a30] transition hover:brightness-110 active:translate-y-0.5">
                 START SURVIVAL <span className="text-lg transition-transform group-hover:translate-x-1">➜</span>
-              </button>
-              <button onClick={() => setNight((v) => !v)} className="min-h-14 rounded-xl border border-white/15 bg-black/45 px-5 text-left backdrop-blur-md transition hover:border-amber-200/50">
-                <span className="block text-[9px] font-black tracking-[0.2em] text-stone-400">STARTING TIME</span>
-                <span className="mt-1 block text-xs font-bold text-amber-100">{night ? "☾ NIGHTFALL" : "☀ DAYLIGHT"}</span>
               </button>
             </div>
             <div className="mt-8 grid w-full max-w-lg grid-cols-3 gap-2">
               <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">04</b><span className="text-[9px] font-bold tracking-widest text-stone-400">SURVIVORS</span></div>
               <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">05</b><span className="text-[9px] font-bold tracking-widest text-stone-400">BIOMES</span></div>
-              <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-red-200">∞</b><span className="text-[9px] font-bold tracking-widest text-stone-400">NIGHTS TO FACE</span></div>
+              <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-red-200">∞</b><span className="text-[9px] font-bold tracking-widest text-stone-400">ZOMBIE WAVES</span></div>
             </div>
             <div className="mt-7 flex items-center gap-2 text-[9px] font-bold tracking-[0.22em] text-stone-500"><span className="h-px w-8 bg-amber-300/40" /> GATHER · BUILD · DEFEND · SURVIVE</div>
           </section>

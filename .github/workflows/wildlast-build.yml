@@ -35,13 +35,28 @@ jobs:
           png_count=$(find KIWAMI/wildlast/assets/survival-pack -type f -iname '*.png' | wc -l)
           echo "Imported survival pack PNG files: $png_count"
           test "$png_count" -gt 100
+      - name: Import animated zombie pack from main assets
+        working-directory: .
+        run: |
+          git show FETCH_HEAD:KIWAMI/assets/animated-zombie-sprite-pack.zip > /tmp/animated-zombie-sprite-pack.zip
+          mkdir -p KIWAMI/wildlast/assets/zombie-pack /tmp/wildlast-zombie-pack
+          unzip -q /tmp/animated-zombie-sprite-pack.zip -d /tmp/wildlast-zombie-pack
+          cp -a /tmp/wildlast-zombie-pack/. KIWAMI/wildlast/assets/zombie-pack/
+          echo "Zombie pack archive entries:"
+          find KIWAMI/wildlast/assets/zombie-pack -type f -printf '%P (%s bytes)\\n' | sort
+          echo "Zombie pack metadata files:"
+          find KIWAMI/wildlast/assets/zombie-pack -type f \\( -iname '*.json' -o -iname '*.txt' -o -iname '*.md' \\) -printf '%P\\n' | sort
+          png_count=$(find KIWAMI/wildlast/assets/zombie-pack -type f -iname '*.png' | wc -l)
+          echo "Imported zombie pack PNG files: $png_count"
+          test "$png_count" -gt 0
       - name: Verify source art and metadata are present
         run: |
           test -f assets/metadata/manifest.json
           test -f assets/metadata/animations.json
           test -d assets/biomes
           test -d assets/survival-pack
-          echo "WILDLAST source art and imported survival pack are present."
+          test -d assets/zombie-pack
+          echo "WILDLAST source art, survival pack, and zombie pack are present."
       - uses: actions/setup-node@v4
         with:
           node-version: 22

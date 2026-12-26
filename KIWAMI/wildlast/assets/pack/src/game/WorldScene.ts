@@ -1,0 +1,578 @@
+import Phaser from "phaser";
+import { BiomeId, characters, creatures, propGroups, Prop, registerPack } from "./pack";
+import { generate, MH, MW, TS, World } from "./world";
+
+export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean }[]; message: string };
+export type SceneOptions = {
+  biome: BiomeId; heroes: string[]; night: boolean;
+  images: Map<string, HTMLImageElement>; onHud: (h: Hud) => void;
+};
+
+type Dir = "down" | "left" | "right" | "up";
+const VEC: Record<Dir, [number, number]> = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] };
+
+const CONTROLS = [
+  { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", run: "ShiftLeft", attack: "KeyF", gather: "KeyG", interact: "KeyE" },
+  { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", run: "ShiftRight", attack: "Comma", gather: "Period", interact: "Slash" },
+];
+const DROPS: Record<string, string> = {
+  deer: "raw-meat", rabbit: "raw-meat", fox: "leather", boar: "raw-meat", "frost-wolf": "hide", "snow-goat": "hide",
+  "snow-bear": "hide", yeti: "frost-gem", camel: "leather", "sand-lizard": "leather", scorpion: "bone", "bog-toad": "slime-gel",
+  "marsh-wisp": "wisp-essence", "mire-lurker": "slime-gel", "stone-golem": "emerald", sentinel: "coin", "shadow-hound": "bone", crow: "feather",
+};
+
+type Obj = {
+  group: string; id: string; def: Prop; x: number; y: number;
+  img: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite; canopy?: Phaser.GameObjects.Image;
+  solid: Phaser.Geom.Rectangle | null; hits: number; gone?: boolean;
+};
+type Hero = {
+  id: string; sprite: Phaser.GameObjects.Sprite; marker: Phaser.GameObjects.Image; dir: Dir; hp: number;
+  inv: Record<string, number>; state: "free" | "attack" | "gather" | "interact" | "damage" | "down";
+  node?: Obj; dust: number; downAt: number; safeUntil: number;
+};
+type Beast = {
+  id: string; sprite: Phaser.GameObjects.Sprite; dir: Dir; mode: "idle" | "walk" | "run" | "interact";
+  until: number; vx: number; vy: number; hp: number; home: Phaser.Math.Vector2; dead: boolean;
+};
+
+export class WorldScene extends Phaser.Scene {
+  private opts!: SceneOptions;
+  private world!: World;
+  private held = new Set<string>();
+  private pressed = new Set<string>();
+  private heroes: Hero[] = [];
+  private beasts: Beast[] = [];
+  private objs: Obj[] = [];
+  private buckets = new Map<string, Obj[]>();
+  private water!: Phaser.Tilemaps.TilemapLayer;
+  private waterTiles: { x: number; y: number; mask: number }[] = [];
+  private waterFrame = 0;
+  private weather: { sprite: Phaser.GameObjects.TileSprite; frames: number; fps: number; vx: number }[] = [];
+  private fires: Phaser.GameObjects.GameObject[] = [];
+  private dark!: Phaser.GameObjects.Rectangle;
+  private glows: Phaser.GameObjects.Sprite[] = [];
+  private message = "";
+  private messageUntil = 0;
+  private hudAt = 0;
+
+  constructor(opts: SceneOptions) {
+    super("world");
+    this.opts = opts;
+  }
+
+  create() {
+    const { biome, images } = this.opts;
+    registerPack(this, images);
+    this.world = generate(biome);
+    this.buildTiles();
+    this.world.props.forEach((p) => this.addObject(p.group, p.id, p.x, p.y, p.kind));
+    this.opts.heroes.forEach((id, i) => this.addHero(id, i));
+    this.world.spawns.forEach((s) => this.addBeast(s.id, s.x, s.y));
+    this.addAmbience();
+    this.setNight(this.opts.night);
+    this.cameras.main.setBounds(0, 0, MW * TS, MH * TS).setRoundPixels(true);
+    this.cameras.main.centerOn(this.world.start.x, this.world.start.y);
+    this.bindKeys();
+    this.say("Explore the camp: gather the nodes, open the chest, light up the night.");
+  }
+
+  private bindKeys() {
+    const codes = new Set(CONTROLS.flatMap((c) => Object.values(c)));
+    const down = (e: KeyboardEvent) => {
+      if (!codes.has(e.code)) return;
+      e.preventDefault();
+      if (!this.held.has(e.code)) this.pressed.add(e.code);
+      this.held.add(e.code);
+    };
+    const up = (e: KeyboardEvent) => this.held.delete(e.code);
+    const blur = () => this.held.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    const off = () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+    this.events.once("shutdown", off);
+    this.events.once("destroy", off);
+  }
+
+  /** Touch buttons feed the same input path as the keyboard (player 1). */
+  press(action: keyof (typeof CONTROLS)[number], on: boolean) {
+    const code = CONTROLS[0][action];
+    if (on) { this.pressed.add(code); this.held.add(code); } else this.held.delete(code);
+  }
+
+  // ---------- world ----------
+  private buildTiles() {
+    const { biome } = this.opts;
+    const map = this.make.tilemap({ tileWidth: TS, tileHeight: TS, width: MW, height: MH });
+    const terrain = map.addTilesetImage("t", `${biome}-terrain`, TS, TS, 0, 0, 0)!;
+    const water = map.addTilesetImage("w", `${biome}-water`, TS, TS, 0, 0, 100)!;
+    const ground = map.createBlankLayer("ground", terrain)!.setDepth(-30);
+    const over = map.createBlankLayer("over", terrain)!.setDepth(-20);
+    this.water = map.createBlankLayer("water", water)!.setDepth(-25);
+    for (let y = 0; y < MH; y++)
+      for (let x = 0; x < MW; x++) {
+        const k = y * MW + x, w = this.world.water[k];
+        ground.putTileAt(this.world.ground[k], x, y);
+        if (w) {
+          this.water.putTileAt(100 + w, x, y);
+          this.waterTiles.push({ x, y, mask: w });
+        }
+        const { road, path, cliff } = this.world;
+        if (w) continue;
+        if (road[k]) over.putTileAt(24 + (road[k] | path[k]), x, y);
+        else if (path[k]) over.putTileAt(8 + path[k], x, y);
+        else if (cliff[k]) over.putTileAt(40 + cliff[k], x, y);
+      }
+    this.time.addEvent({
+      delay: 200, loop: true,
+      callback: () => {
+        this.waterFrame = (this.waterFrame + 1) % 4;
+        for (const t of this.waterTiles) this.water.getTileAt(t.x, t.y).index = 100 + this.waterFrame * 16 + t.mask;
+      },
+    });
+  }
+
+  private addObject(group: string, id: string, x: number, y: number, kind: string): Obj {
+    const def = propGroups[group][id];
+    const ox = def.anchor.x, oy = def.anchor.y;
+    let img: Obj["img"];
+    let canopy: Obj["canopy"];
+    if (kind === "tree") {
+      img = this.add.image(x, y, def.atlas, `${id}-trunk`).setOrigin(ox / def.width, oy / def.height).setDepth(y);
+      canopy = this.add.image(x, y, def.atlas, `${id}-canopy`).setOrigin(ox / def.width, oy / def.height).setDepth(y + 0.5);
+    } else if (kind === "tuft") {
+      const s = this.add.sprite(x, y, `${group}/${id}`).setOrigin(ox / def.frameWidth!, oy / def.frameHeight!).setDepth(y - 4);
+      s.play({ key: `${group}/${id}-sway`, startFrame: (x * 7 + y) % 4 });
+      img = s;
+    } else {
+      img = this.add.image(x, y, def.atlas, id).setOrigin(ox / def.width, oy / def.height);
+      const flat = id.startsWith("bridge") || id.startsWith("lily");
+      img.setDepth(flat ? -10 : y);
+    }
+    const c = def.collision;
+    const obj: Obj = { group, id, def, x, y, img, canopy, hits: 0, solid: c ? new Phaser.Geom.Rectangle(x + c.x, y + c.y, c.w, c.h) : null };
+    if (kind !== "tuft") this.objs.push(obj);
+    if (obj.solid) this.bucket(obj);
+    return obj;
+  }
+
+  private bucket(o: Obj) {
+    const r = o.solid!;
+    for (let gx = Math.floor(r.left / 128); gx <= Math.floor(r.right / 128); gx++)
+      for (let gy = Math.floor(r.top / 128); gy <= Math.floor(r.bottom / 128); gy++) {
+        const k = `${gx},${gy}`;
+        if (!this.buckets.has(k)) this.buckets.set(k, []);
+        this.buckets.get(k)!.push(o);
+      }
+  }
+
+  private blocked(x: number, y: number, flying = false) {
+    if (x < 8 || y < 16 || x > MW * TS - 8 || y > MH * TS - 4) return true;
+    if (flying) return false;
+    const tx = Math.floor(x / TS), ty = Math.floor(y / TS), k = ty * MW + tx;
+    const u = x / TS - tx, v = y / TS - ty;
+    const inside = (m: number) => ((m & 1 ? 1 - u : 0) + (m & 2 ? u : 0)) * (1 - v) + ((m & 4 ? 1 - u : 0) + (m & 8 ? u : 0)) * v > 0.5;
+    if (this.opts.biome !== "frostpeak" && !this.world.bridges.has(k) && inside(this.world.water[k])) return true;
+    if (inside(this.world.cliff[k])) return true;
+    for (const o of this.buckets.get(`${Math.floor(x / 128)},${Math.floor(y / 128)}`) ?? []) if (!o.gone && o.solid?.contains(x, y)) return true;
+    return false;
+  }
+
+  private move(s: Phaser.GameObjects.Sprite, dx: number, dy: number, flying = false) {
+    const free = (x: number, y: number) => !this.blocked(x - 6, y, flying) && !this.blocked(x + 6, y, flying) && !this.blocked(x, y - 5, flying);
+    let moved = false;
+    if (dx && free(s.x + dx, s.y)) { s.x += dx; moved = true; }
+    if (dy && free(s.x, s.y + dy)) { s.y += dy; moved = true; }
+    s.setDepth(s.y);
+    return moved;
+  }
+
+  // ---------- heroes ----------
+  private addHero(id: string, i: number) {
+    const def = characters[id];
+    const x = this.world.start.x - 24 + i * 48, y = this.world.start.y - 8;
+    const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(y);
+    sprite.play(`${id}-idle-down`);
+    const marker = this.add.image(x, y - 50, this.uiTexture(i)).setDepth(1e5);
+    const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0 };
+    sprite.on("animationupdate", (anim: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame) => this.heroEvent(hero, anim.key, frame.index - 1));
+    sprite.on("animationcomplete", () => {
+      if (hero.state !== "down") hero.state = "free";
+    });
+    this.heroes.push(hero);
+  }
+
+  private uiTexture(i: number) {
+    const key = `marker-${i}`;
+    if (!this.textures.exists(key)) {
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0x1a1226).fillTriangle(0, 0, 11, 0, 5.5, 8);
+      g.fillStyle(i ? 0x5cd0ff : 0xffd24c).fillTriangle(2, 1, 9, 1, 5.5, 6);
+      g.generateTexture(key, 11, 8);
+      g.destroy();
+    }
+    return key;
+  }
+
+  private updateHero(h: Hero, i: number, dt: number, time: number) {
+    const keys = CONTROLS[i], s = h.sprite;
+    h.marker.setPosition(s.x, s.y - 50 + Math.sin(time / 200) * 2);
+    if (h.state === "down") {
+      if (time > h.downAt + 3500) {
+        h.state = "free"; h.hp = 5; h.safeUntil = time + 3000;
+        s.setPosition(this.world.start.x, this.world.start.y);
+        s.play(`${h.id}-idle-down`);
+      }
+      return;
+    }
+    s.setAlpha(time < h.safeUntil && Math.floor(time / 100) % 2 ? 0.55 : 1);
+    if (h.state === "gather") {
+      if (this.held.has(keys.gather) && h.node && !h.node.gone) return;
+      h.state = "free";
+    }
+    if (h.state !== "free") return;
+
+    if (this.pressed.has(keys.attack)) {
+      h.state = "attack";
+      s.play(`${h.id}-attack-${h.dir}`);
+      return;
+    }
+    if (this.pressed.has(keys.gather)) {
+      const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops);
+      if (node) {
+        h.node = node;
+        h.dir = this.face(node.x - s.x, node.y - s.y);
+        h.state = "gather";
+        s.play(`${h.id}-gather-${h.dir}`);
+        return;
+      }
+      this.say("Nothing to gather here.");
+    }
+    if (this.pressed.has(keys.interact)) {
+      h.state = "interact";
+      s.play(`${h.id}-interact-${h.dir}`);
+      return;
+    }
+    let dx = (this.held.has(keys.right) ? 1 : 0) - (this.held.has(keys.left) ? 1 : 0);
+    let dy = (this.held.has(keys.down) ? 1 : 0) - (this.held.has(keys.up) ? 1 : 0);
+    if (!dx && !dy) {
+      s.play(`${h.id}-idle-${h.dir}`, true);
+      return;
+    }
+    const run = this.held.has(keys.run);
+    h.dir = this.face(dx, dy);
+    const len = Math.hypot(dx, dy), speed = (run ? 150 : 85) * dt;
+    dx = (dx / len) * speed;
+    dy = (dy / len) * speed;
+    if (this.heroes.length > 1) { // keep both players on one screen
+      const o = this.heroes[1 - i].sprite;
+      const view = this.scale;
+      if (Math.abs(s.x + dx - o.x) > view.width - 90 && Math.abs(s.x + dx - o.x) > Math.abs(s.x - o.x)) dx = 0;
+      if (Math.abs(s.y + dy - o.y) > view.height - 110 && Math.abs(s.y + dy - o.y) > Math.abs(s.y - o.y)) dy = 0;
+    }
+    this.move(s, dx, dy);
+    s.play(`${h.id}-${run ? "run" : "walk"}-${h.dir}`, true);
+    if (run && time > h.dust) {
+      h.dust = time + 180;
+      this.burst("dust", s.x, s.y - 6, s.y - 1);
+    }
+  }
+
+  private face(dx: number, dy: number): Dir {
+    return Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? "left" : "right") : dy < 0 ? "up" : "down";
+  }
+
+  private heroEvent(h: Hero, key: string, frame: number) {
+    const s = h.sprite, [vx, vy] = VEC[h.dir];
+    if (key.includes("-gather-") && frame === 3 && h.node && !h.node.gone) {
+      const n = h.node;
+      const drop = n.def.drops!;
+      const kind = /wood|log/.test(drop + n.id) ? "wood-chips" : /herb|berr|fiber/.test(drop) ? "leaf-burst" : "stone-shards";
+      this.burst(kind, n.x, n.y - 12, n.y + 1);
+      this.tweens.add({ targets: [n.img, n.canopy].filter(Boolean), x: n.x + 2, duration: 40, yoyo: true, repeat: 1 });
+      if (++n.hits >= 3) {
+        this.give(h, drop, 2);
+        this.burst("collect-sparkle", n.x, n.y - 16, 1e5);
+        this.deplete(n);
+      }
+    }
+    if (key.includes("-attack-") && frame === 3) {
+      const weapon = characters[h.id].weapon;
+      if (weapon === "bow" || weapon === "staff") {
+        const shot = weapon === "bow"
+          ? this.add.rectangle(s.x + vx * 18, s.y - 18 + vy * 12, vx ? 12 : 2, vx ? 2 : 12, 0xf0ddb0)
+          : this.add.circle(s.x + vx * 20, s.y - 22 + vy * 14, 4, 0x8ff5e4).setStrokeStyle(2, 0x38b8a8);
+        shot.setDepth(s.y + 2);
+        let hit = false;
+        this.tweens.add({
+          targets: shot, x: shot.x + vx * 190, y: shot.y + vy * 190, duration: 420,
+          onUpdate: () => {
+            if (hit) return;
+            const b = this.beasts.find((b) => !b.dead && Math.hypot(b.sprite.x - shot.x, b.sprite.y - 12 - shot.y) < 18);
+            if (b) { hit = true; shot.setVisible(false); this.hurtBeast(b, h); }
+          },
+          onComplete: () => shot.destroy(),
+        });
+      } else {
+        this.burst("slash-arc", s.x + vx * 16, s.y - 18 + vy * 14, s.y + 2, h.dir);
+        for (const b of this.beasts)
+          if (!b.dead && Math.hypot(b.sprite.x - (s.x + vx * 24), b.sprite.y - (s.y + vy * 20)) < 30) this.hurtBeast(b, h);
+      }
+    }
+    if (key.includes("-interact-") && frame === 2) this.interact(h);
+  }
+
+  private nearest(x: number, y: number, reach: number, test: (o: Obj) => boolean) {
+    let best: Obj | undefined, bd = reach;
+    for (const o of this.objs) {
+      if (o.gone || !test(o)) continue;
+      const half = o.def.collision ? o.def.collision.w / 2 : 0;
+      const d = Math.hypot(o.x - x, o.y - y) - half * 0.6;
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+  }
+
+  private deplete(n: Obj) {
+    n.gone = true;
+    n.img.setVisible(false);
+    n.canopy?.setVisible(false);
+    const rock = /stone|iron|copper|gold|coal|crystal|rock/.test(n.id);
+    const left = this.add.image(n.x, n.y, "resources-atlas", rock ? "node-depleted-rock" : "node-depleted-plant").setOrigin(0.5, 0.82).setDepth(n.y - 2);
+    this.time.delayedCall(20000, () => {
+      left.destroy();
+      n.gone = false; n.hits = 0;
+      n.img.setVisible(true);
+      n.canopy?.setVisible(true);
+    });
+  }
+
+  private interact(h: Hero) {
+    const s = h.sprite;
+    const o = this.nearest(s.x, s.y, 52, (o) => !!o.def.interact && !o.def.drops);
+    if (!o) return this.say("Nothing to interact with.");
+    if (o.id === "chest-closed") {
+      o.id = "chest-open";
+      (o.img as Phaser.GameObjects.Image).setFrame("chest-open");
+      this.give(h, "coin", 5);
+      this.give(h, "potion-health", 1);
+      this.burst("collect-sparkle", o.x, o.y - 14, 1e5);
+      this.say("Chest opened: 5 coins and a health draught.");
+    } else if (o.id.startsWith("gate")) {
+      const open = o.id === "gate-closed";
+      o.id = open ? "gate-open" : "gate-closed";
+      (o.img as Phaser.GameObjects.Image).setFrame(o.id);
+      o.gone = false;
+      o.solid = open ? null : new Phaser.Geom.Rectangle(o.x - 32, o.y - 12, 64, 12);
+      if (!open) this.bucket(o);
+      this.say(open ? "Gate opened." : "Gate closed.");
+    } else if (o.id === "campfire") {
+      const on = !(this.fires[0] as Phaser.GameObjects.Sprite).visible;
+      this.fires.forEach((f) => (f as Phaser.GameObjects.Sprite).setVisible(on));
+      this.say(on ? "Campfire lit." : "Campfire put out.");
+    } else {
+      h.hp = 5;
+      this.burst("heal-rise", s.x, s.y - 20, 1e5);
+      this.say(o.id === "workbench" ? "The workbench is ready for crafting." : "You rest a moment. Health restored.");
+    }
+  }
+
+  private give(h: Hero, item: string, n: number) {
+    h.inv[item] = (h.inv[item] ?? 0) + n;
+  }
+
+  private say(m: string) {
+    this.message = m;
+    this.messageUntil = this.time.now + 3500;
+  }
+
+  // ---------- creatures ----------
+  private addBeast(id: string, x: number, y: number) {
+    const spirit = creatures[id].behaviour === "spirit";
+    for (let r = 0; r < 200 && this.blocked(x, y, spirit); r += 12) { x += Math.cos(r) * 14; y += Math.sin(r) * 14; }
+    const sprite = this.add.sprite(x, y, id).setOrigin(0.5, 56 / 64).setDepth(y);
+    sprite.play(`${id}-idle-down`);
+    const hp = /bear|golem|yeti|lurker/.test(id) ? 5 : /rabbit|crow|lizard/.test(id) ? 1 : 3;
+    this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp, home: new Phaser.Math.Vector2(x, y), dead: false });
+  }
+
+  private updateBeast(b: Beast, dt: number, time: number) {
+    if (b.dead) return;
+    const s = b.sprite, kind = creatures[b.id].behaviour;
+    let target: Hero | undefined, dist = 1e9;
+    for (const h of this.heroes) {
+      if (h.state === "down") continue;
+      const d = Math.hypot(h.sprite.x - s.x, h.sprite.y - s.y);
+      if (d < dist) { dist = d; target = h; }
+    }
+    const go = (mode: Beast["mode"], dx: number, dy: number, speed: number, ms: number) => {
+      const len = Math.hypot(dx, dy) || 1;
+      b.mode = mode; b.vx = (dx / len) * speed; b.vy = (dy / len) * speed; b.until = time + ms;
+      if (dx || dy) b.dir = this.face(dx, dy);
+    };
+    if (b.mode !== "interact" && target && kind === "hostile" && dist < 120 && time > target.safeUntil) {
+      if (dist < 28) {
+        go("interact", target.sprite.x - s.x, target.sprite.y - s.y, 0, 900);
+        b.vx = b.vy = 0;
+        const t = target;
+        this.time.delayedCall(420, () => !b.dead && Math.hypot(t.sprite.x - s.x, t.sprite.y - s.y) < 36 && this.hurtHero(t));
+      } else go(dist > 70 ? "run" : "walk", target.sprite.x - s.x, target.sprite.y - s.y, dist > 70 ? 70 : 42, 200);
+    } else if (b.mode !== "interact" && target && kind === "passive" && dist < 56) {
+      go("run", s.x - target.sprite.x, s.y - target.sprite.y, 105, 700);
+    } else if (time > b.until) {
+      const r = Math.random();
+      const far = Math.hypot(b.home.x - s.x, b.home.y - s.y) > 90;
+      if (r < 0.45) go("walk", far ? b.home.x - s.x : Math.random() - 0.5, far ? b.home.y - s.y : Math.random() - 0.5, 26, 900 + Math.random() * 1500);
+      else go(r < 0.62 ? "interact" : "idle", 0, 0, 0, 900 + Math.random() * 1800);
+    }
+    if (b.vx || b.vy) {
+      if (!this.move(s, b.vx * dt, b.vy * dt, kind === "spirit")) b.until = 0;
+    }
+    s.play(`${b.id}-${b.mode}-${b.dir}`, true);
+  }
+
+  private hurtBeast(b: Beast, h: Hero) {
+    const s = b.sprite;
+    this.burst("hit-spark", s.x, s.y - 16, 1e5);
+    s.setTintFill(0xffffff);
+    this.time.delayedCall(90, () => s.clearTint());
+    if (--b.hp > 0) return;
+    b.dead = true;
+    this.tweens.add({ targets: s, alpha: 0, y: s.y + 4, duration: 500 });
+    this.give(h, DROPS[b.id] ?? "bone", 1);
+    this.burst("collect-sparkle", s.x, s.y - 14, 1e5);
+    this.time.delayedCall(25000, () => {
+      s.setPosition(b.home.x, b.home.y).setAlpha(1);
+      b.hp = 3; b.dead = false; b.until = 0;
+    });
+  }
+
+  private hurtHero(h: Hero) {
+    if (h.state === "down" || this.time.now < h.safeUntil) return;
+    h.hp--;
+    h.safeUntil = this.time.now + 900;
+    if (h.hp <= 0) {
+      h.state = "down";
+      h.downAt = this.time.now;
+      h.sprite.setAlpha(1).play(`${h.id}-defeat-${h.dir}`);
+    } else {
+      h.state = "damage";
+      h.sprite.play(`${h.id}-damage-${h.dir}`);
+    }
+  }
+
+  // ---------- effects ----------
+  private burst(name: string, x: number, y: number, depth: number, dir?: Dir) {
+    const f = this.add.sprite(x, y, `fx-${name}`).setDepth(depth);
+    if (dir) f.setAngle({ right: 45, down: 135, left: 225, up: -45 }[dir]);
+    f.play(`fx-${name}-play`);
+    f.once("animationcomplete", () => f.destroy());
+  }
+
+  private addAmbience() {
+    const { biome } = this.opts;
+    const fire = this.objs.find((o) => o.id === "campfire")!;
+    const flame = this.add.sprite(fire.x, fire.y + 1, "fx-fire").setOrigin(0.5, 41 / 48).setDepth(fire.y + 1).play("fx-fire-play");
+    const smoke = this.add.sprite(fire.x, fire.y - 36, "fx-smoke").setDepth(fire.y + 2).setAlpha(0.7).play("fx-smoke-play");
+    const embers = this.add.sprite(fire.x, fire.y - 24, "fx-embers").setDepth(fire.y + 3).play("fx-embers-play");
+    const glow = this.add.sprite(fire.x, fire.y - 8, "fx-campfire-light").setDepth(90001).setBlendMode(Phaser.BlendModes.ADD).play("fx-campfire-light-play");
+    this.glows.push(glow);
+    this.fires = [flame, smoke, embers, glow];
+
+    const layer = (name: string, alpha: number, fps: number, frames: number, vx = 0) => {
+      const sprite = this.add.tileSprite(0, 0, 64, 64, `fx-${name}`, 0).setOrigin(0).setAlpha(alpha).setDepth(95000);
+      this.weather.push({ sprite, frames, fps, vx });
+    };
+    if (biome === "frostpeak") layer("snow", 0.9, 8, 8, 6);
+    if (biome === "hollow-marsh") { layer("fog", 0.5, 0, 1, 9); layer("rain", 0.55, 14, 4); }
+    if (biome === "forgotten-kingdom") layer("fog", 0.35, 0, 1, 6);
+
+    const rnd = (n: number) => Math.random() * n;
+    const scatterFx = (name: string, n: number, depth = 80000) => {
+      for (let i = 0; i < n; i++)
+        this.add.sprite(rnd(MW * TS), rnd(MH * TS), `fx-${name}`).setDepth(depth).play({ key: `fx-${name}-play`, startFrame: i % 4 });
+    };
+    if (biome === "greenwood") scatterFx("fireflies", 45);
+    if (biome === "hollow-marsh") scatterFx("fireflies", 70);
+
+    const full = this.waterTiles.filter((t) => t.mask === 15);
+    const water = biome === "hollow-marsh" ? "swamp-bubbles" : "water-ripple";
+    if (biome !== "frostpeak")
+      for (let i = 0; i < Math.min(40, full.length); i++) {
+        const t = full[Math.floor(rnd(full.length))];
+        this.add.sprite(t.x * TS + 16, t.y * TS + 16, `fx-${water}`).setDepth(-15).play({ key: `fx-${water}-play`, startFrame: i % 6 });
+      }
+
+    const drift: Record<string, [string, number]> = {
+      greenwood: ["leaf-green", 420], frostpeak: ["wind", 900], "sunken-sands": ["sand-gust", 280],
+      "hollow-marsh": ["rain-splash", 90], "forgotten-kingdom": ["leaf-blossom", 450],
+    };
+    const [name, delay] = drift[biome];
+    this.time.addEvent({
+      delay, loop: true,
+      callback: () => {
+        const v = this.cameras.main.worldView;
+        const x = v.x + rnd(v.width), y = v.y + rnd(v.height);
+        if (name === "rain-splash") return this.burst(name, x, y, -12);
+        const leaf = name.startsWith("leaf");
+        const f = this.add.sprite(x, leaf ? y - 80 : y, `fx-${name}`).setDepth(85000).play(`fx-${name}-play`);
+        this.tweens.add({ targets: f, x: x + (leaf ? 50 : 160), y: leaf ? y + 40 : f.y, alpha: { from: 1, to: 0 }, duration: leaf ? 3500 : 1600, ease: "Sine.easeIn", onComplete: () => f.destroy() });
+        if (biome === "greenwood" && Math.random() < 0.15) this.burst("water-splash", -99, -99, 0);
+      },
+    });
+
+    this.dark = this.add.rectangle(0, 0, MW * TS, MH * TS, 0x14163c, 0.62).setOrigin(0).setDepth(90000);
+    // soft lights around buildings at night
+    for (const o of this.objs.filter((o) => o.def.file?.includes("/buildings/")).slice(0, 4))
+      this.glows.push(this.add.sprite(o.x, o.y - 20, "fx-campfire-light").setDepth(90001).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).play("fx-campfire-light-play"));
+  }
+
+  setNight(on: boolean) {
+    this.opts.night = on;
+    this.dark?.setVisible(on);
+    this.glows.forEach((g, i) => (i > 0 ? g.setVisible(on) : g.setAlpha(on ? 1 : this.opts.biome === "frostpeak" || this.opts.biome === "sunken-sands" ? 0.12 : 0.25)));
+  }
+
+  update(time: number, delta: number) {
+    const dt = Math.min(delta, 50) / 1000;
+    this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
+    this.pressed.clear();
+    const cam = this.cameras.main;
+    for (const b of this.beasts) if (Math.abs(b.sprite.x - cam.midPoint.x) < 700) this.updateBeast(b, dt, time);
+
+    // camera: follow the midpoint, zoom out one whole step when players drift apart
+    const xs = this.heroes.map((h) => h.sprite.x), ys = this.heroes.map((h) => h.sprite.y);
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length - 16;
+    let zoom = Math.max(1, Math.min(3, Math.round(Math.min(this.scale.width / 520, this.scale.height / 320))));
+    while (zoom > 1 && (Math.max(...xs) - Math.min(...xs) > this.scale.width / zoom - 100 || Math.max(...ys) - Math.min(...ys) > this.scale.height / zoom - 120)) zoom--;
+    cam.setZoom(zoom);
+    const k = 1 - Math.pow(0.001, dt);
+    cam.centerOn(Phaser.Math.Linear(cam.midPoint.x, mx, k), Phaser.Math.Linear(cam.midPoint.y, my, k));
+
+    const v = cam.worldView;
+    for (const w of this.weather) {
+      w.sprite.setPosition(Math.floor(v.x), Math.floor(v.y)).setSize(Math.ceil(v.width) + 2, Math.ceil(v.height) + 2);
+      w.sprite.tilePositionX = Math.floor(v.x + (time / 1000) * w.vx);
+      w.sprite.tilePositionY = Math.floor(v.y);
+      if (w.fps) w.sprite.setFrame(Math.floor((time / 1000) * w.fps) % w.frames);
+    }
+    // fade canopies that hide a player
+    for (const o of this.objs) {
+      if (!o.canopy) continue;
+      const hides = this.heroes.some((h) => h.sprite.y < o.y && h.sprite.y > o.y - 100 && Math.abs(h.sprite.x - o.x) < 34);
+      o.canopy.alpha = Phaser.Math.Linear(o.canopy.alpha, hides ? 0.38 : 1, 0.15);
+    }
+    if (time > this.hudAt) {
+      this.hudAt = time + 120;
+      this.opts.onHud({
+        players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down" })),
+        message: time < this.messageUntil ? this.message : "",
+      });
+    }
+  }
+}

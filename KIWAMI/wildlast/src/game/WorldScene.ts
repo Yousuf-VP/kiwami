@@ -69,6 +69,7 @@ export class WorldScene extends Phaser.Scene {
   private fires: Phaser.GameObjects.GameObject[] = [];
   private dark!: Phaser.GameObjects.Rectangle;
   private glows: Phaser.GameObjects.Sprite[] = [];
+  private heroGlows: Phaser.GameObjects.Image[] = [];
   private message = "";
   private messageUntil = 0;
   private hudAt = 0;
@@ -260,7 +261,7 @@ export class WorldScene extends Phaser.Scene {
     let moved = false;
     if (dx && free(s.x + dx, s.y)) { s.x += dx; moved = true; }
     if (dy && free(s.x, s.y + dy)) { s.y += dy; moved = true; }
-    s.setDepth(s.y);
+    s.setDepth(90001 + s.y / 100000);
     return moved;
   }
 
@@ -270,7 +271,7 @@ export class WorldScene extends Phaser.Scene {
     const offsets: [number, number][] = [[-28, -18], [28, -18], [-28, 22], [28, 22]];
     const [ox, oy] = offsets[i] ?? [i * 24, 0];
     const x = this.world.start.x + ox, y = this.world.start.y + oy;
-    const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(y);
+    const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(90001 + y / 100000);
     sprite.play(`${id}-idle-down`);
     const marker = this.add.image(x, y - 50, this.uiTexture(i)).setDepth(1e5);
     const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, vx: 0, vy: 0, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0, nextAutoAttack: 0 };
@@ -634,12 +635,13 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- creatures ----------
   private placeSpawnCraftBench() {
-    const x = this.world.start.x + 76, y = this.world.start.y + 8;
+    // Keep the crafting station well outside the four-player spawn cluster.
+    const x = this.world.start.x + 224, y = this.world.start.y + 40;
     // Use the actual workbench prop supplied by the WILDLAST survival asset pack.
     const table = this.addObject("structures", "workbench", x, y, "prop");
     // The collision rectangle is the tabletop/base itself, where a hero cannot stand.
     // Use a generous approach zone around the bench so players can activate it from the front or sides.
-    this.craftBenchArea = new Phaser.Geom.Rectangle(x - 58, y - 18, 116, 82);
+    this.craftBenchArea = new Phaser.Geom.Rectangle(x - 48, y - 30, 96, 72);
   }
   private isNearCraftBench(h: Hero) {
     return !!this.craftBenchArea && Phaser.Geom.Rectangle.Contains(this.craftBenchArea, h.sprite.x, h.sprite.y);
@@ -768,7 +770,17 @@ export class WorldScene extends Phaser.Scene {
 
     this.installBiomeWeather(biome);
 
-    this.dark = this.add.rectangle(0, 0, MW * TS, MH * TS, 0x14163c, 0).setOrigin(0).setDepth(90000);
+    // Soft radial light used around each hero while the darkness overlay is active.
+    const light = this.make.graphics({ x: 0, y: 0 }, false);
+    light.fillStyle(0xffd99a, 0.025).fillCircle(96, 96, 94);
+    light.fillStyle(0xffd99a, 0.035).fillCircle(96, 96, 70);
+    light.fillStyle(0xffe6bd, 0.055).fillCircle(96, 96, 46);
+    light.fillStyle(0xfff0d8, 0.085).fillCircle(96, 96, 24);
+    light.generateTexture("hero-night-light", 192, 192);
+    light.destroy();
+    this.dark = this.add.rectangle(0, 0, MW * TS, MH * TS, 0x02040a, 0).setOrigin(0).setDepth(90000);
+    this.heroGlows = this.heroes.map((h) => this.add.image(h.sprite.x, h.sprite.y - 8, "hero-night-light")
+      .setDepth(90002).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false));
     // soft lights around buildings at night
     for (const o of this.objs.filter((o) => o.def.file?.includes("/buildings/")).slice(0, 4))
       this.glows.push(this.add.sprite(o.x, o.y - 20, "fx-campfire-light").setDepth(90001).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).play("fx-campfire-light-play"));
@@ -873,14 +885,14 @@ export class WorldScene extends Phaser.Scene {
     const phase = ((time - this.dayCycleStart) % this.dayCycleDuration + this.dayCycleDuration) % this.dayCycleDuration / this.dayCycleDuration;
     const hour = phase * 24;
     const stops = [
-      { h: 0, color: 0x070d1d, alpha: 0.78 },
-      { h: 5, color: 0x17233f, alpha: 0.66 },
-      { h: 7, color: 0xc27b59, alpha: 0.30 },
+      { h: 0, color: 0x000000, alpha: 0.96 },
+      { h: 5, color: 0x02040a, alpha: 0.94 },
+      { h: 7, color: 0x241b1a, alpha: 0.62 },
       { h: 9, color: 0xffffff, alpha: 0.00 },
       { h: 16, color: 0xffffff, alpha: 0.00 },
-      { h: 18, color: 0xd98758, alpha: 0.28 },
-      { h: 20, color: 0x111a35, alpha: 0.62 },
-      { h: 24, color: 0x070d1d, alpha: 0.78 },
+      { h: 18, color: 0x3a2118, alpha: 0.58 },
+      { h: 20, color: 0x010207, alpha: 0.94 },
+      { h: 24, color: 0x000000, alpha: 0.96 },
     ];
     let a = stops[0], b = stops[stops.length - 1];
     for (let i = 0; i < stops.length - 1; i++) {
@@ -898,6 +910,13 @@ export class WorldScene extends Phaser.Scene {
       if (i === 0) g.setVisible(true).setAlpha(Phaser.Math.Clamp(0.18 + this.nightLevel * 1.3, 0.18, 1));
       else g.setVisible(this.nightLevel > 0.08).setAlpha(Phaser.Math.Clamp(this.nightLevel * 1.35, 0, 0.9));
     });
+    this.heroGlows.forEach((g, i) => {
+      const hero = this.heroes[i];
+      if (!hero) return;
+      g.setPosition(hero.sprite.x, hero.sprite.y - 8)
+        .setVisible(this.nightLevel > 0.08 && hero.state !== "down")
+        .setAlpha(Phaser.Math.Clamp(this.nightLevel * 1.9, 0, 1));
+    });
   }
 
   private spawnNightZombie(time: number) {
@@ -906,20 +925,27 @@ export class WorldScene extends Phaser.Scene {
     const cap = nightNumber === 1 ? 3 : nightNumber === 2 ? 2 : Math.min(8, 2 + (nightNumber - 2) * 2);
     if (active >= cap) { this.nightSpawnAt = time + 6500; return; }
     const heroes = this.heroes.filter((h) => h.state !== "down");
-    for (let attempt = 0; attempt < 18; attempt++) {
-      const hero = heroes[Phaser.Math.Between(0, Math.max(0, heroes.length - 1))];
-      if (!hero) return;
-      const angle = Math.random() * Math.PI * 2;
-      const radius = Phaser.Math.Between(145, 220);
+    const availableHeroes = heroes.length ? heroes : this.heroes;
+    if (!availableHeroes.length) { this.nightSpawnAt = time + 2500; return; }
+    const hero = availableHeroes[Phaser.Math.Between(0, availableHeroes.length - 1)];
+    let spawn: { x: number; y: number } | undefined;
+    // Search a full ring around the party; avoid silently losing a wave when
+    // the first few random positions land in water, cliffs, or props.
+    for (let attempt = 0; attempt < 72; attempt++) {
+      const angle = (attempt / 72) * Math.PI * 2 + Math.random() * 0.12;
+      const radius = Phaser.Math.Between(150, 220);
       const x = Phaser.Math.Clamp(hero.sprite.x + Math.cos(angle) * radius, 24, MW * TS - 24);
       const y = Phaser.Math.Clamp(hero.sprite.y + Math.sin(angle) * radius, 24, MH * TS - 24);
-      if (this.blocked(x, y)) continue;
-      this.addBeast("mire-lurker", x, y, true);
-      this.say("Nightfall! A zombie has entered the wilderness.");
-      this.nightSpawnAt = time + (nightNumber === 2 ? 15000 : Math.max(4200, 15000 - (nightNumber - 2) * 1800));
-      return;
+      if (!this.blocked(x, y)) { spawn = { x, y }; break; }
     }
-    this.nightSpawnAt = time + 1800;
+    if (!spawn) {
+      const x = Phaser.Math.Clamp(hero.sprite.x + 190, 24, MW * TS - 24);
+      const y = Phaser.Math.Clamp(hero.sprite.y + 24, 24, MH * TS - 24);
+      spawn = { x, y };
+    }
+    this.addBeast("mire-lurker", spawn.x, spawn.y, true);
+    this.say("Nightfall! A zombie is approaching the party.");
+    this.nightSpawnAt = time + (nightNumber === 2 ? 15000 : Math.max(4200, 15000 - (nightNumber - 2) * 1800));
   }
 
   update(time: number, delta: number) {

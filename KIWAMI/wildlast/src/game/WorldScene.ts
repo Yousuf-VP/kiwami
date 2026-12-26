@@ -649,12 +649,16 @@ export class WorldScene extends Phaser.Scene {
     const spirit = creatures[id].behaviour === "spirit";
     for (let r = 0; r < 200 && this.blocked(x, y, spirit); r += 12) { x += Math.cos(r) * 14; y += Math.sin(r) * 14; }
     const zombieTypes = ["walker", "runner", "crawler", "rotten", "armored", "brute", "mutated", "night-stalker"];
-    const zombieType = nightZombie ? zombieTypes[this.beasts.filter((b) => b.nightZombie).length % zombieTypes.length] : undefined;
-    const sprite = nightZombie
-      ? this.add.sprite(x, y, `zombie-${zombieType}-idle`).setOrigin(0.5, 0.75).setDepth(y)
+    const requestedZombieType = nightZombie ? zombieTypes[this.beasts.filter((b) => b.nightZombie).length % zombieTypes.length] : undefined;
+    const zombieTexture = requestedZombieType ? `zombie-${requestedZombieType}-idle` : "";
+    const hasZombieSheet = !!zombieTexture && this.textures.exists(zombieTexture);
+    const zombieType = hasZombieSheet ? requestedZombieType : undefined;
+    const sprite = hasZombieSheet
+      ? this.add.sprite(x, y, zombieTexture).setOrigin(0.5, 0.75).setDepth(y)
       : this.add.sprite(x, y, id).setOrigin(0.5, 56 / 64).setDepth(y);
-    if (nightZombie) sprite.setScale(zombieType === "brute" ? 1.16 : zombieType === "crawler" ? 0.9 : 1);
-    sprite.play(nightZombie ? `zombie-${zombieType}-idle-down` : `${id}-idle-down`);
+    if (hasZombieSheet) sprite.setScale(zombieType === "brute" ? 1.16 : zombieType === "crawler" ? 0.9 : 1);
+    else if (nightZombie) sprite.setTint(0x849078);
+    sprite.play(hasZombieSheet ? `zombie-${zombieType}-idle-down` : `${id}-idle-down`);
     const hp = /bear|golem|yeti|lurker/.test(id) ? 5 : /rabbit|crow|lizard/.test(id) ? 1 : 3;
     const zombieHp = zombieType === "brute" ? 9 : zombieType === "armored" ? 7 : zombieType === "mutated" ? 6 : 4;
     this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp: nightZombie ? zombieHp : hp, home: new Phaser.Math.Vector2(x, y), dead: false, nightZombie, zombieType });

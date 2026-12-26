@@ -101,8 +101,9 @@ export function registerPack(scene: Phaser.Scene, images: Map<string, HTMLImageE
   // Register the generated, four-direction zombie sprite sheets.
   for (const [path] of Object.entries(zombieSheets)) {
     const relative = path.slice("/assets/zombie-pack/WILDLAST_ZOMBIES/zombies/".length);
-    if (relative.includes("/")) continue;
-    const [id, file] = relative.split("/");
+    const parts = relative.split("/");
+    if (parts.length !== 2) continue;
+    const [id, file] = parts;
     if (!id || !file?.endsWith(".png")) continue;
     const anim = file.slice(0, -4);
     const key = `zombie-${id}-${anim}`;

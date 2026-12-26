@@ -41,7 +41,7 @@ export default function Play() {
   const moveStick = (player: number, e: React.PointerEvent<HTMLDivElement>) => {
     if (stickPointers.current[player] !== e.pointerId) return;
     const origin = stickOrigins.current[player], dx = e.clientX - origin.x, dy = e.clientY - origin.y;
-    const radius = 54, length = Math.hypot(dx, dy), magnitude = Math.min(1, length / radius), dead = 0.07;
+    const radius = 110, length = Math.hypot(dx, dy), magnitude = Math.min(1, length / radius), dead = 0.07;
     const response = magnitude <= dead ? 0 : Math.pow((magnitude - dead) / (1 - dead), 0.82);
     const x = length ? dx / length * response : 0, y = length ? dy / length * response : 0;
     setSticks(all => all.map((v,i) => i === player ? { ...v, x, y } : v));
@@ -208,20 +208,21 @@ export default function Play() {
 
 
         {isTouchDevice && (
-          <div className={cn("pointer-events-none absolute inset-0 z-[100000] transition-opacity duration-700", touchControlsVisible ? "opacity-100" : "opacity-0")}>
+          <div className={cn("pointer-events-none absolute inset-0 z-[100000] select-none transition-opacity duration-700", touchControlsVisible ? "opacity-100" : "opacity-0")}>
             {hud.players.map((player, i) => {
               const pos = ["left-0 top-0", "right-0 top-0", "left-0 bottom-0", "right-0 bottom-0"][i];
               const stick = sticks[i];
-              return <section key={player.id} className={cn("pointer-events-auto absolute bg-transparent p-0", pos)}>
-                <div className="relative h-[76px] w-[76px] shrink-0 touch-none rounded-full bg-stone-900/25 sm:h-[80px] sm:w-[80px]"
-                  onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
-                  onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
-                  onLostPointerCapture={e => resetStick(i,e)}>
-                  <div className="pointer-events-none absolute inset-[30%] rounded-full bg-white/10" />
-                  <div className="pointer-events-none absolute left-1/2 top-1/2 h-6 w-6 rounded-full bg-amber-300/55 shadow-[0_0_8px_#e5b84a55]"
-                    style={{ transform: `translate(calc(-50% + ${stick.x*17}px), calc(-50% + ${stick.y*17}px))` }} />
-                  <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[6px] font-black text-amber-100/70">P{i+1}</span>
-                </div>
+              const origin = stickOrigins.current[i];
+              return <section key={player.id} className={cn("pointer-events-auto absolute h-1/2 w-1/2 touch-none bg-transparent", pos)}
+                onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
+                onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
+                onLostPointerCapture={e => resetStick(i,e)}>
+                {stick.active && <div className="pointer-events-none absolute h-11 w-11 rounded-full border border-amber-200/35 bg-amber-100/5"
+                  style={{ left: origin.x, top: origin.y, transform: "translate(-50%,-50%)" }}>
+                  <div className="absolute left-1/2 top-1/2 h-4 w-4 rounded-full bg-amber-300/80 shadow-[0_0_12px_#fbbf24aa]"
+                    style={{ transform: `translate(calc(-50% + ${stick.x*18}px),calc(-50% + ${stick.y*18}px))` }} />
+                </div>}
+                {stick.active && <span className="pointer-events-none absolute bottom-3 left-3 rounded bg-black/35 px-2 py-1 text-[8px] font-black text-amber-100/75">P{i+1}</span>}
               </section>;
             })}
           </div>

@@ -35,13 +35,23 @@ jobs:
           png_count=$(find KIWAMI/wildlast/assets/survival-pack -type f -iname '*.png' | wc -l)
           echo "Imported survival pack PNG files: $png_count"
           test "$png_count" -gt 100
-      - name: Import animated zombie pack from main assets
+      - name: Import zombie-character sprite assets from main assets
         working-directory: .
         run: |
           git show FETCH_HEAD:KIWAMI/assets/animated-zombie-sprite-pack.zip > /tmp/animated-zombie-sprite-pack.zip
           mkdir -p KIWAMI/wildlast/assets/zombie-pack
-          # Only ingest zombie-character sprite sheets and their character-specific JSON metadata.
-          mapfile -t zombie_files < <(unzip -Z1 /tmp/animated-zombie-sprite-pack.zip | grep -Ei '(walker|runner|brute|crawler|armored|rotten|mutated|night[-_ ]?stalker)[^/]*\\.(png|json)
+          # Extract only character-named sprite sheets and their matching metadata.
+          unzip -Z1 /tmp/animated-zombie-sprite-pack.zip | grep -Ei 'walker|runner|brute|crawler|armored|rotten|mutated|night[-_]?stalker' | grep -Ei '\.(png|json)$' > /tmp/wildlast-zombie-files.txt || true
+          test -s /tmp/wildlast-zombie-files.txt
+          while IFS= read -r entry; do
+            mkdir -p "KIWAMI/wildlast/assets/zombie-pack/$(dirname "$entry")"
+            unzip -p /tmp/animated-zombie-sprite-pack.zip "$entry" > "KIWAMI/wildlast/assets/zombie-pack/$entry"
+          done < /tmp/wildlast-zombie-files.txt
+          png_count=$(find KIWAMI/wildlast/assets/zombie-pack -type f -iname '*.png' | wc -l)
+          json_count=$(find KIWAMI/wildlast/assets/zombie-pack -type f -iname '*.json' | wc -l)
+          echo "Imported zombie-character sprite sheets: $png_count"
+          echo "Imported character-specific metadata files: $json_count"
+          test "$png_count" -gt 0
       - name: Verify source art and metadata are present
         run: |
           test -f assets/metadata/manifest.json

@@ -390,8 +390,9 @@ export class WorldScene extends Phaser.Scene {
     }
     const inputLength = Math.hypot(inputX, inputY);
     if (inputLength > 1) { inputX /= inputLength; inputY /= inputLength; }
-    const run = this.held.has(keys.run);
-    const targetSpeed = run ? 150 : 85;
+    // WILDLAST uses permanent run mode: all directional movement is at run speed.
+    const run = true;
+    const targetSpeed = 150;
     const targetX = inputX * targetSpeed;
     const targetY = inputY * targetSpeed;
     const movingInput = inputLength > 0.01;
@@ -636,12 +637,9 @@ export class WorldScene extends Phaser.Scene {
     const x = this.world.start.x + 76, y = this.world.start.y + 8;
     // Use the actual workbench prop supplied by the WILDLAST survival asset pack.
     const table = this.addObject("structures", "workbench", x, y, "prop");
-    this.craftBenchArea = new Phaser.Geom.Rectangle(
-      table.solid?.x ?? x - 34,
-      table.solid?.y ?? y - 26,
-      table.solid?.width ?? 68,
-      table.solid?.height ?? 52,
-    );
+    // The collision rectangle is the tabletop/base itself, where a hero cannot stand.
+    // Use a generous approach zone around the bench so players can activate it from the front or sides.
+    this.craftBenchArea = new Phaser.Geom.Rectangle(x - 58, y - 18, 116, 82);
   }
   private isNearCraftBench(h: Hero) {
     return !!this.craftBenchArea && Phaser.Geom.Rectangle.Contains(this.craftBenchArea, h.sprite.x, h.sprite.y);

@@ -885,39 +885,15 @@ export class WorldScene extends Phaser.Scene {
     if (!this.dark) return;
     const phase = ((time - this.dayCycleStart) % this.dayCycleDuration + this.dayCycleDuration) % this.dayCycleDuration / this.dayCycleDuration;
     const hour = phase * 24;
-    const stops = [
-      { h: 0, color: 0x000000, alpha: 0.96 },
-      { h: 5, color: 0x02040a, alpha: 0.94 },
-      { h: 7, color: 0x241b1a, alpha: 0.62 },
-      { h: 9, color: 0xffffff, alpha: 0.00 },
-      { h: 16, color: 0xffffff, alpha: 0.00 },
-      { h: 18, color: 0x3a2118, alpha: 0.58 },
-      { h: 20, color: 0x010207, alpha: 0.94 },
-      { h: 24, color: 0x000000, alpha: 0.96 },
-    ];
-    let a = stops[0], b = stops[stops.length - 1];
-    for (let i = 0; i < stops.length - 1; i++) {
-      if (hour >= stops[i].h && hour <= stops[i + 1].h) { a = stops[i]; b = stops[i + 1]; break; }
-    }
-    const t = Phaser.Math.Clamp((hour - a.h) / Math.max(0.001, b.h - a.h), 0, 1);
-    const color = Phaser.Display.Color.Interpolate.ColorWithColor(
-      Phaser.Display.Color.IntegerToColor(a.color),
-      Phaser.Display.Color.IntegerToColor(b.color), 1, t
-    );
-    const tint = Phaser.Display.Color.GetColor(color.r, color.g, color.b);
-    this.nightLevel = Phaser.Math.Linear(a.alpha, b.alpha, t);
-    this.dark.setFillStyle(tint, this.nightLevel).setVisible(this.nightLevel > 0.005);
+    // Keep the day/night clock and night-spawn progression, but do not dim the world.
+    this.nightLevel = hour >= 19 || hour < 6 ? 0.35 : 0;
+    this.dark.setFillStyle(0xffffff, 0).setVisible(false);
+    // Keep campfires and placed light sources visible at their normal brightness.
     this.glows.forEach((g, i) => {
-      if (i === 0) g.setVisible(true).setAlpha(Phaser.Math.Clamp(0.18 + this.nightLevel * 1.3, 0.18, 1));
-      else g.setVisible(this.nightLevel > 0.08).setAlpha(Phaser.Math.Clamp(this.nightLevel * 1.35, 0, 0.9));
+      g.setVisible(i === 0 || g.alpha > 0).setAlpha(i === 0 ? 0.18 : 0.9);
     });
-    this.heroGlows.forEach((g, i) => {
-      const hero = this.heroes[i];
-      if (!hero) return;
-      g.setPosition(hero.sprite.x, hero.sprite.y - 8)
-        .setVisible(this.nightLevel > 0.08 && hero.state !== "down")
-        .setAlpha(Phaser.Math.Clamp(this.nightLevel * 1.9, 0, 1));
-    });
+    // Player-following light pools are unnecessary without a darkness overlay.
+    this.heroGlows.forEach((g) => g.setVisible(false).setAlpha(0));
   }
 
   private spawnNightZombie(time: number) {

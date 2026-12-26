@@ -362,12 +362,9 @@ export class WorldScene extends Phaser.Scene {
     }
     h.dir = this.face(h.vx, h.vy);
     let dx = h.vx * dt, dy = h.vy * dt;
-    if (this.heroes.length > 1) { // keep party members on one screen
-      const o = this.heroes[1 - i].sprite;
-      const view = this.scale;
-      if (Math.abs(s.x + dx - o.x) > view.width - 90 && Math.abs(s.x + dx - o.x) > Math.abs(s.x - o.x)) { dx = 0; h.vx = 0; }
-      if (Math.abs(s.y + dy - o.y) > view.height - 110 && Math.abs(s.y + dy - o.y) > Math.abs(s.y - o.y)) { dy = 0; h.vy = 0; }
-    }
+    // Do not clamp movement against another hero here: the old 1 - i lookup
+    // produced invalid indices for party members 3 and 4 and crashed the
+    // shared update loop. The shared camera already zooms to keep the party visible.
     this.move(s, dx, dy);
     s.play(`${h.id}-${run ? "run" : "walk"}-${h.dir}`, true);
     if (run && movingInput && time > h.dust) {

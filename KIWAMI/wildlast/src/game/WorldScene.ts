@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { BiomeId, characters, creatures, items, propGroups, Prop, registerPack } from "./pack";
 import { generate, MH, MW, TS, World } from "./world";
 
-export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean }[]; message: string };
+export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean; nearBench: boolean }[]; message: string };
 export const CRAFT_RECIPES = [
   { id: "plank", name: "Wooden Planks", result: "plank", amount: 2, cost: { wood: 3 }, detail: "Cut timber into building planks." },
   { id: "rope", name: "Rope", result: "rope", amount: 1, cost: { fiber: 2 }, detail: "Twist plant fibers into strong rope." },
@@ -75,6 +75,8 @@ export class WorldScene extends Phaser.Scene {
   private readonly dayCycleDuration = 240000; // one full in-game day in four real minutes
   private nightLevel = 0;
   private nightSpawnAt = 0;
+  private nightIndex = 0;
+  private craftBenchArea!: Phaser.Geom.Rectangle;
   private autoAttack = true;
   private selectedItem: string | null = null;
   private placementGhost?: Phaser.GameObjects.Image;
@@ -91,7 +93,10 @@ export class WorldScene extends Phaser.Scene {
     this.world = generate(biome);
     this.buildTiles();
     this.world.props.forEach((p) => this.addObject(p.group, p.id, p.x, p.y, p.kind));
-    if (!this.opts.preview) this.opts.heroes.forEach((id, i) => this.addHero(id, i));
+    if (!this.opts.preview) {
+      this.placeSpawnCraftBench();
+      this.opts.heroes.forEach((id, i) => this.addHero(id, i));
+    }
     this.world.spawns.forEach((s) => this.addBeast(s.id, s.x, s.y));
     this.addAmbience();
     this.setNight(this.opts.night);
@@ -594,8 +599,9 @@ export class WorldScene extends Phaser.Scene {
     this.say(`${items[id]?.name ?? id} is not placeable yet.`);
   }
 
-  craft(recipeId: string) {
-    const hero = this.heroes[0];
+  craft(playerIndex: number, recipeId: string) {
+    const hero = this.heroes[playerIndex];
+    if (!hero || !this.isNearCraftBench(hero)) return;
     const recipe = CRAFT_RECIPES.find((entry) => entry.id === recipeId);
     if (!hero || !recipe) return;
     const missing = Object.entries(recipe.cost).filter(([item, amount]) => (hero.inv[item] ?? 0) < amount);
@@ -610,7 +616,7 @@ export class WorldScene extends Phaser.Scene {
     this.give(hero, recipe.result, recipe.amount);
     this.say(`Crafted ${recipe.name} ×${recipe.amount}!`);
     this.opts.onHud({
-      players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down" })),
+      players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down", nearBench: this.isNearCraftBench(h) })),
       message: this.message,
     });
   }
@@ -625,6 +631,21 @@ export class WorldScene extends Phaser.Scene {
   }
 
   // ---------- creatures ----------
+  private placeSpawnCraftBench() {
+    const x = this.world.start.x + 76, y = this.world.start.y + 8;
+    this.craftBenchArea = new Phaser.Geom.Rectangle(x - 42, y - 30, 84, 60);
+    const g = this.add.graphics().setDepth(y + 3);
+    g.fillStyle(0x342315, 1); g.fillRect(x - 34, y - 8, 7, 24); g.fillRect(x + 27, y - 8, 7, 24);
+    g.fillStyle(0x704522, 1); g.fillRect(x - 42, y - 16, 84, 12);
+    g.fillStyle(0xb77a3c, 1); g.fillRect(x - 42, y - 20, 84, 7);
+    g.lineStyle(2, 0xe0ad69, 0.9); g.strokeRect(x - 42, y - 20, 84, 7);
+    g.fillStyle(0x3d3025, 1); g.fillRect(x - 12, y - 25, 5, 5); g.fillRect(x + 7, y - 25, 13, 3);
+  }
+
+  private isNearCraftBench(h: Hero) {
+    return !!this.craftBenchArea && Phaser.Geom.Rectangle.Contains(this.craftBenchArea, h.sprite.x, h.sprite.y);
+  }
+
   private addBeast(id: string, x: number, y: number, nightZombie = false) {
     const spirit = creatures[id].behaviour === "spirit";
     for (let r = 0; r < 200 && this.blocked(x, y, spirit); r += 12) { x += Math.cos(r) * 14; y += Math.sin(r) * 14; }
@@ -859,7 +880,9 @@ export class WorldScene extends Phaser.Scene {
 
   private spawnNightZombie(time: number) {
     const active = this.beasts.filter((b) => b.nightZombie && !b.dead).length;
-    if (active >= 8) { this.nightSpawnAt = time + 6500; return; }
+    const nightNumber = this.nightIndex + 1;
+    const cap = nightNumber <= 1 ? 0 : Math.min(8, nightNumber === 2 ? 2 : 2 + (nightNumber - 2) * 2);
+    if (active >= cap) { this.nightSpawnAt = time + 6500; return; }
     const heroes = this.heroes.filter((h) => h.state !== "down");
     for (let attempt = 0; attempt < 18; attempt++) {
       const hero = heroes[Phaser.Math.Between(0, Math.max(0, heroes.length - 1))];
@@ -871,7 +894,7 @@ export class WorldScene extends Phaser.Scene {
       if (this.blocked(x, y)) continue;
       this.addBeast("mire-lurker", x, y, true);
       this.say("Nightfall! A zombie has entered the wilderness.");
-      this.nightSpawnAt = time + (active < 2 ? 4200 : 8500);
+      this.nightSpawnAt = time + (nightNumber === 2 ? 15000 : Math.max(4200, 15000 - (nightNumber - 2) * 1800));
       return;
     }
     this.nightSpawnAt = time + 1800;
@@ -883,7 +906,8 @@ export class WorldScene extends Phaser.Scene {
       this.updateBiomeWeather();
     }
     this.updateDayNight(time);
-    if (this.nightLevel > 0.38 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
+    this.nightIndex = Math.floor(Math.max(0, time - this.dayCycleStart) / this.dayCycleDuration);
+    if (this.nightIndex >= 1 && this.nightLevel > 0.38 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
     this.pressed.clear();

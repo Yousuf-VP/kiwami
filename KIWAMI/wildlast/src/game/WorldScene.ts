@@ -75,7 +75,6 @@ export class WorldScene extends Phaser.Scene {
   private readonly dayCycleDuration = 240000; // one full in-game day in four real minutes
   private nightLevel = 0;
   private nightSpawnAt = 0;
-  private autoAttack = true;
   private selectedItem: string | null = null;
   private placementGhost?: Phaser.GameObjects.Image;
   private placementOutline?: Phaser.GameObjects.Rectangle;
@@ -131,8 +130,6 @@ export class WorldScene extends Phaser.Scene {
     this.events.once("destroy", off);
   }
 
-
-  setAutoAttack(on: boolean) { this.autoAttack = on; }
 
   setSelectedItem(item: string | null) {
     this.selectedItem = item;

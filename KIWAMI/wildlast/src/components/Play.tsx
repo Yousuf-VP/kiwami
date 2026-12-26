@@ -30,30 +30,39 @@ export default function Play() {
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
   const [stick, setStick] = useState({ active: false, x: 0, y: 0, left: 0, top: 0 });
+  const stickOrigin = useRef({ left: 0, top: 0 });
+  const stickPointer = useRef<number | null>(null);
 
   const moveStick = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const dx = e.clientX - (rect.left + rect.width / 2);
-    const dy = e.clientY - (rect.top + rect.height / 2);
-    const radius = 48;
+    if (stickPointer.current !== e.pointerId) return;
+    const dx = e.clientX - stickOrigin.current.left;
+    const dy = e.clientY - stickOrigin.current.top;
+    const radius = 58;
     const length = Math.hypot(dx, dy);
-    const scale = length > radius ? radius / length : 1;
-    const x = (dx * scale) / radius, y = (dy * scale) / radius;
+    const magnitude = Math.min(1, length / radius);
+    const deadZone = 0.07;
+    const response = magnitude <= deadZone ? 0 : Math.pow((magnitude - deadZone) / (1 - deadZone), 0.82);
+    const x = length ? (dx / length) * response : 0;
+    const y = length ? (dy / length) * response : 0;
     setStick((v) => ({ ...v, x, y }));
     scene.current?.setJoystick(x, y);
   };
 
   const beginMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" || e.clientX > window.innerWidth * 0.68) return;
+    if (e.pointerType === "mouse" || e.clientX > window.innerWidth * 0.68 || stickPointer.current !== null) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    stickPointer.current = e.pointerId;
     const rect = e.currentTarget.getBoundingClientRect();
     const left = e.clientX - rect.left, top = e.clientY - rect.top;
+    stickOrigin.current = { left: e.clientX, top: e.clientY };
     setStick({ active: true, x: 0, y: 0, left, top });
     scene.current?.setJoystick(0, 0);
   };
 
-  const resetStick = () => {
+  const resetStick = (e?: React.PointerEvent<HTMLDivElement>) => {
+    if (e && stickPointer.current !== e.pointerId) return;
+    stickPointer.current = null;
     setStick({ active: false, x: 0, y: 0, left: 0, top: 0 });
     scene.current?.setJoystick(0, 0);
   };
@@ -213,14 +222,15 @@ export default function Play() {
         </div>
 
         <div
-          className="pointer-events-auto absolute inset-y-0 left-0 z-40 w-[68%] touch-none"
+          className="pointer-events-auto absolute inset-y-0 left-0 z-40 w-[68%] touch-none select-none"
           onPointerDown={beginMove}
-          onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) moveStick(e); }}
+          onPointerMove={moveStick}
           onPointerUp={resetStick}
           onPointerCancel={resetStick}
+          onLostPointerCapture={() => resetStick()}
         >
-          {stick.active && <div className="pointer-events-none absolute h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-200/70 bg-stone-950/35 shadow-[0_0_24px_#d69e3540]" style={{ left: stick.left, top: stick.top }}>
-            <div className="absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
+          {stick.active && <div className="pointer-events-none absolute h-[116px] w-[116px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-100/45 bg-stone-950/20 shadow-[0_0_24px_#d69e3540]" style={{ left: stick.left, top: stick.top }}>
+            <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-100/90 bg-amber-300/90 shadow-[0_2px_12px_#0009]" style={{ transform: `translate(calc(-50% + ${stick.x * 39}px), calc(-50% + ${stick.y * 39}px))` }} />
           </div>}
         </div>
         <div className="pointer-events-auto absolute bottom-3 right-2 z-[100000] flex items-end gap-1.5 rounded-2xl border border-amber-200/25 bg-stone-950/55 p-2 backdrop-blur-sm sm:gap-3 sm:p-3">

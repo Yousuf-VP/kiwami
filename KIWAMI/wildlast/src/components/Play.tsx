@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
 import { BiomeId, characters, loadImages, url } from "../game/pack";
-import { Hud, WorldScene } from "../game/WorldScene";
+import { CRAFT_RECIPES, Hud, WorldScene } from "../game/WorldScene";
 import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
@@ -183,6 +183,27 @@ export default function Play() {
             {hud.message}
           </p>
         )}
+        {hud.players.map((player, i) => player.nearBench && (
+          <section key={`craft-${player.id}`} className={cn(
+            "pointer-events-auto absolute z-[100002] w-[min(43vw,190px)] max-h-[42%] overflow-y-auto rounded-lg border border-amber-300/60 bg-stone-950/95 p-2 text-amber-50 shadow-xl backdrop-blur",
+            ["left-2 top-20","right-2 top-20","left-2 bottom-20","right-2 bottom-20"][i]
+          )}>
+            <div className="mb-2 flex items-center justify-between border-b border-amber-200/20 pb-1">
+              <b className="text-[10px] tracking-wider">P{i+1} · CRAFTING</b>
+              <span className="text-[8px] text-emerald-300">BENCH NEARBY</span>
+            </div>
+            <div className="grid gap-1">
+              {CRAFT_RECIPES.map(recipe => {
+                const enough = Object.entries(recipe.cost).every(([item, amount]) => (player.inv[item] ?? 0) >= amount);
+                return <button key={recipe.id} disabled={!enough} onClick={() => scene.current?.craft(i, recipe.id)}
+                  className={cn("flex items-center justify-between gap-1 rounded border px-2 py-1 text-left text-[9px]",
+                    enough ? "border-amber-300/30 bg-amber-300/10 text-amber-100 active:bg-amber-300/25" : "border-white/5 bg-white/[0.02] text-stone-500")}>
+                  <span>{recipe.name}</span><span className="shrink-0">{enough ? "MAKE" : "NEED"}</span>
+                </button>;
+              })}
+            </div>
+          </section>
+        ))}
 
 
 

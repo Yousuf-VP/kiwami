@@ -92,7 +92,7 @@ export default function Play() {
 
   const touch = (action: Parameters<WorldScene["press"]>[0], label: string) => (
     <button
-      className={cn("h-16 w-16 touch-none select-none rounded-full border-2 bg-stone-950/90 text-2xl font-black text-amber-100 shadow-[0_0_20px_#d69e3540] active:scale-95 active:bg-amber-300 active:text-stone-900", action === "interact" ? "border-amber-200" : "border-red-300/80 text-red-100") }
+      className={cn("h-14 w-14 touch-none select-none rounded-full border-2 bg-stone-950/90 text-xl font-black shadow-[0_0_20px_#d69e3540] active:scale-95", action === "attack" ? "border-red-300/80 text-red-100 active:bg-red-300 active:text-stone-900" : "border-amber-200 text-amber-100 active:bg-amber-300 active:text-stone-900") }
       onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); scene.current?.press(action, true); }}
       onPointerUp={(e) => { scene.current?.press(action, false); }}
       onPointerLeave={() => scene.current?.press(action, false)}
@@ -223,9 +223,11 @@ export default function Play() {
             <div className="absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
           </div>}
         </div>
-        <div className="pointer-events-auto absolute bottom-4 right-3 z-[100000] flex items-end gap-3">
-          <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-amber-100">HOLD TO GATHER</span>{touch("interact", "✋")}</div>
-          <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-red-200">ATTACK</span>{touch("attack", "⚔")}</div>
+        <div className="pointer-events-auto absolute bottom-3 right-2 z-[100000] flex items-end gap-1.5 rounded-2xl border border-amber-200/25 bg-stone-950/55 p-2 backdrop-blur-sm sm:gap-3 sm:p-3">
+          <div className="flex flex-col items-center gap-1"><span className="text-[8px] font-black tracking-wider text-amber-100">INTERACT</span>{touch("interact", "✋")}</div>
+          <div className="flex flex-col items-center gap-1"><span className="text-[8px] font-black tracking-wider text-amber-100">GATHER</span>{touch("gather", "⛏")}</div>
+          <div className="flex flex-col items-center gap-1"><span className="text-[8px] font-black tracking-wider text-amber-100">RUN</span>{touch("run", "➤")}</div>
+          <div className="flex flex-col items-center gap-1"><span className="text-[8px] font-black tracking-wider text-red-200">ATTACK</span>{touch("attack", "⚔")}</div>
         </div>
       </div>
 

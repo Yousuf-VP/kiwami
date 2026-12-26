@@ -271,7 +271,7 @@ export class WorldScene extends Phaser.Scene {
     const offsets: [number, number][] = [[-28, -18], [28, -18], [-28, 22], [28, 22]];
     const [ox, oy] = offsets[i] ?? [i * 24, 0];
     const x = this.world.start.x + ox, y = this.world.start.y + oy;
-    const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(y);
+    const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(90001 + y / 100000);
     sprite.play(`${id}-idle-down`);
     const marker = this.add.image(x, y - 50, this.uiTexture(i)).setDepth(1e5);
     const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, vx: 0, vy: 0, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0, nextAutoAttack: 0 };

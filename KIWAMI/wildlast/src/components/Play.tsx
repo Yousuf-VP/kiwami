@@ -213,12 +213,15 @@ export default function Play() {
               const pos = ["left-0 top-0", "right-0 top-0", "left-0 bottom-0", "right-0 bottom-0"][i];
               const stick = sticks[i];
               const origin = stickOrigins.current[i];
+              const bounds = host.current?.getBoundingClientRect();
+              const originX = origin.x - (bounds?.left ?? 0);
+              const originY = origin.y - (bounds?.top ?? 0);
               return <section key={player.id} className={cn("pointer-events-auto absolute h-1/2 w-1/2 touch-none bg-transparent", pos)}
                 onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
                 onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
                 onLostPointerCapture={e => resetStick(i,e)}>
                 {stick.active && <div className="pointer-events-none absolute h-11 w-11 rounded-full border border-amber-200/35 bg-amber-100/5"
-                  style={{ left: origin.x, top: origin.y, transform: "translate(-50%,-50%)" }}>
+                  style={{ left: originX, top: originY, transform: "translate(-50%,-50%)" }}>
                   <div className="absolute left-1/2 top-1/2 h-4 w-4 rounded-full bg-amber-300/80 shadow-[0_0_12px_#fbbf24aa]"
                     style={{ transform: `translate(calc(-50% + ${stick.x*18}px),calc(-50% + ${stick.y*18}px))` }} />
                 </div>}

@@ -871,14 +871,14 @@ export class WorldScene extends Phaser.Scene {
     const phase = ((time - this.dayCycleStart) % this.dayCycleDuration + this.dayCycleDuration) % this.dayCycleDuration / this.dayCycleDuration;
     const hour = phase * 24;
     const stops = [
-      { h: 0, color: 0x101b42, alpha: 0.62 },
-      { h: 5, color: 0x26365a, alpha: 0.48 },
-      { h: 7, color: 0xd18a62, alpha: 0.20 },
+      { h: 0, color: 0x070d1d, alpha: 0.78 },
+      { h: 5, color: 0x17233f, alpha: 0.66 },
+      { h: 7, color: 0xc27b59, alpha: 0.30 },
       { h: 9, color: 0xffffff, alpha: 0.00 },
       { h: 16, color: 0xffffff, alpha: 0.00 },
-      { h: 18, color: 0xd98758, alpha: 0.18 },
-      { h: 20, color: 0x29345f, alpha: 0.48 },
-      { h: 24, color: 0x101b42, alpha: 0.62 },
+      { h: 18, color: 0xd98758, alpha: 0.28 },
+      { h: 20, color: 0x111a35, alpha: 0.62 },
+      { h: 24, color: 0x070d1d, alpha: 0.78 },
     ];
     let a = stops[0], b = stops[stops.length - 1];
     for (let i = 0; i < stops.length - 1; i++) {
@@ -901,7 +901,7 @@ export class WorldScene extends Phaser.Scene {
   private spawnNightZombie(time: number) {
     const active = this.beasts.filter((b) => b.nightZombie && !b.dead).length;
     const nightNumber = this.nightIndex + 1;
-    const cap = nightNumber <= 1 ? 0 : Math.min(8, nightNumber === 2 ? 2 : 2 + (nightNumber - 2) * 2);
+    const cap = nightNumber === 1 ? 3 : nightNumber === 2 ? 2 : Math.min(8, 2 + (nightNumber - 2) * 2);
     if (active >= cap) { this.nightSpawnAt = time + 6500; return; }
     const heroes = this.heroes.filter((h) => h.state !== "down");
     for (let attempt = 0; attempt < 18; attempt++) {
@@ -927,7 +927,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.updateDayNight(time);
     this.nightIndex = Math.floor(Math.max(0, time - this.dayCycleStart) / this.dayCycleDuration);
-    if (this.nightIndex >= 1 && this.nightLevel > 0.38 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
+    if (this.nightLevel > 0.38 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
     this.pressed.clear();

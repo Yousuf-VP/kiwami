@@ -307,15 +307,15 @@ export class WorldScene extends Phaser.Scene {
     }
     s.setAlpha(time < h.safeUntil && Math.floor(time / 100) % 2 ? 0.55 : 1);
     if (h.state === "gather") {
-      if (h.node && !h.node.gone && Math.hypot(h.node.x - s.x, h.node.y - s.y) < 66) return;
+      if (h.node && !h.node.gone && this.touchingNode(s.x, s.y, h.node)) return;
       h.state = "free";
       h.node = undefined;
     }
     if (h.state !== "free") { h.vx = 0; h.vy = 0; return; }
 
-    // Touching a resource automatically starts a repeating chop/mine action.
+    // Resource gathering requires physical contact: walk right up to the tree/rock.
     if (time >= h.nextAutoAttack) {
-      const node = this.nearest(s.x, s.y, 48, (o) => !!o.def.drops);
+      const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && this.touchingNode(s.x, s.y, o));
       if (node) {
         h.node = node;
         h.dir = this.face(node.x - s.x, node.y - s.y);
@@ -333,7 +333,7 @@ export class WorldScene extends Phaser.Scene {
     }
     // Automatically engage the nearest hostile creature when it enters attack range.
     if (this.autoAttack && time >= h.nextAutoAttack) {
-      let target: Beast | undefined, nearest = 54;
+      let target: Beast | undefined, nearest = 92;
       for (const beast of this.beasts) {
         if (beast.dead) continue;
         const distance = Math.hypot(beast.sprite.x - s.x, beast.sprite.y - s.y);
@@ -452,10 +452,19 @@ export class WorldScene extends Phaser.Scene {
       } else {
         this.burst("slash-arc", s.x + vx * 16, s.y - 18 + vy * 14, s.y + 2, h.dir);
         for (const b of this.beasts)
-          if (!b.dead && Math.hypot(b.sprite.x - (s.x + vx * 24), b.sprite.y - (s.y + vy * 20)) < 30) this.hurtBeast(b, h);
+          if (!b.dead && Math.hypot(b.sprite.x - (s.x + vx * 24), b.sprite.y - (s.y + vy * 20)) < 58) this.hurtBeast(b, h);
       }
     }
     if (key.includes("-interact-") && frame === 2) this.useSelected(h);
+  }
+
+  private touchingNode(x: number, y: number, o: Obj) {
+    if (o.solid) {
+      const nearestX = Phaser.Math.Clamp(x, o.solid.left, o.solid.right);
+      const nearestY = Phaser.Math.Clamp(y, o.solid.top, o.solid.bottom);
+      return Math.hypot(x - nearestX, y - nearestY) <= 12;
+    }
+    return Math.hypot(o.x - x, o.y - y) <= 24;
   }
 
   private nearest(x: number, y: number, reach: number, test: (o: Obj) => boolean) {

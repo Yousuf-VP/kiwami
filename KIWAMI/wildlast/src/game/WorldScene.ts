@@ -949,7 +949,7 @@ export class WorldScene extends Phaser.Scene {
     if (time > this.hudAt) {
       this.hudAt = time + 120;
       this.opts.onHud({
-        players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down" })),
+        players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down", nearBench: this.isNearCraftBench(h) })),
         message: time < this.messageUntil ? this.message : "",
       });
     }

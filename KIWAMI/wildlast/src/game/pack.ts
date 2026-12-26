@@ -9,7 +9,6 @@ import itemsJson from "../../assets/metadata/items.json";
 import effectsJson from "../../assets/metadata/effects.json";
 import uiJson from "../../assets/metadata/ui.json";
 import validationJson from "../../assets/metadata/validation-report.json";
-import zombieManifestJson from "../../assets/zombie-pack/WILDLAST_ZOMBIES/documentation/manifest.json";
 
 const pngs = import.meta.glob<string>("/assets/**/*.png", { eager: true, query: "?url", import: "default" });
 const jsons = import.meta.glob<unknown>("/assets/**/*.json", { eager: true, import: "default" });
@@ -44,7 +43,12 @@ export const items = itemsJson as unknown as Record<string, { name: string; cate
 export const effects = effectsJson as unknown as Record<string, Effect>;
 export const uiPieces = uiJson as unknown as Record<string, { file: string; width: number; height: number }>;
 export const validation = validationJson;
-const zombieManifest = zombieManifestJson as {
+const zombieManifest = (jsons["/assets/zombie-pack/WILDLAST_ZOMBIES/documentation/manifest.json"] ?? {
+  frame: { frameWidth: 64, frameHeight: 64 },
+  origin: { x: 0.5, y: 0.75 },
+  directions: ["down", "left", "right", "up"],
+  zombies: {},
+}) as {
   frame: { frameWidth: number; frameHeight: number };
   origin: { x: number; y: number };
   directions: string[];

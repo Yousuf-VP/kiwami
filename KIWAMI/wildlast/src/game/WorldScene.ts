@@ -633,15 +633,15 @@ export class WorldScene extends Phaser.Scene {
   // ---------- creatures ----------
   private placeSpawnCraftBench() {
     const x = this.world.start.x + 76, y = this.world.start.y + 8;
-    this.craftBenchArea = new Phaser.Geom.Rectangle(x - 42, y - 30, 84, 60);
-    const g = this.add.graphics().setDepth(y + 3);
-    g.fillStyle(0x342315, 1); g.fillRect(x - 34, y - 8, 7, 24); g.fillRect(x + 27, y - 8, 7, 24);
-    g.fillStyle(0x704522, 1); g.fillRect(x - 42, y - 16, 84, 12);
-    g.fillStyle(0xb77a3c, 1); g.fillRect(x - 42, y - 20, 84, 7);
-    g.lineStyle(2, 0xe0ad69, 0.9); g.strokeRect(x - 42, y - 20, 84, 7);
-    g.fillStyle(0x3d3025, 1); g.fillRect(x - 12, y - 25, 5, 5); g.fillRect(x + 7, y - 25, 13, 3);
+    // Use the actual workbench prop supplied by the WILDLAST survival asset pack.
+    const table = this.addObject("structures", "workbench", x, y, "prop");
+    this.craftBenchArea = new Phaser.Geom.Rectangle(
+      table.solid?.x ?? x - 34,
+      table.solid?.y ?? y - 26,
+      table.solid?.width ?? 68,
+      table.solid?.height ?? 52,
+    );
   }
-
   private isNearCraftBench(h: Hero) {
     return !!this.craftBenchArea && Phaser.Geom.Rectangle.Contains(this.craftBenchArea, h.sprite.x, h.sprite.y);
   }

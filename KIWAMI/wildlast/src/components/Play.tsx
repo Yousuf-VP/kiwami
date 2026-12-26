@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
-import { BiomeId, characters, items, loadImages, url } from "../game/pack";
-import { CRAFT_RECIPES, Hud, WorldScene } from "../game/WorldScene";
+import { BiomeId, characters, loadImages, url } from "../game/pack";
+import { Hud, WorldScene } from "../game/WorldScene";
 import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
@@ -23,11 +23,8 @@ export default function Play() {
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
-  const [craftOpen, setCraftOpen] = useState(false); // crafting overlay state
-  const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const heroes = ["rowan", "brenna", "kael", "mira"]; // Four-character party; P1 is the mobile lead.
   const [night, setNight] = useState(false);
-  const [autoAttack, setAutoAttack] = useState(true);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
@@ -95,22 +92,9 @@ export default function Play() {
   }, [biome, started]);
 
   useEffect(() => scene.current?.setNight(night), [night]);
-  useEffect(() => scene.current?.setAutoAttack(autoAttack), [autoAttack, started]);
   useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
-  useEffect(() => scene.current?.setSelectedItem(selectedItem), [selectedItem, started]);
 
-  const touch = (player: number, action: Parameters<WorldScene["press"]>[0], label: string) => (
-    <button
-      className={cn("h-7 w-7 touch-none select-none rounded-full bg-stone-950/55 text-[10px] font-black shadow-[0_0_6px_#d69e3525] active:scale-95", action === "attack" ? "text-red-100 active:bg-red-300 active:text-stone-900" : "text-amber-100 active:bg-amber-300 active:text-stone-900") }
-      onPointerDown={(e) => { e.preventDefault(); revealTouchControls(); e.currentTarget.setPointerCapture(e.pointerId); scene.current?.pressForPlayer(player, action, true); }}
-      onPointerUp={() => scene.current?.pressForPlayer(player, action, false)}
-      onPointerLeave={() => scene.current?.pressForPlayer(player, action, false)}
-      onPointerCancel={() => scene.current?.pressForPlayer(player, action, false)}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {label}
-    </button>
-  );
+
 
   if (!started) {
     const BIOMES: { id: BiomeId; name: string; detail: string }[] = [
@@ -181,39 +165,6 @@ export default function Play() {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">
-        <div className="absolute right-2 top-2 z-[100001] flex gap-2">
-          <button onClick={() => setAutoAttack((v) => !v)} className={cn("rounded border px-3 py-1 text-xs font-black", autoAttack ? "border-emerald-300/70 bg-emerald-950/85 text-emerald-200" : "border-stone-500 bg-stone-950/85 text-stone-300")}>AUTO {autoAttack ? "ON" : "OFF"}</button>
-          <button onClick={() => setCraftOpen((v) => !v)} className="rounded border border-amber-200/60 bg-stone-950/85 px-3 py-1 text-xs font-bold text-amber-100">CRAFT</button>
-          <button onClick={() => { setCraftOpen(false); setStarted(false); }} className="rounded border border-amber-200/60 bg-stone-950/80 px-3 py-1 text-xs font-bold text-amber-100">MENU</button>
-        </div>
-        {craftOpen && (
-          <section className="absolute right-2 top-12 z-[100001] max-h-[75%] w-[min(340px,calc(100%-16px))] overflow-y-auto rounded-2xl border border-amber-200/40 bg-stone-950/95 p-3 text-amber-50 shadow-2xl backdrop-blur-md">
-            <div className="mb-3 flex items-center justify-between">
-              <div><h2 className="text-sm font-black tracking-[0.2em] text-amber-200">CRAFTING</h2><p className="text-[10px] text-stone-400">Combine gathered materials</p></div>
-              <button onClick={() => setCraftOpen(false)} className="rounded border border-white/20 px-2 py-1 text-xs">CLOSE</button>
-            </div>
-            <div className="mb-3 flex flex-wrap gap-2 rounded-lg bg-white/5 p-2">
-              {Object.entries(hud.players[0]?.inv ?? {}).filter(([, n]) => n > 0).map(([id, n]) => (
-                <span key={id} className="flex items-center gap-1 text-[10px] text-stone-200"><img src={url((items[id] ?? items.plank).file)} alt="" className="h-5 w-5 [image-rendering:pixelated]" />{id === "fence" ? "Wooden Fence" : items[id]?.name ?? id} ×{n}</span>
-              ))}
-              {!Object.values(hud.players[0]?.inv ?? {}).some((n) => n > 0) && <span className="text-xs text-stone-500">Gather resources to begin.</span>}
-            </div>
-            <div className="grid gap-2">
-              {CRAFT_RECIPES.map((recipe) => {
-                const inv = hud.players[0]?.inv ?? {};
-                const ready = Object.entries(recipe.cost).every(([id, n]) => (inv[id] ?? 0) >= n);
-                return <div key={recipe.id} className="rounded-xl border border-white/10 bg-white/5 p-2">
-                  <div className="flex items-center gap-2">
-                    <img src={url((items[recipe.result] ?? items.plank).file)} alt="" className="h-9 w-9 [image-rendering:pixelated]" />
-                    <div className="min-w-0 flex-1"><b className="block text-xs">{recipe.name} ×{recipe.amount}</b><span className="text-[10px] text-stone-400">{recipe.detail}</span></div>
-                    <button disabled={!ready} onClick={() => scene.current?.craft(recipe.id)} className="rounded-lg border border-amber-200/40 px-3 py-2 text-[10px] font-black text-amber-100 disabled:cursor-not-allowed disabled:opacity-30">MAKE</button>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-2">{Object.entries(recipe.cost).map(([id, n]) => <span key={id} className={cn("text-[10px]", (inv[id] ?? 0) >= n ? "text-emerald-300" : "text-red-300")}>{items[id]?.name ?? id}: {inv[id] ?? 0}/{n}</span>)}</div>
-                </div>;
-              })}
-            </div>
-          </section>
-        )}
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
         <div className="pointer-events-none absolute inset-0 z-[100001]">
@@ -233,22 +184,14 @@ export default function Play() {
           </p>
         )}
 
-        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[100001] flex max-w-[92%] -translate-x-1/2 gap-1 overflow-x-auto rounded-xl border border-amber-200/30 bg-stone-950/80 p-1.5 backdrop-blur-sm">
-          {Object.entries(hud.players[0]?.inv ?? {}).filter(([, n]) => n > 0).map(([id, n]) => (
-            <button key={id} onClick={() => setSelectedItem(selectedItem === id ? null : id)} className={cn("relative flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[10px]", selectedItem === id ? "border-emerald-300 bg-emerald-300/20 text-emerald-100" : "border-white/10 bg-white/5 text-stone-200")}>
-              <img src={url((items[id] ?? items.plank).file)} alt="" className="h-6 w-6 [image-rendering:pixelated]" />
-              <span>{id === "fence" ? "Fence" : items[id]?.name ?? id}</span><b>×{n}</b>
-            </button>
-          ))}
-          {selectedItem && <button onClick={() => setSelectedItem(null)} className="shrink-0 rounded-lg border border-red-300/40 px-2 text-[10px] text-red-200">✕</button>}
-        </div>
+
 
         {isTouchDevice && (
           <div className={cn("pointer-events-none absolute inset-0 z-[100000] transition-opacity duration-700", touchControlsVisible ? "opacity-100" : "opacity-0")}>
             {hud.players.map((player, i) => {
               const pos = ["left-0 top-0", "right-0 top-0", "left-0 bottom-0", "right-0 bottom-0"][i];
               const stick = sticks[i];
-              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 bg-transparent p-0", pos, i % 2 === 1 && "flex-row-reverse")}>
+              return <section key={player.id} className={cn("pointer-events-auto absolute bg-transparent p-0", pos)}>
                 <div className="relative h-[76px] w-[76px] shrink-0 touch-none rounded-full bg-stone-900/25 sm:h-[80px] sm:w-[80px]"
                   onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
                   onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
@@ -258,7 +201,6 @@ export default function Play() {
                     style={{ transform: `translate(calc(-50% + ${stick.x*17}px), calc(-50% + ${stick.y*17}px))` }} />
                   <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[6px] font-black text-amber-100/70">P{i+1}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-0.5">{touch(i,"interact","✋")}{touch(i,"gather","⛏")}{touch(i,"run","➤")}{touch(i,"attack","⚔")}</div>
               </section>;
             })}
           </div>

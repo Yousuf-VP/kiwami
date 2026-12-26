@@ -144,7 +144,7 @@ export class WorldScene extends Phaser.Scene {
         this.placementOutline = this.add.rectangle(0, 0, 30, 22).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
       }
     }
-    this.say(item ? `${items[item]?.name ?? item} selected. Tap ACTION to use/place.` : "No item selected.");
+    this.say(item ? `${items[item]?.name ?? item} selected. Use the movement controls to approach an object.` : "No item selected.");
   }
 
   /** Independent touch joysticks feed each player's own movement input. */
@@ -271,12 +271,13 @@ export class WorldScene extends Phaser.Scene {
     sprite.on("animationupdate", (anim: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame) => this.heroEvent(hero, anim.key, frame.index - 1));
     sprite.on("animationcomplete", () => {
       if (hero.state === "down") return;
-      hero.state = "free";
-      const actionHeld = this.held.has(CONTROLS[0].interact) || this.held.has(CONTROLS[0].gather);
-      if (actionHeld && hero.node && !hero.node.gone) {
-        hero.state = "gather";
+      if (hero.state === "gather" && hero.node && !hero.node.gone &&
+          Math.hypot(hero.node.x - sprite.x, hero.node.y - sprite.y) < 66) {
         sprite.play(`${hero.id}-gather-${hero.dir}`);
+        return;
       }
+      hero.state = "free";
+      hero.node = undefined;
     });
     this.heroes.push(hero);
   }
@@ -306,10 +307,24 @@ export class WorldScene extends Phaser.Scene {
     }
     s.setAlpha(time < h.safeUntil && Math.floor(time / 100) % 2 ? 0.55 : 1);
     if (h.state === "gather") {
-      if ((this.held.has(keys.gather) || (i === 0 && this.held.has(keys.interact))) && h.node && !h.node.gone) return;
+      if (h.node && !h.node.gone && Math.hypot(h.node.x - s.x, h.node.y - s.y) < 66) return;
       h.state = "free";
+      h.node = undefined;
     }
     if (h.state !== "free") { h.vx = 0; h.vy = 0; return; }
+
+    // Touching a resource automatically starts a repeating chop/mine action.
+    if (time >= h.nextAutoAttack) {
+      const node = this.nearest(s.x, s.y, 48, (o) => !!o.def.drops);
+      if (node) {
+        h.node = node;
+        h.dir = this.face(node.x - s.x, node.y - s.y);
+        h.nextAutoAttack = time + 180;
+        h.state = "gather";
+        s.play(`${h.id}-gather-${h.dir}`);
+        return;
+      }
+    }
 
     if (this.pressed.has(keys.attack)) {
       h.state = "attack";
@@ -320,7 +335,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.autoAttack && time >= h.nextAutoAttack) {
       let target: Beast | undefined, nearest = 54;
       for (const beast of this.beasts) {
-        if (beast.dead || creatures[beast.id]?.behaviour !== "hostile") continue;
+        if (beast.dead) continue;
         const distance = Math.hypot(beast.sprite.x - s.x, beast.sprite.y - s.y);
         if (distance < nearest) { nearest = distance; target = beast; }
       }
@@ -353,7 +368,7 @@ export class WorldScene extends Phaser.Scene {
         h.dir = this.face(resource.x - s.x, resource.y - s.y);
         h.state = "gather";
         s.play(`${h.id}-gather-${h.dir}`);
-        this.say(resource.def.drops === "wood" ? "Chopping wood… hold ACTION." : `Mining / gathering ${items[resource.def.drops]?.name ?? resource.def.drops}… hold ACTION.`);
+        this.say(resource.def.drops === "wood" ? "Chopping wood… automatically." : `Mining / gathering ${items[resource.def.drops]?.name ?? resource.def.drops}… automatically.`);
         return;
       }
       h.state = "interact";
@@ -526,7 +541,7 @@ export class WorldScene extends Phaser.Scene {
       h.node = node; h.dir = this.face(node.x - h.sprite.x, node.y - h.sprite.y); h.state = "gather";
       this.held.add(CONTROLS[0].gather);
       h.sprite.play(`${h.id}-gather-${h.dir}`);
-      this.say(`${items[id].name} used. Keep tapping ACTION to gather.`);
+      this.say(`${items[id].name} used. Gathering automatically.`);
       return;
     }
     if (id === "plank" || id === "torch" || id === "rope" || id === "fence") {
@@ -835,13 +850,13 @@ export class WorldScene extends Phaser.Scene {
 
   private spawnNightZombie(time: number) {
     const active = this.beasts.filter((b) => b.nightZombie && !b.dead).length;
-    if (active >= 6) { this.nightSpawnAt = time + 6500; return; }
+    if (active >= 8) { this.nightSpawnAt = time + 6500; return; }
     const heroes = this.heroes.filter((h) => h.state !== "down");
     for (let attempt = 0; attempt < 18; attempt++) {
       const hero = heroes[Phaser.Math.Between(0, Math.max(0, heroes.length - 1))];
       if (!hero) return;
       const angle = Math.random() * Math.PI * 2;
-      const radius = Phaser.Math.Between(190, 280);
+      const radius = Phaser.Math.Between(145, 220);
       const x = Phaser.Math.Clamp(hero.sprite.x + Math.cos(angle) * radius, 24, MW * TS - 24);
       const y = Phaser.Math.Clamp(hero.sprite.y + Math.sin(angle) * radius, 24, MH * TS - 24);
       if (this.blocked(x, y)) continue;

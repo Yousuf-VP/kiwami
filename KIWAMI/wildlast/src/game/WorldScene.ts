@@ -37,7 +37,7 @@ type Obj = {
   solid: Phaser.Geom.Rectangle | null; hits: number; gone?: boolean;
 };
 type Hero = {
-  id: string; sprite: Phaser.GameObjects.Sprite; marker: Phaser.GameObjects.Image; dir: Dir; hp: number;
+  id: string; sprite: Phaser.GameObjects.Sprite; marker: Phaser.GameObjects.Image; dir: Dir; hp: number; vx: number; vy: number;
   inv: Record<string, number>; state: "free" | "attack" | "gather" | "interact" | "damage" | "down";
   node?: Obj; dust: number; downAt: number; safeUntil: number;
 };
@@ -253,7 +253,7 @@ export class WorldScene extends Phaser.Scene {
     const sprite = this.add.sprite(x, y, id).setOrigin(def.anchor.x / 64, def.anchor.y / 64).setDepth(y);
     sprite.play(`${id}-idle-down`);
     const marker = this.add.image(x, y - 50, this.uiTexture(i)).setDepth(1e5);
-    const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0 };
+    const hero: Hero = { id, sprite, marker, dir: "down", hp: 5, vx: 0, vy: 0, inv: {}, state: "free", dust: 0, downAt: 0, safeUntil: 0 };
     sprite.on("animationupdate", (anim: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame) => this.heroEvent(hero, anim.key, frame.index - 1));
     sprite.on("animationcomplete", () => {
       if (hero.state === "down") return;
@@ -295,7 +295,7 @@ export class WorldScene extends Phaser.Scene {
       if ((this.held.has(keys.gather) || (i === 0 && this.held.has(keys.interact))) && h.node && !h.node.gone) return;
       h.state = "free";
     }
-    if (h.state !== "free") return;
+    if (h.state !== "free") { h.vx = 0; h.vy = 0; return; }
 
     if (this.pressed.has(keys.attack)) {
       h.state = "attack";
@@ -330,30 +330,42 @@ export class WorldScene extends Phaser.Scene {
       s.play(`${h.id}-interact-${h.dir}`);
       return;
     }
-    let dx = (this.held.has(keys.right) ? 1 : 0) - (this.held.has(keys.left) ? 1 : 0);
-    let dy = (this.held.has(keys.down) ? 1 : 0) - (this.held.has(keys.up) ? 1 : 0);
-    if (i === 0 && (Math.abs(this.joystick.x) > 0.08 || Math.abs(this.joystick.y) > 0.08)) {
-      dx = this.joystick.x;
-      dy = this.joystick.y;
+    let inputX = (this.held.has(keys.right) ? 1 : 0) - (this.held.has(keys.left) ? 1 : 0);
+    let inputY = (this.held.has(keys.down) ? 1 : 0) - (this.held.has(keys.up) ? 1 : 0);
+    if (i === 0 && (Math.abs(this.joystick.x) > 0.01 || Math.abs(this.joystick.y) > 0.01)) {
+      inputX = this.joystick.x;
+      inputY = this.joystick.y;
     }
-    if (!dx && !dy) {
+    const inputLength = Math.hypot(inputX, inputY);
+    if (inputLength > 1) { inputX /= inputLength; inputY /= inputLength; }
+    const run = this.held.has(keys.run);
+    const targetSpeed = run ? 150 : 85;
+    const targetX = inputX * targetSpeed;
+    const targetY = inputY * targetSpeed;
+    const movingInput = inputLength > 0.01;
+    // Fast acceleration, gentle release braking: responsive rather than stiff or slippery.
+    const response = movingInput ? 13 : 17;
+    const blend = 1 - Math.exp(-response * dt);
+    h.vx = Phaser.Math.Linear(h.vx, targetX, blend);
+    h.vy = Phaser.Math.Linear(h.vy, targetY, blend);
+    if (Math.abs(h.vx) < 2) h.vx = 0;
+    if (Math.abs(h.vy) < 2) h.vy = 0;
+    const velocity = Math.hypot(h.vx, h.vy);
+    if (velocity < 4) {
       s.play(`${h.id}-idle-${h.dir}`, true);
       return;
     }
-    const run = this.held.has(keys.run);
-    h.dir = this.face(dx, dy);
-    const len = Math.hypot(dx, dy), speed = (run ? 150 : 85) * dt;
-    dx = (dx / len) * speed;
-    dy = (dy / len) * speed;
-    if (this.heroes.length > 1) { // keep both players on one screen
+    h.dir = this.face(h.vx, h.vy);
+    let dx = h.vx * dt, dy = h.vy * dt;
+    if (this.heroes.length > 1) { // keep party members on one screen
       const o = this.heroes[1 - i].sprite;
       const view = this.scale;
-      if (Math.abs(s.x + dx - o.x) > view.width - 90 && Math.abs(s.x + dx - o.x) > Math.abs(s.x - o.x)) dx = 0;
-      if (Math.abs(s.y + dy - o.y) > view.height - 110 && Math.abs(s.y + dy - o.y) > Math.abs(s.y - o.y)) dy = 0;
+      if (Math.abs(s.x + dx - o.x) > view.width - 90 && Math.abs(s.x + dx - o.x) > Math.abs(s.x - o.x)) { dx = 0; h.vx = 0; }
+      if (Math.abs(s.y + dy - o.y) > view.height - 110 && Math.abs(s.y + dy - o.y) > Math.abs(s.y - o.y)) { dy = 0; h.vy = 0; }
     }
     this.move(s, dx, dy);
     s.play(`${h.id}-${run ? "run" : "walk"}-${h.dir}`, true);
-    if (run && time > h.dust) {
+    if (run && movingInput && time > h.dust) {
       h.dust = time + 180;
       this.burst("dust", s.x, s.y - 6, s.y - 1);
     }

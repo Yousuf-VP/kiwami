@@ -27,6 +27,7 @@ export default function Play() {
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const heroes = ["rowan", "brenna", "kael", "mira"]; // Four-character party; P1 is the mobile lead.
   const [night, setNight] = useState(false);
+  const [autoAttack, setAutoAttack] = useState(true);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
@@ -94,6 +95,7 @@ export default function Play() {
   }, [biome, started]);
 
   useEffect(() => scene.current?.setNight(night), [night]);
+  useEffect(() => scene.current?.setAutoAttack(autoAttack), [autoAttack, started]);
   useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
   useEffect(() => scene.current?.setSelectedItem(selectedItem), [selectedItem, started]);
 
@@ -112,41 +114,65 @@ export default function Play() {
 
   if (!started) {
     const BIOMES: { id: BiomeId; name: string; detail: string }[] = [
-      { id: "greenwood", name: "GREENWOOD", detail: "Lush forests • gentle rivers" },
-      { id: "frostpeak", name: "FROSTPEAK", detail: "Frozen peaks • drifting snow" },
-      { id: "sunken-sands", name: "SUNKEN SANDS", detail: "Golden dunes • ancient secrets" },
-      { id: "hollow-marsh", name: "HOLLOW MARSH", detail: "Misty wetlands • strange lights" },
-      { id: "forgotten-kingdom", name: "FORGOTTEN KINGDOM", detail: "Overgrown ruins • lost paths" },
+      { id: "greenwood", name: "GREENWOOD", detail: "Deep forests · rivers · wildlife" },
+      { id: "frostpeak", name: "FROSTPEAK", detail: "Frozen ridges · whiteout storms" },
+      { id: "sunken-sands", name: "SUNKEN SANDS", detail: "Scorched dunes · buried ruins" },
+      { id: "hollow-marsh", name: "HOLLOW MARSH", detail: "Dark wetlands · drifting fog" },
+      { id: "forgotten-kingdom", name: "FORGOTTEN KINGDOM", detail: "Ancient ruins · lost paths" },
     ];
     return (
-      <div className="absolute inset-0 z-20 flex min-h-0 items-center justify-center overflow-y-auto bg-transparent px-4 py-8 text-amber-50">
-        <div ref={host} className="pointer-events-none absolute inset-0 -z-10 overflow-hidden [image-rendering:pixelated]" />
-        <div className="pointer-events-none absolute inset-0 bg-black/25" />
-        <div className="relative z-10 w-full max-w-2xl">
-          <header className="mb-7 text-center">
-            <div className="mb-2 text-xs font-bold tracking-[0.45em] text-amber-300">KIWAMI ORIGINAL SURVIVAL</div>
-            <h1 className="text-5xl font-black tracking-[0.18em] text-amber-100 drop-shadow-[0_4px_0_#49351b] sm:text-7xl">WILDLAST</h1>
-            <p className="mt-3 text-sm text-stone-300 sm:text-base">Explore a living wilderness. Gather, craft, and survive.</p>
-          </header>
-          <section className="rounded-2xl border border-amber-200/25 bg-stone-950/35 p-4 shadow-2xl backdrop-blur-sm sm:p-5">
-            <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-bold tracking-[0.25em] text-amber-300">CHOOSE YOUR REGION</h2><span className="text-[10px] text-stone-400">5 BIOMES</span></div>
+      <div className="absolute inset-0 z-20 flex min-h-0 items-center justify-center overflow-y-auto px-4 py-5 text-amber-50">
+        <div ref={host} className="pointer-events-none absolute inset-0 z-0 overflow-hidden [image-rendering:pixelated]" />
+        <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#080b10]/95 via-[#080b10]/75 to-[#080b10]/35" />
+        <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_70%_45%,rgba(187,117,42,0.16),transparent_55%)]" />
+        <div className="relative z-10 grid w-full max-w-6xl grid-cols-1 items-center gap-6 py-4 lg:grid-cols-[1.1fr_0.9fr]">
+          <section className="flex flex-col items-start">
+            <div className="mb-8 flex items-center gap-3">
+              <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-300/40 bg-black/45 text-lg font-black text-amber-200 shadow-[0_0_28px_#d99a3a22]">K</div>
+              <div><div className="text-[10px] font-black tracking-[0.35em] text-amber-200">KIWAMI STUDIOS</div><div className="mt-0.5 text-[9px] tracking-[0.24em] text-stone-400">CO-OP SURVIVAL EXPERIENCE</div></div>
+            </div>
+            <div className="mb-3 flex items-center gap-2 rounded-full border border-red-300/25 bg-red-950/35 px-3 py-1 text-[9px] font-black tracking-[0.22em] text-red-200">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" /> SURVIVE THE NIGHTFALL
+            </div>
+            <h1 className="text-6xl font-black leading-[0.82] tracking-[-0.07em] text-white drop-shadow-[0_8px_24px_#000] sm:text-8xl">
+              WILD<span className="text-amber-300">LAST</span>
+            </h1>
+            <p className="mt-5 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">A living wilderness. Four survivors. One rule: make it through the night.</p>
+            <div className="mt-7 flex w-full flex-wrap items-center gap-3">
+              <button onClick={() => setStarted(true)} className="group flex min-h-14 min-w-[210px] items-center justify-center gap-3 rounded-xl border border-amber-200 bg-gradient-to-b from-amber-200 to-amber-400 px-7 text-sm font-black tracking-[0.2em] text-stone-950 shadow-[0_8px_28px_#d99a3a30] transition hover:brightness-110 active:translate-y-0.5">
+                START SURVIVAL <span className="text-lg transition-transform group-hover:translate-x-1">➜</span>
+              </button>
+              <button onClick={() => setNight((v) => !v)} className="min-h-14 rounded-xl border border-white/15 bg-black/45 px-5 text-left backdrop-blur-md transition hover:border-amber-200/50">
+                <span className="block text-[9px] font-black tracking-[0.2em] text-stone-400">STARTING TIME</span>
+                <span className="mt-1 block text-xs font-bold text-amber-100">{night ? "☾ NIGHTFALL" : "☀ DAYLIGHT"}</span>
+              </button>
+            </div>
+            <div className="mt-8 grid w-full max-w-lg grid-cols-3 gap-2">
+              <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">04</b><span className="text-[9px] font-bold tracking-widest text-stone-400">SURVIVORS</span></div>
+              <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">05</b><span className="text-[9px] font-bold tracking-widest text-stone-400">BIOMES</span></div>
+              <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-red-200">∞</b><span className="text-[9px] font-bold tracking-widest text-stone-400">NIGHTS TO FACE</span></div>
+            </div>
+            <div className="mt-7 flex items-center gap-2 text-[9px] font-bold tracking-[0.22em] text-stone-500"><span className="h-px w-8 bg-amber-300/40" /> GATHER · BUILD · DEFEND · SURVIVE</div>
+          </section>
+          <aside className="rounded-2xl border border-amber-100/20 bg-[#0b0e13]/85 p-4 shadow-[0_24px_80px_#0009] backdrop-blur-xl sm:p-5">
+            <div className="mb-4 flex items-end justify-between">
+              <div><div className="text-[9px] font-black tracking-[0.3em] text-amber-300">WORLD CONFIGURATION</div><h2 className="mt-1 text-xl font-black tracking-wider text-white">SELECT REGION</h2></div>
+              <span className="rounded border border-white/10 px-2 py-1 text-[9px] font-bold text-stone-400">01 / 05</span>
+            </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {BIOMES.map((b) => (
-                <button key={b.id} onClick={() => setBiome(b.id)} className={cn("rounded-xl border p-3 text-left transition-all", biome === b.id ? "border-amber-300 bg-amber-300/15 ring-1 ring-amber-300/50" : "border-white/10 bg-white/5 hover:border-amber-200/50")}>
-                  <span className="block text-sm font-extrabold tracking-wider">{b.name}</span><span className="mt-1 block text-xs text-stone-400">{b.detail}</span>
+              {BIOMES.map((b, index) => (
+                <button key={b.id} onClick={() => setBiome(b.id)} className={cn("group rounded-xl border p-3 text-left transition-all", biome === b.id ? "border-amber-300/80 bg-amber-300/10 shadow-[inset_0_0_24px_#d99a3a12]" : "border-white/10 bg-white/[0.035] hover:border-white/30 hover:bg-white/[0.07]", index === 4 && "sm:col-span-2")}>
+                  <span className="flex items-center justify-between gap-2"><b className={cn("text-xs tracking-[0.12em]", biome === b.id ? "text-amber-200" : "text-stone-200")}>{b.name}</b><span className={cn("h-2 w-2 rounded-full", biome === b.id ? "bg-amber-300 shadow-[0_0_10px_#fbbf24]" : "bg-stone-700")} /></span>
+                  <span className="mt-1.5 block text-[10px] leading-4 text-stone-500">{b.detail}</span>
                 </button>
               ))}
             </div>
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/25 p-3">
-              <div><div className="text-sm font-bold">Starting time</div><div className="text-xs text-stone-400">Day and night continue automatically.</div></div>
-              <button onClick={() => setNight(!night)} className="rounded-lg border border-amber-200/40 px-4 py-2 text-xs font-bold text-amber-100">{night ? "🌙 NIGHT" : "☀️ DAY"}</button>
+            <div className="mt-4 rounded-xl border border-red-300/15 bg-red-950/20 p-3">
+              <div className="flex items-center gap-2 text-[10px] font-black tracking-[0.18em] text-red-200"><span>☠</span> NIGHTFALL WARNING</div>
+              <p className="mt-1 text-[10px] leading-4 text-stone-400">Hostile undead emerge after dark. Stay together, keep your camp lit, and watch the tree line.</p>
             </div>
-            <button onClick={() => setStarted(true)} className="mt-4 w-full rounded-xl border border-amber-200 bg-amber-300 px-5 py-4 text-base font-black tracking-[0.22em] text-stone-950 shadow-[0_5px_0_#80551a] transition hover:bg-amber-200 active:translate-y-1 active:shadow-none">ENTER THE WILDERNESS</button>
-          </section>
-          <div className="mt-5 grid grid-cols-2 gap-2 text-center text-[11px] text-stone-400 sm:grid-cols-4">
-            <div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">WASD</b>Move</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">SHIFT</b>Run</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">G</b>Gather</div><div className="rounded-lg bg-white/5 p-2"><b className="block text-amber-200">E</b>Interact</div>
-          </div>
-          <p className="mt-5 text-center text-[10px] tracking-widest text-stone-600">WILDLAST • SURVIVE THE WILD</p>
+            <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[9px] font-bold tracking-[0.18em] text-stone-500"><span>WILDLAST · GATHER / SURVIVE</span><span>KIWAMI ORIGINAL</span></div>
+          </aside>
         </div>
       </div>
     );
@@ -156,6 +182,7 @@ export default function Play() {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">
         <div className="absolute right-2 top-2 z-[100001] flex gap-2">
+          <button onClick={() => setAutoAttack((v) => !v)} className={cn("rounded border px-3 py-1 text-xs font-black", autoAttack ? "border-emerald-300/70 bg-emerald-950/85 text-emerald-200" : "border-stone-500 bg-stone-950/85 text-stone-300")}>AUTO {autoAttack ? "ON" : "OFF"}</button>
           <button onClick={() => setCraftOpen((v) => !v)} className="rounded border border-amber-200/60 bg-stone-950/85 px-3 py-1 text-xs font-bold text-amber-100">CRAFT</button>
           <button onClick={() => { setCraftOpen(false); setStarted(false); }} className="rounded border border-amber-200/60 bg-stone-950/80 px-3 py-1 text-xs font-bold text-amber-100">MENU</button>
         </div>
@@ -191,7 +218,7 @@ export default function Play() {
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
         <div className="pointer-events-none absolute inset-0 z-[100001]">
           {hud.players.map((p, i) => {
-            const corner = ["left-2 top-2", "right-2 top-2", "left-2 bottom-32", "right-2 bottom-32"][i];
+            const corner = ["left-[78px] top-2", "right-[78px] top-2", "left-[78px] bottom-2", "right-[78px] bottom-2"][i];
             return <div key={p.id} className={cn("absolute flex max-w-[118px] items-center gap-1 rounded-lg border border-amber-300/35 bg-stone-950/80 px-1.5 py-1 shadow-lg backdrop-blur-sm", corner, p.down && "border-red-400/60 opacity-75")}>
               <img src={url(`ui/portrait-${p.id}.png`)} alt={characters[p.id].name} className="h-7 w-7 shrink-0 [image-rendering:pixelated]" />
               <div className="min-w-0"><b className="block truncate text-[9px] text-amber-100">P{i+1} · {characters[p.id].name}</b>
@@ -219,10 +246,10 @@ export default function Play() {
         {isTouchDevice && (
           <div className={cn("pointer-events-none absolute inset-0 z-[100000] transition-opacity duration-700", touchControlsVisible ? "opacity-100" : "opacity-0")}>
             {hud.players.map((player, i) => {
-              const pos = ["left-1 top-11", "right-1 top-11", "left-1 bottom-20", "right-1 bottom-20"][i];
+              const pos = ["left-0 top-0", "right-0 top-0", "left-0 bottom-0", "right-0 bottom-0"][i];
               const stick = sticks[i];
-              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 bg-transparent p-1", pos, i % 2 === 1 && "flex-row-reverse")}>
-                <div className="relative h-[62px] w-[62px] shrink-0 touch-none rounded-full bg-stone-900/15 sm:h-[68px] sm:w-[68px]"
+              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 bg-transparent p-0", pos, i % 2 === 1 && "flex-row-reverse")}>
+                <div className="relative h-[76px] w-[76px] shrink-0 touch-none rounded-full bg-stone-900/25 sm:h-[80px] sm:w-[80px]"
                   onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
                   onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
                   onLostPointerCapture={e => resetStick(i,e)}>

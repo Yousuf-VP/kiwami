@@ -31,6 +31,7 @@ export default function Play() {
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
   const [touchControlsVisible, setTouchControlsVisible] = useState(false);
+  const [isTouchDevice] = useState(() => typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window));
   const touchHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealTouchControls = () => {
     setTouchControlsVisible(true);
@@ -214,7 +215,7 @@ export default function Play() {
           {selectedItem && <button onClick={() => setSelectedItem(null)} className="shrink-0 rounded-lg border border-red-300/40 px-2 text-[10px] text-red-200">✕</button>}
         </div>
 
-        {touchControlsVisible && (
+        {(isTouchDevice || touchControlsVisible) && (
           <div className="pointer-events-none absolute inset-0 z-[100000]">
             {hud.players.map((player, i) => {
               const pos = ["left-3 bottom-3", "right-3 bottom-3", "left-3 top-14", "right-3 top-14"][i];

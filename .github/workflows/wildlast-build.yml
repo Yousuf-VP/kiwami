@@ -22,12 +22,26 @@ jobs:
         working-directory: KIWAMI/wildlast
     steps:
       - uses: actions/checkout@v4
+      - name: Import survival asset pack from main branch
+        working-directory: .
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          git show FETCH_HEAD:KIWAMI/assets/wildlast-survival-asset-pack.zip > /tmp/wildlast-survival-asset-pack.zip
+          mkdir -p KIWAMI/wildlast/assets/survival-pack /tmp/wildlast-survival-pack
+          unzip -q /tmp/wildlast-survival-asset-pack.zip -d /tmp/wildlast-survival-pack
+          test -d /tmp/wildlast-survival-pack/WILDLAST_SURVIVAL_PACK
+          cp -a /tmp/wildlast-survival-pack/WILDLAST_SURVIVAL_PACK/. KIWAMI/wildlast/assets/survival-pack/
+          test -f KIWAMI/wildlast/assets/survival-pack/documentation/manifest.json
+          png_count=$(find KIWAMI/wildlast/assets/survival-pack -type f -iname '*.png' | wc -l)
+          echo "Imported survival pack PNG files: $png_count"
+          test "$png_count" -gt 100
       - name: Verify source art and metadata are present
         run: |
           test -f assets/metadata/manifest.json
           test -f assets/metadata/animations.json
           test -d assets/biomes
-          echo "WILDLAST source assets are already tracked; Vite imports them directly."
+          test -d assets/survival-pack
+          echo "WILDLAST source art and imported survival pack are present."
       - uses: actions/setup-node@v4
         with:
           node-version: 22

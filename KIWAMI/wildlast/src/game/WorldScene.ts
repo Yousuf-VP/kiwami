@@ -272,10 +272,12 @@ export class WorldScene extends Phaser.Scene {
     sprite.on("animationcomplete", () => {
       if (hero.state === "down") return;
       hero.state = "free";
-      const actionHeld = this.held.has(CONTROLS[0].interact) || this.held.has(CONTROLS[0].gather);
-      if (actionHeld && hero.node && !hero.node.gone) {
+      const node = hero.node;
+      if (node && !node.gone && Math.hypot(node.x - sprite.x, node.y - sprite.y) <= 58) {
         hero.state = "gather";
         sprite.play(`${hero.id}-gather-${hero.dir}`);
+      } else {
+        hero.node = undefined;
       }
     });
     this.heroes.push(hero);
@@ -306,7 +308,8 @@ export class WorldScene extends Phaser.Scene {
     }
     s.setAlpha(time < h.safeUntil && Math.floor(time / 100) % 2 ? 0.55 : 1);
     if (h.state === "gather") {
-      if ((this.held.has(keys.gather) || (i === 0 && this.held.has(keys.interact))) && h.node && !h.node.gone) return;
+      if (h.node && !h.node.gone && Math.hypot(h.node.x - s.x, h.node.y - s.y) <= 58) return;
+      h.node = undefined;
       h.state = "free";
     }
     if (h.state !== "free") { h.vx = 0; h.vy = 0; return; }
@@ -316,11 +319,11 @@ export class WorldScene extends Phaser.Scene {
       s.play(`${h.id}-attack-${h.dir}`);
       return;
     }
-    // Automatically engage the nearest hostile creature when it enters attack range.
-    if (this.autoAttack && time >= h.nextAutoAttack) {
-      let target: Beast | undefined, nearest = 54;
+    // Proximity combat: automatically attack nearby enemies and wildlife.
+    if (time >= h.nextAutoAttack) {
+      let target: Beast | undefined, nearest = 58;
       for (const beast of this.beasts) {
-        if (beast.dead || creatures[beast.id]?.behaviour !== "hostile") continue;
+        if (beast.dead || creatures[beast.id]?.behaviour === "spirit") continue;
         const distance = Math.hypot(beast.sprite.x - s.x, beast.sprite.y - s.y);
         if (distance < nearest) { nearest = distance; target = beast; }
       }
@@ -332,16 +335,15 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
     }
-    if (this.pressed.has(keys.gather)) {
-      const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops);
-      if (node) {
-        h.node = node;
-        h.dir = this.face(node.x - s.x, node.y - s.y);
-        h.state = "gather";
-        s.play(`${h.id}-gather-${h.dir}`);
-        return;
-      }
-      this.say("Nothing to gather here.");
+    // Proximity gathering: touching a resource starts repeated gathering automatically.
+    const nearbyResource = this.nearest(s.x, s.y, 48, (o) => !!o.def.drops);
+    if (nearbyResource) {
+      h.node = nearbyResource;
+      h.dir = this.face(nearbyResource.x - s.x, nearbyResource.y - s.y);
+      h.state = "gather";
+      s.play(`${h.id}-gather-${h.dir}`);
+      this.say(nearbyResource.def.drops === "wood" ? "Chopping wood automatically…" : `Gathering ${items[nearbyResource.def.drops!]?.name ?? nearbyResource.def.drops}…`);
+      return;
     }
     if (this.pressed.has(keys.interact)) {
       if (i === 0 && this.selectedItem) { this.useSelected(h); return; }
@@ -798,6 +800,7 @@ export class WorldScene extends Phaser.Scene {
     this.opts.night = on;
     const startHour = on ? 21 : 9;
     this.dayCycleStart = this.time.now - (startHour / 24) * this.dayCycleDuration;
+    this.nightSpawnAt = on ? this.time.now + 1200 : this.time.now + 5000;
     this.updateDayNight(this.time.now);
   }
 
@@ -837,29 +840,28 @@ export class WorldScene extends Phaser.Scene {
     const active = this.beasts.filter((b) => b.nightZombie && !b.dead).length;
     if (active >= 6) { this.nightSpawnAt = time + 6500; return; }
     const heroes = this.heroes.filter((h) => h.state !== "down");
-    for (let attempt = 0; attempt < 18; attempt++) {
-      const hero = heroes[Phaser.Math.Between(0, Math.max(0, heroes.length - 1))];
-      if (!hero) return;
+    if (!heroes.length) { this.nightSpawnAt = time + 2500; return; }
+    for (let attempt = 0; attempt < 48; attempt++) {
+      const hero = heroes[Phaser.Math.Between(0, heroes.length - 1)];
       const angle = Math.random() * Math.PI * 2;
-      const radius = Phaser.Math.Between(190, 280);
+      const radius = Phaser.Math.Between(105, 175);
       const x = Phaser.Math.Clamp(hero.sprite.x + Math.cos(angle) * radius, 24, MW * TS - 24);
       const y = Phaser.Math.Clamp(hero.sprite.y + Math.sin(angle) * radius, 24, MH * TS - 24);
       if (this.blocked(x, y)) continue;
       this.addBeast("mire-lurker", x, y, true);
-      this.say("Nightfall! A zombie has entered the wilderness.");
-      this.nightSpawnAt = time + (active < 2 ? 4200 : 8500);
+      this.say("NIGHTFALL — an undead creature is approaching!");
+      this.nightSpawnAt = time + (active < 2 ? 5200 : 8500);
       return;
     }
-    this.nightSpawnAt = time + 1800;
+    this.nightSpawnAt = time + 1200;
   }
-
   update(time: number, delta: number) {
     if (time >= this.biomeCheckAt) {
       this.biomeCheckAt = time + 250;
       this.updateBiomeWeather();
     }
     this.updateDayNight(time);
-    if (this.nightLevel > 0.38 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
+    if (this.nightLevel > 0.24 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
     this.pressed.clear();

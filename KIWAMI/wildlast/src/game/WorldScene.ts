@@ -13,7 +13,7 @@ export const CRAFT_RECIPES = [
   { id: "fence", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
 ] as const;
 export type SceneOptions = {
-  biome: BiomeId; heroes: string[]; night: boolean; preview?: boolean;
+  biome: BiomeId; heroes: string[]; preview?: boolean;
   images: Map<string, HTMLImageElement>; onHud: (h: Hud) => void;
 };
 
@@ -44,7 +44,7 @@ type Hero = {
 };
 type Beast = {
   id: string; sprite: Phaser.GameObjects.Sprite; dir: Dir; mode: "idle" | "walk" | "run" | "interact";
-  until: number; vx: number; vy: number; hp: number; home: Phaser.Math.Vector2; dead: boolean; nightZombie?: boolean;
+  until: number; vx: number; vy: number; hp: number; home: Phaser.Math.Vector2; dead: boolean; zombiePackEnemy?: boolean;
   zombieType?: string; hitUntil?: number;
 };
 
@@ -67,17 +67,12 @@ export class WorldScene extends Phaser.Scene {
   private activeWeatherBiome?: BiomeId;
   private biomeCheckAt = 0;
   private fires: Phaser.GameObjects.GameObject[] = [];
-  private dark!: Phaser.GameObjects.Rectangle;
   private glows: Phaser.GameObjects.Sprite[] = [];
-  private heroGlows: Phaser.GameObjects.Image[] = [];
   private message = "";
   private messageUntil = 0;
   private hudAt = 0;
-  private dayCycleStart = 0;
-  private readonly dayCycleDuration = 240000; // one full in-game day in four real minutes
-  private nightLevel = 0;
-  private nightSpawnAt = 0;
-  private nightIndex = 0;
+  private zombieSpawnAt = 0;
+  private zombieWave = 0;
   private craftBenchArea!: Phaser.Geom.Rectangle;
   private autoAttack = true;
   private selectedItem: string | null = null;
@@ -101,7 +96,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.world.spawns.forEach((s) => this.addBeast(s.id, s.x, s.y));
     this.addAmbience();
-    this.setNight(this.opts.night);
+    // Permanent daylight; the first zombie wave arrives shortly after the party begins.
+    this.zombieSpawnAt = this.time.now + 7000;
     this.cameras.main.setBounds(0, 0, MW * TS, MH * TS).setRoundPixels(true);
     if (this.opts.preview) {
       // Showcase a different safe-looking map location behind the menu on each visit.
@@ -647,11 +643,11 @@ export class WorldScene extends Phaser.Scene {
     return !!this.craftBenchArea && Phaser.Geom.Rectangle.Contains(this.craftBenchArea, h.sprite.x, h.sprite.y);
   }
 
-  private addBeast(id: string, x: number, y: number, nightZombie = false) {
+  private addBeast(id: string, x: number, y: number, zombiePackEnemy = false) {
     const spirit = creatures[id].behaviour === "spirit";
     for (let r = 0; r < 200 && this.blocked(x, y, spirit); r += 12) { x += Math.cos(r) * 14; y += Math.sin(r) * 14; }
     const zombieTypes = ["walker", "runner", "crawler", "rotten", "armored", "brute", "mutated", "night-stalker"];
-    const requestedZombieType = nightZombie ? zombieTypes[this.beasts.filter((b) => b.nightZombie).length % zombieTypes.length] : undefined;
+    const requestedZombieType = zombiePackEnemy ? zombieTypes[this.beasts.filter((b) => b.zombiePackEnemy).length % zombieTypes.length] : undefined;
     const zombieTexture = requestedZombieType ? `zombie-${requestedZombieType}-idle` : "";
     const hasZombieSheet = !!zombieTexture && this.textures.exists(zombieTexture);
     const zombieType = hasZombieSheet ? requestedZombieType : undefined;
@@ -659,11 +655,11 @@ export class WorldScene extends Phaser.Scene {
       ? this.add.sprite(x, y, zombieTexture).setOrigin(0.5, 0.75).setDepth(y)
       : this.add.sprite(x, y, id).setOrigin(0.5, 56 / 64).setDepth(y);
     if (hasZombieSheet) sprite.setScale(zombieType === "brute" ? 1.16 : zombieType === "crawler" ? 0.9 : 1);
-    else if (nightZombie) sprite.setTint(0x849078);
+    else if (zombiePackEnemy) sprite.setTint(0x849078);
     sprite.play(hasZombieSheet ? `zombie-${zombieType}-idle-down` : `${id}-idle-down`);
     const hp = /bear|golem|yeti|lurker/.test(id) ? 5 : /rabbit|crow|lizard/.test(id) ? 1 : 3;
     const zombieHp = zombieType === "brute" ? 9 : zombieType === "armored" ? 7 : zombieType === "mutated" ? 6 : 4;
-    this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp: nightZombie ? zombieHp : hp, home: new Phaser.Math.Vector2(x, y), dead: false, nightZombie, zombieType });
+    this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp: zombiePackEnemy ? zombieHp : hp, home: new Phaser.Math.Vector2(x, y), dead: false, zombiePackEnemy, zombieType });
   }
 
   private updateBeast(b: Beast, dt: number, time: number) {
@@ -726,9 +722,8 @@ export class WorldScene extends Phaser.Scene {
     this.give(h, DROPS[b.id] ?? "bone", 1);
     this.burst("collect-sparkle", s.x, s.y - 14, 1e5);
     this.time.delayedCall(25000, () => {
-      if (b.nightZombie && this.nightLevel < 0.35) return;
       s.setPosition(b.home.x, b.home.y).setAlpha(1);
-      b.hp = b.nightZombie ? 4 : 3; b.dead = false; b.until = 0;
+      b.hp = b.zombiePackEnemy ? 4 : 3; b.dead = false; b.until = 0;
     });
   }
 
@@ -770,21 +765,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.installBiomeWeather(biome);
 
-    // Soft radial light used around each hero while the darkness overlay is active.
-    // The main-branch workflow imports the generated zombie sprite sheets before publishing.
-    const light = this.make.graphics({ x: 0, y: 0 }, false);
-    light.fillStyle(0xffd99a, 0.025).fillCircle(96, 96, 94);
-    light.fillStyle(0xffd99a, 0.035).fillCircle(96, 96, 70);
-    light.fillStyle(0xffe6bd, 0.055).fillCircle(96, 96, 46);
-    light.fillStyle(0xfff0d8, 0.085).fillCircle(96, 96, 24);
-    light.generateTexture("hero-night-light", 192, 192);
-    light.destroy();
-    this.dark = this.add.rectangle(0, 0, MW * TS, MH * TS, 0x02040a, 0).setOrigin(0).setDepth(90000);
-    this.heroGlows = this.heroes.map((h) => this.add.image(h.sprite.x, h.sprite.y - 8, "hero-night-light")
-      .setDepth(90002).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false));
-    // soft lights around buildings at night
-    for (const o of this.objs.filter((o) => o.def.file?.includes("/buildings/")).slice(0, 4))
-      this.glows.push(this.add.sprite(o.x, o.y - 20, "fx-campfire-light").setDepth(90001).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).play("fx-campfire-light-play"));
+    // Campfire and building lights remain decorative; the world stays in daylight.
   }
 
   private installBiomeWeather(biome: BiomeId) {
@@ -872,38 +853,14 @@ export class WorldScene extends Phaser.Scene {
     if (biome && biome !== this.activeWeatherBiome) this.installBiomeWeather(biome);
   }
 
-  setNight(on: boolean) {
-    // The menu's Day/Night choice selects the starting time; the world then
-    // continues through a complete 24-hour cycle instead of staying fixed.
-    this.opts.night = on;
-    const startHour = on ? 21 : 9;
-    this.dayCycleStart = this.time.now - (startHour / 24) * this.dayCycleDuration;
-    this.updateDayNight(this.time.now);
-  }
-
-  private updateDayNight(time: number) {
-    if (!this.dark) return;
-    const phase = ((time - this.dayCycleStart) % this.dayCycleDuration + this.dayCycleDuration) % this.dayCycleDuration / this.dayCycleDuration;
-    const hour = phase * 24;
-    // Keep the day/night clock and night-spawn progression, but do not dim the world.
-    this.nightLevel = hour >= 19 || hour < 6 ? 0.35 : 0;
-    this.dark.setFillStyle(0xffffff, 0).setVisible(false);
-    // Keep campfires and placed light sources visible at their normal brightness.
-    this.glows.forEach((g, i) => {
-      g.setVisible(i === 0 || g.alpha > 0).setAlpha(i === 0 ? 0.18 : 0.9);
-    });
-    // Player-following light pools are unnecessary without a darkness overlay.
-    this.heroGlows.forEach((g) => g.setVisible(false).setAlpha(0));
-  }
-
-  private spawnNightZombie(time: number) {
-    const active = this.beasts.filter((b) => b.nightZombie && !b.dead).length;
-    const nightNumber = this.nightIndex + 1;
-    const cap = nightNumber === 1 ? 3 : nightNumber === 2 ? 2 : Math.min(8, 2 + (nightNumber - 2) * 2);
-    if (active >= cap) { this.nightSpawnAt = time + 6500; return; }
+  private spawnZombieWave(time: number) {
+    const active = this.beasts.filter((b) => b.zombiePackEnemy && !b.dead).length;
+    const wave = this.zombieWave + 1;
+    const cap = Math.min(10, 3 + (wave - 1) * 2);
+    if (active >= cap) { this.zombieSpawnAt = time + 6500; return; }
     const heroes = this.heroes.filter((h) => h.state !== "down");
     const availableHeroes = heroes.length ? heroes : this.heroes;
-    if (!availableHeroes.length) { this.nightSpawnAt = time + 2500; return; }
+    if (!availableHeroes.length) { this.zombieSpawnAt = time + 2500; return; }
     const hero = availableHeroes[Phaser.Math.Between(0, availableHeroes.length - 1)];
     let spawn: { x: number; y: number } | undefined;
     // Search a full ring around the party; avoid silently losing a wave when
@@ -921,8 +878,9 @@ export class WorldScene extends Phaser.Scene {
       spawn = { x, y };
     }
     this.addBeast("mire-lurker", spawn.x, spawn.y, true);
-    this.say("Nightfall! A zombie is approaching the party.");
-    this.nightSpawnAt = time + (nightNumber === 2 ? 15000 : Math.max(4200, 15000 - (nightNumber - 2) * 1800));
+    this.zombieWave += 1;
+    this.say("Zombie wave incoming! Defend the camp.");
+    this.zombieSpawnAt = time + Math.max(5000, 15000 - (wave - 1) * 1200);
   }
 
   update(time: number, delta: number) {
@@ -930,9 +888,7 @@ export class WorldScene extends Phaser.Scene {
       this.biomeCheckAt = time + 250;
       this.updateBiomeWeather();
     }
-    this.updateDayNight(time);
-    this.nightIndex = Math.floor(Math.max(0, time - this.dayCycleStart) / this.dayCycleDuration);
-    if (this.nightLevel > 0.38 && time >= this.nightSpawnAt) this.spawnNightZombie(time);
+    if (time >= this.zombieSpawnAt) this.spawnZombieWave(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
     this.pressed.clear();

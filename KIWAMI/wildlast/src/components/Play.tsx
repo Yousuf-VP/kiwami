@@ -29,7 +29,7 @@ export default function Play() {
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
-  const [stick, setStick] = useState({ active: false, x: 0, y: 0, left: 0, top: 0 });
+  const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
   const [touchControlsVisible, setTouchControlsVisible] = useState(false);
   const touchHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealTouchControls = () => {
@@ -37,41 +37,30 @@ export default function Play() {
     if (touchHideTimer.current) clearTimeout(touchHideTimer.current);
     touchHideTimer.current = setTimeout(() => setTouchControlsVisible(false), 6500);
   };
-  const stickOrigin = useRef({ left: 0, top: 0 });
-  const stickPointer = useRef<number | null>(null);
-
-  const moveStick = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (stickPointer.current !== e.pointerId) return;
-    const dx = e.clientX - stickOrigin.current.left;
-    const dy = e.clientY - stickOrigin.current.top;
-    const radius = 58;
-    const length = Math.hypot(dx, dy);
-    const magnitude = Math.min(1, length / radius);
-    const deadZone = 0.07;
-    const response = magnitude <= deadZone ? 0 : Math.pow((magnitude - deadZone) / (1 - deadZone), 0.82);
-    const x = length ? (dx / length) * response : 0;
-    const y = length ? (dy / length) * response : 0;
-    setStick((v) => ({ ...v, x, y }));
-    scene.current?.setJoystick(x, y);
+  const stickOrigins = useRef(Array.from({ length: 4 }, () => ({ x: 0, y: 0 })));
+  const stickPointers = useRef<Array<number | null>>([null, null, null, null]);
+  const moveStick = (player: number, e: React.PointerEvent<HTMLDivElement>) => {
+    if (stickPointers.current[player] !== e.pointerId) return;
+    const origin = stickOrigins.current[player], dx = e.clientX - origin.x, dy = e.clientY - origin.y;
+    const radius = 54, length = Math.hypot(dx, dy), magnitude = Math.min(1, length / radius), dead = 0.07;
+    const response = magnitude <= dead ? 0 : Math.pow((magnitude - dead) / (1 - dead), 0.82);
+    const x = length ? dx / length * response : 0, y = length ? dy / length * response : 0;
+    setSticks(all => all.map((v,i) => i === player ? { ...v, x, y } : v));
+    scene.current?.setJoystickForPlayer(player, x, y);
   };
-
-  const beginMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" || e.clientX > window.innerWidth * 0.68 || stickPointer.current !== null) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    stickPointer.current = e.pointerId;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const left = e.clientX - rect.left, top = e.clientY - rect.top;
-    stickOrigin.current = { left: e.clientX, top: e.clientY };
-    setStick({ active: true, x: 0, y: 0, left, top });
-    scene.current?.setJoystick(0, 0);
+  const beginMove = (player: number, e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" || stickPointers.current[player] !== null) return;
+    e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+    stickPointers.current[player] = e.pointerId;
+    stickOrigins.current[player] = { x: e.clientX, y: e.clientY };
+    setSticks(all => all.map((v,i) => i === player ? { active: true, x: 0, y: 0 } : v));
+    scene.current?.setJoystickForPlayer(player, 0, 0); revealTouchControls();
   };
-
-  const resetStick = (e?: React.PointerEvent<HTMLDivElement>) => {
-    if (e && stickPointer.current !== e.pointerId) return;
-    stickPointer.current = null;
-    setStick({ active: false, x: 0, y: 0, left: 0, top: 0 });
-    scene.current?.setJoystick(0, 0);
+  const resetStick = (player: number, e?: React.PointerEvent<HTMLDivElement>) => {
+    if (e && stickPointers.current[player] !== e.pointerId) return;
+    stickPointers.current[player] = null;
+    setSticks(all => all.map((v,i) => i === player ? { active: false, x: 0, y: 0 } : v));
+    scene.current?.setJoystickForPlayer(player, 0, 0);
   };
 
   useEffect(() => {
@@ -198,19 +187,16 @@ export default function Play() {
         )}
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
-        <div className="pointer-events-none absolute inset-x-2 top-2 grid grid-cols-2 gap-1.5 md:grid-cols-4">
-          {hud.players.map((p, i) => (
-            <div key={p.id} className={cn("flex min-w-0 items-center gap-1.5 rounded-xl border border-amber-300/35 bg-stone-950/85 px-2 py-1.5 shadow-lg backdrop-blur-sm", p.down && "border-red-400/60 opacity-75")}>
-              <img src={url(`ui/portrait-${p.id}.png`)} alt={characters[p.id].name} className="h-8 w-8 shrink-0 [image-rendering:pixelated] sm:h-10 sm:w-10" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1"><b className="truncate text-[10px] tracking-wide text-amber-100 sm:text-xs">P{i + 1} · {characters[p.id].name}</b>{p.down && <span className="text-[9px] text-red-300">DOWN</span>}</div>
-                <div className="mt-0.5 flex items-center gap-0.5">
-                  {[0, 1, 2, 3, 4].map((n) => <img key={n} alt="" src={url(`ui/heart-${n < p.hp ? "full" : "empty"}.png`)} className="h-3 w-3 [image-rendering:pixelated] sm:h-3.5 sm:w-3.5" />)}
-                </div>
-                <div className="mt-0.5 truncate text-[9px] text-stone-400">{Object.entries(p.inv).filter(([,n])=>n>0).slice(0,3).map(([id,n])=>`${items[id]?.name ?? id} ×${n}`).join(" · ") || "No items"}</div>
+        <div className="pointer-events-none absolute inset-0 z-[100001]">
+          {hud.players.map((p, i) => {
+            const corner = ["left-2 top-2", "right-2 top-2", "left-2 bottom-24", "right-2 bottom-24"][i];
+            return <div key={p.id} className={cn("absolute flex max-w-[118px] items-center gap-1 rounded-lg border border-amber-300/35 bg-stone-950/80 px-1.5 py-1 shadow-lg backdrop-blur-sm", corner, p.down && "border-red-400/60 opacity-75")}>
+              <img src={url(`ui/portrait-${p.id}.png`)} alt={characters[p.id].name} className="h-7 w-7 shrink-0 [image-rendering:pixelated]" />
+              <div className="min-w-0"><b className="block truncate text-[9px] text-amber-100">P{i+1} · {characters[p.id].name}</b>
+                <div className="mt-0.5 flex gap-px">{[0,1,2,3,4].map(n => <img key={n} alt="" src={url(`ui/heart-${n < p.hp ? "full" : "empty"}.png`)} className="h-2.5 w-2.5 [image-rendering:pixelated]" />)}</div>
               </div>
-            </div>
-          ))}
+            </div>;
+          })}
         </div>
         {hud.message && (
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded border border-amber-700 bg-stone-900/90 px-3 py-1 text-sm text-amber-100">
@@ -229,28 +215,23 @@ export default function Play() {
         </div>
 
         {touchControlsVisible && (
-          <div className="pointer-events-none absolute inset-x-1 bottom-2 z-[100000] grid grid-cols-2 gap-1.5 sm:gap-2" onPointerDown={revealTouchControls}>
-            {hud.players.map((player, i) => (
-              <section key={player.id} className="pointer-events-auto flex min-w-0 items-center justify-between gap-1 rounded-xl border border-amber-200/25 bg-stone-950/75 p-1.5 shadow-lg backdrop-blur-sm">
-                <div className="flex shrink-0 flex-col items-center">
-                  <b className="mb-0.5 text-[8px] text-amber-200">P{i + 1} · {characters[player.id].name}</b>
-                  <div className="grid grid-cols-3 gap-0.5">
-                    <span />
-                    {touch(i, "up", "▲")}
-                    <span />
-                    {touch(i, "left", "◀")}
-                    {touch(i, "down", "▼")}
-                    {touch(i, "right", "▶")}
-                  </div>
+          <div className="pointer-events-none absolute inset-0 z-[100000]">
+            {hud.players.map((player, i) => {
+              const pos = ["left-3 bottom-3", "right-3 bottom-3", "left-3 top-14", "right-3 top-14"][i];
+              const stick = sticks[i];
+              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-end gap-1.5 rounded-xl border border-amber-200/20 bg-stone-950/40 p-1.5 backdrop-blur-[2px]", pos)}>
+                <div className="relative h-[104px] w-[104px] touch-none rounded-full border border-amber-200/45 bg-stone-900/45 shadow-[inset_0_0_18px_#0008] sm:h-[112px] sm:w-[112px]"
+                  onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
+                  onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
+                  onLostPointerCapture={e => resetStick(i,e)}>
+                  <div className="pointer-events-none absolute inset-[25%] rounded-full border border-white/15" />
+                  <div className="pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 rounded-full border border-amber-100/70 bg-amber-300/35 shadow-[0_0_12px_#e5b84a55]"
+                    style={{ transform: `translate(calc(-50% + ${stick.x*27}px), calc(-50% + ${stick.y*27}px))` }} />
+                  <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[8px] font-black text-amber-100/70">P{i+1}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1">
-                  {touch(i, "interact", "✋")}
-                  {touch(i, "gather", "⛏")}
-                  {touch(i, "run", "➤")}
-                  {touch(i, "attack", "⚔")}
-                </div>
-              </section>
-            ))}
+                <div className="grid grid-cols-2 gap-1">{touch(i,"interact","✋")}{touch(i,"gather","⛏")}{touch(i,"run","➤")}{touch(i,"attack","⚔")}</div>
+              </section>;
+            })}
           </div>
         )}
       </div>

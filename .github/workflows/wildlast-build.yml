@@ -35,13 +35,27 @@ jobs:
           png_count=$(find KIWAMI/wildlast/assets/survival-pack -type f -iname '*.png' | wc -l)
           echo "Imported survival pack PNG files: $png_count"
           test "$png_count" -gt 100
+      - name: Generate and import animated zombie sprite sheets
+        working-directory: .
+        run: |
+          git show FETCH_HEAD:KIWAMI/assets/animated-zombie-sprite-pack.zip > /tmp/animated-zombie-sprite-pack.zip
+          unzip -p /tmp/animated-zombie-sprite-pack.zip src/assets/packData.ts > /tmp/zombie-packData.ts
+          node -e 'const fs=require("fs"); const s=fs.readFileSync("/tmp/zombie-packData.ts","utf8"); const m=s.match(/export default "([A-Za-z0-9+/=]+)"/); if(!m) throw Error("Generated sprite ZIP data missing"); fs.writeFileSync("/tmp/wildlast-zombies.zip",Buffer.from(m[1],"base64"));'
+          mkdir -p KIWAMI/wildlast/assets/zombie-pack
+          unzip -oq /tmp/wildlast-zombies.zip 'WILDLAST_ZOMBIES/zombies/*/*.png' 'WILDLAST_ZOMBIES/documentation/manifest.json' 'WILDLAST_ZOMBIES/effects/*.png' 'WILDLAST_ZOMBIES/documentation/animation-guide.json' -d KIWAMI/wildlast/assets/zombie-pack
+          test -f KIWAMI/wildlast/assets/zombie-pack/WILDLAST_ZOMBIES/zombies/walker/idle.png
+          test -f KIWAMI/wildlast/assets/zombie-pack/WILDLAST_ZOMBIES/documentation/manifest.json
+          sheet_count=$(find KIWAMI/wildlast/assets/zombie-pack -type f -iname '*.png' | wc -l)
+          echo "Imported generated zombie sprite/effect sheets: $sheet_count"
+          test "$sheet_count" -ge 50
       - name: Verify source art and metadata are present
         run: |
           test -f assets/metadata/manifest.json
           test -f assets/metadata/animations.json
           test -d assets/biomes
           test -d assets/survival-pack
-          echo "WILDLAST source art and imported survival pack are present."
+          test -d assets/zombie-pack
+          echo "WILDLAST source art, survival pack, and zombie pack are present."
       - uses: actions/setup-node@v4
         with:
           node-version: 22

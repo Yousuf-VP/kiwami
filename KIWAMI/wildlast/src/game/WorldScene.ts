@@ -45,6 +45,7 @@ type Hero = {
 type Beast = {
   id: string; sprite: Phaser.GameObjects.Sprite; dir: Dir; mode: "idle" | "walk" | "run" | "interact";
   until: number; vx: number; vy: number; hp: number; home: Phaser.Math.Vector2; dead: boolean; nightZombie?: boolean;
+  zombieType?: string; hitUntil?: number;
 };
 
 export class WorldScene extends Phaser.Scene {
@@ -649,11 +650,16 @@ export class WorldScene extends Phaser.Scene {
   private addBeast(id: string, x: number, y: number, nightZombie = false) {
     const spirit = creatures[id].behaviour === "spirit";
     for (let r = 0; r < 200 && this.blocked(x, y, spirit); r += 12) { x += Math.cos(r) * 14; y += Math.sin(r) * 14; }
-    const sprite = this.add.sprite(x, y, id).setOrigin(0.5, 56 / 64).setDepth(y);
-    if (nightZombie) sprite.setTint(0x9bbd78).setScale(1.08);
-    sprite.play(`${id}-idle-down`);
+    const zombieTypes = ["walker", "runner", "crawler", "rotten", "armored", "brute", "mutated", "night-stalker"];
+    const zombieType = nightZombie ? zombieTypes[this.beasts.filter((b) => b.nightZombie).length % zombieTypes.length] : undefined;
+    const sprite = nightZombie
+      ? this.add.sprite(x, y, `zombie-${zombieType}-idle`).setOrigin(0.5, 0.75).setDepth(y)
+      : this.add.sprite(x, y, id).setOrigin(0.5, 56 / 64).setDepth(y);
+    if (nightZombie) sprite.setScale(zombieType === "brute" ? 1.16 : zombieType === "crawler" ? 0.9 : 1);
+    sprite.play(nightZombie ? `zombie-${zombieType}-idle-down` : `${id}-idle-down`);
     const hp = /bear|golem|yeti|lurker/.test(id) ? 5 : /rabbit|crow|lizard/.test(id) ? 1 : 3;
-    this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp: nightZombie ? 4 : hp, home: new Phaser.Math.Vector2(x, y), dead: false, nightZombie });
+    const zombieHp = zombieType === "brute" ? 9 : zombieType === "armored" ? 7 : zombieType === "mutated" ? 6 : 4;
+    this.beasts.push({ id, sprite, dir: "down", mode: "idle", until: 0, vx: 0, vy: 0, hp: nightZombie ? zombieHp : hp, home: new Phaser.Math.Vector2(x, y), dead: false, nightZombie, zombieType });
   }
 
   private updateBeast(b: Beast, dt: number, time: number) {
@@ -688,7 +694,12 @@ export class WorldScene extends Phaser.Scene {
     if (b.vx || b.vy) {
       if (!this.move(s, b.vx * dt, b.vy * dt, kind === "spirit")) b.until = 0;
     }
-    s.play(`${b.id}-${b.mode}-${b.dir}`, true);
+    if (b.zombieType) {
+      if (!b.hitUntil || time >= b.hitUntil) {
+        const anim = b.mode === "interact" ? "attack" : b.mode === "run" ? "run" : b.mode === "walk" ? "walk" : "idle";
+        s.play(`zombie-${b.zombieType}-${anim}-${b.dir}`, true);
+      }
+    } else s.play(`${b.id}-${b.mode}-${b.dir}`, true);
   }
 
   private hurtBeast(b: Beast, h: Hero) {
@@ -696,9 +707,18 @@ export class WorldScene extends Phaser.Scene {
     this.burst("hit-spark", s.x, s.y - 16, 1e5);
     s.setTintFill(0xffffff);
     this.time.delayedCall(90, () => s.clearTint());
-    if (--b.hp > 0) return;
+    if (--b.hp > 0) {
+      if (b.zombieType) {
+        b.hitUntil = this.time.now + 340;
+        s.play(`zombie-${b.zombieType}-hit-${b.dir}`, true);
+      }
+      return;
+    }
     b.dead = true;
-    this.tweens.add({ targets: s, alpha: 0, y: s.y + 4, duration: 500 });
+    if (b.zombieType) {
+      s.play(`zombie-${b.zombieType}-death-${b.dir}`);
+      this.tweens.add({ targets: s, alpha: 0, y: s.y + 5, delay: 650, duration: 450 });
+    } else this.tweens.add({ targets: s, alpha: 0, y: s.y + 4, duration: 500 });
     this.give(h, DROPS[b.id] ?? "bone", 1);
     this.burst("collect-sparkle", s.x, s.y - 14, 1e5);
     this.time.delayedCall(25000, () => {

@@ -9,10 +9,12 @@ import itemsJson from "../../assets/metadata/items.json";
 import effectsJson from "../../assets/metadata/effects.json";
 import uiJson from "../../assets/metadata/ui.json";
 import validationJson from "../../assets/metadata/validation-report.json";
+import zombieManifestJson from "../../assets/zombie-pack/WILDLAST_ZOMBIES/documentation/manifest.json";
 
 const pngs = import.meta.glob<string>("/assets/**/*.png", { eager: true, query: "?url", import: "default" });
 const jsons = import.meta.glob<unknown>("/assets/**/*.json", { eager: true, import: "default" });
 const texts = import.meta.glob<string>("/assets/*.md", { eager: true, query: "?raw", import: "default" });
+const zombieSheets = import.meta.glob<string>("/assets/zombie-pack/WILDLAST_ZOMBIES/zombies/**/*.png", { eager: true, query: "?url", import: "default" });
 
 export type Box = { x: number; y: number; w: number; h: number };
 export type Point = { x: number; y: number };
@@ -42,6 +44,12 @@ export const items = itemsJson as unknown as Record<string, { name: string; cate
 export const effects = effectsJson as unknown as Record<string, Effect>;
 export const uiPieces = uiJson as unknown as Record<string, { file: string; width: number; height: number }>;
 export const validation = validationJson;
+const zombieManifest = zombieManifestJson as {
+  frame: { frameWidth: number; frameHeight: number };
+  origin: { x: number; y: number };
+  directions: string[];
+  zombies: Record<string, { animations: Record<string, { frames: number; frameRate: number; loop: boolean }> }>;
+};
 
 export const BIOMES = [
   { id: "greenwood", name: "Greenwood" },
@@ -64,13 +72,16 @@ export const packFiles = () => [
 let cache: Promise<Map<string, HTMLImageElement>> | null = null;
 export function loadImages() {
   cache ??= Promise.all(
-    manifest.textures.map(
-      (t) =>
+    [
+      ...manifest.textures.map((t) => [t.file, url(t.file)] as [string, string]),
+      ...Object.entries(zombieSheets).map(([path, src]) => [path.slice("/assets/".length), src] as [string, string]),
+    ].map(
+      ([file, src]) =>
         new Promise<[string, HTMLImageElement]>((resolve, reject) => {
           const img = new Image();
-          img.onload = () => resolve([t.file, img]);
-          img.onerror = () => reject(new Error(`Failed to load ${t.file}`));
-          img.src = url(t.file);
+          img.onload = () => resolve([file, img]);
+          img.onerror = () => reject(new Error(`Failed to load ${file}`));
+          img.src = src;
         }),
     ),
   ).then((entries) => new Map(entries));
@@ -86,4 +97,32 @@ export function registerPack(scene: Phaser.Scene, images: Map<string, HTMLImageE
     else scene.textures.addSpriteSheet(t.key, img, { frameWidth: t.frameWidth!, frameHeight: t.frameHeight! });
   }
   for (const a of animationsJson.anims) if (!scene.anims.exists(a.key)) scene.anims.create(a);
+
+  // Register the generated, four-direction zombie sprite sheets.
+  for (const [path] of Object.entries(zombieSheets)) {
+    const relative = path.slice("/assets/zombie-pack/WILDLAST_ZOMBIES/zombies/".length);
+    if (relative.includes("/")) continue;
+    const [id, file] = relative.split("/");
+    if (!id || !file?.endsWith(".png")) continue;
+    const anim = file.slice(0, -4);
+    const key = `zombie-${id}-${anim}`;
+    const img = images.get(path.slice("/assets/".length));
+    if (!img || scene.textures.exists(key)) continue;
+    scene.textures.addSpriteSheet(key, img, zombieManifest.frame);
+    const info = zombieManifest.zombies[id]?.animations[anim];
+    if (info) {
+      zombieManifest.directions.forEach((dir, row) => {
+        const animKey = `zombie-${id}-${anim}-${dir}`;
+        if (scene.anims.exists(animKey)) return;
+        scene.anims.create({
+          key: animKey,
+          frames: scene.anims.generateFrameNumbers(key, { start: row * info.frames, end: (row + 1) * info.frames - 1 }),
+          frameRate: info.frameRate,
+          repeat: info.loop ? -1 : 0,
+        });
+      });
+    } else if (anim === "turn" && !scene.anims.exists(`zombie-${id}-turn-spin`)) {
+      scene.anims.create({ key: `zombie-${id}-turn-spin`, frames: scene.anims.generateFrameNumbers(key, { start: 0, end: 7 }), frameRate: 12, repeat: -1 });
+    }
+  }
 }

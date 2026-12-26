@@ -11,7 +11,8 @@ import uiJson from "../../assets/metadata/ui.json";
 import validationJson from "../../assets/metadata/validation-report.json";
 
 const pngs = import.meta.glob<string>("/assets/**/*.png", { eager: true, query: "?url", import: "default" });
-const jsons = import.meta.glob<unknown>("/assets/**/*.json", { eager: true, import: "default" });
+// Exclude bundled tool/source directories that may contain JSONC tsconfig files.
+const jsons = import.meta.glob<unknown>(["/assets/**/*.json", "!/assets/pack/**"], { eager: true, import: "default" });
 const texts = import.meta.glob<string>("/assets/*.md", { eager: true, query: "?raw", import: "default" });
 const zombieSheets = import.meta.glob<string>("/assets/zombie-pack/WILDLAST_ZOMBIES/zombies/**/*.png", { eager: true, query: "?url", import: "default" });
 

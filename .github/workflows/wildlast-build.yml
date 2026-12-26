@@ -1,0 +1,81 @@
+name: WILDLAST build and publish
+on:
+  push:
+    branches: [wildlast]
+    paths:
+      - "KIWAMI/wildlast/**"
+      - ".github/workflows/wildlast-build.yml"
+  pull_request:
+    paths:
+      - "KIWAMI/wildlast/**"
+      - ".github/workflows/wildlast-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: KIWAMI/wildlast
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import survival asset pack from main branch
+        working-directory: .
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          git show FETCH_HEAD:KIWAMI/assets/wildlast-survival-asset-pack.zip > /tmp/wildlast-survival-asset-pack.zip
+          mkdir -p KIWAMI/wildlast/assets/survival-pack /tmp/wildlast-survival-pack
+          unzip -q /tmp/wildlast-survival-asset-pack.zip -d /tmp/wildlast-survival-pack
+          test -d /tmp/wildlast-survival-pack/WILDLAST_SURVIVAL_PACK
+          cp -a /tmp/wildlast-survival-pack/WILDLAST_SURVIVAL_PACK/. KIWAMI/wildlast/assets/survival-pack/
+          test -f KIWAMI/wildlast/assets/survival-pack/documentation/manifest.json
+          png_count=$(find KIWAMI/wildlast/assets/survival-pack -type f -iname '*.png' | wc -l)
+          echo "Imported survival pack PNG files: $png_count"
+          test "$png_count" -gt 100
+      - name: Generate and import animated zombie sprite sheets
+        working-directory: .
+        run: |
+          git show FETCH_HEAD:KIWAMI/assets/animated-zombie-sprite-pack.zip > /tmp/animated-zombie-sprite-pack.zip
+          unzip -p /tmp/animated-zombie-sprite-pack.zip src/assets/packData.ts > /tmp/zombie-packData.ts
+          node -e 'const fs=require("fs"); const s=fs.readFileSync("/tmp/zombie-packData.ts","utf8"); const m=s.match(/export default "([A-Za-z0-9+/=]+)"/); if(!m) throw Error("Generated sprite ZIP data missing"); fs.writeFileSync("/tmp/wildlast-zombies.zip",Buffer.from(m[1],"base64"));'
+          mkdir -p KIWAMI/wildlast/assets/zombie-pack
+          unzip -oq /tmp/wildlast-zombies.zip 'WILDLAST_ZOMBIES/zombies/*/*.png' 'WILDLAST_ZOMBIES/documentation/manifest.json' 'WILDLAST_ZOMBIES/effects/*.png' 'WILDLAST_ZOMBIES/documentation/animation-guide.json' -d KIWAMI/wildlast/assets/zombie-pack
+          test -f KIWAMI/wildlast/assets/zombie-pack/WILDLAST_ZOMBIES/zombies/walker/idle.png
+          test -f KIWAMI/wildlast/assets/zombie-pack/WILDLAST_ZOMBIES/documentation/manifest.json
+          sheet_count=$(find KIWAMI/wildlast/assets/zombie-pack -type f -iname '*.png' | wc -l)
+          echo "Imported generated zombie sprite/effect sheets: $sheet_count"
+          test "$sheet_count" -ge 50
+      - name: Verify source art and metadata are present
+        run: |
+          test -f assets/metadata/manifest.json
+          test -f assets/metadata/animations.json
+          test -d assets/biomes
+          test -d assets/survival-pack
+          test -d assets/zombie-pack
+          echo "WILDLAST source art, survival pack, and zombie pack are present."
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Publish compiled game into the KIWAMI main website
+        if: github.event_name != 'pull_request'
+        working-directory: .
+        run: |
+          git clone --depth 1 --branch main "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" site
+          mkdir -p site/KIWAMI/wildlast
+          cp -a KIWAMI/wildlast/dist/. site/KIWAMI/wildlast/
+          git -C site config user.name "github-actions[bot]"
+          git -C site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C site add KIWAMI/wildlast
+          if git -C site diff --cached --quiet; then
+            echo "Compiled WILDLAST is already current."
+          else
+            git -C site commit -m "Publish compiled WILDLAST game"
+            git -C site push origin HEAD:main
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

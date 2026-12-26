@@ -1,4 +1,4 @@
-name: Sync WILDLAST asset pack to game branch
+name: Sync WILDLAST asset packs to game branch
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/sync-wildlast-assets.yml"
       - "KIWAMI/wildlast/assets/pack/**"
+      - "KIWAMI/assets/animated-zombie-sprite-pack.zip"
   workflow_dispatch:
 
 permissions:
@@ -19,18 +20,56 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Copy extracted pack into wildlast branch
+      - name: Prepare zombie sprite pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wildlast-zombie-import
+          git archive origin/main KIWAMI/assets/animated-zombie-sprite-pack.zip 2>/dev/null | tar -xO > /tmp/wildlast-zombie-pack.zip || true
+          if [ -s /tmp/wildlast-zombie-pack.zip ]; then
+            python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+          archive = Path("/tmp/wildlast-zombie-pack.zip")
+          target = Path("/tmp/wildlast-zombie-import").resolve()
+          with ZipFile(archive) as z:
+              for info in z.infolist():
+                  name = info.filename.replace("\\", "/")
+                  dest = (target / name).resolve()
+                  if dest != target and target not in dest.parents:
+                      raise SystemExit(f"Unsafe archive path: {info.filename}")
+              z.extractall(target)
+          manifests = list(target.rglob("manifest.json"))
+          manifest = next((p for p in manifests if p.parent.name == "documentation" and p.parent.parent.name == "WILDLAST_ZOMBIES"), None)
+          if manifest:
+              source = manifest.parent.parent
+              dest = Path("/tmp/wildlast-zombie-import/WILDLAST_ZOMBIES")
+              if source.resolve() != dest.resolve():
+                  shutil.copytree(source, dest, dirs_exist_ok=True)
+              print(f"Prepared zombie pack from {source}")
+          else:
+              raise SystemExit("Zombie ZIP did not contain WILDLAST_ZOMBIES/documentation/manifest.json")
+          PY
+          else
+            echo "Zombie ZIP not present on main; preserving any existing game-branch zombie pack."
+          fi
+      - name: Copy extracted packs into wildlast branch
         shell: bash
         run: |
           set -euo pipefail
           git fetch origin main wildlast
-          git checkout wildlast
+          git checkout -B wildlast origin/wildlast
           mkdir -p KIWAMI/wildlast/assets
           git archive origin/main KIWAMI/wildlast/assets/pack | tar -x
-          git add KIWAMI/wildlast/assets/pack
+          if [ -d /tmp/wildlast-zombie-import/WILDLAST_ZOMBIES ]; then
+            mkdir -p KIWAMI/wildlast/assets/zombie-pack
+            cp -a /tmp/wildlast-zombie-import/WILDLAST_ZOMBIES KIWAMI/wildlast/assets/zombie-pack/
+          fi
+          git add KIWAMI/wildlast/assets/pack KIWAMI/wildlast/assets/zombie-pack
           if git diff --cached --quiet; then
-            echo "Asset pack already synchronized."
+            echo "Asset packs already synchronized."
           else
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Sync WILDLAST extracted asset pack"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Sync WILDLAST survival and zombie sprite packs"
             git push origin wildlast
           fi

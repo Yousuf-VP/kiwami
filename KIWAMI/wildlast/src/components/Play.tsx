@@ -94,11 +94,12 @@ export default function Play() {
   }, [biome, started]);
 
   useEffect(() => scene.current?.setNight(night), [night]);
+  useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
   useEffect(() => scene.current?.setSelectedItem(selectedItem), [selectedItem, started]);
 
   const touch = (player: number, action: Parameters<WorldScene["press"]>[0], label: string) => (
     <button
-      className={cn("h-8 w-8 touch-none select-none rounded-full border bg-stone-950/90 text-xs font-black shadow-[0_0_10px_#d69e3540] active:scale-95", action === "attack" ? "border-red-300/80 text-red-100 active:bg-red-300 active:text-stone-900" : "border-amber-200 text-amber-100 active:bg-amber-300 active:text-stone-900") }
+      className={cn("h-8 w-8 touch-none select-none rounded-full bg-stone-950/65 text-xs font-black shadow-[0_0_8px_#d69e3530] active:scale-95", action === "attack" ? "text-red-100 active:bg-red-300 active:text-stone-900" : "text-amber-100 active:bg-amber-300 active:text-stone-900") }
       onPointerDown={(e) => { e.preventDefault(); revealTouchControls(); e.currentTarget.setPointerCapture(e.pointerId); scene.current?.pressForPlayer(player, action, true); }}
       onPointerUp={() => scene.current?.pressForPlayer(player, action, false)}
       onPointerLeave={() => scene.current?.pressForPlayer(player, action, false)}
@@ -215,18 +216,18 @@ export default function Play() {
           {selectedItem && <button onClick={() => setSelectedItem(null)} className="shrink-0 rounded-lg border border-red-300/40 px-2 text-[10px] text-red-200">✕</button>}
         </div>
 
-        {(isTouchDevice || touchControlsVisible) && (
-          <div className="pointer-events-none absolute inset-0 z-[100000]">
+        {isTouchDevice && (
+          <div className={cn("pointer-events-none absolute inset-0 z-[100000] transition-opacity duration-700", touchControlsVisible ? "opacity-100" : "opacity-0")}>
             {hud.players.map((player, i) => {
-              const pos = ["left-3 top-14", "right-3 top-14", "left-3 bottom-3", "right-3 bottom-3"][i];
+              const pos = ["left-0 top-0", "right-0 top-0", "left-0 bottom-0", "right-0 bottom-0"][i];
               const stick = sticks[i];
-              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 rounded-xl border border-amber-200/20 bg-stone-950/35 p-1 backdrop-blur-[2px]", pos, i % 2 === 1 && "flex-row-reverse")}>
-                <div className="relative h-[84px] w-[84px] shrink-0 touch-none rounded-full border border-amber-200/45 bg-stone-900/45 shadow-[inset_0_0_14px_#0008] sm:h-[92px] sm:w-[92px]"
+              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 bg-transparent p-2", pos, i % 2 === 1 && "flex-row-reverse")}>
+                <div className="relative h-[76px] w-[76px] shrink-0 touch-none rounded-full bg-stone-900/20 sm:h-[84px] sm:w-[84px]"
                   onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
                   onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
                   onLostPointerCapture={e => resetStick(i,e)}>
-                  <div className="pointer-events-none absolute inset-[27%] rounded-full border border-white/15" />
-                  <div className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 rounded-full border border-amber-100/70 bg-amber-300/35 shadow-[0_0_10px_#e5b84a55]"
+                  <div className="pointer-events-none absolute inset-[27%] rounded-full bg-white/10" />
+                  <div className="pointer-events-none absolute left-1/2 top-1/2 h-7 w-7 rounded-full bg-amber-300/55 shadow-[0_0_10px_#e5b84a55]"
                     style={{ transform: `translate(calc(-50% + ${stick.x*22}px), calc(-50% + ${stick.y*22}px))` }} />
                   <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-[7px] font-black text-amber-100/70">P{i+1}</span>
                 </div>

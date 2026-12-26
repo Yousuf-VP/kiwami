@@ -144,7 +144,7 @@ export class WorldScene extends Phaser.Scene {
         this.placementOutline = this.add.rectangle(0, 0, 30, 22).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
       }
     }
-    this.say(item ? `${items[item]?.name ?? item} selected. Tap ACTION to use/place.` : "No item selected.");
+    this.say(item ? `${items[item]?.name ?? item} selected. Use the movement controls to approach an object.` : "No item selected.");
   }
 
   /** Independent touch joysticks feed each player's own movement input. */
@@ -368,7 +368,7 @@ export class WorldScene extends Phaser.Scene {
         h.dir = this.face(resource.x - s.x, resource.y - s.y);
         h.state = "gather";
         s.play(`${h.id}-gather-${h.dir}`);
-        this.say(resource.def.drops === "wood" ? "Chopping wood… automatically." : `Mining / gathering ${items[resource.def.drops]?.name ?? resource.def.drops}… hold ACTION.`);
+        this.say(resource.def.drops === "wood" ? "Chopping wood… automatically." : `Mining / gathering ${items[resource.def.drops]?.name ?? resource.def.drops}… automatically.`);
         return;
       }
       h.state = "interact";
@@ -541,7 +541,7 @@ export class WorldScene extends Phaser.Scene {
       h.node = node; h.dir = this.face(node.x - h.sprite.x, node.y - h.sprite.y); h.state = "gather";
       this.held.add(CONTROLS[0].gather);
       h.sprite.play(`${h.id}-gather-${h.dir}`);
-      this.say(`${items[id].name} used. Keep tapping ACTION to gather.`);
+      this.say(`${items[id].name} used. Gathering automatically.`);
       return;
     }
     if (id === "plank" || id === "torch" || id === "rope" || id === "fence") {

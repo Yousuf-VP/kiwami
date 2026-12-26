@@ -10,6 +10,7 @@ export const CRAFT_RECIPES = [
   { id: "axe", name: "Stone Axe", result: "axe", amount: 1, cost: { wood: 2, stone: 2 }, detail: "A useful tool for gathering." },
   { id: "pickaxe", name: "Pickaxe", result: "pickaxe", amount: 1, cost: { wood: 2, stone: 3 }, detail: "A sturdy tool for mining." },
   { id: "health-draught", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
+  { id: "fence", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
 ] as const;
 export type SceneOptions = {
   biome: BiomeId; heroes: string[]; night: boolean; preview?: boolean;
@@ -146,9 +147,13 @@ export class WorldScene extends Phaser.Scene {
 
   setJoystick(x: number, y: number) { this.joystick = { x: Phaser.Math.Clamp(x, -1, 1), y: Phaser.Math.Clamp(y, -1, 1) }; }
 
-  press(action: keyof (typeof CONTROLS)[number], on: boolean) {
-    const code = CONTROLS[0][action];
-    if (on) { this.pressed.add(code); this.held.add(code); } else this.held.delete(code);
+  press(action: keyof (typeof CONTROLS)[number], on: boolean) { this.pressForPlayer(0, action, on); }
+
+  pressForPlayer(player: number, action: keyof (typeof CONTROLS)[number], on: boolean) {
+    const code = CONTROLS[player]?.[action];
+    if (!code) return;
+    if (on) { if (!this.held.has(code)) this.pressed.add(code); this.held.add(code); }
+    else this.held.delete(code);
   }
 
   // ---------- world ----------
@@ -501,7 +506,7 @@ export class WorldScene extends Phaser.Scene {
       this.say(`${items[id].name} used. Keep tapping ACTION to gather.`);
       return;
     }
-    if (id === "plank" || id === "torch" || id === "rope") {
+    if (id === "plank" || id === "torch" || id === "rope" || id === "fence") {
       const [vx, vy] = VEC[h.dir];
       const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
@@ -509,13 +514,24 @@ export class WorldScene extends Phaser.Scene {
         this.say("That spot is blocked. Move to an open space."); return;
       }
       const key = "items-atlas";
-      if (!this.textures.exists(key)) { this.say("Item artwork is not ready."); return; }
-      const placed = this.add.image(x, y, key, id).setDisplaySize(id === "plank" ? 26 : id === "rope" ? 22 : 22, id === "plank" ? 16 : id === "rope" ? 14 : 24).setDepth(y + 1);
-      const solid = id === "rope" ? null : new Phaser.Geom.Rectangle(x - 11, y - 7, 22, 14);
-      const obj: Obj = { group: "placed", id: `placed-${id}`, def: { atlas: key, width: 24, height: 24, anchor: { x: 12, y: 12 }, collision: solid ? { x: -11, y: -7, w: 22, h: 14 } : null, interact: null }, x, y, img: placed, solid, hits: 0 };
+      let placed: Obj["img"];
+      let solid: Phaser.Geom.Rectangle | null;
+      if (id === "fence") {
+        const art = this.add.graphics().setDepth(y + 1);
+        art.fillStyle(0x70451f, 1); art.fillRect(x - 15, y - 9, 5, 20); art.fillRect(x + 10, y - 9, 5, 20);
+        art.fillStyle(0xb98243, 1); art.fillRect(x - 13, y - 7, 26, 4); art.fillRect(x - 13, y + 1, 26, 4);
+        art.lineStyle(1, 0xe0b875, 0.9); art.strokeRect(x - 13, y - 7, 26, 4); art.strokeRect(x - 13, y + 1, 26, 4);
+        placed = art as unknown as Phaser.GameObjects.Image;
+        solid = new Phaser.Geom.Rectangle(x - 15, y - 9, 30, 20);
+      } else {
+        if (!this.textures.exists(key)) { this.say("Item artwork is not ready."); return; }
+        placed = this.add.image(x, y, key, id).setDisplaySize(id === "plank" ? 26 : id === "rope" ? 22 : 22, id === "plank" ? 16 : id === "rope" ? 14 : 24).setDepth(y + 1);
+        solid = id === "rope" ? null : new Phaser.Geom.Rectangle(x - 11, y - 7, 22, 14);
+      }
+      const obj: Obj = { group: "placed", id: `placed-${id}`, def: { atlas: key, width: 30, height: 24, anchor: { x: 15, y: 12 }, collision: solid ? { x: -15, y: -9, w: 30, h: 20 } : null, interact: null }, x, y, img: placed, solid, hits: 0 };
       this.objs.push(obj); if (solid) this.bucket(obj);
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
-      this.say(`${items[id].name} placed!`);
+      this.say(`${id === "fence" ? "Wooden fence" : items[id].name} placed!`);
       this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down" })), message: this.message });
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;

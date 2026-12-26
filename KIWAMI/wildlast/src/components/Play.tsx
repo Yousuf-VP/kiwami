@@ -27,7 +27,6 @@ export default function Play() {
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const heroes = ["rowan", "brenna", "kael", "mira"]; // Four-character party; P1 is the mobile lead.
   const [night, setNight] = useState(false);
-  const [autoAttack, setAutoAttack] = useState(true);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
@@ -95,22 +94,8 @@ export default function Play() {
   }, [biome, started]);
 
   useEffect(() => scene.current?.setNight(night), [night]);
-  useEffect(() => scene.current?.setAutoAttack(autoAttack), [autoAttack, started]);
   useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
   useEffect(() => scene.current?.setSelectedItem(selectedItem), [selectedItem, started]);
-
-  const touch = (player: number, action: Parameters<WorldScene["press"]>[0], label: string) => (
-    <button
-      className={cn("h-7 w-7 touch-none select-none rounded-full bg-stone-950/55 text-[10px] font-black shadow-[0_0_6px_#d69e3525] active:scale-95", action === "attack" ? "text-red-100 active:bg-red-300 active:text-stone-900" : "text-amber-100 active:bg-amber-300 active:text-stone-900") }
-      onPointerDown={(e) => { e.preventDefault(); revealTouchControls(); e.currentTarget.setPointerCapture(e.pointerId); scene.current?.pressForPlayer(player, action, true); }}
-      onPointerUp={() => scene.current?.pressForPlayer(player, action, false)}
-      onPointerLeave={() => scene.current?.pressForPlayer(player, action, false)}
-      onPointerCancel={() => scene.current?.pressForPlayer(player, action, false)}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {label}
-    </button>
-  );
 
   if (!started) {
     const BIOMES: { id: BiomeId; name: string; detail: string }[] = [
@@ -182,7 +167,6 @@ export default function Play() {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">
         <div className="absolute right-2 top-2 z-[100001] flex gap-2">
-          <button onClick={() => setAutoAttack((v) => !v)} className={cn("rounded border px-3 py-1 text-xs font-black", autoAttack ? "border-emerald-300/70 bg-emerald-950/85 text-emerald-200" : "border-stone-500 bg-stone-950/85 text-stone-300")}>AUTO {autoAttack ? "ON" : "OFF"}</button>
           <button onClick={() => setCraftOpen((v) => !v)} className="rounded border border-amber-200/60 bg-stone-950/85 px-3 py-1 text-xs font-bold text-amber-100">CRAFT</button>
           <button onClick={() => { setCraftOpen(false); setStarted(false); }} className="rounded border border-amber-200/60 bg-stone-950/80 px-3 py-1 text-xs font-bold text-amber-100">MENU</button>
         </div>
@@ -248,8 +232,8 @@ export default function Play() {
             {hud.players.map((player, i) => {
               const pos = ["left-0 top-0", "right-0 top-0", "left-0 bottom-0", "right-0 bottom-0"][i];
               const stick = sticks[i];
-              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 bg-transparent p-0", pos, i % 2 === 1 && "flex-row-reverse")}>
-                <div className="relative h-[76px] w-[76px] shrink-0 touch-none rounded-full bg-stone-900/25 sm:h-[80px] sm:w-[80px]"
+              return <section key={player.id} className={cn("pointer-events-auto absolute flex items-center gap-1 bg-transparent p-0", pos)}>
+                <div className="relative h-[84px] w-[84px] shrink-0 touch-none rounded-full bg-stone-900/20 sm:h-[88px] sm:w-[88px]"
                   onPointerDown={e => beginMove(i,e)} onPointerMove={e => moveStick(i,e)}
                   onPointerUp={e => resetStick(i,e)} onPointerCancel={e => resetStick(i,e)}
                   onLostPointerCapture={e => resetStick(i,e)}>
@@ -258,7 +242,7 @@ export default function Play() {
                     style={{ transform: `translate(calc(-50% + ${stick.x*17}px), calc(-50% + ${stick.y*17}px))` }} />
                   <span className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[6px] font-black text-amber-100/70">P{i+1}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-0.5">{touch(i,"interact","✋")}{touch(i,"gather","⛏")}{touch(i,"run","➤")}{touch(i,"attack","⚔")}</div>
+
               </section>;
             })}
           </div>

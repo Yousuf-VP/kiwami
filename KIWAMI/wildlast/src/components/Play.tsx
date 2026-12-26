@@ -29,22 +29,32 @@ export default function Play() {
   const [night, setNight] = useState(false);
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
-  const [stick, setStick] = useState({ x: 0, y: 0 });
+  const [stick, setStick] = useState({ active: false, x: 0, y: 0, left: 0, top: 0 });
 
   const moveStick = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const dx = e.clientX - (rect.left + rect.width / 2);
     const dy = e.clientY - (rect.top + rect.height / 2);
-    const radius = rect.width * 0.34;
+    const radius = 48;
     const length = Math.hypot(dx, dy);
     const scale = length > radius ? radius / length : 1;
     const x = (dx * scale) / radius, y = (dy * scale) / radius;
-    setStick({ x, y });
+    setStick((v) => ({ ...v, x, y }));
     scene.current?.setJoystick(x, y);
   };
 
+  const beginMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" || e.clientX > window.innerWidth * 0.68) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const left = e.clientX - rect.left, top = e.clientY - rect.top;
+    setStick({ active: true, x: 0, y: 0, left, top });
+    scene.current?.setJoystick(0, 0);
+  };
+
   const resetStick = () => {
-    setStick({ x: 0, y: 0 });
+    setStick({ active: false, x: 0, y: 0, left: 0, top: 0 });
     scene.current?.setJoystick(0, 0);
   };
 
@@ -192,7 +202,7 @@ export default function Play() {
           </p>
         )}
 
-        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[100000] flex max-w-[92%] -translate-x-1/2 gap-1 overflow-x-auto rounded-xl border border-amber-200/30 bg-stone-950/80 p-1.5 backdrop-blur-sm">
+        <div className="pointer-events-auto absolute bottom-36 left-1/2 z-[100001] flex max-w-[92%] -translate-x-1/2 gap-1 overflow-x-auto rounded-xl border border-amber-200/30 bg-stone-950/80 p-1.5 backdrop-blur-sm">
           {Object.entries(hud.players[0]?.inv ?? {}).filter(([, n]) => n > 0).map(([id, n]) => (
             <button key={id} onClick={() => setSelectedItem(selectedItem === id ? null : id)} className={cn("relative flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[10px]", selectedItem === id ? "border-emerald-300 bg-emerald-300/20 text-emerald-100" : "border-white/10 bg-white/5 text-stone-200")}>
               <img src={url(items[id]?.file ?? "")} alt="" className="h-6 w-6 [image-rendering:pixelated]" />
@@ -202,20 +212,20 @@ export default function Play() {
           {selectedItem && <button onClick={() => setSelectedItem(null)} className="shrink-0 rounded-lg border border-red-300/40 px-2 text-[10px] text-red-200">✕</button>}
         </div>
 
-        <div className="absolute inset-x-3 bottom-4 z-[100000] flex items-end justify-between pointer-coarse:flex">
-          <div
-            className="relative h-24 w-24 touch-none rounded-full border-2 border-amber-200/80 bg-stone-950/65 shadow-[0_0_24px_#d69e3540] sm:h-28 sm:w-28"
-            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); moveStick(e); }}
-            onPointerMove={(e) => { if (e.buttons) moveStick(e); }}
-            onPointerUp={resetStick}
-            onPointerCancel={resetStick}
-          >
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
-          </div>
-          <div className="flex items-end gap-3">
-            <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-amber-100">USE / GATHER</span>{touch("interact", "✋")}</div>
-            <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-red-200">ATTACK</span>{touch("attack", "⚔")}</div>
-          </div>
+        <div
+          className="pointer-events-auto absolute inset-y-0 left-0 z-40 w-[68%] touch-none"
+          onPointerDown={beginMove}
+          onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) moveStick(e); }}
+          onPointerUp={resetStick}
+          onPointerCancel={resetStick}
+        >
+          {stick.active && <div className="pointer-events-none absolute h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-200/70 bg-stone-950/35 shadow-[0_0_24px_#d69e3540]" style={{ left: stick.left, top: stick.top }}>
+            <div className="absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-100 bg-amber-300/80 shadow-md" style={{ transform: `translate(calc(-50% + ${stick.x * 32}px), calc(-50% + ${stick.y * 32}px))` }} />
+          </div>}
+        </div>
+        <div className="pointer-events-auto absolute bottom-4 right-3 z-[100000] flex items-end gap-3">
+          <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-amber-100">HOLD TO GATHER</span>{touch("interact", "✋")}</div>
+          <div className="flex flex-col items-center gap-1"><span className="text-[9px] font-black tracking-[0.18em] text-red-200">ATTACK</span>{touch("attack", "⚔")}</div>
         </div>
       </div>
 

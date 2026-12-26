@@ -771,7 +771,7 @@ export class WorldScene extends Phaser.Scene {
     this.installBiomeWeather(biome);
 
     // Soft radial light used around each hero while the darkness overlay is active.
-    // This source branch is built with the animated zombie pack before publishing.
+    // The main-branch workflow imports the generated zombie sprite sheets before publishing.
     const light = this.make.graphics({ x: 0, y: 0 }, false);
     light.fillStyle(0xffd99a, 0.025).fillCircle(96, 96, 94);
     light.fillStyle(0xffd99a, 0.035).fillCircle(96, 96, 70);

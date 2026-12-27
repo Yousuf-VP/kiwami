@@ -398,7 +398,7 @@ export class WorldScene extends Phaser.Scene {
 
     // Resource gathering requires physical contact: walk right up to the tree/rock.
     if (time >= h.nextAutoAttack) {
-      const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && !this.isMiningNode(o) && this.touchingNode(s.x, s.y, o));
+      const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0) && this.touchingNode(s.x, s.y, o));
       if (node) {
         h.node = node;
         h.dir = this.face(node.x - s.x, node.y - s.y);

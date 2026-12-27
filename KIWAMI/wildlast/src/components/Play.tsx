@@ -211,7 +211,7 @@ export default function Play() {
         {hud.players.length > 0 && <div className="pointer-events-none absolute left-1/2 top-2 z-[100001] -translate-x-1/2 rounded-lg border border-emerald-300/25 bg-stone-950/85 px-3 py-1.5 text-[9px] text-emerald-100 shadow-lg backdrop-blur-sm">
           <span className="mr-2 font-black tracking-widest text-emerald-300">PARTY RESOURCES</span>
           {["wood", "stone", "fiber", "plank", "rope"].map(item => {
-            const total = hud.players.reduce((sum, player) => sum + (player.inv[item] ?? 0), 0);
+            const total = hud.players.reduce((sum, player) => sum + (player.inv[item] ?? 0), hud.storage[item] ?? 0);
             return <span key={item} className="mr-2 whitespace-nowrap">{item.toUpperCase()} <b className="text-white">{total}</b></span>;
           })}
         </div>}

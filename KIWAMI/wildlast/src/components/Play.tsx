@@ -118,7 +118,7 @@ export default function Play() {
             <h1 className="text-6xl font-black leading-[0.82] tracking-[-0.07em] text-white drop-shadow-[0_8px_24px_#000] sm:text-8xl">
               WILD<span className="text-amber-300">LAST</span>
             </h1>
-            <p className="mt-5 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">A living wilderness. Four survivors. Explore, build, and defend your camp from zombie waves.</p>
+            <p className="mt-5 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">A living wilderness. Choose 1–4 survivors. Explore, build, and defend your camp from the undead after dark.</p>
             <div className="mt-7 flex w-full flex-wrap items-center gap-3">
               <button onClick={() => setStarted(true)} className="group flex min-h-14 min-w-[210px] items-center justify-center gap-3 rounded-xl border border-amber-200 bg-gradient-to-b from-amber-200 to-amber-400 px-7 text-sm font-black tracking-[0.2em] text-stone-950 shadow-[0_8px_28px_#d99a3a30] transition hover:brightness-110 active:translate-y-0.5">
                 START SURVIVAL <span className="text-lg transition-transform group-hover:translate-x-1">➜</span>
@@ -132,7 +132,7 @@ export default function Play() {
               <p className="mt-2 text-[9px] text-stone-500">Selected: {playerCount} survivor{playerCount > 1 ? "s" : ""} · Each player has a separate movement zone.</p>
             </div>
             <div className="mt-8 grid w-full max-w-lg grid-cols-3 gap-2">
-              <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">04</b><span className="text-[9px] font-bold tracking-widest text-stone-400">SURVIVORS</span></div>
+              <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">{String(playerCount).padStart(2, "0")}</b><span className="text-[9px] font-bold tracking-widest text-stone-400">SURVIVORS</span></div>
               <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">05</b><span className="text-[9px] font-bold tracking-widest text-stone-400">BIOMES</span></div>
               <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-red-200">∞</b><span className="text-[9px] font-bold tracking-widest text-stone-400">ZOMBIE WAVES</span></div>
             </div>

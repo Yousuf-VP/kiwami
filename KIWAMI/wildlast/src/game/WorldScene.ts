@@ -4,23 +4,23 @@ import { generate, MH, MW, TS, World } from "./world";
 
 export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean; nearBench: boolean; nearStorage: boolean; inventorySlots: number }[]; storage: Record<string, number>; message: string };
 export const CRAFT_RECIPES = [
-  { id: "plank", name: "Wooden Planks", result: "plank", amount: 2, cost: { wood: 3 }, detail: "Cut timber into building planks." },
-  { id: "rope", name: "Rope", result: "rope", amount: 1, cost: { fiber: 2 }, detail: "Twist plant fibers into strong rope." },
-  { id: "torch", name: "Torch", result: "torch", amount: 1, cost: { wood: 2, fiber: 1 }, detail: "A portable light for dark paths." },
-  { id: "axe", name: "Stone Axe", result: "axe", amount: 1, cost: { wood: 2, stone: 2 }, detail: "A useful tool for gathering." },
-  { id: "pickaxe", name: "Pickaxe", result: "pickaxe", amount: 1, cost: { wood: 2, stone: 3 }, detail: "A sturdy tool for mining." },
-  { id: "health-draught", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
-  { id: "fence", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
-  { id: "gate", name: "Wooden Gate", result: "gate-kit", amount: 1, cost: { plank: 6, rope: 2 }, detail: "A working gate that can be opened and closed." },
-  { id: "storage", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, "iron-ore": 2 }, detail: "A reusable storage container for the camp." },
-  { id: "stone-wall", name: "Stone Wall", result: "stone-wall-kit", amount: 1, cost: { stone: 6, plank: 2 }, detail: "A solid defensive wall segment." },
-  { id: "tent", name: "Field Shelter", result: "tent-kit", amount: 1, cost: { plank: 6, cloth: 4, rope: 4 }, detail: "A small outpost shelter from the survival pack." },
-  { id: "watchtower", name: "Watchtower", result: "watchtower-kit", amount: 1, cost: { plank: 12, stone: 8, rope: 4 }, detail: "An elevated camp lookout structure." },
-  { id: "well", name: "Water Well", result: "well-kit", amount: 1, cost: { stone: 10, plank: 4 }, detail: "A useful landmark for a permanent camp." },
-  { id: "banner", name: "Camp Banner", result: "banner-kit", amount: 1, cost: { cloth: 2, wood: 3 }, detail: "Mark the party camp with a banner." },
+  { id: "plank", category: "materials", name: "Wooden Planks", result: "plank", amount: 2, cost: { wood: 3 }, detail: "Cut timber into building planks." },
+  { id: "rope", category: "materials", name: "Rope", result: "rope", amount: 1, cost: { fiber: 2 }, detail: "Twist plant fibers into strong rope." },
+  { id: "torch", category: "utility", name: "Torch", result: "torch", amount: 1, cost: { wood: 2, fiber: 1 }, detail: "A portable light for dark paths." },
+  { id: "axe", category: "tools", name: "Stone Axe", result: "axe", amount: 1, cost: { wood: 2, stone: 2 }, detail: "A useful tool for gathering." },
+  { id: "pickaxe", category: "tools", name: "Pickaxe", result: "pickaxe", amount: 1, cost: { wood: 2, stone: 3 }, detail: "A sturdy tool for mining." },
+  { id: "health-draught", category: "utility", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
+  { id: "fence", category: "defense", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
+  { id: "gate", category: "defense", name: "Wooden Gate", result: "gate-kit", amount: 1, cost: { plank: 6, rope: 2 }, detail: "A working gate that can be opened and closed." },
+  { id: "storage", category: "utility", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, "iron-ore": 2 }, detail: "A reusable storage container for the camp." },
+  { id: "stone-wall", category: "defense", name: "Stone Wall", result: "stone-wall-kit", amount: 1, cost: { stone: 6, plank: 2 }, detail: "A solid defensive wall segment." },
+  { id: "tent", category: "shelter", name: "Field Shelter", result: "tent-kit", amount: 1, cost: { plank: 6, cloth: 4, rope: 4 }, detail: "A small outpost shelter from the survival pack." },
+  { id: "watchtower", category: "shelter", name: "Watchtower", result: "watchtower-kit", amount: 1, cost: { plank: 12, stone: 8, rope: 4 }, detail: "An elevated camp lookout structure." },
+  { id: "well", category: "utility", name: "Water Well", result: "well-kit", amount: 1, cost: { stone: 10, plank: 4 }, detail: "A useful landmark for a permanent camp." },
+  { id: "banner", category: "shelter", name: "Camp Banner", result: "banner-kit", amount: 1, cost: { cloth: 2, wood: 3 }, detail: "Mark the party camp with a banner." },
 ] as const;
 export type SceneOptions = {
-  biome: BiomeId; heroes: string[]; preview?: boolean; profileId?: string;
+  biome: BiomeId; heroes: string[]; preview?: boolean; startMode?: "new" | "load"; profileId?: string;
   images: Map<string, HTMLImageElement>; onHud: (h: Hud) => void;
 };
 
@@ -86,6 +86,7 @@ export class WorldScene extends Phaser.Scene {
   private worldSeed = 0;
   private saveAt = 0;
   private saveKey = "";
+  private savePointerKey = "";
   private legacySaveKey = "";
   private storage: Record<string, number> = {};
   private storageArea!: Phaser.Geom.Rectangle;
@@ -104,10 +105,32 @@ export class WorldScene extends Phaser.Scene {
   create() {
     const { biome, images } = this.opts;
     registerPack(this, images);
-    this.legacySaveKey = `wildlast-save-v3-${biome}`;
-    this.saveKey = this.opts.profileId ? `wildlast-save-v4-${this.opts.profileId}-${biome}` : this.legacySaveKey;
-    let storedSeed = 0;
-    try { const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? localStorage.getItem(this.legacySaveKey) ?? "null"); storedSeed = Number(saved?.seed) || 0; } catch { /* start a fresh world if save data is invalid */ }
+    const owner = this.opts.profileId ?? "guest";
+    this.savePointerKey = "wildlast-active-v1-" + owner + "-" + biome;
+    this.legacySaveKey = this.opts.profileId ? "wildlast-save-v4-" + this.opts.profileId + "-" + biome : "wildlast-save-v3-" + biome;
+    let savedWorld: any = null;
+    if (this.opts.preview) {
+      this.saveKey = "";
+    } else if (this.opts.startMode === "load") {
+      let worldId = "";
+      try { worldId = localStorage.getItem(this.savePointerKey) ?? ""; } catch { /* storage unavailable */ }
+      if (!worldId) worldId = "legacy-" + Date.now().toString(36);
+      this.saveKey = "wildlast-save-v5-" + owner + "-" + biome + "-" + worldId;
+      try { savedWorld = JSON.parse(localStorage.getItem(this.saveKey) ?? localStorage.getItem(this.legacySaveKey) ?? "null"); } catch { savedWorld = null; }
+      if (!savedWorld || !Number(savedWorld.seed)) {
+        const fallbackId = "recovered-" + Date.now().toString(36);
+        this.saveKey = "wildlast-save-v5-" + owner + "-" + biome + "-" + fallbackId;
+        savedWorld = null;
+        try { localStorage.setItem(this.savePointerKey, fallbackId); } catch { /* storage unavailable */ }
+      } else {
+        try { localStorage.setItem(this.savePointerKey, worldId); } catch { /* storage unavailable */ }
+      }
+    } else {
+      const worldId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+      this.saveKey = "wildlast-save-v5-" + owner + "-" + biome + "-" + worldId;
+      try { localStorage.setItem(this.savePointerKey, worldId); } catch { /* storage unavailable */ }
+    }
+    const storedSeed = this.opts.startMode === "load" ? Number(savedWorld?.seed) || 0 : 0;
     this.worldSeed = storedSeed || Math.floor(Math.random() * 0x7fffffff);
     this.world = generate(biome, this.worldSeed);
     this.buildTiles();
@@ -185,7 +208,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.heroes.length || !this.saveKey) return;
     try {
       localStorage.setItem(this.saveKey, JSON.stringify({
-        version: 4, seed: this.worldSeed, zombieWave: this.zombieWave, storage: this.storage,
+        version: 5, seed: this.worldSeed, zombieWave: this.zombieWave, storage: this.storage,
         heroes: this.heroes.map(h => ({ id: h.id, x: h.sprite.x, y: h.sprite.y, hp: h.hp, inv: h.inv })),
         depleted: this.objs.filter(o => o.gone && !o.placed).map(o => `${o.id}:${o.x}:${o.y}`),
         placed: this.objs.filter(o => o.placed).map(o => ({ id: o.id, x: o.x, y: o.y })),
@@ -649,6 +672,7 @@ export class WorldScene extends Phaser.Scene {
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${structureId.replace(/-/g, " ")} placed from the survival asset pack.`);
       this.publishHud();
+      this.saveGame();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }
@@ -679,6 +703,7 @@ export class WorldScene extends Phaser.Scene {
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${id === "fence" ? "Wooden fence" : items[id].name} placed!`);
       this.publishHud();
+      this.saveGame();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }
@@ -698,17 +723,24 @@ export class WorldScene extends Phaser.Scene {
     if (!hero || !this.isNearCraftBench(hero)) return;
     const recipe = CRAFT_RECIPES.find((entry) => entry.id === recipeId);
     if (!hero || !recipe) return;
-    const missing = Object.entries(recipe.cost).filter(([item, amount]) => (hero.inv[item] ?? 0) < amount);
+    const missing = Object.entries(recipe.cost).filter(([item, amount]) => (hero.inv[item] ?? 0) + (this.storage[item] ?? 0) < amount);
     if (missing.length) {
-      this.say("Not enough materials. Gather the missing resources first.");
+      this.say("Missing materials: " + missing.map(([item, amount]) => item.replace(/-/g, " ") + " ×" + (amount - (hero.inv[item] ?? 0) - (this.storage[item] ?? 0))).join(", ") + ".");
       return;
     }
+    // Crafting draws from the active survivor first, then the shared camp chest.
     for (const [item, amount] of Object.entries(recipe.cost)) {
-      hero.inv[item] = (hero.inv[item] ?? 0) - amount;
+      const personal = Math.min(hero.inv[item] ?? 0, amount);
+      const fromChest = amount - personal;
+      hero.inv[item] = (hero.inv[item] ?? 0) - personal;
+      this.storage[item] = (this.storage[item] ?? 0) - fromChest;
       if (hero.inv[item] <= 0) delete hero.inv[item];
+      if (this.storage[item] <= 0) delete this.storage[item];
     }
-    this.storage[recipe.result] = (this.storage[recipe.result] ?? 0) + recipe.amount;
-    this.say(`Crafted ${recipe.name} ×${recipe.amount} and sent it to the shared chest.`);
+    const inventoryHasRoom = this.canCarry(hero, recipe.result);
+    if (inventoryHasRoom) hero.inv[recipe.result] = (hero.inv[recipe.result] ?? 0) + recipe.amount;
+    else this.storage[recipe.result] = (this.storage[recipe.result] ?? 0) + recipe.amount;
+    this.say("Crafted " + recipe.name + " ×" + recipe.amount + ". " + (inventoryHasRoom ? "Added to inventory." : "Inventory full: stored in camp chest."));
     this.publishHud();
     this.saveGame();
   }

@@ -155,6 +155,13 @@ export class WorldScene extends Phaser.Scene {
       for (const o of this.objs) if (depleted.has(`${o.id}:${o.x}:${o.y}`)) {
         o.gone = true; o.img.setVisible(false); o.canopy?.setVisible(false);
       }
+      for (const state of saved.openStates ?? []) {
+        const o = this.objs.find(entry => entry.x === state.x && entry.y === state.y && ["gate-closed", "gate-open", "chest-closed", "chest-open"].includes(entry.id));
+        if (!o || !["gate-open", "chest-open"].includes(state.id)) continue;
+        o.id = state.id;
+        (o.img as Phaser.GameObjects.Image).setFrame(state.id);
+        if (state.id === "gate-open") o.solid = null;
+      }
       this.say("Saved world restored.");
     } catch { this.say("A fresh world was created because the previous save was unreadable."); }
   }
@@ -167,6 +174,7 @@ export class WorldScene extends Phaser.Scene {
         heroes: this.heroes.map(h => ({ id: h.id, x: h.sprite.x, y: h.sprite.y, hp: h.hp, inv: h.inv })),
         depleted: this.objs.filter(o => o.gone && !o.placed).map(o => `${o.id}:${o.x}:${o.y}`),
         placed: this.objs.filter(o => o.placed).map(o => ({ id: o.id, x: o.x, y: o.y })),
+        openStates: this.objs.filter(o => ["gate-open", "chest-open"].includes(o.id)).map(o => ({ id: o.id, x: o.x, y: o.y })),
       }));
     } catch { /* storage can be unavailable or full; gameplay continues */ }
   }

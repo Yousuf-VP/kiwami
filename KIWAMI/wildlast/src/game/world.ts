@@ -3,8 +3,9 @@ import { BiomeId, creatures, propGroups } from "./pack";
 
 export const TS = 32;
 export const REGION = 48;
-export const MW = REGION * 3;
-export const MH = REGION * 3;
+export const WORLD_REGIONS = 5;
+export const MW = REGION * WORLD_REGIONS;
+export const MH = REGION * WORLD_REGIONS;
 
 export type Placed = { group: string; id: string; x: number; y: number; kind: "prop" | "tree" | "tuft" };
 export type World = {
@@ -17,9 +18,11 @@ export type World = {
 };
 
 const BIOME_GRID: BiomeId[] = [
-  "frostpeak", "greenwood", "forgotten-kingdom",
-  "sunken-sands", "greenwood", "hollow-marsh",
-  "sunken-sands", "forgotten-kingdom", "hollow-marsh",
+  "frostpeak", "greenwood", "forgotten-kingdom", "hollow-marsh", "frostpeak",
+  "sunken-sands", "greenwood", "hollow-marsh", "sunken-sands", "forgotten-kingdom",
+  "frostpeak", "forgotten-kingdom", "greenwood", "hollow-marsh", "sunken-sands",
+  "sunken-sands", "hollow-marsh", "forgotten-kingdom", "frostpeak", "greenwood",
+  "forgotten-kingdom", "sunken-sands", "hollow-marsh", "greenwood", "frostpeak",
 ];
 
 const mulberry = (seed: number) => () => {
@@ -34,8 +37,9 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
   // Keep every biome represented by swapping region assignments, not replacing one.
   const biomeGrid = [...BIOME_GRID];
   const selectedRegion = biomeGrid.indexOf(startingBiome);
-  if (selectedRegion >= 0 && selectedRegion !== 4) {
-    [biomeGrid[4], biomeGrid[selectedRegion]] = [biomeGrid[selectedRegion], biomeGrid[4]];
+  const centerRegion = Math.floor(WORLD_REGIONS / 2) * WORLD_REGIONS + Math.floor(WORLD_REGIONS / 2);
+  if (selectedRegion >= 0 && selectedRegion !== centerRegion) {
+    [biomeGrid[centerRegion], biomeGrid[selectedRegion]] = [biomeGrid[selectedRegion], biomeGrid[centerRegion]];
   }
   const rand = mulberry(seed);
   const noiseGrid = Array.from({ length: 4096 }, () => rand());
@@ -50,13 +54,13 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
   const biomeAt = (x:number,y:number):BiomeId => {
     const wx = x + (noise(x + 510, y + 170, 18) - 0.5) * 13;
     const wy = y + (noise(x + 190, y + 630, 18) - 0.5) * 13;
-    const bx = Math.max(0, Math.min(2, Math.floor(wx / REGION)));
-    const by = Math.max(0, Math.min(2, Math.floor(wy / REGION)));
+    const bx = Math.max(0, Math.min(WORLD_REGIONS - 1, Math.floor(wx / REGION)));
+    const by = Math.max(0, Math.min(WORLD_REGIONS - 1, Math.floor(wy / REGION)));
     const base = biomeGrid[by * 3 + bx];
     const band = 7; // transition width in tiles on either side of a region edge
     const candidates: { biome: BiomeId; influence: number; salt: number }[] = [];
     const localX = wx - bx * REGION, localY = wy - by * REGION;
-    if (bx < 2 && REGION - localX < band) {
+    if (bx < WORLD_REGIONS - 1 && REGION - localX < band) {
       const d = REGION - localX;
       const field = noise(x + 1100, y + 2100, 5);
       candidates.push({ biome: biomeGrid[by * 3 + bx + 1], influence: (1 - d / band) * 0.72, salt: field });
@@ -66,7 +70,7 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
       const field = noise(x + 3100, y + 4100, 5);
       candidates.push({ biome: biomeGrid[by * 3 + bx - 1], influence: (1 - d / band) * 0.72, salt: field });
     }
-    if (by < 2 && REGION - localY < band) {
+    if (by < WORLD_REGIONS - 1 && REGION - localY < band) {
       const d = REGION - localY;
       const field = noise(x + 5100, y + 6100, 5);
       candidates.push({ biome: biomeGrid[(by + 1) * 3 + bx], influence: (1 - d / band) * 0.72, salt: field });
@@ -158,7 +162,7 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
     if(Math.hypot(x-start.x,y-start.y)<145) return false;
     return !taken.some(t=>Math.hypot(t.x-x,t.y-y)<t.r+r);
   };
-  for(let rz=0;rz<3;rz++) for(let rx=0;rx<3;rx++){
+  for(let rz=0;rz<WORLD_REGIONS;rz++) for(let rx=0;rx<WORLD_REGIONS;rx++){
     const biome=biomeGrid[rz*3+rx], entries=Object.entries(propGroups[biome]??{});
     const pick=(test:(id:string,p:(typeof entries)[number][1])=>boolean)=>entries.filter(([id,p])=>test(id,p)).map(([id])=>id);
     const scatter=(count:number,ids:string[],radius:number,kind:Placed["kind"]="prop")=>{

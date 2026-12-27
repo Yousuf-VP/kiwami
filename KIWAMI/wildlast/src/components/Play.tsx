@@ -24,7 +24,7 @@ export default function Play() {
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
   const [playerCount, setPlayerCount] = useState(1);
-  const heroes = ["rowan", "brenna", "kael", "mira"].slice(0, playerCount); // Each selected survivor gets an independent control quadrant.
+  const heroes = HEROES.slice(0, playerCount); // Each selected survivor gets an independent control quadrant.
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));

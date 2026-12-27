@@ -14,6 +14,10 @@ export const CRAFT_RECIPES = [
   { id: "gate", name: "Wooden Gate", result: "gate-kit", amount: 1, cost: { plank: 6, rope: 2 }, detail: "A working gate that can be opened and closed." },
   { id: "storage", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, "iron-ore": 2 }, detail: "A reusable storage container for the camp." },
   { id: "stone-wall", name: "Stone Wall", result: "stone-wall-kit", amount: 1, cost: { stone: 6, plank: 2 }, detail: "A solid defensive wall segment." },
+  { id: "tent", name: "Field Shelter", result: "tent-kit", amount: 1, cost: { plank: 6, cloth: 4, rope: 4 }, detail: "A small outpost shelter from the survival pack." },
+  { id: "watchtower", name: "Watchtower", result: "watchtower-kit", amount: 1, cost: { plank: 12, stone: 8, rope: 4 }, detail: "An elevated camp lookout structure." },
+  { id: "well", name: "Water Well", result: "well-kit", amount: 1, cost: { stone: 10, plank: 4 }, detail: "A useful landmark for a permanent camp." },
+  { id: "banner", name: "Camp Banner", result: "banner-kit", amount: 1, cost: { cloth: 2, wood: 3 }, detail: "Mark the party camp with a banner." },
 ] as const;
 export type SceneOptions = {
   biome: BiomeId; heroes: string[]; preview?: boolean;
@@ -208,7 +212,7 @@ export class WorldScene extends Phaser.Scene {
     this.selectedItem = item;
     this.placementGhost?.destroy(); this.placementGhost = undefined;
     this.placementOutline?.destroy(); this.placementOutline = undefined;
-    if (item === "plank" || item === "torch" || item === "rope" || item === "fence" || item === "gate-kit" || item === "storage-kit" || item === "stone-wall-kit") {
+    if (item === "plank" || item === "torch" || item === "rope" || item === "fence" || item === "gate-kit" || item === "storage-kit" || item === "stone-wall-kit" || item === "tent-kit" || item === "watchtower-kit" || item === "well-kit" || item === "banner-kit") {
       if (this.textures.exists("items-atlas") && ["plank", "torch", "rope"].includes(item)) {
         this.placementGhost = this.add.image(0, 0, "items-atlas", item).setDisplaySize(item === "rope" ? 22 : 24, item === "rope" ? 14 : 24).setAlpha(0.55).setDepth(1e5);
       }
@@ -624,12 +628,12 @@ export class WorldScene extends Phaser.Scene {
       this.say(`${items[id].name} used. Gathering automatically.`);
       return;
     }
-    if (id === "fence" || id === "gate-kit" || id === "storage-kit" || id === "stone-wall-kit") {
+    if (id === "fence" || id === "gate-kit" || id === "storage-kit" || id === "stone-wall-kit" || id === "tent-kit" || id === "watchtower-kit" || id === "well-kit" || id === "banner-kit") {
       const [vx, vy] = VEC[h.dir];
       const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
       if (this.blocked(x, y) || Math.hypot(x - h.sprite.x, y - h.sprite.y) < 24) { this.say("That spot is blocked. Move to an open space."); return; }
-      const structureId = id === "fence" ? (Math.abs(vx) ? "fence-h" : "fence-v") : id === "gate-kit" ? "gate-closed" : id === "storage-kit" ? "chest-closed" : (Math.abs(vx) ? "wall-stone-h" : "wall-stone-v");
+      const structureId = id === "fence" ? (Math.abs(vx) ? "fence-h" : "fence-v") : id === "gate-kit" ? "gate-closed" : id === "storage-kit" ? "chest-closed" : id === "stone-wall-kit" ? (Math.abs(vx) ? "wall-stone-h" : "wall-stone-v") : ({ "tent-kit": "outpost-tent", "watchtower-kit": "outpost-watchtower", "well-kit": "outpost-well", "banner-kit": "outpost-banner" } as Record<string, string>)[id];
       const placed = this.addObject("structures", structureId, x, y, "prop");
       placed.placed = true;
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];

@@ -212,7 +212,7 @@ export default function Play() {
             <div className="mt-2 border-t border-white/10 pt-2">
               <div className="mb-1 text-[8px] font-black tracking-widest text-stone-400">PLACE CRAFTED STRUCTURES</div>
               <div className="flex flex-wrap gap-1">
-                {Object.entries(player.inv).filter(([item, count]) => count > 0 && ["fence", "gate-kit", "storage-kit", "stone-wall-kit", "torch", "plank"].includes(item)).map(([item, count]) =>
+                {Object.entries(player.inv).filter(([item, count]) => count > 0 && ["fence", "gate-kit", "storage-kit", "stone-wall-kit", "tent-kit", "watchtower-kit", "well-kit", "banner-kit", "torch", "plank"].includes(item)).map(([item, count]) =>
                   <button key={item} onClick={() => scene.current?.setSelectedItem(item)} className="rounded border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-[8px] text-emerald-100">
                     {item.replaceAll("-", " ")} ×{count}
                   </button>

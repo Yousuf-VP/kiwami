@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { BiomeId, characters, creatures, items, propGroups, Prop, registerPack } from "./pack";
 import { generate, MH, MW, TS, World } from "./world";
 
-export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean; nearBench: boolean }[]; message: string };
+export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean; nearBench: boolean; nearStorage: boolean; inventorySlots: number }[]; storage: Record<string, number>; message: string };
 export const CRAFT_RECIPES = [
   { id: "plank", name: "Wooden Planks", result: "plank", amount: 2, cost: { wood: 3 }, detail: "Cut timber into building planks." },
   { id: "rope", name: "Rope", result: "rope", amount: 1, cost: { fiber: 2 }, detail: "Twist plant fibers into strong rope." },
@@ -20,7 +20,7 @@ export const CRAFT_RECIPES = [
   { id: "banner", name: "Camp Banner", result: "banner-kit", amount: 1, cost: { cloth: 2, wood: 3 }, detail: "Mark the party camp with a banner." },
 ] as const;
 export type SceneOptions = {
-  biome: BiomeId; heroes: string[]; preview?: boolean;
+  biome: BiomeId; heroes: string[]; preview?: boolean; profileId?: string;
   images: Map<string, HTMLImageElement>; onHud: (h: Hud) => void;
 };
 
@@ -42,7 +42,7 @@ const DROPS: Record<string, string> = {
 type Obj = {
   group: string; id: string; def: Prop; x: number; y: number;
   img: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite; canopy?: Phaser.GameObjects.Image;
-  solid: Phaser.Geom.Rectangle | null; hits: number; gone?: boolean; placed?: boolean;
+  solid: Phaser.Geom.Rectangle | null; hits: number; gone?: boolean; placed?: boolean; depletedImage?: Phaser.GameObjects.Image;
 };
 type Hero = {
   id: string; sprite: Phaser.GameObjects.Sprite; marker: Phaser.GameObjects.Image; dir: Dir; hp: number; vx: number; vy: number;
@@ -86,6 +86,10 @@ export class WorldScene extends Phaser.Scene {
   private worldSeed = 0;
   private saveAt = 0;
   private saveKey = "";
+  private legacySaveKey = "";
+  private storage: Record<string, number> = {};
+  private storageArea!: Phaser.Geom.Rectangle;
+  private storageChest?: Obj;
   private craftBenchArea!: Phaser.Geom.Rectangle;
   private autoAttack = true;
   private selectedItem: string | null = null;
@@ -100,15 +104,17 @@ export class WorldScene extends Phaser.Scene {
   create() {
     const { biome, images } = this.opts;
     registerPack(this, images);
-    this.saveKey = `wildlast-save-v3-${biome}`;
+    this.legacySaveKey = `wildlast-save-v3-${biome}`;
+    this.saveKey = this.opts.profileId ? `wildlast-save-v4-${this.opts.profileId}-${biome}` : this.legacySaveKey;
     let storedSeed = 0;
-    try { const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? "null"); storedSeed = Number(saved?.seed) || 0; } catch { /* start a fresh world if save data is invalid */ }
+    try { const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? localStorage.getItem(this.legacySaveKey) ?? "null"); storedSeed = Number(saved?.seed) || 0; } catch { /* start a fresh world if save data is invalid */ }
     this.worldSeed = storedSeed || Math.floor(Math.random() * 0x7fffffff);
     this.world = generate(biome, this.worldSeed);
     this.buildTiles();
     this.world.props.forEach((p) => this.addObject(p.group, p.id, p.x, p.y, p.kind));
     if (!this.opts.preview) {
       this.placeSpawnCraftBench();
+      this.placeSpawnStorageChest();
       this.opts.heroes.forEach((id, i) => this.addHero(id, i));
       this.loadGame();
     }
@@ -140,15 +146,18 @@ export class WorldScene extends Phaser.Scene {
 
   private loadGame() {
     try {
-      const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? "null");
+      const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? localStorage.getItem(this.legacySaveKey) ?? "null");
       if (!saved || saved.seed !== this.worldSeed) return;
       this.zombieWave = Number(saved.zombieWave) || 0;
+      this.storage = saved.storage && typeof saved.storage === "object" ? saved.storage : {};
       (saved.heroes ?? []).forEach((entry: any, i: number) => {
         const h = this.heroes[i];
         if (!h || h.id !== entry.id) return;
         if (Number.isFinite(entry.x) && Number.isFinite(entry.y) && !this.blocked(entry.x, entry.y)) h.sprite.setPosition(entry.x, entry.y);
         h.hp = Phaser.Math.Clamp(Number(entry.hp) || 5, 1, 5);
-        h.inv = entry.inv && typeof entry.inv === "object" ? entry.inv : {};
+        const oldItems = Object.entries(entry.inv && typeof entry.inv === "object" ? entry.inv as Record<string, number> : {});
+        h.inv = Object.fromEntries(oldItems.slice(0, 3));
+        for (const [item, amount] of oldItems.slice(3)) this.storage[item] = (this.storage[item] ?? 0) + Number(amount || 0);
       });
       for (const entry of saved.placed ?? []) {
         if (!entry || !propGroups.structures?.[entry.id] || !Number.isFinite(entry.x) || !Number.isFinite(entry.y)) continue;
@@ -158,6 +167,8 @@ export class WorldScene extends Phaser.Scene {
       const depleted = new Set<string>(saved.depleted ?? []);
       for (const o of this.objs) if (depleted.has(`${o.id}:${o.x}:${o.y}`)) {
         o.gone = true; o.img.setVisible(false); o.canopy?.setVisible(false);
+        const rock = this.isMiningNode(o);
+        o.depletedImage = this.add.image(o.x, o.y, "resources-atlas", rock ? "node-depleted-rock" : "node-depleted-plant").setOrigin(0.5, 0.82).setDepth(o.y - 2);
       }
       for (const state of saved.openStates ?? []) {
         const o = this.objs.find(entry => entry.x === state.x && entry.y === state.y && ["gate-closed", "gate-open", "chest-closed", "chest-open"].includes(entry.id));
@@ -174,7 +185,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.heroes.length || !this.saveKey) return;
     try {
       localStorage.setItem(this.saveKey, JSON.stringify({
-        version: 3, seed: this.worldSeed, zombieWave: this.zombieWave,
+        version: 4, seed: this.worldSeed, zombieWave: this.zombieWave, storage: this.storage,
         heroes: this.heroes.map(h => ({ id: h.id, x: h.sprite.x, y: h.sprite.y, hp: h.hp, inv: h.inv })),
         depleted: this.objs.filter(o => o.gone && !o.placed).map(o => `${o.id}:${o.x}:${o.y}`),
         placed: this.objs.filter(o => o.placed).map(o => ({ id: o.id, x: o.x, y: o.y })),
@@ -389,7 +400,12 @@ export class WorldScene extends Phaser.Scene {
 
     // Resource gathering requires physical contact: walk right up to the tree/rock.
     if (time >= h.nextAutoAttack) {
-      const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && this.touchingNode(s.x, s.y, o));
+      const mineral = this.nearest(s.x, s.y, 58, (o) => this.isMiningNode(o) && this.touchingNode(s.x, s.y, o));
+      if (mineral && (h.inv.pickaxe ?? 0) <= 0) {
+        this.say("Mineral deposit found. Withdraw a pickaxe from the starting chest to mine it.");
+        h.nextAutoAttack = time + 1600;
+      }
+      const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0) && this.touchingNode(s.x, s.y, o));
       if (node) {
         h.node = node;
         h.dir = this.face(node.x - s.x, node.y - s.y);
@@ -422,7 +438,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (this.pressed.has(keys.gather)) {
-      const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops);
+      const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0));
       if (node) {
         h.node = node;
         h.dir = this.face(node.x - s.x, node.y - s.y);
@@ -501,10 +517,12 @@ export class WorldScene extends Phaser.Scene {
       const kind = /wood|log/.test(drop + n.id) ? "wood-chips" : /herb|berr|fiber/.test(drop) ? "leaf-burst" : "stone-shards";
       this.burst(kind, n.x, n.y - 12, n.y + 1);
       this.tweens.add({ targets: [n.img, n.canopy].filter(Boolean), x: n.x + 2, duration: 40, yoyo: true, repeat: 1 });
-      if (++n.hits >= 3) {
-        this.give(h, drop, 2);
-        this.burst("collect-sparkle", n.x, n.y - 16, 1e5);
-        this.deplete(n);
+      const requiredHits = this.isMiningNode(n) ? 4 : 3;
+      if (++n.hits >= requiredHits) {
+        if (this.give(h, drop, 2)) {
+          this.burst("collect-sparkle", n.x, n.y - 16, 1e5);
+          this.deplete(n);
+        } else n.hits = 0;
       }
     }
     if (key.includes("-attack-") && frame === 3) {
@@ -557,27 +575,19 @@ export class WorldScene extends Phaser.Scene {
     n.gone = true;
     n.img.setVisible(false);
     n.canopy?.setVisible(false);
-    const rock = /stone|iron|copper|gold|coal|crystal|rock/.test(n.id);
-    const left = this.add.image(n.x, n.y, "resources-atlas", rock ? "node-depleted-rock" : "node-depleted-plant").setOrigin(0.5, 0.82).setDepth(n.y - 2);
-    this.time.delayedCall(20000, () => {
-      left.destroy();
-      n.gone = false; n.hits = 0;
-      n.img.setVisible(true);
-      n.canopy?.setVisible(true);
-    });
+    const rock = this.isMiningNode(n);
+    n.depletedImage = this.add.image(n.x, n.y, "resources-atlas", rock ? "node-depleted-rock" : "node-depleted-plant").setOrigin(0.5, 0.82).setDepth(n.y - 2);
+    this.saveGame();
   }
 
   private interact(h: Hero) {
     const s = h.sprite;
     const o = this.nearest(s.x, s.y, 52, (o) => !!o.def.interact && !o.def.drops);
     if (!o) return this.say("Nothing to interact with.");
-    if (o.id === "chest-closed") {
+    if (o.id === "chest-closed" || o.id === "chest-open") {
       o.id = "chest-open";
       (o.img as Phaser.GameObjects.Image).setFrame("chest-open");
-      this.give(h, "coin", 5);
-      this.give(h, "potion-health", 1);
-      this.burst("collect-sparkle", o.x, o.y - 14, 1e5);
-      this.say("Chest opened: 5 coins and a health draught.");
+      this.say("Shared storage opened.");
     } else if (o.id.startsWith("gate")) {
       const open = o.id === "gate-closed";
       o.id = open ? "gate-open" : "gate-closed";
@@ -619,7 +629,7 @@ export class WorldScene extends Phaser.Scene {
     if (id === "axe" || id === "pickaxe") {
       const node = this.nearest(h.sprite.x, h.sprite.y, 44, (o) => {
         if (!o.def.drops) return false;
-        return id === "axe" ? /tree|log|stump/.test(o.id) : /rock|boulder|ore|crystal/.test(o.id);
+        return id === "axe" ? /tree|log|stump|node-wood/.test(o.id) : this.isMiningNode(o);
       });
       if (!node) { this.say(id === "axe" ? "Move near a tree to use the axe." : "Move near a rock to use the pickaxe."); return; }
       h.node = node; h.dir = this.face(node.x - h.sprite.x, node.y - h.sprite.y); h.state = "gather";
@@ -638,7 +648,7 @@ export class WorldScene extends Phaser.Scene {
       placed.placed = true;
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${structureId.replace(/-/g, " ")} placed from the survival asset pack.`);
-      this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });
+      this.publishHud();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }
@@ -668,7 +678,7 @@ export class WorldScene extends Phaser.Scene {
       this.objs.push(obj); if (solid) this.bucket(obj);
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${id === "fence" ? "Wooden fence" : items[id].name} placed!`);
-      this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });
+      this.publishHud();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }
@@ -676,7 +686,7 @@ export class WorldScene extends Phaser.Scene {
       h.hp = 5; h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.burst("heal-rise", h.sprite.x, h.sprite.y - 20, 1e5);
       this.say("Health restored!");
-      this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });
+      this.publishHud();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }
@@ -697,16 +707,47 @@ export class WorldScene extends Phaser.Scene {
       hero.inv[item] = (hero.inv[item] ?? 0) - amount;
       if (hero.inv[item] <= 0) delete hero.inv[item];
     }
-    this.give(hero, recipe.result, recipe.amount);
-    this.say(`Crafted ${recipe.name} ×${recipe.amount}!`);
-    this.opts.onHud({
-      players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down", nearBench: this.isNearCraftBench(h) })),
-      message: this.message,
-    });
+    this.storage[recipe.result] = (this.storage[recipe.result] ?? 0) + recipe.amount;
+    this.say(`Crafted ${recipe.name} ×${recipe.amount} and sent it to the shared chest.`);
+    this.publishHud();
+    this.saveGame();
   }
 
   private give(h: Hero, item: string, n: number) {
+    if (!(item in h.inv) && Object.keys(h.inv).length >= 3) {
+      this.say("Inventory full: only 3 different item types fit. Store something in the chest first.");
+      return false;
+    }
     h.inv[item] = (h.inv[item] ?? 0) + n;
+    return true;
+  }
+
+  private publishHud(message = this.message) {
+    this.opts.onHud({
+      players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down", nearBench: this.isNearCraftBench(h), nearStorage: this.isNearStorage(h), inventorySlots: Object.keys(h.inv).length })),
+      storage: { ...this.storage }, message,
+    });
+  }
+
+  private canCarry(h: Hero, item: string) { return item in h.inv || Object.keys(h.inv).length < 3; }
+
+  deposit(playerIndex: number, item: string, amount: number) {
+    const h = this.heroes[playerIndex]; if (!h || !this.isNearStorage(h)) return;
+    const have = h.inv[item] ?? 0, move = Math.min(have, Math.max(0, Math.floor(amount)));
+    if (!move) return;
+    this.storage[item] = (this.storage[item] ?? 0) + move;
+    h.inv[item] = have - move; if (h.inv[item] <= 0) delete h.inv[item];
+    this.say(`Stored ${item.replace(/-/g, " ")} ×${move}.`); this.publishHud(); this.saveGame();
+  }
+
+  withdraw(playerIndex: number, item: string, amount: number) {
+    const h = this.heroes[playerIndex]; if (!h || !this.isNearStorage(h)) return;
+    const have = this.storage[item] ?? 0, move = Math.min(have, Math.max(0, Math.floor(amount)));
+    if (!move) return;
+    if (!this.canCarry(h, item)) { this.say("Inventory full: store one item type before taking something new."); this.publishHud(); return; }
+    h.inv[item] = (h.inv[item] ?? 0) + move;
+    this.storage[item] = have - move; if (this.storage[item] <= 0) delete this.storage[item];
+    this.say(`Took ${item.replace(/-/g, " ")} ×${move}.`); this.publishHud(); this.saveGame();
   }
 
   private say(m: string) {
@@ -726,6 +767,20 @@ export class WorldScene extends Phaser.Scene {
   }
   private isNearCraftBench(h: Hero) {
     return !!this.craftBenchArea && Phaser.Geom.Rectangle.Contains(this.craftBenchArea, h.sprite.x, h.sprite.y);
+  }
+
+  private placeSpawnStorageChest() {
+    const x = this.world.start.x - 168, y = this.world.start.y + 36;
+    this.storageChest = this.addObject("structures", "chest-closed", x, y, "prop");
+    this.storageArea = new Phaser.Geom.Rectangle(x - 54, y - 34, 108, 76);
+  }
+
+  private isNearStorage(h: Hero) {
+    return !!this.storageArea && Phaser.Geom.Rectangle.Contains(this.storageArea, h.sprite.x, h.sprite.y);
+  }
+
+  private isMiningNode(o: Obj) {
+    return /stone|iron-ore|copper-ore|gold-ore|coal|crystal/.test(o.def.drops ?? "") || /node-(stone|iron|copper|gold|coal|crystal)|rock|boulder|ore/.test(o.id);
   }
 
   private addBeast(id: string, x: number, y: number, zombiePackEnemy = false) {
@@ -1037,10 +1092,12 @@ export class WorldScene extends Phaser.Scene {
     }
     if (time > this.hudAt) {
       this.hudAt = time + 120;
-      this.opts.onHud({
-        players: this.heroes.map((h) => ({ id: h.id, hp: h.hp, inv: { ...h.inv }, down: h.state === "down", nearBench: this.isNearCraftBench(h) })),
-        message: time < this.messageUntil ? this.message : "",
-      });
+      if (this.storageChest) {
+        const open = this.heroes.some((h) => this.isNearStorage(h));
+        const frame = open ? "chest-open" : "chest-closed";
+        if (this.storageChest.id !== frame) { this.storageChest.id = frame; (this.storageChest.img as Phaser.GameObjects.Image).setFrame(frame); }
+      }
+      this.publishHud(time < this.messageUntil ? this.message : "");
     }
   }
 }

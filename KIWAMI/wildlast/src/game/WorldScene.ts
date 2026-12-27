@@ -146,7 +146,7 @@ export class WorldScene extends Phaser.Scene {
 
   private loadGame() {
     try {
-      const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? "null");
+      const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? localStorage.getItem(this.legacySaveKey) ?? "null");
       if (!saved || saved.seed !== this.worldSeed) return;
       this.zombieWave = Number(saved.zombieWave) || 0;
       this.storage = saved.storage && typeof saved.storage === "object" ? saved.storage : {};
@@ -398,6 +398,11 @@ export class WorldScene extends Phaser.Scene {
 
     // Resource gathering requires physical contact: walk right up to the tree/rock.
     if (time >= h.nextAutoAttack) {
+      const mineral = this.nearest(s.x, s.y, 58, (o) => this.isMiningNode(o) && this.touchingNode(s.x, s.y, o));
+      if (mineral && (h.inv.pickaxe ?? 0) <= 0) {
+        this.say("Mineral deposit found. Withdraw a pickaxe from the starting chest to mine it.");
+        h.nextAutoAttack = time + 1600;
+      }
       const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0) && this.touchingNode(s.x, s.y, o));
       if (node) {
         h.node = node;

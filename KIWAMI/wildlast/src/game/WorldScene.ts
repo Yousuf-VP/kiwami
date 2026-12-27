@@ -12,7 +12,7 @@ export const CRAFT_RECIPES = [
   { id: "health-draught", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
   { id: "fence", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
   { id: "gate", name: "Wooden Gate", result: "gate-kit", amount: 1, cost: { plank: 6, rope: 2 }, detail: "A working gate that can be opened and closed." },
-  { id: "storage", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, iron-ore: 2 }, detail: "A reusable storage container for the camp." },
+  { id: "storage", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, "iron-ore": 2 }, detail: "A reusable storage container for the camp." },
   { id: "stone-wall", name: "Stone Wall", result: "stone-wall-kit", amount: 1, cost: { stone: 6, plank: 2 }, detail: "A solid defensive wall segment." },
 ] as const;
 export type SceneOptions = {

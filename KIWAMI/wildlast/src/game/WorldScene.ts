@@ -480,27 +480,41 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (this.pressed.has(keys.gather)) {
-      const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0));
+      const nearbyMineral = this.nearest(s.x, s.y, 58, (o) => this.isMiningNode(o));
+      if (nearbyMineral && (h.inv.pickaxe ?? 0) <= 0) {
+        this.say("You need a pickaxe. Craft one at the workbench, then mine this deposit.");
+        return;
+      }
+      const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0) && this.touchingNode(s.x, s.y, o));
       if (node) {
         h.node = node;
         h.dir = this.face(node.x - s.x, node.y - s.y);
         h.state = "gather";
         s.play(`${h.id}-gather-${h.dir}`);
+        this.say(this.isMiningNode(node) ? "Mining started. Each pickaxe strike damages the deposit." : "Gathering resource…");
         return;
       }
-      this.say("Nothing to gather here.");
+      this.say("Move closer to a resource deposit to gather it.");
     }
     if (this.pressed.has(keys.interact)) {
       if (this.selectedItem) { this.useSelected(h); return; }
       // Mobile ACTION is context-sensitive: gather nearby resource nodes first,
       // otherwise use it for chests, gates, campfires and other interactions.
-      const resource = this.nearest(s.x, s.y, 52, (o) => !!o.def.drops);
+      const resource = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops);
       if (resource) {
+        if (this.isMiningNode(resource) && (h.inv.pickaxe ?? 0) <= 0) {
+          this.say("You need a pickaxe to mine stone and ore. Craft one at the workbench first.");
+          return;
+        }
+        if (!this.touchingNode(s.x, s.y, resource)) {
+          this.say("Move closer and stand beside the resource before gathering.");
+          return;
+        }
         h.node = resource;
         h.dir = this.face(resource.x - s.x, resource.y - s.y);
         h.state = "gather";
         s.play(`${h.id}-gather-${h.dir}`);
-        this.say(resource.def.drops === "wood" ? "Chopping wood… automatically." : `Mining / gathering ${items[resource.def.drops]?.name ?? resource.def.drops}… automatically.`);
+        this.say(this.isMiningNode(resource) ? "Mining started · keep striking until the deposit breaks." : resource.def.drops === "wood" ? "Chopping wood…" : `Gathering ${items[resource.def.drops]?.name ?? resource.def.drops}…`);
         return;
       }
       h.state = "interact";
@@ -560,10 +574,14 @@ export class WorldScene extends Phaser.Scene {
       this.burst(kind, n.x, n.y - 12, n.y + 1);
       this.tweens.add({ targets: [n.img, n.canopy].filter(Boolean), x: n.x + 2, duration: 40, yoyo: true, repeat: 1 });
       const requiredHits = this.isMiningNode(n) ? 4 : 3;
-      if (++n.hits >= requiredHits) {
+      const hitCount = ++n.hits;
+      if (this.isMiningNode(n)) this.say(`Mining ${items[drop]?.name ?? drop} · ${Math.min(hitCount, requiredHits)}/${requiredHits} strikes`);
+      if (hitCount >= requiredHits) {
         if (this.give(h, drop, 2)) {
           this.burst("collect-sparkle", n.x, n.y - 16, 1e5);
           this.deplete(n);
+          this.say(`Collected ${items[drop]?.name ?? drop} ×2.`);
+          this.publishHud();
         } else n.hits = 0;
       }
     }
@@ -1110,15 +1128,22 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     for (const b of this.beasts) if (Math.abs(b.sprite.x - cam.midPoint.x) < 700) this.updateBeast(b, dt, time);
 
-    // camera: follow the midpoint, zoom out one whole step when players drift apart
+    // Shared local-co-op camera: smoothly zoom out as survivors spread apart,
+    // then ease back in when they regroup. The full party stays in frame.
     if (this.heroes.length) {
       const xs = this.heroes.map((h) => h.sprite.x), ys = this.heroes.map((h) => h.sprite.y);
-      const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length - 16;
-      let zoom = Math.max(0.78, Math.min(1.25, Math.min(this.scale.width / 700, this.scale.height / 460)));
-      while (zoom > 1 && (Math.max(...xs) - Math.min(...xs) > this.scale.width / zoom - 100 || Math.max(...ys) - Math.min(...ys) > this.scale.height / zoom - 120)) zoom--;
-      cam.setZoom(zoom);
-      const k = 1 - Math.pow(0.001, dt);
-      cam.centerOn(Phaser.Math.Linear(cam.midPoint.x, mx, k), Phaser.Math.Linear(cam.midPoint.y, my, k));
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const mx = (minX + maxX) / 2, my = (minY + maxY) / 2 - 16;
+      const baseZoom = Math.max(0.72, Math.min(1.2, Math.min(this.scale.width / 700, this.scale.height / 460)));
+      const spreadX = maxX - minX, spreadY = maxY - minY;
+      const fitX = (this.scale.width - 112) / Math.max(360, spreadX + 176);
+      const fitY = (this.scale.height - 132) / Math.max(260, spreadY + 196);
+      const targetZoom = Phaser.Math.Clamp(Math.min(baseZoom, fitX, fitY), 0.42, baseZoom);
+      const zoomBlend = 1 - Math.exp(-3.2 * dt);
+      cam.setZoom(Phaser.Math.Linear(cam.zoom, targetZoom, zoomBlend));
+      const followBlend = 1 - Math.exp(-4.5 * dt);
+      cam.centerOn(Phaser.Math.Linear(cam.midPoint.x, mx, followBlend), Phaser.Math.Linear(cam.midPoint.y, my, followBlend));
     }
 
     if (this.placementGhost && this.heroes[0]) {

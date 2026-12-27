@@ -36,6 +36,7 @@ export default function Play() {
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
   const [touchControlsVisible, setTouchControlsVisible] = useState(false);
+  const [fullscreenActive, setFullscreenActive] = useState(false);
   const [isTouchDevice] = useState(() => typeof window !== "undefined" && (navigator.maxTouchPoints > 0 || "ontouchstart" in window));
   const touchHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealTouchControls = () => {
@@ -120,6 +121,20 @@ export default function Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [biome, started, profile?.id, startMode]);
   useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
+  useEffect(() => {
+    const syncFullscreen = () => setFullscreenActive(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      else setHud(current => ({ ...current, message: "Fullscreen is not supported by this browser." }));
+    } catch {
+      setHud(current => ({ ...current, message: "Fullscreen was blocked by the browser. Try the browser menu's full-screen option." }));
+    }
+  };
 
 
 
@@ -204,6 +219,7 @@ export default function Play() {
       <div className="relative min-h-0 flex-1">
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
+        <button onClick={toggleFullscreen} className="pointer-events-auto absolute left-2 top-2 z-[100005] rounded-full border border-amber-300/40 bg-stone-950/90 px-3 py-1.5 text-[9px] font-black tracking-wider text-amber-100 shadow-lg backdrop-blur active:scale-95" aria-label={fullscreenActive ? "Exit fullscreen" : "Enter fullscreen"}>{fullscreenActive ? "↙ EXIT FULLSCREEN" : "⛶ FULLSCREEN"}</button>
         <a href="../account.html" className="pointer-events-auto absolute right-2 top-2 z-[100003] max-w-[38%] truncate rounded-full border border-amber-300/30 bg-stone-950/85 px-3 py-1.5 text-[9px] font-black tracking-wider text-amber-100 shadow-lg backdrop-blur">{profile ? `KIWAMI ID · ${profile.username}` : "CONNECT KIWAMI ID"}</a>
         <div className="pointer-events-none absolute inset-0 z-[100001]">
           {hud.players.map((p, i) => {
@@ -309,6 +325,15 @@ export default function Play() {
               </section>;
             })}
           </div>
+        )}
+        {isTouchDevice && hud.players.length > 0 && (
+          <button
+            className="pointer-events-auto absolute bottom-5 right-5 z-[100006] min-h-14 min-w-20 rounded-xl border border-amber-200/70 bg-stone-950/90 px-4 text-[10px] font-black tracking-[0.16em] text-amber-100 shadow-[0_0_22px_#fbbf2430] backdrop-blur active:scale-95 active:bg-amber-300/20"
+            onPointerDown={e => { e.preventDefault(); e.stopPropagation(); scene.current?.pressForPlayer(0, "interact", true); revealTouchControls(); }}
+            onPointerUp={e => { e.preventDefault(); e.stopPropagation(); scene.current?.pressForPlayer(0, "interact", false); }}
+            onPointerCancel={e => { e.stopPropagation(); scene.current?.pressForPlayer(0, "interact", false); }}
+            onContextMenu={e => e.preventDefault()}
+          >ACTION</button>
         )}
       </div>
 

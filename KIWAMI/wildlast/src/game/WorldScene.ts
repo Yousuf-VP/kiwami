@@ -139,6 +139,10 @@ export class WorldScene extends Phaser.Scene {
       this.placeSpawnCraftBench();
       this.placeSpawnStorageChest();
       this.opts.heroes.forEach((id, i) => this.addHero(id, i));
+      // New worlds start with one basic pickaxe in the shared camp chest.
+      // This avoids the progression deadlock where stone is required to craft
+      // a pickaxe but stone deposits themselves require a pickaxe.
+      if (!savedWorld) this.storage = { pickaxe: 1 };
       this.loadGame();
     }
     this.world.spawns.forEach((s) => this.addBeast(s.id, s.x, s.y));

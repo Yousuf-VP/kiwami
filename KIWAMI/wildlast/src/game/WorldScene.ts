@@ -20,7 +20,7 @@ export const CRAFT_RECIPES = [
   { id: "banner", name: "Camp Banner", result: "banner-kit", amount: 1, cost: { cloth: 2, wood: 3 }, detail: "Mark the party camp with a banner." },
 ] as const;
 export type SceneOptions = {
-  biome: BiomeId; heroes: string[]; preview?: boolean; profileId?: string;
+  biome: BiomeId; heroes: string[]; preview?: boolean; startMode?: "new" | "load"; profileId?: string;
   images: Map<string, HTMLImageElement>; onHud: (h: Hud) => void;
 };
 
@@ -86,6 +86,7 @@ export class WorldScene extends Phaser.Scene {
   private worldSeed = 0;
   private saveAt = 0;
   private saveKey = "";
+  private savePointerKey = "";
   private legacySaveKey = "";
   private storage: Record<string, number> = {};
   private storageArea!: Phaser.Geom.Rectangle;
@@ -104,10 +105,30 @@ export class WorldScene extends Phaser.Scene {
   create() {
     const { biome, images } = this.opts;
     registerPack(this, images);
-    this.legacySaveKey = `wildlast-save-v3-${biome}`;
-    this.saveKey = this.opts.profileId ? `wildlast-save-v4-${this.opts.profileId}-${biome}` : this.legacySaveKey;
-    let storedSeed = 0;
-    try { const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? localStorage.getItem(this.legacySaveKey) ?? "null"); storedSeed = Number(saved?.seed) || 0; } catch { /* start a fresh world if save data is invalid */ }
+    const owner = this.opts.profileId ?? "guest";
+    this.savePointerKey = "wildlast-active-v1-" + owner + "-" + biome;
+    this.legacySaveKey = this.opts.profileId ? "wildlast-save-v4-" + this.opts.profileId + "-" + biome : "wildlast-save-v3-" + biome;
+    let savedWorld: any = null;
+    if (this.opts.startMode === "load") {
+      let worldId = "";
+      try { worldId = localStorage.getItem(this.savePointerKey) ?? ""; } catch { /* storage unavailable */ }
+      if (!worldId) worldId = "legacy-" + Date.now().toString(36);
+      this.saveKey = "wildlast-save-v5-" + owner + "-" + biome + "-" + worldId;
+      try { savedWorld = JSON.parse(localStorage.getItem(this.saveKey) ?? localStorage.getItem(this.legacySaveKey) ?? "null"); } catch { savedWorld = null; }
+      if (!savedWorld || !Number(savedWorld.seed)) {
+        const fallbackId = "recovered-" + Date.now().toString(36);
+        this.saveKey = "wildlast-save-v5-" + owner + "-" + biome + "-" + fallbackId;
+        savedWorld = null;
+        try { localStorage.setItem(this.savePointerKey, fallbackId); } catch { /* storage unavailable */ }
+      } else {
+        try { localStorage.setItem(this.savePointerKey, worldId); } catch { /* storage unavailable */ }
+      }
+    } else {
+      const worldId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+      this.saveKey = "wildlast-save-v5-" + owner + "-" + biome + "-" + worldId;
+      try { localStorage.setItem(this.savePointerKey, worldId); } catch { /* storage unavailable */ }
+    }
+    const storedSeed = this.opts.startMode === "load" ? Number(savedWorld?.seed) || 0 : 0;
     this.worldSeed = storedSeed || Math.floor(Math.random() * 0x7fffffff);
     this.world = generate(biome, this.worldSeed);
     this.buildTiles();
@@ -185,7 +206,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.heroes.length || !this.saveKey) return;
     try {
       localStorage.setItem(this.saveKey, JSON.stringify({
-        version: 4, seed: this.worldSeed, zombieWave: this.zombieWave, storage: this.storage,
+        version: 5, seed: this.worldSeed, zombieWave: this.zombieWave, storage: this.storage,
         heroes: this.heroes.map(h => ({ id: h.id, x: h.sprite.x, y: h.sprite.y, hp: h.hp, inv: h.inv })),
         depleted: this.objs.filter(o => o.gone && !o.placed).map(o => `${o.id}:${o.x}:${o.y}`),
         placed: this.objs.filter(o => o.placed).map(o => ({ id: o.id, x: o.x, y: o.y })),
@@ -698,17 +719,24 @@ export class WorldScene extends Phaser.Scene {
     if (!hero || !this.isNearCraftBench(hero)) return;
     const recipe = CRAFT_RECIPES.find((entry) => entry.id === recipeId);
     if (!hero || !recipe) return;
-    const missing = Object.entries(recipe.cost).filter(([item, amount]) => (hero.inv[item] ?? 0) < amount);
+    const missing = Object.entries(recipe.cost).filter(([item, amount]) => (hero.inv[item] ?? 0) + (this.storage[item] ?? 0) < amount);
     if (missing.length) {
-      this.say("Not enough materials. Gather the missing resources first.");
+      this.say("Missing materials: " + missing.map(([item, amount]) => item.replace(/-/g, " ") + " ×" + (amount - (hero.inv[item] ?? 0) - (this.storage[item] ?? 0))).join(", ") + ".");
       return;
     }
+    // Crafting draws from the active survivor first, then the shared camp chest.
     for (const [item, amount] of Object.entries(recipe.cost)) {
-      hero.inv[item] = (hero.inv[item] ?? 0) - amount;
+      const personal = Math.min(hero.inv[item] ?? 0, amount);
+      const fromChest = amount - personal;
+      hero.inv[item] = (hero.inv[item] ?? 0) - personal;
+      this.storage[item] = (this.storage[item] ?? 0) - fromChest;
       if (hero.inv[item] <= 0) delete hero.inv[item];
+      if (this.storage[item] <= 0) delete this.storage[item];
     }
-    this.storage[recipe.result] = (this.storage[recipe.result] ?? 0) + recipe.amount;
-    this.say(`Crafted ${recipe.name} ×${recipe.amount} and sent it to the shared chest.`);
+    const inventoryHasRoom = this.canCarry(hero, recipe.result);
+    if (inventoryHasRoom) hero.inv[recipe.result] = (hero.inv[recipe.result] ?? 0) + recipe.amount;
+    else this.storage[recipe.result] = (this.storage[recipe.result] ?? 0) + recipe.amount;
+    this.say("Crafted " + recipe.name + " ×" + recipe.amount + ". " + (inventoryHasRoom ? "Added to inventory." : "Inventory full: stored in camp chest."));
     this.publishHud();
     this.saveGame();
   }

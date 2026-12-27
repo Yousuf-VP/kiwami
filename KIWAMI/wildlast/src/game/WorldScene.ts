@@ -679,7 +679,7 @@ export class WorldScene extends Phaser.Scene {
       h.hp = 5; h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.burst("heal-rise", h.sprite.x, h.sprite.y - 20, 1e5);
       this.say("Health restored!");
-      this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });
+      this.publishHud();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }
@@ -703,6 +703,7 @@ export class WorldScene extends Phaser.Scene {
     this.storage[recipe.result] = (this.storage[recipe.result] ?? 0) + recipe.amount;
     this.say(`Crafted ${recipe.name} ×${recipe.amount} and sent it to the shared chest.`);
     this.publishHud();
+    this.saveGame();
   }
 
   private give(h: Hero, item: string, n: number) {

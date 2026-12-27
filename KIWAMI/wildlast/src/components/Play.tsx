@@ -24,10 +24,14 @@ export default function Play() {
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
+  const [startMode, setStartMode] = useState<"new" | "load">("new");
+  const [craftTab, setCraftTab] = useState<"materials" | "tools" | "defense" | "shelter" | "utility">("materials");
   const [playerCount, setPlayerCount] = useState(1);
   const [profile, setProfile] = useState<KiwamiPlayerProfile | null>(null);
   const [profileStatus, setProfileStatus] = useState("CONNECT YOUR KIWAMI ID");
   const heroes = HEROES.slice(0, playerCount); // Each selected survivor gets an independent control quadrant.
+  const saveOwner = profile?.id ?? "guest";
+  const canLoadWorld = (() => { try { return Boolean(localStorage.getItem(`wildlast-active-v1-${saveOwner}-${biome}`) || localStorage.getItem(profile ? `wildlast-save-v4-${profile.id}-${biome}` : `wildlast-save-v3-${biome}`)); } catch { return false; } })();
   const [hud, setHud] = useState<Hud>({ players: [], storage: {}, message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
@@ -96,7 +100,7 @@ export default function Play() {
       .then((images) => {
         if (dead || !host.current) return;
         const el = host.current;
-        const world = new WorldScene({ biome, heroes, preview: !started, profileId: profile?.id, images, onHud: setHud });
+        const world = new WorldScene({ biome, heroes, preview: !started, startMode, profileId: profile?.id, images, onHud: setHud });
         scene.current = world;
         game = new Phaser.Game({
           type: Phaser.AUTO, parent: el, width: el.clientWidth, height: el.clientHeight,
@@ -114,7 +118,7 @@ export default function Play() {
       game?.destroy(true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [biome, started, profile?.id]);
+  }, [biome, started, profile?.id, startMode]);
   useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
 
 
@@ -147,10 +151,14 @@ export default function Play() {
             <h1 className="text-6xl font-black leading-[0.82] tracking-[-0.07em] text-white drop-shadow-[0_8px_24px_#000] sm:text-8xl">
               WILD<span className="text-amber-300">LAST</span>
             </h1>
-            <p className="mt-5 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">A living wilderness. Choose 1–4 survivors. Explore, build, and defend your camp from the undead after dark.</p>
+            <p className="mt-5 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">A living wilderness. Choose 1–4 survivors. Every new world gets its own generated map; Load Game restores your saved world.</p>
+            <p className="mt-2 text-[9px] font-bold tracking-widest text-emerald-200/75">{canLoadWorld ? "SAVE FOUND · YOUR PREVIOUS WORLD IS READY" : "NO SAVE FOUND · CREATE YOUR FIRST WORLD"}</p>
             <div className="mt-7 flex w-full flex-wrap items-center gap-3">
-              <button onClick={() => setStarted(true)} className="group flex min-h-14 min-w-[210px] items-center justify-center gap-3 rounded-xl border border-amber-200 bg-gradient-to-b from-amber-200 to-amber-400 px-7 text-sm font-black tracking-[0.2em] text-stone-950 shadow-[0_8px_28px_#d99a3a30] transition hover:brightness-110 active:translate-y-0.5">
-                START SURVIVAL <span className="text-lg transition-transform group-hover:translate-x-1">➜</span>
+              <button onClick={() => { setStartMode("new"); setStarted(true); }} className="group flex min-h-14 min-w-[210px] items-center justify-center gap-3 rounded-xl border border-amber-200 bg-gradient-to-b from-amber-200 to-amber-400 px-7 text-sm font-black tracking-[0.2em] text-stone-950 shadow-[0_8px_28px_#d99a3a30] transition hover:brightness-110 active:translate-y-0.5">
+                NEW WORLD <span className="text-lg transition-transform group-hover:translate-x-1">✦</span>
+              </button>
+              <button disabled={!canLoadWorld} onClick={() => { setStartMode("load"); setStarted(true); }} className="flex min-h-14 min-w-[180px] items-center justify-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-950/55 px-6 text-sm font-black tracking-[0.16em] text-emerald-100 transition hover:border-emerald-200 hover:bg-emerald-900/60 disabled:cursor-not-allowed disabled:opacity-35">
+                LOAD GAME <span>↗</span>
               </button>
             </div>
             <div className="mt-5 w-full max-w-lg rounded-xl border border-white/10 bg-black/40 p-3">
@@ -238,20 +246,25 @@ export default function Play() {
         ))}
         {hud.players.map((player, i) => player.nearBench && (
           <section key={`craft-${player.id}`} className={cn(
-            "pointer-events-auto absolute z-[100002] w-[min(43vw,190px)] max-h-[42%] overflow-y-auto rounded-lg border border-amber-300/60 bg-stone-950/95 p-2 text-amber-50 shadow-xl backdrop-blur",
+            "pointer-events-auto absolute z-[100002] w-[min(54vw,270px)] max-h-[52%] overflow-y-auto rounded-lg border border-amber-300/60 bg-stone-950/95 p-2.5 text-amber-50 shadow-xl backdrop-blur",
             ["left-2 top-20","right-2 top-20","left-2 bottom-20","right-2 bottom-20"][i]
           )}>
             <div className="mb-2 flex items-center justify-between border-b border-amber-200/20 pb-1">
               <b className="text-[10px] tracking-wider">P{i+1} · CRAFTING</b>
               <span className="text-[8px] text-emerald-300">BENCH NEARBY</span>
             </div>
+            <div className="mb-2 grid grid-cols-3 gap-1 sm:grid-cols-5">
+              {([{id:"materials",label:"MATERIALS"},{id:"tools",label:"TOOLS"},{id:"defense",label:"DEFENSE"},{id:"shelter",label:"SHELTER"},{id:"utility",label:"UTILITY"}] as const).map(tab => <button key={tab.id} onClick={() => setCraftTab(tab.id)} className={cn("rounded border px-1 py-1.5 text-[7px] font-black tracking-wide", craftTab===tab.id ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/[0.03] text-stone-500")}>{tab.label}</button>)}
+            </div>
             <div className="grid gap-1">
-              {CRAFT_RECIPES.map(recipe => {
-                const enough = Object.entries(recipe.cost).every(([item, amount]) => (player.inv[item] ?? 0) >= amount);
+              {CRAFT_RECIPES.filter(recipe => recipe.category === craftTab).map(recipe => {
+                const enough = Object.entries(recipe.cost).every(([item, amount]) => (player.inv[item] ?? 0) + (hud.storage[item] ?? 0) >= amount);
+                const cost = Object.entries(recipe.cost).map(([item, amount]) => item.replace(/-/g," ") + " " + amount).join(" · ");
                 return <button key={recipe.id} disabled={!enough} onClick={() => scene.current?.craft(i, recipe.id)}
-                  className={cn("flex items-center justify-between gap-1 rounded border px-2 py-1 text-left text-[9px]",
+                  className={cn("flex flex-col gap-0.5 rounded border px-2 py-1.5 text-left text-[9px]",
                     enough ? "border-amber-300/30 bg-amber-300/10 text-amber-100 active:bg-amber-300/25" : "border-white/5 bg-white/[0.02] text-stone-500")}>
-                  <span>{recipe.name}</span><span className="shrink-0">{enough ? "MAKE" : "NEED"}</span>
+                  <span className="flex w-full items-center justify-between gap-1"><b>{recipe.name}</b><span className="shrink-0">{enough ? "CRAFT +" : "MISSING"}</span></span>
+                  <span className="text-[7px] text-stone-500">{cost}</span>
                 </button>;
               })}
             </div>

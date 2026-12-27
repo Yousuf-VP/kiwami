@@ -38,7 +38,7 @@ const DROPS: Record<string, string> = {
 type Obj = {
   group: string; id: string; def: Prop; x: number; y: number;
   img: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite; canopy?: Phaser.GameObjects.Image;
-  solid: Phaser.Geom.Rectangle | null; hits: number; gone?: boolean;
+  solid: Phaser.Geom.Rectangle | null; hits: number; gone?: boolean; placed?: boolean;
 };
 type Hero = {
   id: string; sprite: Phaser.GameObjects.Sprite; marker: Phaser.GameObjects.Image; dir: Dir; hp: number; vx: number; vy: number;
@@ -146,6 +146,11 @@ export class WorldScene extends Phaser.Scene {
         h.hp = Phaser.Math.Clamp(Number(entry.hp) || 5, 1, 5);
         h.inv = entry.inv && typeof entry.inv === "object" ? entry.inv : {};
       });
+      for (const entry of saved.placed ?? []) {
+        if (!entry || !propGroups.structures?.[entry.id] || !Number.isFinite(entry.x) || !Number.isFinite(entry.y)) continue;
+        const placed = this.addObject("structures", entry.id, entry.x, entry.y, "prop");
+        placed.placed = true;
+      }
       const depleted = new Set<string>(saved.depleted ?? []);
       for (const o of this.objs) if (depleted.has(`${o.id}:${o.x}:${o.y}`)) {
         o.gone = true; o.img.setVisible(false); o.canopy?.setVisible(false);
@@ -160,7 +165,8 @@ export class WorldScene extends Phaser.Scene {
       localStorage.setItem(this.saveKey, JSON.stringify({
         version: 3, seed: this.worldSeed, zombieWave: this.zombieWave,
         heroes: this.heroes.map(h => ({ id: h.id, x: h.sprite.x, y: h.sprite.y, hp: h.hp, inv: h.inv })),
-        depleted: this.objs.filter(o => o.gone && !o.id.startsWith("placed-")).map(o => `${o.id}:${o.x}:${o.y}`),
+        depleted: this.objs.filter(o => o.gone && !o.placed).map(o => `${o.id}:${o.x}:${o.y}`),
+        placed: this.objs.filter(o => o.placed).map(o => ({ id: o.id, x: o.x, y: o.y })),
       }));
     } catch { /* storage can be unavailable or full; gameplay continues */ }
   }
@@ -616,7 +622,8 @@ export class WorldScene extends Phaser.Scene {
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
       if (this.blocked(x, y) || Math.hypot(x - h.sprite.x, y - h.sprite.y) < 24) { this.say("That spot is blocked. Move to an open space."); return; }
       const structureId = id === "fence" ? (Math.abs(vx) ? "fence-h" : "fence-v") : id === "gate-kit" ? "gate-closed" : id === "storage-kit" ? "chest-closed" : (Math.abs(vx) ? "wall-stone-h" : "wall-stone-v");
-      this.addObject("structures", structureId, x, y, "prop");
+      const placed = this.addObject("structures", structureId, x, y, "prop");
+      placed.placed = true;
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${structureId.replaceAll("-", " ")} placed from the survival asset pack.`);
       this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });

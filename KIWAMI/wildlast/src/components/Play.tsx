@@ -31,7 +31,7 @@ export default function Play() {
   const [profileStatus, setProfileStatus] = useState("CONNECT YOUR KIWAMI ID");
   const heroes = HEROES.slice(0, playerCount); // Each selected survivor gets an independent control quadrant.
   const saveOwner = profile?.id ?? "guest";
-  const canLoadWorld = (() => { try { return Boolean(localStorage.getItem(`wildlast-active-v1-${saveOwner}-${biome}`) || localStorage.getItem(profile ? `wildlast-save-v4-${profile.id}-${biome}` : `wildlast-save-v3-${biome}`)); } catch { return false; } })();
+  const canLoadWorld = (() => { try { const pointer = localStorage.getItem(`wildlast-active-v1-${saveOwner}-${biome}`); const activeSave = pointer ? localStorage.getItem(`wildlast-save-v5-${saveOwner}-${biome}-${pointer}`) : null; return Boolean(activeSave || localStorage.getItem(profile ? `wildlast-save-v4-${profile.id}-${biome}` : `wildlast-save-v3-${biome}`)); } catch { return false; } })();
   const [hud, setHud] = useState<Hud>({ players: [], storage: {}, message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));

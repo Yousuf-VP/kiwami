@@ -4,20 +4,20 @@ import { generate, MH, MW, TS, World } from "./world";
 
 export type Hud = { players: { id: string; hp: number; inv: Record<string, number>; down: boolean; nearBench: boolean; nearStorage: boolean; inventorySlots: number }[]; storage: Record<string, number>; message: string };
 export const CRAFT_RECIPES = [
-  { id: "plank", name: "Wooden Planks", result: "plank", amount: 2, cost: { wood: 3 }, detail: "Cut timber into building planks." },
-  { id: "rope", name: "Rope", result: "rope", amount: 1, cost: { fiber: 2 }, detail: "Twist plant fibers into strong rope." },
-  { id: "torch", name: "Torch", result: "torch", amount: 1, cost: { wood: 2, fiber: 1 }, detail: "A portable light for dark paths." },
-  { id: "axe", name: "Stone Axe", result: "axe", amount: 1, cost: { wood: 2, stone: 2 }, detail: "A useful tool for gathering." },
-  { id: "pickaxe", name: "Pickaxe", result: "pickaxe", amount: 1, cost: { wood: 2, stone: 3 }, detail: "A sturdy tool for mining." },
-  { id: "health-draught", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
-  { id: "fence", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
-  { id: "gate", name: "Wooden Gate", result: "gate-kit", amount: 1, cost: { plank: 6, rope: 2 }, detail: "A working gate that can be opened and closed." },
-  { id: "storage", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, "iron-ore": 2 }, detail: "A reusable storage container for the camp." },
-  { id: "stone-wall", name: "Stone Wall", result: "stone-wall-kit", amount: 1, cost: { stone: 6, plank: 2 }, detail: "A solid defensive wall segment." },
-  { id: "tent", name: "Field Shelter", result: "tent-kit", amount: 1, cost: { plank: 6, cloth: 4, rope: 4 }, detail: "A small outpost shelter from the survival pack." },
-  { id: "watchtower", name: "Watchtower", result: "watchtower-kit", amount: 1, cost: { plank: 12, stone: 8, rope: 4 }, detail: "An elevated camp lookout structure." },
-  { id: "well", name: "Water Well", result: "well-kit", amount: 1, cost: { stone: 10, plank: 4 }, detail: "A useful landmark for a permanent camp." },
-  { id: "banner", name: "Camp Banner", result: "banner-kit", amount: 1, cost: { cloth: 2, wood: 3 }, detail: "Mark the party camp with a banner." },
+  { id: "plank", category: "materials", name: "Wooden Planks", result: "plank", amount: 2, cost: { wood: 3 }, detail: "Cut timber into building planks." },
+  { id: "rope", category: "materials", name: "Rope", result: "rope", amount: 1, cost: { fiber: 2 }, detail: "Twist plant fibers into strong rope." },
+  { id: "torch", category: "utility", name: "Torch", result: "torch", amount: 1, cost: { wood: 2, fiber: 1 }, detail: "A portable light for dark paths." },
+  { id: "axe", category: "tools", name: "Stone Axe", result: "axe", amount: 1, cost: { wood: 2, stone: 2 }, detail: "A useful tool for gathering." },
+  { id: "pickaxe", category: "tools", name: "Pickaxe", result: "pickaxe", amount: 1, cost: { wood: 2, stone: 3 }, detail: "A sturdy tool for mining." },
+  { id: "health-draught", category: "utility", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
+  { id: "fence", category: "defense", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
+  { id: "gate", category: "defense", name: "Wooden Gate", result: "gate-kit", amount: 1, cost: { plank: 6, rope: 2 }, detail: "A working gate that can be opened and closed." },
+  { id: "storage", category: "utility", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, "iron-ore": 2 }, detail: "A reusable storage container for the camp." },
+  { id: "stone-wall", category: "defense", name: "Stone Wall", result: "stone-wall-kit", amount: 1, cost: { stone: 6, plank: 2 }, detail: "A solid defensive wall segment." },
+  { id: "tent", category: "shelter", name: "Field Shelter", result: "tent-kit", amount: 1, cost: { plank: 6, cloth: 4, rope: 4 }, detail: "A small outpost shelter from the survival pack." },
+  { id: "watchtower", category: "shelter", name: "Watchtower", result: "watchtower-kit", amount: 1, cost: { plank: 12, stone: 8, rope: 4 }, detail: "An elevated camp lookout structure." },
+  { id: "well", category: "utility", name: "Water Well", result: "well-kit", amount: 1, cost: { stone: 10, plank: 4 }, detail: "A useful landmark for a permanent camp." },
+  { id: "banner", category: "shelter", name: "Camp Banner", result: "banner-kit", amount: 1, cost: { cloth: 2, wood: 3 }, detail: "Mark the party camp with a banner." },
 ] as const;
 export type SceneOptions = {
   biome: BiomeId; heroes: string[]; preview?: boolean; startMode?: "new" | "load"; profileId?: string;

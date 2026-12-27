@@ -194,11 +194,11 @@ export class WorldScene extends Phaser.Scene {
     this.selectedItem = item;
     this.placementGhost?.destroy(); this.placementGhost = undefined;
     this.placementOutline?.destroy(); this.placementOutline = undefined;
-    if (item === "plank" || item === "torch" || item === "rope") {
-      if (this.textures.exists("items-atlas")) {
+    if (item === "plank" || item === "torch" || item === "rope" || item === "fence" || item === "gate-kit" || item === "storage-kit" || item === "stone-wall-kit") {
+      if (this.textures.exists("items-atlas") && ["plank", "torch", "rope"].includes(item)) {
         this.placementGhost = this.add.image(0, 0, "items-atlas", item).setDisplaySize(item === "rope" ? 22 : 24, item === "rope" ? 14 : 24).setAlpha(0.55).setDepth(1e5);
-        this.placementOutline = this.add.rectangle(0, 0, 30, 22).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
       }
+      this.placementOutline = this.add.rectangle(0, 0, 34, 26).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
     }
     this.say(item ? `${items[item]?.name ?? item} selected. Use the movement controls to approach an object.` : "No item selected.");
   }
@@ -415,7 +415,7 @@ export class WorldScene extends Phaser.Scene {
       this.say("Nothing to gather here.");
     }
     if (this.pressed.has(keys.interact)) {
-      if (i === 0 && this.selectedItem) { this.useSelected(h); return; }
+      if (this.selectedItem) { this.useSelected(h); return; }
       // Mobile ACTION is context-sensitive: gather nearby resource nodes first,
       // otherwise use it for chests, gates, campfires and other interactions.
       const resource = this.nearest(s.x, s.y, 52, (o) => !!o.def.drops);
@@ -610,7 +610,20 @@ export class WorldScene extends Phaser.Scene {
       this.say(`${items[id].name} used. Gathering automatically.`);
       return;
     }
-    if (id === "plank" || id === "torch" || id === "rope" || id === "fence") {
+    if (id === "fence" || id === "gate-kit" || id === "storage-kit" || id === "stone-wall-kit") {
+      const [vx, vy] = VEC[h.dir];
+      const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
+      const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
+      if (this.blocked(x, y) || Math.hypot(x - h.sprite.x, y - h.sprite.y) < 24) { this.say("That spot is blocked. Move to an open space."); return; }
+      const structureId = id === "fence" ? (Math.abs(vx) ? "fence-h" : "fence-v") : id === "gate-kit" ? "gate-closed" : id === "storage-kit" ? "chest-closed" : (Math.abs(vx) ? "wall-stone-h" : "wall-stone-v");
+      const placed = this.addObject("structures", structureId, x, y, "prop");
+      h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
+      this.say(`${structureId.replaceAll("-", " ")} placed from the survival asset pack.`);
+      this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });
+      if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
+      return;
+    }
+    if (id === "plank" || id === "torch" || id === "rope") {
       const [vx, vy] = VEC[h.dir];
       const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;

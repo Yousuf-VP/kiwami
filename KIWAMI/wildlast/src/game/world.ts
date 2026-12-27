@@ -173,9 +173,22 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
         put(biome,ids[Math.floor(rand()*ids.length)],x,y,kind,radius); n++;
       }
     };
+    // Resource nodes live in the dedicated "resources" atlas group, not in
+    // the active biome group. Keep them in the same biome-region placement
+    // pass, but register them with their real group so gathering can find them.
+    const scatterResources=(count:number,ids:string[],radius:number)=>{
+      if(!ids.length)return;
+      for(let n=0,tries=0;n<count&&tries<count*45;tries++){
+        const x=(rx*REGION+3+rand()*(REGION-6))*TS,y=(rz*REGION+3+rand()*(REGION-6))*TS;
+        if(!isFree(x,y,radius))continue;
+        const id=ids[Math.floor(rand()*ids.length)];
+        if(!propGroups.resources?.[id])continue;
+        put("resources",id,x,y,"prop",radius); n++;
+      }
+    };
     scatter(42,pick((_,p)=>!!p.layers),30,"tree");
     scatter(14,pick((id,p)=>!!p.file?.includes("/rocks/")&&!id.startsWith("wall")),20);
-    scatter(11,["node-stone","node-iron","node-copper","node-gold","node-coal","node-crystal","node-wood","node-herb"],21);
+    scatterResources(16,["node-stone","node-iron","node-copper","node-gold","node-coal","node-crystal","node-wood","node-herb","node-berries","node-fiber"],21);
     scatter(42,pick((id,p)=>!!p.file?.includes("/vegetation/")&&!p.frames&&!id.startsWith("flower")&&!id.startsWith("lily")),13);
     scatter(48,pick(id=>id.startsWith("flower")),7);
     scatter(170,pick((_,p)=>!!p.frames),2,"tuft");

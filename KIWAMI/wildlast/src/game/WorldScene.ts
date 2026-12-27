@@ -109,7 +109,9 @@ export class WorldScene extends Phaser.Scene {
     this.savePointerKey = "wildlast-active-v1-" + owner + "-" + biome;
     this.legacySaveKey = this.opts.profileId ? "wildlast-save-v4-" + this.opts.profileId + "-" + biome : "wildlast-save-v3-" + biome;
     let savedWorld: any = null;
-    if (this.opts.startMode === "load") {
+    if (this.opts.preview) {
+      this.saveKey = "";
+    } else if (this.opts.startMode === "load") {
       let worldId = "";
       try { worldId = localStorage.getItem(this.savePointerKey) ?? ""; } catch { /* storage unavailable */ }
       if (!worldId) worldId = "legacy-" + Date.now().toString(36);

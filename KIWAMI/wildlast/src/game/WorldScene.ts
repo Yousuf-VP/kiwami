@@ -672,6 +672,7 @@ export class WorldScene extends Phaser.Scene {
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${structureId.replace(/-/g, " ")} placed from the survival asset pack.`);
       this.publishHud();
+      this.saveGame();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }
@@ -702,6 +703,7 @@ export class WorldScene extends Phaser.Scene {
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${id === "fence" ? "Wooden fence" : items[id].name} placed!`);
       this.publishHud();
+      this.saveGame();
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;
     }

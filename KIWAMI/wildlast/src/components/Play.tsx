@@ -326,15 +326,21 @@ export default function Play() {
             })}
           </div>
         )}
-        {isTouchDevice && hud.players.length > 0 && (
-          <button
-            className="pointer-events-auto absolute bottom-5 right-5 z-[100006] min-h-14 min-w-20 rounded-xl border border-amber-200/70 bg-stone-950/90 px-4 text-[10px] font-black tracking-[0.16em] text-amber-100 shadow-[0_0_22px_#fbbf2430] backdrop-blur active:scale-95 active:bg-amber-300/20"
-            onPointerDown={e => { e.preventDefault(); e.stopPropagation(); scene.current?.pressForPlayer(0, "interact", true); revealTouchControls(); }}
-            onPointerUp={e => { e.preventDefault(); e.stopPropagation(); scene.current?.pressForPlayer(0, "interact", false); }}
-            onPointerCancel={e => { e.stopPropagation(); scene.current?.pressForPlayer(0, "interact", false); }}
-            onContextMenu={e => e.preventDefault()}
-          >ACTION</button>
-        )}
+        {isTouchDevice && hud.players.map((player, i) => {
+          const actionPosition = hud.players.length === 1
+            ? "bottom-5 right-5"
+            : ["left-5 bottom-[calc(50%+1rem)]", "right-5 bottom-[calc(50%+1rem)]", "left-5 top-[calc(50%+1rem)]", "right-5 top-[calc(50%+1rem)]"][i];
+          return (
+            <button
+              key={`action-${player.id}`}
+              className={cn("pointer-events-auto absolute z-[100006] min-h-12 min-w-16 rounded-xl border border-amber-200/70 bg-stone-950/90 px-3 text-[9px] font-black tracking-[0.14em] text-amber-100 shadow-[0_0_22px_#fbbf2430] backdrop-blur active:scale-95 active:bg-amber-300/20", actionPosition)}
+              onPointerDown={e => { e.preventDefault(); e.stopPropagation(); scene.current?.pressForPlayer(i, "interact", true); revealTouchControls(); }}
+              onPointerUp={e => { e.preventDefault(); e.stopPropagation(); scene.current?.pressForPlayer(i, "interact", false); }}
+              onPointerCancel={e => { e.stopPropagation(); scene.current?.pressForPlayer(i, "interact", false); }}
+              onContextMenu={e => e.preventDefault()}
+            >P{i + 1} · ACTION</button>
+          );
+        })}
       </div>
 
     </div>

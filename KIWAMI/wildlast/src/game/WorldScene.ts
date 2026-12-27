@@ -155,7 +155,9 @@ export class WorldScene extends Phaser.Scene {
         if (!h || h.id !== entry.id) return;
         if (Number.isFinite(entry.x) && Number.isFinite(entry.y) && !this.blocked(entry.x, entry.y)) h.sprite.setPosition(entry.x, entry.y);
         h.hp = Phaser.Math.Clamp(Number(entry.hp) || 5, 1, 5);
-        h.inv = entry.inv && typeof entry.inv === "object" ? entry.inv : {};
+        const oldItems = Object.entries(entry.inv && typeof entry.inv === "object" ? entry.inv as Record<string, number> : {});
+        h.inv = Object.fromEntries(oldItems.slice(0, 3));
+        for (const [item, amount] of oldItems.slice(3)) this.storage[item] = (this.storage[item] ?? 0) + Number(amount || 0);
       });
       for (const entry of saved.placed ?? []) {
         if (!entry || !propGroups.structures?.[entry.id] || !Number.isFinite(entry.x) || !Number.isFinite(entry.y)) continue;

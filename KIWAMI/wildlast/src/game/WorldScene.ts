@@ -242,17 +242,36 @@ export class WorldScene extends Phaser.Scene {
 
   setAutoAttack(on: boolean) { this.autoAttack = on; }
 
+  private structureForItem(item: string, dir: Dir): string | null {
+    if (item === "fence") return Math.abs(VEC[dir][0]) ? "fence-h" : "fence-v";
+    if (item === "stone-wall-kit") return Math.abs(VEC[dir][0]) ? "wall-stone-h" : "wall-stone-v";
+    const fixed: Record<string, string> = {
+      "gate-kit": "gate-closed", "storage-kit": "chest-closed", "tent-kit": "outpost-tent",
+      "watchtower-kit": "outpost-watchtower", "well-kit": "outpost-well", "banner-kit": "outpost-banner",
+    };
+    return fixed[item] ?? null;
+  }
+
   setSelectedItem(item: string | null) {
     this.selectedItem = item;
     this.placementGhost?.destroy(); this.placementGhost = undefined;
     this.placementOutline?.destroy(); this.placementOutline = undefined;
-    if (item === "plank" || item === "torch" || item === "rope" || item === "fence" || item === "gate-kit" || item === "storage-kit" || item === "stone-wall-kit" || item === "tent-kit" || item === "watchtower-kit" || item === "well-kit" || item === "banner-kit") {
-      if (this.textures.exists("items-atlas") && ["plank", "torch", "rope"].includes(item)) {
-        this.placementGhost = this.add.image(0, 0, "items-atlas", item).setDisplaySize(item === "rope" ? 22 : 24, item === "rope" ? 14 : 24).setAlpha(0.55).setDepth(1e5);
+    const structureId = item ? this.structureForItem(item, "right") : null;
+    if (structureId) {
+      const def = propGroups.structures[structureId];
+      if (def && this.textures.exists(def.atlas)) {
+        this.placementGhost = this.add.image(0, 0, def.atlas, structureId)
+          .setOrigin(def.anchor.x / def.width, def.anchor.y / def.height)
+          .setScale(0.62).setAlpha(0.58).setDepth(1e5);
       }
+    } else if (item && ["plank", "torch", "rope"].includes(item) && this.textures.exists("items-atlas")) {
+      this.placementGhost = this.add.image(0, 0, "items-atlas", item)
+        .setDisplaySize(item === "rope" ? 22 : 24, item === "rope" ? 14 : 24).setAlpha(0.58).setDepth(1e5);
+    }
+    if (structureId || (item && ["plank", "torch", "rope"].includes(item))) {
       this.placementOutline = this.add.rectangle(0, 0, 34, 26).setStrokeStyle(2, 0x55ee88).setFillStyle(0x55ee88, 0.12).setDepth(1e5);
     }
-    this.say(item ? `${items[item]?.name ?? item} selected. Use the movement controls to approach an object.` : "No item selected.");
+    this.say(item ? `${items[item]?.name ?? item} selected. Move to position the preview, then press ACTION to build.` : "Build selection cleared.");
   }
 
   /** Independent touch joysticks feed each player's own movement input. */
@@ -666,7 +685,8 @@ export class WorldScene extends Phaser.Scene {
       const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
       if (this.blocked(x, y) || Math.hypot(x - h.sprite.x, y - h.sprite.y) < 24) { this.say("That spot is blocked. Move to an open space."); return; }
-      const structureId = id === "fence" ? (Math.abs(vx) ? "fence-h" : "fence-v") : id === "gate-kit" ? "gate-closed" : id === "storage-kit" ? "chest-closed" : id === "stone-wall-kit" ? (Math.abs(vx) ? "wall-stone-h" : "wall-stone-v") : ({ "tent-kit": "outpost-tent", "watchtower-kit": "outpost-watchtower", "well-kit": "outpost-well", "banner-kit": "outpost-banner" } as Record<string, string>)[id];
+      const structureId = this.structureForItem(id, h.dir);
+      if (!structureId) { this.say("This structure is not available yet."); return; }
       const placed = this.addObject("structures", structureId, x, y, "prop");
       placed.placed = true;
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
@@ -1106,7 +1126,11 @@ export class WorldScene extends Phaser.Scene {
       const x = Math.round((h.sprite.x + vx * 34) / TS) * TS + TS / 2;
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
       const valid = !this.blocked(x, y) && Math.hypot(x - h.sprite.x, y - h.sprite.y) >= 24;
-      this.placementGhost.setPosition(x, y).setTint(valid ? 0x9dffb0 : 0xff7777).setAlpha(valid ? 0.58 : 0.3);
+      const structureId = this.selectedItem ? this.structureForItem(this.selectedItem, h.dir) : null;
+      const structureDef = structureId ? propGroups.structures[structureId] : null;
+      if (structureId && structureDef && this.placementGhost?.texture.key !== structureDef.atlas) this.placementGhost?.setTexture(structureDef.atlas, structureId);
+      else if (structureId && structureDef && this.placementGhost?.frame.name !== structureId) this.placementGhost?.setFrame(structureId);
+      this.placementGhost.setPosition(x, y).setTint(valid ? 0x9dffb0 : 0xff7777).setAlpha(valid ? 0.62 : 0.3);
       this.placementOutline?.setPosition(x, y).setStrokeStyle(2, valid ? 0x55ee88 : 0xff5555).setFillStyle(valid ? 0x55ee88 : 0xff5555, 0.12);
     }
     const v = cam.worldView;

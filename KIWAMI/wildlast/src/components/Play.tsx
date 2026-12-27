@@ -269,7 +269,11 @@ export default function Play() {
               })}
             </div>
             <div className="mt-2 border-t border-white/10 pt-2">
-              <div className="mb-1 text-[8px] font-black tracking-widest text-stone-400">PLACE CRAFTED STRUCTURES</div>
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div><b className="block text-[8px] font-black tracking-widest text-emerald-200">BUILD MODE</b><span className="text-[7px] leading-3 text-stone-500">Select a structure, move to aim, then press ACTION. Green preview = valid placement.</span></div>
+                <button onClick={() => scene.current?.setSelectedItem(null)} className="shrink-0 rounded border border-red-300/25 px-2 py-1 text-[7px] font-black text-red-200">CANCEL</button>
+              </div>
+              <div className="mb-1 text-[8px] font-black tracking-widest text-stone-400">AVAILABLE BUILD PIECES</div>
               <div className="flex flex-wrap gap-1">
                 {Object.entries(player.inv).filter(([item, count]) => count > 0 && ["fence", "gate-kit", "storage-kit", "stone-wall-kit", "tent-kit", "watchtower-kit", "well-kit", "banner-kit", "torch", "plank"].includes(item)).map(([item, count]) =>
                   <button key={item} onClick={() => scene.current?.setSelectedItem(item)} className="rounded border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-[8px] text-emerald-100">

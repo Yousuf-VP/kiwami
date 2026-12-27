@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
 import { BiomeId, characters, loadImages, url } from "../game/pack";
 import { CRAFT_RECIPES, Hud, WorldScene } from "../game/WorldScene";
+import { kiwamiSupabase, readKiwamiPlayerProfile, type KiwamiPlayerProfile } from "../game/kiwami-profile";
 import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
@@ -24,8 +25,10 @@ export default function Play() {
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
   const [playerCount, setPlayerCount] = useState(1);
+  const [profile, setProfile] = useState<KiwamiPlayerProfile | null>(null);
+  const [profileStatus, setProfileStatus] = useState("CONNECT YOUR KIWAMI ID");
   const heroes = HEROES.slice(0, playerCount); // Each selected survivor gets an independent control quadrant.
-  const [hud, setHud] = useState<Hud>({ players: [], message: "" });
+  const [hud, setHud] = useState<Hud>({ players: [], storage: {}, message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
   const [touchControlsVisible, setTouchControlsVisible] = useState(false);
@@ -63,6 +66,29 @@ export default function Play() {
   };
 
   useEffect(() => {
+    let active = true;
+    const syncProfile = async () => {
+      try {
+        const next = await readKiwamiPlayerProfile();
+        if (!active) return;
+        setProfile(next);
+        setProfileStatus(next ? `KIWAMI ID · ${next.username}` : "CONNECT YOUR KIWAMI ID");
+      } catch {
+        if (active) setProfileStatus("PROFILE SYNC UNAVAILABLE");
+      }
+    };
+    void syncProfile();
+    const { data: { subscription } } = kiwamiSupabase.auth.onAuthStateChange((_event, session) => {
+      queueMicrotask(() => {
+        if (!session?.user) {
+          if (active) { setProfile(null); setProfileStatus("CONNECT YOUR KIWAMI ID"); }
+        } else void syncProfile();
+      });
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
     let game: Phaser.Game | null = null;
     let dead = false;
     let observer: ResizeObserver | null = null;
@@ -70,7 +96,7 @@ export default function Play() {
       .then((images) => {
         if (dead || !host.current) return;
         const el = host.current;
-        const world = new WorldScene({ biome, heroes, preview: !started, images, onHud: setHud });
+        const world = new WorldScene({ biome, heroes, preview: !started, profileId: profile?.id, images, onHud: setHud });
         scene.current = world;
         game = new Phaser.Game({
           type: Phaser.AUTO, parent: el, width: el.clientWidth, height: el.clientHeight,
@@ -88,7 +114,7 @@ export default function Play() {
       game?.destroy(true);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [biome, started]);
+  }, [biome, started, profile?.id]);
   useEffect(() => { if (started && isTouchDevice) revealTouchControls(); }, [started, isTouchDevice]);
 
 
@@ -108,9 +134,12 @@ export default function Play() {
         <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_70%_45%,rgba(187,117,42,0.16),transparent_55%)]" />
         <div className="relative z-10 grid w-full max-w-6xl grid-cols-1 items-center gap-6 py-4 lg:grid-cols-[1.1fr_0.9fr]">
           <section className="flex flex-col items-start">
-            <div className="mb-8 flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-300/40 bg-black/45 text-lg font-black text-amber-200 shadow-[0_0_28px_#d99a3a22]">K</div>
-              <div><div className="text-[10px] font-black tracking-[0.35em] text-amber-200">KIWAMI STUDIOS</div><div className="mt-0.5 text-[9px] tracking-[0.24em] text-stone-400">CO-OP SURVIVAL EXPERIENCE</div></div>
+            <div className="mb-8 flex w-full items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-300/40 bg-black/45 text-lg font-black text-amber-200 shadow-[0_0_28px_#d99a3a22]">K</div>
+                <div><div className="text-[10px] font-black tracking-[0.35em] text-amber-200">KIWAMI STUDIOS</div><div className="mt-0.5 text-[9px] tracking-[0.24em] text-stone-400">CO-OP SURVIVAL EXPERIENCE</div></div>
+              </div>
+              <a href="../account.html" className="max-w-[46%] truncate rounded-full border border-amber-300/30 bg-black/50 px-3 py-2 text-[9px] font-black tracking-wider text-amber-100 hover:bg-amber-300/10">{profile ? `ID · ${profile.username}` : profileStatus}</a>
             </div>
             <div className="mb-3 flex items-center gap-2 rounded-full border border-red-300/25 bg-red-950/35 px-3 py-1 text-[9px] font-black tracking-[0.22em] text-red-200">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" /> ZOMBIES IN THE WILDERNESS
@@ -167,13 +196,14 @@ export default function Play() {
       <div className="relative min-h-0 flex-1">
         <div ref={host} className="absolute inset-0 overflow-hidden [image-rendering:pixelated]" />
         {error && <p className="absolute inset-0 grid place-items-center text-red-300">{error}</p>}
+        <a href="../account.html" className="pointer-events-auto absolute right-2 top-2 z-[100003] max-w-[38%] truncate rounded-full border border-amber-300/30 bg-stone-950/85 px-3 py-1.5 text-[9px] font-black tracking-wider text-amber-100 shadow-lg backdrop-blur">{profile ? `KIWAMI ID · ${profile.username}` : "CONNECT KIWAMI ID"}</a>
         <div className="pointer-events-none absolute inset-0 z-[100001]">
           {hud.players.map((p, i) => {
             const corner = ["left-[78px] top-2", "right-[78px] top-2", "left-[78px] bottom-2", "right-[78px] bottom-2"][i];
             return <div key={p.id} className={cn("absolute flex max-w-[118px] items-center gap-1 rounded-lg border border-amber-300/35 bg-stone-950/80 px-1.5 py-1 shadow-lg backdrop-blur-sm", corner, p.down && "border-red-400/60 opacity-75")}>
               <img src={url(`ui/portrait-${p.id}.png`)} alt={characters[p.id].name} className="h-7 w-7 shrink-0 [image-rendering:pixelated]" />
               <div className="min-w-0"><b className="block truncate text-[9px] text-amber-100">P{i+1} · {characters[p.id].name}</b>
-                <div className="mt-0.5 flex gap-px">{[0,1,2,3,4].map(n => <img key={n} alt="" src={url(`ui/heart-${n < p.hp ? "full" : "empty"}.png`)} className="h-2.5 w-2.5 [image-rendering:pixelated]" />)}</div>
+                <div className="mt-0.5 flex gap-px">{[0,1,2,3,4].map(n => <img key={n} alt="" src={url(`ui/heart-${n < p.hp ? "full" : "empty"}.png`)} className="h-2.5 w-2.5 [image-rendering:pixelated]" />)}</div><span className="text-[8px] text-stone-400">{p.inventorySlots}/3 item types</span>
               </div>
             </div>;
           })}
@@ -190,6 +220,22 @@ export default function Play() {
             {hud.message}
           </p>
         )}
+        {hud.players.map((player, i) => player.nearStorage && (
+          <section key={`storage-${player.id}`} className={cn("pointer-events-auto absolute z-[100004] w-[min(46vw,230px)] max-h-[58%] overflow-y-auto rounded-xl border border-emerald-300/55 bg-stone-950/96 p-2.5 text-amber-50 shadow-2xl backdrop-blur", ["left-2 top-20","right-2 top-20","left-2 bottom-20","right-2 bottom-20"][i])}>
+            <div className="mb-2 flex items-center justify-between border-b border-emerald-200/20 pb-2">
+              <div><b className="block text-[10px] tracking-widest text-emerald-200">SHARED STORAGE</b><span className="text-[8px] text-stone-500">P{i+1} · {player.inventorySlots}/3 inventory slots</span></div>
+              <span className="text-[8px] text-emerald-300">CHEST OPEN</span>
+            </div>
+            <div className="mb-2 rounded-lg border border-white/10 bg-white/[0.03] p-2">
+              <b className="mb-1 block text-[8px] tracking-widest text-stone-400">YOUR INVENTORY</b>
+              {Object.entries(player.inv).length === 0 ? <p className="text-[9px] text-stone-500">Empty · three item types maximum.</p> : Object.entries(player.inv).map(([item, count]) => <div key={item} className="mb-1 flex items-center justify-between gap-1 text-[9px]"><span className="min-w-0 truncate">{item.replace(/-/g, " ")} <b className="text-amber-200">×{count}</b></span><span className="flex shrink-0 gap-1"><button onClick={() => scene.current?.deposit(i,item,1)} className="rounded border border-emerald-300/30 px-1.5 py-1 text-[8px] text-emerald-200">STORE 1</button><button onClick={() => scene.current?.deposit(i,item,count)} className="rounded border border-emerald-300/30 px-1.5 py-1 text-[8px] text-emerald-200">ALL</button></span></div>)}
+            </div>
+            <div className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-2">
+              <b className="mb-1 block text-[8px] tracking-widest text-emerald-200">CHEST CONTENTS</b>
+              {Object.entries(hud.storage).length === 0 ? <p className="text-[9px] text-stone-500">Nothing stored yet. Crafted items appear here automatically.</p> : Object.entries(hud.storage).map(([item, count]) => <div key={item} className="mb-1 flex items-center justify-between gap-1 text-[9px]"><span className="min-w-0 truncate">{item.replace(/-/g, " ")} <b className="text-emerald-200">×{count}</b></span><span className="flex shrink-0 gap-1"><button onClick={() => scene.current?.withdraw(i,item,1)} className="rounded border border-amber-300/30 px-1.5 py-1 text-[8px] text-amber-200">TAKE 1</button><button onClick={() => scene.current?.withdraw(i,item,count)} className="rounded border border-amber-300/30 px-1.5 py-1 text-[8px] text-amber-200">ALL</button></span></div>)}
+            </div>
+          </section>
+        ))}
         {hud.players.map((player, i) => player.nearBench && (
           <section key={`craft-${player.id}`} className={cn(
             "pointer-events-auto absolute z-[100002] w-[min(43vw,190px)] max-h-[42%] overflow-y-auto rounded-lg border border-amber-300/60 bg-stone-950/95 p-2 text-amber-50 shadow-xl backdrop-blur",

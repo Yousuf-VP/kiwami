@@ -23,7 +23,8 @@ export default function Play() {
   const scene = useRef<WorldScene | null>(null);
   const [biome, setBiome] = useState<BiomeId>("greenwood");
   const [started, setStarted] = useState(false);
-  const heroes = ["rowan", "brenna", "kael", "mira"]; // Four-character party; P1 is the mobile lead.
+  const [playerCount, setPlayerCount] = useState(1);
+  const heroes = ["rowan", "brenna", "kael", "mira"].slice(0, playerCount); // Each selected survivor gets an independent control quadrant.
   const [hud, setHud] = useState<Hud>({ players: [], message: "" });
   const [error, setError] = useState("");
   const [sticks, setSticks] = useState(Array.from({ length: 4 }, () => ({ active: false, x: 0, y: 0 })));
@@ -123,6 +124,13 @@ export default function Play() {
                 START SURVIVAL <span className="text-lg transition-transform group-hover:translate-x-1">➜</span>
               </button>
             </div>
+            <div className="mt-5 w-full max-w-lg rounded-xl border border-white/10 bg-black/40 p-3">
+              <div className="mb-2 text-[9px] font-black tracking-[0.2em] text-amber-200">PARTY SIZE · SELECT SURVIVORS</div>
+              <div className="grid grid-cols-4 gap-2">
+                {[1, 2, 3, 4].map(count => <button key={count} onClick={() => setPlayerCount(count)} className={cn("rounded-lg border py-2 text-center transition", playerCount === count ? "border-amber-300 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/[0.03] text-stone-400 hover:border-white/30")}><b className="block text-lg">{count}</b><span className="text-[8px] tracking-widest">{count === 1 ? "SOLO" : "PLAYERS"}</span></button>)}
+              </div>
+              <p className="mt-2 text-[9px] text-stone-500">Selected: {playerCount} survivor{playerCount > 1 ? "s" : ""} · Each player has a separate movement zone.</p>
+            </div>
             <div className="mt-8 grid w-full max-w-lg grid-cols-3 gap-2">
               <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">04</b><span className="text-[9px] font-bold tracking-widest text-stone-400">SURVIVORS</span></div>
               <div className="rounded-lg border border-white/10 bg-black/35 p-3 backdrop-blur"><b className="block text-lg text-amber-200">05</b><span className="text-[9px] font-bold tracking-widest text-stone-400">BIOMES</span></div>
@@ -170,6 +178,13 @@ export default function Play() {
             </div>;
           })}
         </div>
+        {hud.players.length > 0 && <div className="pointer-events-none absolute left-1/2 top-2 z-[100001] -translate-x-1/2 rounded-lg border border-emerald-300/25 bg-stone-950/85 px-3 py-1.5 text-[9px] text-emerald-100 shadow-lg backdrop-blur-sm">
+          <span className="mr-2 font-black tracking-widest text-emerald-300">PARTY RESOURCES</span>
+          {["wood", "stone", "fiber", "plank", "rope"].map(item => {
+            const total = hud.players.reduce((sum, player) => sum + (player.inv[item] ?? 0), 0);
+            return <span key={item} className="mr-2 whitespace-nowrap">{item.toUpperCase()} <b className="text-white">{total}</b></span>;
+          })}
+        </div>}
         {hud.message && (
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded border border-amber-700 bg-stone-900/90 px-3 py-1 text-sm text-amber-100">
             {hud.message}

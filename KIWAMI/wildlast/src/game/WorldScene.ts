@@ -616,7 +616,7 @@ export class WorldScene extends Phaser.Scene {
       const y = Math.round((h.sprite.y + vy * 28) / TS) * TS + TS / 2;
       if (this.blocked(x, y) || Math.hypot(x - h.sprite.x, y - h.sprite.y) < 24) { this.say("That spot is blocked. Move to an open space."); return; }
       const structureId = id === "fence" ? (Math.abs(vx) ? "fence-h" : "fence-v") : id === "gate-kit" ? "gate-closed" : id === "storage-kit" ? "chest-closed" : (Math.abs(vx) ? "wall-stone-h" : "wall-stone-v");
-      const placed = this.addObject("structures", structureId, x, y, "prop");
+      this.addObject("structures", structureId, x, y, "prop");
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
       this.say(`${structureId.replaceAll("-", " ")} placed from the survival asset pack.`);
       this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });

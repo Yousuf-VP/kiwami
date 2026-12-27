@@ -11,6 +11,9 @@ export const CRAFT_RECIPES = [
   { id: "pickaxe", name: "Pickaxe", result: "pickaxe", amount: 1, cost: { wood: 2, stone: 3 }, detail: "A sturdy tool for mining." },
   { id: "health-draught", name: "Health Draught", result: "potion-health", amount: 1, cost: { "herb-green": 2, berries: 1 }, detail: "A restorative survival potion." },
   { id: "fence", name: "Wooden Fence", result: "fence", amount: 1, cost: { plank: 4, rope: 1 }, detail: "A sturdy fence segment for camp boundaries." },
+  { id: "gate", name: "Wooden Gate", result: "gate-kit", amount: 1, cost: { plank: 6, rope: 2 }, detail: "A working gate that can be opened and closed." },
+  { id: "storage", name: "Storage Chest", result: "storage-kit", amount: 1, cost: { plank: 8, iron-ore: 2 }, detail: "A reusable storage container for the camp." },
+  { id: "stone-wall", name: "Stone Wall", result: "stone-wall-kit", amount: 1, cost: { stone: 6, plank: 2 }, detail: "A solid defensive wall segment." },
 ] as const;
 export type SceneOptions = {
   biome: BiomeId; heroes: string[]; preview?: boolean;
@@ -73,6 +76,12 @@ export class WorldScene extends Phaser.Scene {
   private hudAt = 0;
   private zombieSpawnAt = 0;
   private zombieWave = 0;
+  private dayNightAt = 0;
+  private isNight = false;
+  private nightOverlay?: Phaser.GameObjects.Rectangle;
+  private worldSeed = 0;
+  private saveAt = 0;
+  private saveKey = "";
   private craftBenchArea!: Phaser.Geom.Rectangle;
   private autoAttack = true;
   private selectedItem: string | null = null;
@@ -87,17 +96,25 @@ export class WorldScene extends Phaser.Scene {
   create() {
     const { biome, images } = this.opts;
     registerPack(this, images);
-    this.world = generate(biome);
+    this.saveKey = `wildlast-save-v3-${biome}`;
+    let storedSeed = 0;
+    try { const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? "null"); storedSeed = Number(saved?.seed) || 0; } catch { /* start a fresh world if save data is invalid */ }
+    this.worldSeed = storedSeed || Math.floor(Math.random() * 0x7fffffff);
+    this.world = generate(biome, this.worldSeed);
     this.buildTiles();
     this.world.props.forEach((p) => this.addObject(p.group, p.id, p.x, p.y, p.kind));
     if (!this.opts.preview) {
       this.placeSpawnCraftBench();
       this.opts.heroes.forEach((id, i) => this.addHero(id, i));
+      this.loadGame();
     }
     this.world.spawns.forEach((s) => this.addBeast(s.id, s.x, s.y));
     this.addAmbience();
-    // Permanent daylight; the first zombie wave arrives shortly after the party begins.
-    this.zombieSpawnAt = this.time.now + 7000;
+    // A fresh session begins in daylight. Zombie waves are enabled only during nightfall.
+    this.dayNightAt = this.time.now;
+    this.zombieSpawnAt = Number.POSITIVE_INFINITY;
+    this.nightOverlay = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x080d20, 0)
+      .setOrigin(0).setScrollFactor(0).setDepth(99990);
     this.cameras.main.setBounds(0, 0, MW * TS, MH * TS).setRoundPixels(true);
     if (this.opts.preview) {
       // Showcase a different safe-looking map location behind the menu on each visit.
@@ -109,7 +126,43 @@ export class WorldScene extends Phaser.Scene {
       this.cameras.main.centerOn(this.world.start.x, this.world.start.y);
     }
     this.bindKeys();
-    this.say("Explore the camp: gather resources, craft gear, and defend against zombie waves.");
+    this.events.once("shutdown", () => this.saveGame());
+    window.addEventListener("pagehide", this.saveOnPageHide);
+    this.events.once("shutdown", () => window.removeEventListener("pagehide", this.saveOnPageHide));
+    this.say("Daylight: explore and prepare. Zombies emerge only after nightfall.");
+  }
+
+  private saveOnPageHide = () => this.saveGame();
+
+  private loadGame() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.saveKey) ?? "null");
+      if (!saved || saved.seed !== this.worldSeed) return;
+      this.zombieWave = Number(saved.zombieWave) || 0;
+      (saved.heroes ?? []).forEach((entry: any, i: number) => {
+        const h = this.heroes[i];
+        if (!h || h.id !== entry.id) return;
+        if (Number.isFinite(entry.x) && Number.isFinite(entry.y) && !this.blocked(entry.x, entry.y)) h.sprite.setPosition(entry.x, entry.y);
+        h.hp = Phaser.Math.Clamp(Number(entry.hp) || 5, 1, 5);
+        h.inv = entry.inv && typeof entry.inv === "object" ? entry.inv : {};
+      });
+      const depleted = new Set<string>(saved.depleted ?? []);
+      for (const o of this.objs) if (depleted.has(`${o.id}:${o.x}:${o.y}`)) {
+        o.gone = true; o.img.setVisible(false); o.canopy?.setVisible(false);
+      }
+      this.say("Saved world restored.");
+    } catch { this.say("A fresh world was created because the previous save was unreadable."); }
+  }
+
+  private saveGame() {
+    if (!this.heroes.length || !this.saveKey) return;
+    try {
+      localStorage.setItem(this.saveKey, JSON.stringify({
+        version: 3, seed: this.worldSeed, zombieWave: this.zombieWave,
+        heroes: this.heroes.map(h => ({ id: h.id, x: h.sprite.x, y: h.sprite.y, hp: h.hp, inv: h.inv })),
+        depleted: this.objs.filter(o => o.gone && !o.id.startsWith("placed-")).map(o => `${o.id}:${o.x}:${o.y}`),
+      }));
+    } catch { /* storage can be unavailable or full; gameplay continues */ }
   }
 
   private bindKeys() {
@@ -765,7 +818,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.installBiomeWeather(biome);
 
-    // Campfire and building lights remain decorative; the world stays in daylight.
+    // Campfire and building lights remain visible beneath the night tint.
   }
 
   private installBiomeWeather(biome: BiomeId) {
@@ -863,32 +916,55 @@ export class WorldScene extends Phaser.Scene {
     if (!availableHeroes.length) { this.zombieSpawnAt = time + 2500; return; }
     const hero = availableHeroes[Phaser.Math.Between(0, availableHeroes.length - 1)];
     let spawn: { x: number; y: number } | undefined;
-    // Search a full ring around the party; avoid silently losing a wave when
-    // the first few random positions land in water, cliffs, or props.
-    for (let attempt = 0; attempt < 72; attempt++) {
-      const angle = (attempt / 72) * Math.PI * 2 + Math.random() * 0.12;
-      const radius = Phaser.Math.Between(150, 220);
-      const x = Phaser.Math.Clamp(hero.sprite.x + Math.cos(angle) * radius, 24, MW * TS - 24);
-      const y = Phaser.Math.Clamp(hero.sprite.y + Math.sin(angle) * radius, 24, MH * TS - 24);
-      if (!this.blocked(x, y)) { spawn = { x, y }; break; }
+    // Zombies enter from beyond one of the four camera edges, never inside the visible view.
+    const view = this.cameras.main.worldView;
+    for (let attempt = 0; attempt < 96; attempt++) {
+      const side = Phaser.Math.Between(0, 3), margin = Phaser.Math.Between(64, 112);
+      let x = side === 0 ? view.left - margin : side === 1 ? view.right + margin : Phaser.Math.Between(Math.floor(view.left), Math.ceil(view.right));
+      let y = side === 2 ? view.top - margin : side === 3 ? view.bottom + margin : Phaser.Math.Between(Math.floor(view.top), Math.ceil(view.bottom));
+      x = Phaser.Math.Clamp(x, 24, MW * TS - 24);
+      y = Phaser.Math.Clamp(y, 24, MH * TS - 24);
+      if (!view.contains(x, y) && !this.blocked(x, y)) { spawn = { x, y }; break; }
     }
-    if (!spawn) {
-      const x = Phaser.Math.Clamp(hero.sprite.x + 190, 24, MW * TS - 24);
-      const y = Phaser.Math.Clamp(hero.sprite.y + 24, 24, MH * TS - 24);
-      spawn = { x, y };
-    }
+    if (!spawn) { this.zombieSpawnAt = time + 2500; return; }
     this.addBeast("mire-lurker", spawn.x, spawn.y, true);
     this.zombieWave += 1;
     this.say("Zombie wave incoming! Defend the camp.");
     this.zombieSpawnAt = time + Math.max(5000, 15000 - (wave - 1) * 1200);
   }
 
+  private updateDayNight(time: number) {
+    const cycle = 140000, dayLength = 85000;
+    const phase = (time - this.dayNightAt) % cycle;
+    const night = phase >= dayLength;
+    if (night !== this.isNight) {
+      this.isNight = night;
+      if (night) {
+        this.nightOverlay?.setSize(this.scale.width, this.scale.height);
+        this.tweens.add({ targets: this.nightOverlay, alpha: 0.58, duration: 1800, ease: "Sine.easeInOut" });
+        this.zombieSpawnAt = time + 6500;
+        this.say("NIGHTFALL — zombies are approaching from beyond the visible world.");
+      } else {
+        this.tweens.add({ targets: this.nightOverlay, alpha: 0, duration: 1800, ease: "Sine.easeInOut" });
+        this.zombieSpawnAt = Number.POSITIVE_INFINITY;
+        this.beasts = this.beasts.filter(b => {
+          if (!b.zombiePackEnemy) return true;
+          b.sprite.destroy(); return false;
+        });
+        this.say("Dawn has arrived. The wilderness is clear until nightfall.");
+      }
+    }
+    this.nightOverlay?.setSize(this.scale.width, this.scale.height);
+  }
+
   update(time: number, delta: number) {
+    this.updateDayNight(time);
+    if (time >= this.saveAt) { this.saveAt = time + 5000; this.saveGame(); }
     if (time >= this.biomeCheckAt) {
       this.biomeCheckAt = time + 250;
       this.updateBiomeWeather();
     }
-    if (time >= this.zombieSpawnAt) this.spawnZombieWave(time);
+    if (this.isNight && time >= this.zombieSpawnAt) this.spawnZombieWave(time);
     const dt = Math.min(delta, 50) / 1000;
     this.heroes.forEach((h, i) => this.updateHero(h, i, dt, time));
     this.pressed.clear();
@@ -899,7 +975,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.heroes.length) {
       const xs = this.heroes.map((h) => h.sprite.x), ys = this.heroes.map((h) => h.sprite.y);
       const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length - 16;
-      let zoom = Math.max(1, Math.min(3, Math.round(Math.min(this.scale.width / 520, this.scale.height / 320))));
+      let zoom = Math.max(0.78, Math.min(1.25, Math.min(this.scale.width / 700, this.scale.height / 460)));
       while (zoom > 1 && (Math.max(...xs) - Math.min(...xs) > this.scale.width / zoom - 100 || Math.max(...ys) - Math.min(...ys) > this.scale.height / zoom - 120)) zoom--;
       cam.setZoom(zoom);
       const k = 1 - Math.pow(0.001, dt);

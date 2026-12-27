@@ -637,7 +637,7 @@ export class WorldScene extends Phaser.Scene {
       const placed = this.addObject("structures", structureId, x, y, "prop");
       placed.placed = true;
       h.inv[id] = count - 1; if (h.inv[id] <= 0) delete h.inv[id];
-      this.say(`${structureId.replaceAll("-", " ")} placed from the survival asset pack.`);
+      this.say(`${structureId.replace(/-/g, " ")} placed from the survival asset pack.`);
       this.opts.onHud({ players: this.heroes.map((p) => ({ id: p.id, hp: p.hp, inv: { ...p.inv }, down: p.state === "down", nearBench: this.isNearCraftBench(p) })), message: this.message });
       if ((h.inv[id] ?? 0) <= 0) this.setSelectedItem(null);
       return;

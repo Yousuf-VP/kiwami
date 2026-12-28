@@ -1,0 +1,2434 @@
+{
+ "note": "anchor is in image pixels; collision and interact are offsets from the anchor",
+ "groups": {
+  "greenwood": {
+   "rock-small": {
+    "file": "biomes/greenwood/rocks/rock-small.png",
+    "atlas": "greenwood-atlas",
+    "width": 20,
+    "height": 17,
+    "anchor": {
+     "x": 10,
+     "y": 13
+    },
+    "collision": null,
+    "interact": null
+   },
+   "rock-medium": {
+    "file": "biomes/greenwood/rocks/rock-medium.png",
+    "atlas": "greenwood-atlas",
+    "width": 30,
+    "height": 25,
+    "anchor": {
+     "x": 15,
+     "y": 21
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   },
+   "rock-large": {
+    "file": "biomes/greenwood/rocks/rock-large.png",
+    "atlas": "greenwood-atlas",
+    "width": 42,
+    "height": 35,
+    "anchor": {
+     "x": 21,
+     "y": 31
+    },
+    "collision": {
+     "x": -15,
+     "y": -12,
+     "w": 30,
+     "h": 12
+    },
+    "interact": null
+   },
+   "boulder": {
+    "file": "biomes/greenwood/rocks/boulder.png",
+    "atlas": "greenwood-atlas",
+    "width": 60,
+    "height": 48,
+    "anchor": {
+     "x": 30,
+     "y": 44
+    },
+    "collision": {
+     "x": -24,
+     "y": -18,
+     "w": 48,
+     "h": 18
+    },
+    "interact": null
+   },
+   "bush-leafy": {
+    "file": "biomes/greenwood/vegetation/bush-leafy.png",
+    "atlas": "greenwood-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": null
+   },
+   "bush-dark": {
+    "file": "biomes/greenwood/vegetation/bush-dark.png",
+    "atlas": "greenwood-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": null
+   },
+   "bush-berry": {
+    "file": "biomes/greenwood/vegetation/bush-berry.png",
+    "atlas": "greenwood-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "flower-daisy": {
+    "file": "biomes/greenwood/vegetation/flower-daisy.png",
+    "atlas": "greenwood-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "flower-buttercup": {
+    "file": "biomes/greenwood/vegetation/flower-buttercup.png",
+    "atlas": "greenwood-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "flower-rose": {
+    "file": "biomes/greenwood/vegetation/flower-rose.png",
+    "atlas": "greenwood-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "flower-bluebell": {
+    "file": "biomes/greenwood/vegetation/flower-bluebell.png",
+    "atlas": "greenwood-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "grass-tuft": {
+    "file": "biomes/greenwood/vegetation/grass-tuft.png",
+    "atlas": "greenwood-atlas",
+    "width": 112,
+    "height": 20,
+    "anchor": {
+     "x": 14,
+     "y": 18
+    },
+    "collision": null,
+    "interact": null,
+    "frameWidth": 28,
+    "frameHeight": 20,
+    "frames": 4,
+    "fps": 4
+   },
+   "grass-tall": {
+    "file": "biomes/greenwood/vegetation/grass-tall.png",
+    "atlas": "greenwood-atlas",
+    "width": 112,
+    "height": 28,
+    "anchor": {
+     "x": 14,
+     "y": 26
+    },
+    "collision": null,
+    "interact": null,
+    "frameWidth": 28,
+    "frameHeight": 28,
+    "frames": 4,
+    "fps": 4
+   },
+   "mushrooms": {
+    "file": "biomes/greenwood/vegetation/mushrooms.png",
+    "atlas": "greenwood-atlas",
+    "width": 28,
+    "height": 24,
+    "anchor": {
+     "x": 14,
+     "y": 21
+    },
+    "collision": null,
+    "interact": {
+     "x": 0,
+     "y": 3
+    }
+   },
+   "log-mossy": {
+    "file": "biomes/greenwood/vegetation/log-mossy.png",
+    "atlas": "greenwood-atlas",
+    "width": 52,
+    "height": 26,
+    "anchor": {
+     "x": 26,
+     "y": 22
+    },
+    "collision": {
+     "x": -20,
+     "y": -10,
+     "w": 40,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "stump": {
+    "file": "biomes/greenwood/vegetation/stump.png",
+    "atlas": "greenwood-atlas",
+    "width": 32,
+    "height": 28,
+    "anchor": {
+     "x": 16,
+     "y": 23
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   },
+   "lilypad": {
+    "file": "biomes/greenwood/vegetation/lilypad.png",
+    "atlas": "greenwood-atlas",
+    "width": 30,
+    "height": 20,
+    "anchor": {
+     "x": 15,
+     "y": 11
+    },
+    "collision": null,
+    "interact": null
+   },
+   "house-cabin": {
+    "file": "biomes/greenwood/buildings/house-cabin.png",
+    "atlas": "greenwood-atlas",
+    "width": 112,
+    "height": 112,
+    "anchor": {
+     "x": 56,
+     "y": 104
+    },
+    "collision": {
+     "x": -45,
+     "y": -40,
+     "w": 90,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": {
+     "x": 24,
+     "y": -98
+    }
+   },
+   "house-cottage": {
+    "file": "biomes/greenwood/buildings/house-cottage.png",
+    "atlas": "greenwood-atlas",
+    "width": 104,
+    "height": 112,
+    "anchor": {
+     "x": 52,
+     "y": 104
+    },
+    "collision": {
+     "x": -41,
+     "y": -40,
+     "w": 82,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": {
+     "x": 20,
+     "y": -98
+    }
+   },
+   "tree-oak": {
+    "layers": {
+     "trunk": "biomes/greenwood/trees/tree-oak-trunk.png",
+     "canopy": "biomes/greenwood/trees/tree-oak-canopy.png"
+    },
+    "atlas": "greenwood-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -9,
+     "y": -10,
+     "w": 18,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-birch": {
+    "layers": {
+     "trunk": "biomes/greenwood/trees/tree-birch-trunk.png",
+     "canopy": "biomes/greenwood/trees/tree-birch-canopy.png"
+    },
+    "atlas": "greenwood-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -6,
+     "y": -10,
+     "w": 13,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-pine": {
+    "layers": {
+     "trunk": "biomes/greenwood/trees/tree-pine-trunk.png",
+     "canopy": "biomes/greenwood/trees/tree-pine-canopy.png"
+    },
+    "atlas": "greenwood-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-apple": {
+    "layers": {
+     "trunk": "biomes/greenwood/trees/tree-apple-trunk.png",
+     "canopy": "biomes/greenwood/trees/tree-apple-canopy.png"
+    },
+    "atlas": "greenwood-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -8,
+     "y": -10,
+     "w": 16,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-autumn": {
+    "layers": {
+     "trunk": "biomes/greenwood/trees/tree-autumn-trunk.png",
+     "canopy": "biomes/greenwood/trees/tree-autumn-canopy.png"
+    },
+    "atlas": "greenwood-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -8,
+     "y": -10,
+     "w": 16,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   }
+  },
+  "frostpeak": {
+   "rock-small": {
+    "file": "biomes/frostpeak/rocks/rock-small.png",
+    "atlas": "frostpeak-atlas",
+    "width": 20,
+    "height": 17,
+    "anchor": {
+     "x": 10,
+     "y": 13
+    },
+    "collision": null,
+    "interact": null
+   },
+   "rock-medium": {
+    "file": "biomes/frostpeak/rocks/rock-medium.png",
+    "atlas": "frostpeak-atlas",
+    "width": 30,
+    "height": 25,
+    "anchor": {
+     "x": 15,
+     "y": 21
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   },
+   "rock-large": {
+    "file": "biomes/frostpeak/rocks/rock-large.png",
+    "atlas": "frostpeak-atlas",
+    "width": 42,
+    "height": 35,
+    "anchor": {
+     "x": 21,
+     "y": 31
+    },
+    "collision": {
+     "x": -15,
+     "y": -12,
+     "w": 30,
+     "h": 12
+    },
+    "interact": null
+   },
+   "boulder": {
+    "file": "biomes/frostpeak/rocks/boulder.png",
+    "atlas": "frostpeak-atlas",
+    "width": 60,
+    "height": 48,
+    "anchor": {
+     "x": 30,
+     "y": 44
+    },
+    "collision": {
+     "x": -24,
+     "y": -18,
+     "w": 48,
+     "h": 18
+    },
+    "interact": null
+   },
+   "ice-spikes": {
+    "file": "biomes/frostpeak/rocks/ice-spikes.png",
+    "atlas": "frostpeak-atlas",
+    "width": 40,
+    "height": 40,
+    "anchor": {
+     "x": 20,
+     "y": 36
+    },
+    "collision": {
+     "x": -12,
+     "y": -9,
+     "w": 24,
+     "h": 9
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "bush-snowy": {
+    "file": "biomes/frostpeak/vegetation/bush-snowy.png",
+    "atlas": "frostpeak-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": null
+   },
+   "bush-winterberry": {
+    "file": "biomes/frostpeak/vegetation/bush-winterberry.png",
+    "atlas": "frostpeak-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "grass-frozen": {
+    "file": "biomes/frostpeak/vegetation/grass-frozen.png",
+    "atlas": "frostpeak-atlas",
+    "width": 112,
+    "height": 18,
+    "anchor": {
+     "x": 14,
+     "y": 16
+    },
+    "collision": null,
+    "interact": null,
+    "frameWidth": 28,
+    "frameHeight": 18,
+    "frames": 4,
+    "fps": 4
+   },
+   "flower-snowdrop": {
+    "file": "biomes/frostpeak/vegetation/flower-snowdrop.png",
+    "atlas": "frostpeak-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "flower-frostbloom": {
+    "file": "biomes/frostpeak/vegetation/flower-frostbloom.png",
+    "atlas": "frostpeak-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "log-snowy": {
+    "file": "biomes/frostpeak/vegetation/log-snowy.png",
+    "atlas": "frostpeak-atlas",
+    "width": 52,
+    "height": 26,
+    "anchor": {
+     "x": 26,
+     "y": 22
+    },
+    "collision": {
+     "x": -20,
+     "y": -10,
+     "w": 40,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "stump": {
+    "file": "biomes/frostpeak/vegetation/stump.png",
+    "atlas": "frostpeak-atlas",
+    "width": 32,
+    "height": 28,
+    "anchor": {
+     "x": 16,
+     "y": 23
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   },
+   "house-lodge": {
+    "file": "biomes/frostpeak/buildings/house-lodge.png",
+    "atlas": "frostpeak-atlas",
+    "width": 112,
+    "height": 112,
+    "anchor": {
+     "x": 56,
+     "y": 104
+    },
+    "collision": {
+     "x": -45,
+     "y": -40,
+     "w": 90,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": {
+     "x": 24,
+     "y": -98
+    }
+   },
+   "house-stone": {
+    "file": "biomes/frostpeak/buildings/house-stone.png",
+    "atlas": "frostpeak-atlas",
+    "width": 100,
+    "height": 112,
+    "anchor": {
+     "x": 50,
+     "y": 104
+    },
+    "collision": {
+     "x": -39,
+     "y": -40,
+     "w": 78,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": {
+     "x": 18,
+     "y": -98
+    }
+   },
+   "tree-snowpine": {
+    "layers": {
+     "trunk": "biomes/frostpeak/trees/tree-snowpine-trunk.png",
+     "canopy": "biomes/frostpeak/trees/tree-snowpine-canopy.png"
+    },
+    "atlas": "frostpeak-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-snowpine-blue": {
+    "layers": {
+     "trunk": "biomes/frostpeak/trees/tree-snowpine-blue-trunk.png",
+     "canopy": "biomes/frostpeak/trees/tree-snowpine-blue-canopy.png"
+    },
+    "atlas": "frostpeak-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-frostpine": {
+    "layers": {
+     "trunk": "biomes/frostpeak/trees/tree-frostpine-trunk.png",
+     "canopy": "biomes/frostpeak/trees/tree-frostpine-canopy.png"
+    },
+    "atlas": "frostpeak-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-frozen": {
+    "layers": {
+     "trunk": "biomes/frostpeak/trees/tree-frozen-trunk.png",
+     "canopy": "biomes/frostpeak/trees/tree-frozen-canopy.png"
+    },
+    "atlas": "frostpeak-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 15,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   }
+  },
+  "sunken-sands": {
+   "rock-small": {
+    "file": "biomes/sunken-sands/rocks/rock-small.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 20,
+    "height": 17,
+    "anchor": {
+     "x": 10,
+     "y": 13
+    },
+    "collision": null,
+    "interact": null
+   },
+   "rock-medium": {
+    "file": "biomes/sunken-sands/rocks/rock-medium.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 30,
+    "height": 25,
+    "anchor": {
+     "x": 15,
+     "y": 21
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   },
+   "rock-large": {
+    "file": "biomes/sunken-sands/rocks/rock-large.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 42,
+    "height": 35,
+    "anchor": {
+     "x": 21,
+     "y": 31
+    },
+    "collision": {
+     "x": -15,
+     "y": -12,
+     "w": 30,
+     "h": 12
+    },
+    "interact": null
+   },
+   "boulder": {
+    "file": "biomes/sunken-sands/rocks/boulder.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 60,
+    "height": 48,
+    "anchor": {
+     "x": 30,
+     "y": 44
+    },
+    "collision": {
+     "x": -24,
+     "y": -18,
+     "w": 48,
+     "h": 18
+    },
+    "interact": null
+   },
+   "column": {
+    "file": "biomes/sunken-sands/rocks/column.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 32,
+    "height": 68,
+    "anchor": {
+     "x": 16,
+     "y": 63
+    },
+    "collision": {
+     "x": -9,
+     "y": -9,
+     "w": 18,
+     "h": 9
+    },
+    "interact": null
+   },
+   "column-broken": {
+    "file": "biomes/sunken-sands/rocks/column-broken.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 32,
+    "height": 42,
+    "anchor": {
+     "x": 16,
+     "y": 37
+    },
+    "collision": {
+     "x": -9,
+     "y": -9,
+     "w": 18,
+     "h": 9
+    },
+    "interact": null
+   },
+   "ruin-rubble": {
+    "file": "biomes/sunken-sands/rocks/ruin-rubble.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 40,
+    "height": 22,
+    "anchor": {
+     "x": 20,
+     "y": 19
+    },
+    "collision": null,
+    "interact": null
+   },
+   "cactus-saguaro": {
+    "file": "biomes/sunken-sands/vegetation/cactus-saguaro.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 40,
+    "height": 56,
+    "anchor": {
+     "x": 20,
+     "y": 52
+    },
+    "collision": {
+     "x": -6,
+     "y": -8,
+     "w": 12,
+     "h": 8
+    },
+    "interact": null
+   },
+   "cactus-small": {
+    "file": "biomes/sunken-sands/vegetation/cactus-small.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 40,
+    "height": 56,
+    "anchor": {
+     "x": 20,
+     "y": 52
+    },
+    "collision": {
+     "x": -6,
+     "y": -8,
+     "w": 12,
+     "h": 8
+    },
+    "interact": null
+   },
+   "bush-dry": {
+    "file": "biomes/sunken-sands/vegetation/bush-dry.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": null
+   },
+   "grass-dry": {
+    "file": "biomes/sunken-sands/vegetation/grass-dry.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 112,
+    "height": 20,
+    "anchor": {
+     "x": 14,
+     "y": 18
+    },
+    "collision": null,
+    "interact": null,
+    "frameWidth": 28,
+    "frameHeight": 20,
+    "frames": 4,
+    "fps": 4
+   },
+   "flower-desert": {
+    "file": "biomes/sunken-sands/vegetation/flower-desert.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "ribcage": {
+    "file": "biomes/sunken-sands/vegetation/ribcage.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 44,
+    "height": 28,
+    "anchor": {
+     "x": 22,
+     "y": 23
+    },
+    "collision": null,
+    "interact": null
+   },
+   "house-sandstone": {
+    "file": "biomes/sunken-sands/buildings/house-sandstone.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 112,
+    "height": 112,
+    "anchor": {
+     "x": 56,
+     "y": 104
+    },
+    "collision": {
+     "x": -45,
+     "y": -40,
+     "w": 90,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": null
+   },
+   "ruin-hall": {
+    "file": "biomes/sunken-sands/buildings/ruin-hall.png",
+    "atlas": "sunken-sands-atlas",
+    "width": 120,
+    "height": 112,
+    "anchor": {
+     "x": 60,
+     "y": 104
+    },
+    "collision": {
+     "x": -49,
+     "y": -40,
+     "w": 98,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": null
+   },
+   "tree-palm": {
+    "layers": {
+     "trunk": "biomes/sunken-sands/trees/tree-palm-trunk.png",
+     "canopy": "biomes/sunken-sands/trees/tree-palm-canopy.png"
+    },
+    "atlas": "sunken-sands-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-palm-bent": {
+    "layers": {
+     "trunk": "biomes/sunken-sands/trees/tree-palm-bent-trunk.png",
+     "canopy": "biomes/sunken-sands/trees/tree-palm-bent-canopy.png"
+    },
+    "atlas": "sunken-sands-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-acacia": {
+    "layers": {
+     "trunk": "biomes/sunken-sands/trees/tree-acacia-trunk.png",
+     "canopy": "biomes/sunken-sands/trees/tree-acacia-canopy.png"
+    },
+    "atlas": "sunken-sands-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-scorched": {
+    "layers": {
+     "trunk": "biomes/sunken-sands/trees/tree-scorched-trunk.png",
+     "canopy": "biomes/sunken-sands/trees/tree-scorched-canopy.png"
+    },
+    "atlas": "sunken-sands-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 15,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   }
+  },
+  "hollow-marsh": {
+   "rock-small": {
+    "file": "biomes/hollow-marsh/rocks/rock-small.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 20,
+    "height": 17,
+    "anchor": {
+     "x": 10,
+     "y": 13
+    },
+    "collision": null,
+    "interact": null
+   },
+   "rock-medium": {
+    "file": "biomes/hollow-marsh/rocks/rock-medium.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 30,
+    "height": 25,
+    "anchor": {
+     "x": 15,
+     "y": 21
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   },
+   "rock-large": {
+    "file": "biomes/hollow-marsh/rocks/rock-large.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 42,
+    "height": 35,
+    "anchor": {
+     "x": 21,
+     "y": 31
+    },
+    "collision": {
+     "x": -15,
+     "y": -12,
+     "w": 30,
+     "h": 12
+    },
+    "interact": null
+   },
+   "reeds": {
+    "file": "biomes/hollow-marsh/vegetation/reeds.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 112,
+    "height": 34,
+    "anchor": {
+     "x": 14,
+     "y": 32
+    },
+    "collision": null,
+    "interact": null,
+    "frameWidth": 28,
+    "frameHeight": 34,
+    "frames": 4,
+    "fps": 4
+   },
+   "grass-bog": {
+    "file": "biomes/hollow-marsh/vegetation/grass-bog.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 112,
+    "height": 21,
+    "anchor": {
+     "x": 14,
+     "y": 19
+    },
+    "collision": null,
+    "interact": null,
+    "frameWidth": 28,
+    "frameHeight": 21,
+    "frames": 4,
+    "fps": 4
+   },
+   "mushrooms-violet": {
+    "file": "biomes/hollow-marsh/vegetation/mushrooms-violet.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 28,
+    "height": 24,
+    "anchor": {
+     "x": 14,
+     "y": 21
+    },
+    "collision": null,
+    "interact": {
+     "x": 0,
+     "y": 3
+    }
+   },
+   "mushrooms-glow": {
+    "file": "biomes/hollow-marsh/vegetation/mushrooms-glow.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 28,
+    "height": 24,
+    "anchor": {
+     "x": 14,
+     "y": 21
+    },
+    "collision": null,
+    "interact": {
+     "x": 0,
+     "y": 3
+    }
+   },
+   "bush-bog": {
+    "file": "biomes/hollow-marsh/vegetation/bush-bog.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": null
+   },
+   "bush-nightberry": {
+    "file": "biomes/hollow-marsh/vegetation/bush-nightberry.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "flower-bogbell": {
+    "file": "biomes/hollow-marsh/vegetation/flower-bogbell.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "flower-wisp": {
+    "file": "biomes/hollow-marsh/vegetation/flower-wisp.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "lilypad": {
+    "file": "biomes/hollow-marsh/vegetation/lilypad.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 30,
+    "height": 20,
+    "anchor": {
+     "x": 15,
+     "y": 11
+    },
+    "collision": null,
+    "interact": null
+   },
+   "lilypad-bloom": {
+    "file": "biomes/hollow-marsh/vegetation/lilypad-bloom.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 30,
+    "height": 20,
+    "anchor": {
+     "x": 15,
+     "y": 11
+    },
+    "collision": null,
+    "interact": null
+   },
+   "log-rotten": {
+    "file": "biomes/hollow-marsh/vegetation/log-rotten.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 52,
+    "height": 26,
+    "anchor": {
+     "x": 26,
+     "y": 22
+    },
+    "collision": {
+     "x": -20,
+     "y": -10,
+     "w": 40,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "house-stilt": {
+    "file": "biomes/hollow-marsh/buildings/house-stilt.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 100,
+    "height": 112,
+    "anchor": {
+     "x": 50,
+     "y": 104
+    },
+    "collision": {
+     "x": -39,
+     "y": -40,
+     "w": 78,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": null
+   },
+   "hut-witch": {
+    "file": "biomes/hollow-marsh/buildings/hut-witch.png",
+    "atlas": "hollow-marsh-atlas",
+    "width": 88,
+    "height": 112,
+    "anchor": {
+     "x": 44,
+     "y": 104
+    },
+    "collision": {
+     "x": -33,
+     "y": -40,
+     "w": 66,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": {
+     "x": 12,
+     "y": -110
+    }
+   },
+   "tree-willow": {
+    "layers": {
+     "trunk": "biomes/hollow-marsh/trees/tree-willow-trunk.png",
+     "canopy": "biomes/hollow-marsh/trees/tree-willow-canopy.png"
+    },
+    "atlas": "hollow-marsh-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -9,
+     "y": -10,
+     "w": 19,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-twisted": {
+    "layers": {
+     "trunk": "biomes/hollow-marsh/trees/tree-twisted-trunk.png",
+     "canopy": "biomes/hollow-marsh/trees/tree-twisted-canopy.png"
+    },
+    "atlas": "hollow-marsh-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 15,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-giant-mushroom": {
+    "layers": {
+     "trunk": "biomes/hollow-marsh/trees/tree-giant-mushroom-trunk.png",
+     "canopy": "biomes/hollow-marsh/trees/tree-giant-mushroom-canopy.png"
+    },
+    "atlas": "hollow-marsh-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -10,
+     "y": -10,
+     "w": 20,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-glowcap": {
+    "layers": {
+     "trunk": "biomes/hollow-marsh/trees/tree-glowcap-trunk.png",
+     "canopy": "biomes/hollow-marsh/trees/tree-glowcap-canopy.png"
+    },
+    "atlas": "hollow-marsh-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -10,
+     "y": -10,
+     "w": 20,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   }
+  },
+  "forgotten-kingdom": {
+   "rock-small": {
+    "file": "biomes/forgotten-kingdom/rocks/rock-small.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 20,
+    "height": 17,
+    "anchor": {
+     "x": 10,
+     "y": 13
+    },
+    "collision": null,
+    "interact": null
+   },
+   "rock-medium": {
+    "file": "biomes/forgotten-kingdom/rocks/rock-medium.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 30,
+    "height": 25,
+    "anchor": {
+     "x": 15,
+     "y": 21
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   },
+   "rubble": {
+    "file": "biomes/forgotten-kingdom/rocks/rubble.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 40,
+    "height": 22,
+    "anchor": {
+     "x": 20,
+     "y": 19
+    },
+    "collision": null,
+    "interact": null
+   },
+   "statue-knight": {
+    "file": "biomes/forgotten-kingdom/rocks/statue-knight.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 40,
+    "height": 64,
+    "anchor": {
+     "x": 20,
+     "y": 59
+    },
+    "collision": {
+     "x": -12,
+     "y": -12,
+     "w": 24,
+     "h": 12
+    },
+    "interact": {
+     "x": 0,
+     "y": 5
+    }
+   },
+   "column": {
+    "file": "biomes/forgotten-kingdom/rocks/column.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 32,
+    "height": 68,
+    "anchor": {
+     "x": 16,
+     "y": 63
+    },
+    "collision": {
+     "x": -9,
+     "y": -9,
+     "w": 18,
+     "h": 9
+    },
+    "interact": null
+   },
+   "column-broken": {
+    "file": "biomes/forgotten-kingdom/rocks/column-broken.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 32,
+    "height": 42,
+    "anchor": {
+     "x": 16,
+     "y": 37
+    },
+    "collision": {
+     "x": -9,
+     "y": -9,
+     "w": 18,
+     "h": 9
+    },
+    "interact": null
+   },
+   "wall-ruined": {
+    "file": "biomes/forgotten-kingdom/rocks/wall-ruined.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 32,
+    "height": 48,
+    "anchor": {
+     "x": 16,
+     "y": 44
+    },
+    "collision": {
+     "x": -16,
+     "y": -12,
+     "w": 32,
+     "h": 12
+    },
+    "interact": null
+   },
+   "wall-castle-h": {
+    "file": "biomes/forgotten-kingdom/rocks/wall-castle-h.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 32,
+    "height": 48,
+    "anchor": {
+     "x": 16,
+     "y": 44
+    },
+    "collision": {
+     "x": -16,
+     "y": -12,
+     "w": 32,
+     "h": 12
+    },
+    "interact": null
+   },
+   "wall-castle-v": {
+    "file": "biomes/forgotten-kingdom/rocks/wall-castle-v.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 32,
+    "height": 48,
+    "anchor": {
+     "x": 16,
+     "y": 44
+    },
+    "collision": {
+     "x": -7,
+     "y": -44,
+     "w": 14,
+     "h": 44
+    },
+    "interact": null
+   },
+   "bush-ivy": {
+    "file": "biomes/forgotten-kingdom/vegetation/bush-ivy.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": null
+   },
+   "bush-rose": {
+    "file": "biomes/forgotten-kingdom/vegetation/bush-rose.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    }
+   },
+   "flower-lavender": {
+    "file": "biomes/forgotten-kingdom/vegetation/flower-lavender.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "flower-marigold": {
+    "file": "biomes/forgotten-kingdom/vegetation/flower-marigold.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null
+   },
+   "grass-wild": {
+    "file": "biomes/forgotten-kingdom/vegetation/grass-wild.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 112,
+    "height": 22,
+    "anchor": {
+     "x": 14,
+     "y": 20
+    },
+    "collision": null,
+    "interact": null,
+    "frameWidth": 28,
+    "frameHeight": 22,
+    "frames": 4,
+    "fps": 4
+   },
+   "castle-tower": {
+    "file": "biomes/forgotten-kingdom/buildings/castle-tower.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 80,
+    "height": 144,
+    "anchor": {
+     "x": 40,
+     "y": 137
+    },
+    "collision": {
+     "x": -26,
+     "y": -28,
+     "w": 52,
+     "h": 28
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    }
+   },
+   "house-abandoned": {
+    "file": "biomes/forgotten-kingdom/buildings/house-abandoned.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 112,
+    "height": 112,
+    "anchor": {
+     "x": 56,
+     "y": 104
+    },
+    "collision": {
+     "x": -45,
+     "y": -40,
+     "w": 90,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": {
+     "x": 24,
+     "y": -98
+    }
+   },
+   "house-manor": {
+    "file": "biomes/forgotten-kingdom/buildings/house-manor.png",
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 124,
+    "height": 112,
+    "anchor": {
+     "x": 62,
+     "y": 104
+    },
+    "collision": {
+     "x": -51,
+     "y": -40,
+     "w": 102,
+     "h": 40
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "chimneyAnchor": {
+     "x": 30,
+     "y": -98
+    }
+   },
+   "tree-ancient-oak": {
+    "layers": {
+     "trunk": "biomes/forgotten-kingdom/trees/tree-ancient-oak-trunk.png",
+     "canopy": "biomes/forgotten-kingdom/trees/tree-ancient-oak-canopy.png"
+    },
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -11,
+     "y": -10,
+     "w": 22,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-blossom": {
+    "layers": {
+     "trunk": "biomes/forgotten-kingdom/trees/tree-blossom-trunk.png",
+     "canopy": "biomes/forgotten-kingdom/trees/tree-blossom-canopy.png"
+    },
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -8,
+     "y": -10,
+     "w": 16,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-cypress": {
+    "layers": {
+     "trunk": "biomes/forgotten-kingdom/trees/tree-cypress-trunk.png",
+     "canopy": "biomes/forgotten-kingdom/trees/tree-cypress-canopy.png"
+    },
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 14,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   },
+   "tree-withered": {
+    "layers": {
+     "trunk": "biomes/forgotten-kingdom/trees/tree-withered-trunk.png",
+     "canopy": "biomes/forgotten-kingdom/trees/tree-withered-canopy.png"
+    },
+    "atlas": "forgotten-kingdom-atlas",
+    "width": 96,
+    "height": 128,
+    "anchor": {
+     "x": 48,
+     "y": 120
+    },
+    "collision": {
+     "x": -7,
+     "y": -10,
+     "w": 15,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "drops": "wood"
+   }
+  },
+  "structures": {
+   "fence-h": {
+    "file": "structures/fence-h.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 32,
+    "anchor": {
+     "x": 16,
+     "y": 28
+    },
+    "collision": {
+     "x": -16,
+     "y": -8,
+     "w": 32,
+     "h": 8
+    },
+    "interact": null
+   },
+   "fence-v": {
+    "file": "structures/fence-v.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 32,
+    "anchor": {
+     "x": 16,
+     "y": 28
+    },
+    "collision": {
+     "x": -3,
+     "y": -28,
+     "w": 6,
+     "h": 32
+    },
+    "interact": null
+   },
+   "fence-post": {
+    "file": "structures/fence-post.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 32,
+    "anchor": {
+     "x": 16,
+     "y": 28
+    },
+    "collision": {
+     "x": -4,
+     "y": -8,
+     "w": 8,
+     "h": 8
+    },
+    "interact": null
+   },
+   "wall-stone-h": {
+    "file": "structures/wall-stone-h.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 48,
+    "anchor": {
+     "x": 16,
+     "y": 44
+    },
+    "collision": {
+     "x": -16,
+     "y": -12,
+     "w": 32,
+     "h": 12
+    },
+    "interact": null
+   },
+   "wall-stone-v": {
+    "file": "structures/wall-stone-v.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 48,
+    "anchor": {
+     "x": 16,
+     "y": 44
+    },
+    "collision": {
+     "x": -7,
+     "y": -44,
+     "w": 14,
+     "h": 44
+    },
+    "interact": null
+   },
+   "gate-closed": {
+    "file": "structures/gate-closed.png",
+    "atlas": "structures-atlas",
+    "width": 64,
+    "height": 56,
+    "anchor": {
+     "x": 32,
+     "y": 50
+    },
+    "collision": {
+     "x": -32,
+     "y": -12,
+     "w": 64,
+     "h": 12
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "state": "closed"
+   },
+   "gate-open": {
+    "file": "structures/gate-open.png",
+    "atlas": "structures-atlas",
+    "width": 64,
+    "height": 56,
+    "anchor": {
+     "x": 32,
+     "y": 50
+    },
+    "collision": null,
+    "interact": {
+     "x": 0,
+     "y": 6
+    },
+    "state": "open"
+   },
+   "bridge-h": {
+    "file": "structures/bridge-h.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 32,
+    "anchor": {
+     "x": 16,
+     "y": 16
+    },
+    "collision": null,
+    "interact": null,
+    "layer": "ground",
+    "walkable": true
+   },
+   "bridge-v": {
+    "file": "structures/bridge-v.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 32,
+    "anchor": {
+     "x": 16,
+     "y": 16
+    },
+    "collision": null,
+    "interact": null,
+    "layer": "ground",
+    "walkable": true
+   },
+   "campfire": {
+    "file": "structures/campfire.png",
+    "atlas": "structures-atlas",
+    "width": 40,
+    "height": 28,
+    "anchor": {
+     "x": 20,
+     "y": 18
+    },
+    "collision": {
+     "x": -15,
+     "y": -7,
+     "w": 30,
+     "h": 14
+    },
+    "interact": {
+     "x": 0,
+     "y": 12
+    },
+    "fireAnchor": {
+     "x": 0,
+     "y": 0
+    }
+   },
+   "chest-closed": {
+    "file": "structures/chest-closed.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 32,
+    "anchor": {
+     "x": 16,
+     "y": 28
+    },
+    "collision": {
+     "x": -12,
+     "y": -10,
+     "w": 24,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "state": "closed"
+   },
+   "chest-open": {
+    "file": "structures/chest-open.png",
+    "atlas": "structures-atlas",
+    "width": 32,
+    "height": 32,
+    "anchor": {
+     "x": 16,
+     "y": 28
+    },
+    "collision": {
+     "x": -12,
+     "y": -10,
+     "w": 24,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "state": "open"
+   },
+   "workbench": {
+    "file": "structures/workbench.png",
+    "atlas": "structures-atlas",
+    "width": 48,
+    "height": 40,
+    "anchor": {
+     "x": 24,
+     "y": 36
+    },
+    "collision": {
+     "x": -20,
+     "y": -14,
+     "w": 40,
+     "h": 14
+    },
+    "interact": {
+     "x": 0,
+     "y": 5
+    }
+   },
+   "outpost-tent": {
+    "file": "structures/outpost-tent.png",
+    "atlas": "structures-atlas",
+    "width": 64,
+    "height": 56,
+    "anchor": {
+     "x": 32,
+     "y": 50
+    },
+    "collision": {
+     "x": -27,
+     "y": -18,
+     "w": 54,
+     "h": 18
+    },
+    "interact": {
+     "x": -8,
+     "y": 6
+    }
+   },
+   "outpost-tent-green": {
+    "file": "structures/outpost-tent-green.png",
+    "atlas": "structures-atlas",
+    "width": 64,
+    "height": 56,
+    "anchor": {
+     "x": 32,
+     "y": 50
+    },
+    "collision": {
+     "x": -27,
+     "y": -18,
+     "w": 54,
+     "h": 18
+    },
+    "interact": {
+     "x": -8,
+     "y": 6
+    }
+   },
+   "outpost-watchtower": {
+    "file": "structures/outpost-watchtower.png",
+    "atlas": "structures-atlas",
+    "width": 64,
+    "height": 112,
+    "anchor": {
+     "x": 32,
+     "y": 104
+    },
+    "collision": {
+     "x": -24,
+     "y": -20,
+     "w": 48,
+     "h": 20
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    }
+   },
+   "outpost-well": {
+    "file": "structures/outpost-well.png",
+    "atlas": "structures-atlas",
+    "width": 48,
+    "height": 56,
+    "anchor": {
+     "x": 24,
+     "y": 50
+    },
+    "collision": {
+     "x": -16,
+     "y": -14,
+     "w": 32,
+     "h": 14
+    },
+    "interact": {
+     "x": 0,
+     "y": 6
+    }
+   },
+   "outpost-banner": {
+    "file": "structures/outpost-banner.png",
+    "atlas": "structures-atlas",
+    "width": 24,
+    "height": 56,
+    "anchor": {
+     "x": 5,
+     "y": 52
+    },
+    "collision": {
+     "x": -2,
+     "y": -5,
+     "w": 5,
+     "h": 5
+    },
+    "interact": null
+   }
+  },
+  "resources": {
+   "node-stone": {
+    "file": "resources/node-stone.png",
+    "atlas": "resources-atlas",
+    "width": 38,
+    "height": 30,
+    "anchor": {
+     "x": 19,
+     "y": 26
+    },
+    "collision": {
+     "x": -13,
+     "y": -10,
+     "w": 26,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "stone"
+   },
+   "node-iron": {
+    "file": "resources/node-iron.png",
+    "atlas": "resources-atlas",
+    "width": 38,
+    "height": 32,
+    "anchor": {
+     "x": 19,
+     "y": 28
+    },
+    "collision": {
+     "x": -13,
+     "y": -11,
+     "w": 26,
+     "h": 11
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "iron-ore"
+   },
+   "node-copper": {
+    "file": "resources/node-copper.png",
+    "atlas": "resources-atlas",
+    "width": 38,
+    "height": 32,
+    "anchor": {
+     "x": 19,
+     "y": 28
+    },
+    "collision": {
+     "x": -13,
+     "y": -11,
+     "w": 26,
+     "h": 11
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "copper-ore"
+   },
+   "node-gold": {
+    "file": "resources/node-gold.png",
+    "atlas": "resources-atlas",
+    "width": 38,
+    "height": 32,
+    "anchor": {
+     "x": 19,
+     "y": 28
+    },
+    "collision": {
+     "x": -13,
+     "y": -11,
+     "w": 26,
+     "h": 11
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "gold-ore"
+   },
+   "node-coal": {
+    "file": "resources/node-coal.png",
+    "atlas": "resources-atlas",
+    "width": 38,
+    "height": 32,
+    "anchor": {
+     "x": 19,
+     "y": 28
+    },
+    "collision": {
+     "x": -13,
+     "y": -11,
+     "w": 26,
+     "h": 11
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "coal"
+   },
+   "node-crystal": {
+    "file": "resources/node-crystal.png",
+    "atlas": "resources-atlas",
+    "width": 40,
+    "height": 40,
+    "anchor": {
+     "x": 20,
+     "y": 36
+    },
+    "collision": {
+     "x": -12,
+     "y": -9,
+     "w": 24,
+     "h": 9
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "crystal"
+   },
+   "node-wood": {
+    "file": "resources/node-wood.png",
+    "atlas": "resources-atlas",
+    "width": 52,
+    "height": 26,
+    "anchor": {
+     "x": 26,
+     "y": 22
+    },
+    "collision": {
+     "x": -20,
+     "y": -10,
+     "w": 40,
+     "h": 10
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "wood"
+   },
+   "node-herb": {
+    "file": "resources/node-herb.png",
+    "atlas": "resources-atlas",
+    "width": 24,
+    "height": 22,
+    "anchor": {
+     "x": 12,
+     "y": 20
+    },
+    "collision": null,
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "herb-green"
+   },
+   "node-berries": {
+    "file": "resources/node-berries.png",
+    "atlas": "resources-atlas",
+    "width": 44,
+    "height": 36,
+    "anchor": {
+     "x": 22,
+     "y": 32
+    },
+    "collision": {
+     "x": -12,
+     "y": -8,
+     "w": 24,
+     "h": 8
+    },
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "drops": "berries"
+   },
+   "node-fiber": {
+    "file": "resources/node-fiber.png",
+    "atlas": "resources-atlas",
+    "width": 112,
+    "height": 26,
+    "anchor": {
+     "x": 14,
+     "y": 24
+    },
+    "collision": null,
+    "interact": {
+     "x": 0,
+     "y": 4
+    },
+    "frameWidth": 28,
+    "frameHeight": 26,
+    "frames": 4,
+    "fps": 4,
+    "drops": "fiber"
+   },
+   "node-depleted-rock": {
+    "file": "resources/node-depleted-rock.png",
+    "atlas": "resources-atlas",
+    "width": 40,
+    "height": 22,
+    "anchor": {
+     "x": 20,
+     "y": 19
+    },
+    "collision": null,
+    "interact": null
+   },
+   "node-depleted-plant": {
+    "file": "resources/node-depleted-plant.png",
+    "atlas": "resources-atlas",
+    "width": 32,
+    "height": 28,
+    "anchor": {
+     "x": 16,
+     "y": 23
+    },
+    "collision": {
+     "x": -9,
+     "y": -8,
+     "w": 18,
+     "h": 8
+    },
+    "interact": null
+   }
+  }
+ }
+}

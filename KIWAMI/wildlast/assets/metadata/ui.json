@@ -1,0 +1,104 @@
+{
+ "panel-9slice": {
+  "file": "ui/panel-9slice.png",
+  "width": 48,
+  "height": 48,
+  "nineSlice": {
+   "left": 8,
+   "right": 8,
+   "top": 8,
+   "bottom": 8
+  }
+ },
+ "slot": {
+  "file": "ui/slot.png",
+  "width": 40,
+  "height": 40
+ },
+ "slot-selected": {
+  "file": "ui/slot-selected.png",
+  "width": 40,
+  "height": 40
+ },
+ "button-9slice": {
+  "file": "ui/button-9slice.png",
+  "width": 48,
+  "height": 24,
+  "nineSlice": {
+   "left": 8,
+   "right": 8,
+   "top": 8,
+   "bottom": 8
+  }
+ },
+ "bar-frame": {
+  "file": "ui/bar-frame.png",
+  "width": 76,
+  "height": 20
+ },
+ "bar-health": {
+  "file": "ui/bar-health.png",
+  "width": 64,
+  "height": 8
+ },
+ "bar-stamina": {
+  "file": "ui/bar-stamina.png",
+  "width": 64,
+  "height": 8
+ },
+ "bar-mana": {
+  "file": "ui/bar-mana.png",
+  "width": 64,
+  "height": 8
+ },
+ "heart-full": {
+  "file": "ui/heart-full.png",
+  "width": 9,
+  "height": 8
+ },
+ "heart-empty": {
+  "file": "ui/heart-empty.png",
+  "width": 9,
+  "height": 8
+ },
+ "prompt-key": {
+  "file": "ui/prompt-key.png",
+  "width": 24,
+  "height": 24
+ },
+ "cursor": {
+  "file": "ui/cursor.png",
+  "width": 10,
+  "height": 10
+ },
+ "marker-p1": {
+  "file": "ui/marker-p1.png",
+  "width": 9,
+  "height": 6
+ },
+ "marker-p2": {
+  "file": "ui/marker-p2.png",
+  "width": 9,
+  "height": 6
+ },
+ "portrait-rowan": {
+  "file": "ui/portrait-rowan.png",
+  "width": 40,
+  "height": 40
+ },
+ "portrait-brenna": {
+  "file": "ui/portrait-brenna.png",
+  "width": 40,
+  "height": 40
+ },
+ "portrait-kael": {
+  "file": "ui/portrait-kael.png",
+  "width": 40,
+  "height": 40
+ },
+ "portrait-mira": {
+  "file": "ui/portrait-mira.png",
+  "width": 40,
+  "height": 40
+ }
+}

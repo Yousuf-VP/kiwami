@@ -451,7 +451,7 @@ export class WorldScene extends Phaser.Scene {
         this.say("Mineral deposit found. Withdraw a pickaxe from the starting chest to mine it.");
         h.nextAutoAttack = time + 1600;
       }
-      const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0) && this.touchingNode(s.x, s.y, o));
+      const node = this.nearest(s.x, s.y, 58, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0) && this.canCarry(h, o.def.drops!) && this.touchingNode(s.x, s.y, o));
       if (node) {
         h.node = node;
         h.dir = this.face(node.x - s.x, node.y - s.y);
@@ -491,6 +491,10 @@ export class WorldScene extends Phaser.Scene {
       }
       const node = this.nearest(s.x, s.y, 44, (o) => !!o.def.drops && (!this.isMiningNode(o) || (h.inv.pickaxe ?? 0) > 0) && this.touchingNode(s.x, s.y, o));
       if (node) {
+        if (!this.canCarry(h, node.def.drops!)) {
+          this.say("Inventory full: store an item type in the chest before gathering something new.");
+          return;
+        }
         h.node = node;
         h.dir = this.face(node.x - s.x, node.y - s.y);
         h.state = "gather";
@@ -512,6 +516,10 @@ export class WorldScene extends Phaser.Scene {
         }
         if (!this.touchingNode(s.x, s.y, resource)) {
           this.say("Move closer and stand beside the resource before gathering.");
+          return;
+        }
+        if (!this.canCarry(h, resource.def.drops!)) {
+          this.say("Inventory full: store an item type in the chest before gathering something new.");
           return;
         }
         h.node = resource;
@@ -587,7 +595,15 @@ export class WorldScene extends Phaser.Scene {
           this.deplete(n);
           this.say(`Collected ${items[drop]?.name ?? drop} ×${quantity}. Deposit exhausted.`);
           this.publishHud();
-        } else n.hits = 0;
+        } else {
+          n.hits = 0;
+          // Stop the gather-animation loop when the inventory cannot accept this drop.
+          h.state = "free";
+          h.node = undefined;
+          h.nextAutoAttack = this.time.now + 900;
+          s.play(`${h.id}-idle-${h.dir}`);
+          this.say("Inventory full: gathering stopped. Visit the chest and store an item type to make room.");
+        }
       }
     }
     if (key.includes("-attack-") && frame === 3) {

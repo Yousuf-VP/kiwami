@@ -188,7 +188,10 @@ export function generate(startingBiome: BiomeId = "greenwood", seed = 7): World 
     };
     scatter(42,pick((_,p)=>!!p.layers),30,"tree");
     scatter(14,pick((id,p)=>!!p.file?.includes("/rocks/")&&!id.startsWith("wall")),20);
-    scatterResources(16,["node-stone","node-iron","node-copper","node-gold","node-coal","node-crystal","node-wood","node-herb","node-berries","node-fiber"],21);
+    // Keep mineral deposits scarce and finite: two veins per biome region.
+    // Gatherable plants and wood remain more common, but never respawn in a saved world.
+    scatterResources(8,["node-wood","node-herb","node-berries","node-fiber"],18);
+    scatterResources(2,["node-stone","node-iron","node-copper","node-gold","node-coal","node-crystal"],24);
     scatter(42,pick((id,p)=>!!p.file?.includes("/vegetation/")&&!p.frames&&!id.startsWith("flower")&&!id.startsWith("lily")),13);
     scatter(48,pick(id=>id.startsWith("flower")),7);
     scatter(170,pick((_,p)=>!!p.frames),2,"tuft");

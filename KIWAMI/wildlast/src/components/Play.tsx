@@ -8,7 +8,7 @@ import { cn } from "../utils/cn";
 const HEROES = Object.keys(characters);
 
 function ItemTile({ item, count, tone, action, actionLabel }: {
-  item: string; count: number; tone: "amber" | "emerald"; action: () => void; actionLabel: string;
+  item: string; count: number; tone: "amber" | "emerald"; action?: () => void; actionLabel?: string;
 }) {
   const file = items[item]?.file ?? `items/${item}.png`;
   const accent = tone === "emerald" ? "border-emerald-300/25 bg-emerald-300/[0.06] text-emerald-100" : "border-amber-300/25 bg-amber-300/[0.06] text-amber-100";
@@ -19,7 +19,7 @@ function ItemTile({ item, count, tone, action, actionLabel }: {
         <span className="absolute -bottom-1 -right-1 min-w-4 rounded bg-black/90 px-1 text-center text-[9px] font-black leading-4 text-white shadow">{count}</span>
       </div>
       <span className="w-full truncate text-center text-[7px] font-bold leading-3">{items[item]?.name ?? item.replace(/-/g, " ")}</span>
-      <button onClick={action} className="w-full rounded border border-white/10 bg-black/30 px-1 py-0.5 text-[7px] font-black tracking-wide text-white/80 hover:bg-white/10">{actionLabel}</button>
+      {action && <button onClick={action} className="w-full rounded border border-white/10 bg-black/30 px-1 py-0.5 text-[7px] font-black tracking-wide text-white/80 hover:bg-white/10">{actionLabel ?? "ACTION"}</button>}
     </div>
   );
 }
@@ -256,6 +256,20 @@ export default function Play() {
             return <span key={item} className="mr-2 whitespace-nowrap">{item.toUpperCase()} <b className="text-white">{total}</b></span>;
           })}
         </div>}
+        {hud.players.map((player, i) => (
+          <section key={`inventory-${player.id}`} className={cn(
+            "pointer-events-auto absolute z-[100003] bottom-3 w-[min(48vw,220px)] rounded-xl border border-amber-300/45 bg-stone-950/95 p-2 text-amber-50 shadow-xl backdrop-blur",
+            ["left-2","right-2","left-2 bottom-[calc(50%+0.5rem)]","right-2 bottom-[calc(50%+0.5rem)]"][i]
+          )}>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <b className="text-[8px] font-black tracking-widest text-amber-200">P{i+1} · INVENTORY</b>
+              <span className={cn("text-[8px] font-bold", player.inventorySlots >= 3 ? "text-red-300" : "text-stone-400")}>{player.inventorySlots}/3 SLOTS</span>
+            </div>
+            {Object.entries(player.inv).length === 0
+              ? <p className="py-1 text-[8px] text-stone-500">No items collected yet.</p>
+              : <div className="grid grid-cols-3 gap-1">{Object.entries(player.inv).map(([item, count]) => <ItemTile key={item} item={item} count={count} tone="amber" />)}</div>}
+          </section>
+        ))}
         {hud.message && (
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded border border-amber-700 bg-stone-900/90 px-3 py-1 text-sm text-amber-100">
             {hud.message}

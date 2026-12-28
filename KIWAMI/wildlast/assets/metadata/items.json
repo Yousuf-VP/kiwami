@@ -1,0 +1,408 @@
+{
+ "wood": {
+  "name": "Wood",
+  "category": "material",
+  "file": "items/wood.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "plank": {
+  "name": "Plank",
+  "category": "material",
+  "file": "items/plank.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "stick": {
+  "name": "Stick",
+  "category": "material",
+  "file": "items/stick.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "bark": {
+  "name": "Bark",
+  "category": "material",
+  "file": "items/bark.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "stone": {
+  "name": "Stone",
+  "category": "material",
+  "file": "items/stone.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "flint": {
+  "name": "Flint",
+  "category": "material",
+  "file": "items/flint.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "clay": {
+  "name": "Clay",
+  "category": "material",
+  "file": "items/clay.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "sandstone": {
+  "name": "Sandstone",
+  "category": "material",
+  "file": "items/sandstone.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "coal": {
+  "name": "Coal",
+  "category": "mineral",
+  "file": "items/coal.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "iron-ore": {
+  "name": "Iron Ore",
+  "category": "mineral",
+  "file": "items/iron-ore.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "copper-ore": {
+  "name": "Copper Ore",
+  "category": "mineral",
+  "file": "items/copper-ore.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "gold-ore": {
+  "name": "Gold Ore",
+  "category": "mineral",
+  "file": "items/gold-ore.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "iron-ingot": {
+  "name": "Iron Ingot",
+  "category": "mineral",
+  "file": "items/iron-ingot.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "gold-ingot": {
+  "name": "Gold Ingot",
+  "category": "mineral",
+  "file": "items/gold-ingot.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "crystal": {
+  "name": "Amethyst",
+  "category": "mineral",
+  "file": "items/crystal.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "frost-gem": {
+  "name": "Frost Gem",
+  "category": "mineral",
+  "file": "items/frost-gem.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "emerald": {
+  "name": "Emerald",
+  "category": "mineral",
+  "file": "items/emerald.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "herb-green": {
+  "name": "Healwort",
+  "category": "herb",
+  "file": "items/herb-green.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "herb-sun": {
+  "name": "Sunpetal",
+  "category": "herb",
+  "file": "items/herb-sun.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "herb-frost": {
+  "name": "Frostleaf",
+  "category": "herb",
+  "file": "items/herb-frost.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "herb-bog": {
+  "name": "Bogbell",
+  "category": "herb",
+  "file": "items/herb-bog.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "herb-ember": {
+  "name": "Emberbloom",
+  "category": "herb",
+  "file": "items/herb-ember.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "berries": {
+  "name": "Berries",
+  "category": "food",
+  "file": "items/berries.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "apple": {
+  "name": "Apple",
+  "category": "food",
+  "file": "items/apple.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "mushroom": {
+  "name": "Mushroom",
+  "category": "food",
+  "file": "items/mushroom.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "raw-meat": {
+  "name": "Raw Meat",
+  "category": "food",
+  "file": "items/raw-meat.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "cooked-meat": {
+  "name": "Roast Meat",
+  "category": "food",
+  "file": "items/cooked-meat.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "fish": {
+  "name": "River Fish",
+  "category": "food",
+  "file": "items/fish.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "bread": {
+  "name": "Bread",
+  "category": "food",
+  "file": "items/bread.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "fiber": {
+  "name": "Plant Fiber",
+  "category": "material",
+  "file": "items/fiber.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "rope": {
+  "name": "Rope",
+  "category": "material",
+  "file": "items/rope.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "cloth": {
+  "name": "Cloth",
+  "category": "material",
+  "file": "items/cloth.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "leather": {
+  "name": "Leather",
+  "category": "material",
+  "file": "items/leather.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "feather": {
+  "name": "Feather",
+  "category": "material",
+  "file": "items/feather.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "bone": {
+  "name": "Bone",
+  "category": "material",
+  "file": "items/bone.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "hide": {
+  "name": "Fur Hide",
+  "category": "material",
+  "file": "items/hide.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "slime-gel": {
+  "name": "Bog Gel",
+  "category": "material",
+  "file": "items/slime-gel.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "wisp-essence": {
+  "name": "Wisp Essence",
+  "category": "material",
+  "file": "items/wisp-essence.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "axe": {
+  "name": "Axe",
+  "category": "tool",
+  "file": "items/axe.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "pickaxe": {
+  "name": "Pickaxe",
+  "category": "tool",
+  "file": "items/pickaxe.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "shovel": {
+  "name": "Shovel",
+  "category": "tool",
+  "file": "items/shovel.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "hammer": {
+  "name": "War Hammer",
+  "category": "tool",
+  "file": "items/hammer.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "fishing-rod": {
+  "name": "Fishing Rod",
+  "category": "tool",
+  "file": "items/fishing-rod.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "torch": {
+  "name": "Torch",
+  "category": "tool",
+  "file": "items/torch.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "sword": {
+  "name": "Iron Sword",
+  "category": "equipment",
+  "file": "items/sword.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "dagger": {
+  "name": "Dagger",
+  "category": "equipment",
+  "file": "items/dagger.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "bow": {
+  "name": "Longbow",
+  "category": "equipment",
+  "file": "items/bow.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "arrow": {
+  "name": "Arrows",
+  "category": "equipment",
+  "file": "items/arrow.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "staff": {
+  "name": "Crystal Staff",
+  "category": "equipment",
+  "file": "items/staff.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "shield": {
+  "name": "Oak Shield",
+  "category": "equipment",
+  "file": "items/shield.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "helmet": {
+  "name": "Iron Helm",
+  "category": "equipment",
+  "file": "items/helmet.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "chestplate": {
+  "name": "Chestplate",
+  "category": "equipment",
+  "file": "items/chestplate.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "boots": {
+  "name": "Trail Boots",
+  "category": "equipment",
+  "file": "items/boots.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "backpack": {
+  "name": "Backpack",
+  "category": "equipment",
+  "file": "items/backpack.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "potion-health": {
+  "name": "Health Draught",
+  "category": "equipment",
+  "file": "items/potion-health.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "potion-stamina": {
+  "name": "Stamina Draught",
+  "category": "equipment",
+  "file": "items/potion-stamina.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "key": {
+  "name": "Kingdom Key",
+  "category": "equipment",
+  "file": "items/key.png",
+  "atlas": "items-atlas",
+  "size": 32
+ },
+ "coin": {
+  "name": "Old Coin",
+  "category": "equipment",
+  "file": "items/coin.png",
+  "atlas": "items-atlas",
+  "size": 32
+ }
+}

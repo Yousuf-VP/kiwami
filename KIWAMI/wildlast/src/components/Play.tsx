@@ -1,11 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
-import { BiomeId, characters, loadImages, url } from "../game/pack";
+import { BiomeId, characters, items, loadImages, url } from "../game/pack";
 import { CRAFT_RECIPES, Hud, WorldScene } from "../game/WorldScene";
 import { kiwamiSupabase, readKiwamiPlayerProfile, type KiwamiPlayerProfile } from "../game/kiwami-profile";
 import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
+
+function ItemTile({ item, count, tone, action, actionLabel }: {
+  item: string; count: number; tone: "amber" | "emerald"; action: () => void; actionLabel: string;
+}) {
+  const file = items[item]?.file ?? `items/${item}.png`;
+  const accent = tone === "emerald" ? "border-emerald-300/25 bg-emerald-300/[0.06] text-emerald-100" : "border-amber-300/25 bg-amber-300/[0.06] text-amber-100";
+  return (
+    <div title={items[item]?.name ?? item.replace(/-/g, " ")} className={cn("relative flex min-w-0 flex-col items-center gap-1 rounded-md border p-1", accent)}>
+      <div className="relative grid h-9 w-9 place-items-center">
+        <img src={url(file)} alt={items[item]?.name ?? item} className="h-8 w-8 object-contain [image-rendering:pixelated]" />
+        <span className="absolute -bottom-1 -right-1 min-w-4 rounded bg-black/90 px-1 text-center text-[9px] font-black leading-4 text-white shadow">{count}</span>
+      </div>
+      <span className="w-full truncate text-center text-[7px] font-bold leading-3">{items[item]?.name ?? item.replace(/-/g, " ")}</span>
+      <button onClick={action} className="w-full rounded border border-white/10 bg-black/30 px-1 py-0.5 text-[7px] font-black tracking-wide text-white/80 hover:bg-white/10">{actionLabel}</button>
+    </div>
+  );
+}
 
 export const Btn = ({ active, className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) => (
   <button
@@ -252,11 +269,11 @@ export default function Play() {
             </div>
             <div className="mb-2 rounded-lg border border-white/10 bg-white/[0.03] p-2">
               <b className="mb-1 block text-[8px] tracking-widest text-stone-400">YOUR INVENTORY</b>
-              {Object.entries(player.inv).length === 0 ? <p className="text-[9px] text-stone-500">Empty · three item types maximum.</p> : Object.entries(player.inv).map(([item, count]) => <div key={item} className="mb-1 flex items-center justify-between gap-1 text-[9px]"><span className="min-w-0 truncate">{item.replace(/-/g, " ")} <b className="text-amber-200">×{count}</b></span><span className="flex shrink-0 gap-1"><button onClick={() => scene.current?.deposit(i,item,1)} className="rounded border border-emerald-300/30 px-1.5 py-1 text-[8px] text-emerald-200">STORE 1</button><button onClick={() => scene.current?.deposit(i,item,count)} className="rounded border border-emerald-300/30 px-1.5 py-1 text-[8px] text-emerald-200">ALL</button></span></div>)}
+              {Object.entries(player.inv).length === 0 ? <p className="text-[9px] text-stone-500">Empty · three item types maximum.</p> : <div className="grid grid-cols-3 gap-1.5">{Object.entries(player.inv).map(([item, count]) => <ItemTile key={item} item={item} count={count} tone="amber" action={() => scene.current?.deposit(i,item,count)} actionLabel="STORE" />)}</div>}
             </div>
             <div className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-2">
               <b className="mb-1 block text-[8px] tracking-widest text-emerald-200">CHEST CONTENTS</b>
-              {Object.entries(hud.storage).length === 0 ? <p className="text-[9px] text-stone-500">Nothing stored yet. Crafted items appear here automatically.</p> : Object.entries(hud.storage).map(([item, count]) => <div key={item} className="mb-1 flex items-center justify-between gap-1 text-[9px]"><span className="min-w-0 truncate">{item.replace(/-/g, " ")} <b className="text-emerald-200">×{count}</b></span><span className="flex shrink-0 gap-1"><button onClick={() => scene.current?.withdraw(i,item,1)} className="rounded border border-amber-300/30 px-1.5 py-1 text-[8px] text-amber-200">TAKE 1</button><button onClick={() => scene.current?.withdraw(i,item,count)} className="rounded border border-amber-300/30 px-1.5 py-1 text-[8px] text-amber-200">ALL</button></span></div>)}
+              {Object.entries(hud.storage).length === 0 ? <p className="text-[9px] text-stone-500">Nothing stored yet. Crafted items appear here automatically.</p> : <div className="grid grid-cols-3 gap-1.5">{Object.entries(hud.storage).map(([item, count]) => <ItemTile key={item} item={item} count={count} tone="emerald" action={() => scene.current?.withdraw(i,item,count)} actionLabel="TAKE" />)}</div>}
             </div>
           </section>
         ))}

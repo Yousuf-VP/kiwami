@@ -581,10 +581,11 @@ export class WorldScene extends Phaser.Scene {
       const hitCount = ++n.hits;
       if (this.isMiningNode(n)) this.say(`Mining ${items[drop]?.name ?? drop} · ${Math.min(hitCount, requiredHits)}/${requiredHits} strikes`);
       if (hitCount >= requiredHits) {
-        if (this.give(h, drop, 2)) {
+        const quantity = this.isMiningNode(n) ? 1 : 2;
+        if (this.give(h, drop, quantity)) {
           this.burst("collect-sparkle", n.x, n.y - 16, 1e5);
           this.deplete(n);
-          this.say(`Collected ${items[drop]?.name ?? drop} ×2.`);
+          this.say(`Collected ${items[drop]?.name ?? drop} ×${quantity}. Deposit exhausted.`);
           this.publishHud();
         } else n.hits = 0;
       }

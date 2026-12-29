@@ -7,24 +7,36 @@ import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
 
-function ItemTile({ item, count }: { item: string; count: number }) {
-  const file = items[item]?.file ?? `items/${item}.png`;
-  return <div title={items[item]?.name ?? item.replace(/-/g, " ")} className="relative flex min-w-0 flex-col items-center gap-1 rounded-md border border-amber-300/25 bg-amber-300/[0.06] p-1 text-amber-100">
-    <div className="relative grid h-9 w-9 place-items-center">
-      <img src={url(file)} alt={items[item]?.name ?? item} className="h-8 w-8 object-contain [image-rendering:pixelated]" />
-      <span className="absolute -bottom-1 -right-1 min-w-4 rounded bg-black/90 px-1 text-center text-[9px] font-black leading-4 text-white shadow">{count}</span>
-    </div>
-    <span className="w-full truncate text-center text-[7px] font-bold leading-3">{items[item]?.name ?? item.replace(/-/g, " ")}</span>
-  </div>;
-}
-
-
 function PixelItem({ item, count, size = 34 }: { item: string; count?: number; size?: number }) {
-  const file = items[item]?.file ?? `items/${item}.png`;
-  return <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }} title={items[item]?.name ?? item.replace(/-/g, " ")}>
-    <img src={url(file)} alt={items[item]?.name ?? item} className="h-full w-full object-contain [image-rendering:pixelated] drop-shadow" />
+  const keys = Object.keys(items);
+  const index = keys.indexOf(item);
+  const column = index >= 0 ? index % 15 : 0;
+  const row = index >= 0 ? Math.floor(index / 15) : 0;
+  const scale = size / 32;
+  const atlas = url("spritesheets/items-atlas.png");
+  return <span
+    role="img"
+    aria-label={items[item]?.name ?? item.replace(/-/g, " ")}
+    title={items[item]?.name ?? item.replace(/-/g, " ")}
+    className="relative inline-grid shrink-0 place-items-center"
+    style={{
+      width: size, height: size,
+      backgroundImage: atlas ? `url("${atlas}")` : "none",
+      backgroundRepeat: "no-repeat",
+      backgroundSize: `${512 * scale}px ${138 * scale}px`,
+      backgroundPosition: index >= 0 ? `-${(2 + column * 34) * scale}px -${(2 + row * 34) * scale}px` : "0 0",
+      imageRendering: "pixelated",
+    }}
+  >
     {count !== undefined && <b className="absolute -bottom-0.5 -right-1 rounded-sm bg-[#171717] px-1 text-[10px] leading-4 text-white shadow">{count}</b>}
   </span>;
+}
+
+function ItemTile({ item, count }: { item: string; count: number }) {
+  return <div title={items[item]?.name ?? item.replace(/-/g, " ")} className="relative flex min-w-0 flex-col items-center gap-1 rounded-md border border-amber-300/25 bg-amber-300/[0.06] p-1 text-amber-100">
+    <PixelItem item={item} count={count} size={32}/>
+    <span className="w-full truncate text-center text-[7px] font-bold leading-3">{items[item]?.name ?? item.replace(/-/g, " ")}</span>
+  </div>;
 }
 
 export const Btn = ({ active, className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) => (

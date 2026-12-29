@@ -8,26 +8,16 @@ import { cn } from "../utils/cn";
 const HEROES = Object.keys(characters);
 
 function PixelItem({ item, count, size = 34 }: { item: string; count?: number; size?: number }) {
-  const keys = Object.keys(items);
-  const index = keys.indexOf(item);
-  const column = index >= 0 ? index % 15 : 0;
-  const row = index >= 0 ? Math.floor(index / 15) : 0;
-  const scale = size / 32;
-  const atlas = url("spritesheets/items-atlas.png");
+  const definition = items[item];
+  const src = definition?.file ? url(definition.file) : undefined;
   return <span
     role="img"
-    aria-label={items[item]?.name ?? item.replace(/-/g, " ")}
-    title={items[item]?.name ?? item.replace(/-/g, " ")}
+    aria-label={definition?.name ?? item.replace(/-/g, " ")}
+    title={definition?.name ?? item.replace(/-/g, " ")}
     className="relative inline-grid shrink-0 place-items-center"
-    style={{
-      width: size, height: size,
-      backgroundImage: atlas ? `url("${atlas}")` : "none",
-      backgroundRepeat: "no-repeat",
-      backgroundSize: `${512 * scale}px ${138 * scale}px`,
-      backgroundPosition: index >= 0 ? `-${(2 + column * 34) * scale}px -${(2 + row * 34) * scale}px` : "0 0",
-      imageRendering: "pixelated",
-    }}
+    style={{ width: size, height: size, imageRendering: "pixelated" }}
   >
+    {src ? <img src={src} alt="" draggable={false} className="h-full w-full select-none object-contain [image-rendering:pixelated]" /> : <span className="text-[8px] text-red-300">?</span>}
     {count !== undefined && <b className="absolute -bottom-0.5 -right-1 rounded-sm bg-[#171717] px-1 text-[10px] leading-4 text-white shadow">{count}</b>}
   </span>;
 }

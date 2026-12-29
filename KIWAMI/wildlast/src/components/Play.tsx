@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
-import { BiomeId, characters, loadImages, url } from "../game/pack";
+import { BiomeId, characters, items, loadImages, url } from "../game/pack";
 import { CRAFT_RECIPES, Hud, WorldScene } from "../game/WorldScene";
 import { kiwamiSupabase, readKiwamiPlayerProfile, type KiwamiPlayerProfile } from "../game/kiwami-profile";
 import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
+
+function ItemTile({ item, count }: { item: string; count: number }) {
+  const file = items[item]?.file ?? `items/${item}.png`;
+  return <div title={items[item]?.name ?? item.replace(/-/g, " ")} className="relative flex min-w-0 flex-col items-center gap-1 rounded-md border border-amber-300/25 bg-amber-300/[0.06] p-1 text-amber-100">
+    <div className="relative grid h-9 w-9 place-items-center">
+      <img src={url(file)} alt={items[item]?.name ?? item} className="h-8 w-8 object-contain [image-rendering:pixelated]" />
+      <span className="absolute -bottom-1 -right-1 min-w-4 rounded bg-black/90 px-1 text-center text-[9px] font-black leading-4 text-white shadow">{count}</span>
+    </div>
+    <span className="w-full truncate text-center text-[7px] font-bold leading-3">{items[item]?.name ?? item.replace(/-/g, " ")}</span>
+  </div>;
+}
 
 export const Btn = ({ active, className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) => (
   <button
@@ -239,6 +250,20 @@ export default function Play() {
             return <span key={item} className="mr-2 whitespace-nowrap">{item.toUpperCase()} <b className="text-white">{total}</b></span>;
           })}
         </div>}
+        {hud.players.map((player, i) => (
+          <section key={`inventory-${player.id}`} className={cn(
+            "pointer-events-auto absolute z-[100003] bottom-3 w-[min(48vw,220px)] rounded-xl border border-amber-300/45 bg-stone-950/95 p-2 text-amber-50 shadow-xl backdrop-blur",
+            ["left-2", "right-2", "left-2 bottom-[calc(50%+0.5rem)]", "right-2 bottom-[calc(50%+0.5rem)]"][i]
+          )}>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <b className="text-[8px] font-black tracking-widest text-amber-200">P{i + 1} · INVENTORY</b>
+              <span className={cn("text-[8px] font-bold", player.inventorySlots >= 3 ? "text-red-300" : "text-stone-400")}>{player.inventorySlots}/3 SLOTS</span>
+            </div>
+            {Object.entries(player.inv).length === 0
+              ? <p className="py-1 text-[8px] text-stone-500">No items collected yet.</p>
+              : <div className="grid grid-cols-3 gap-1">{Object.entries(player.inv).map(([item, count]) => <ItemTile key={item} item={item} count={count} />)}</div>}
+          </section>
+        ))}
         {hud.message && (
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit max-w-[90%] rounded border border-amber-700 bg-stone-900/90 px-3 py-1 text-sm text-amber-100">
             {hud.message}

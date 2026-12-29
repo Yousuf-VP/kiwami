@@ -18,6 +18,15 @@ function ItemTile({ item, count }: { item: string; count: number }) {
   </div>;
 }
 
+
+function PixelItem({ item, count, size = 34 }: { item: string; count?: number; size?: number }) {
+  const file = items[item]?.file ?? `items/${item}.png`;
+  return <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }} title={items[item]?.name ?? item.replace(/-/g, " ")}>
+    <img src={url(file)} alt={items[item]?.name ?? item} className="h-full w-full object-contain [image-rendering:pixelated] drop-shadow" />
+    {count !== undefined && <b className="absolute -bottom-0.5 -right-1 rounded-sm bg-[#171717] px-1 text-[10px] leading-4 text-white shadow">{count}</b>}
+  </span>;
+}
+
 export const Btn = ({ active, className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) => (
   <button
     {...p}
@@ -270,63 +279,52 @@ export default function Play() {
           </p>
         )}
         {hud.players.map((player, i) => player.nearStorage && (
-          <section key={`storage-${player.id}`} className={cn("pointer-events-auto absolute z-[100004] w-[min(46vw,230px)] max-h-[58%] overflow-y-auto rounded-xl border border-emerald-300/55 bg-stone-950/96 p-2.5 text-amber-50 shadow-2xl backdrop-blur", ["left-2 top-20","right-2 top-20","left-2 bottom-20","right-2 bottom-20"][i])}>
-            <div className="mb-2 flex items-center justify-between border-b border-emerald-200/20 pb-2">
-              <div><b className="block text-[10px] tracking-widest text-emerald-200">SHARED STORAGE</b><span className="text-[8px] text-stone-500">P{i+1} · {player.inventorySlots}/3 inventory slots</span></div>
-              <span className="text-[8px] text-emerald-300">CHEST OPEN</span>
+          <section key={"storage-" + player.id} className="pointer-events-auto absolute z-[100004] left-1/2 top-1/2 w-[min(94vw,620px)] max-h-[72%] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border-[3px] border-[#777] bg-[#252525] p-2 text-white shadow-[0_12px_36px_#000b] [image-rendering:pixelated]">
+            <div className="mb-2 flex items-center justify-between border-b-2 border-[#555] px-1 pb-2">
+              <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded border-2 border-[#8a6a3b] bg-[#5a3c20]"><PixelItem item="storage-kit" size={28}/></span><div><b className="block text-sm font-black tracking-wide">CHEST</b><span className="text-[9px] text-stone-400">SHARED CAMP STORAGE</span></div></div>
+              <span className="rounded border border-emerald-300/30 bg-emerald-950/50 px-2 py-1 text-[9px] font-bold text-emerald-200">P{i+1} · OPEN</span>
             </div>
-            <div className="mb-2 rounded-lg border border-white/10 bg-white/[0.03] p-2">
-              <b className="mb-1 block text-[8px] tracking-widest text-stone-400">YOUR INVENTORY</b>
-              {Object.entries(player.inv).length === 0 ? <p className="text-[9px] text-stone-500">Empty · three item types maximum.</p> : Object.entries(player.inv).map(([item, count]) => <div key={item} className="mb-1 flex items-center justify-between gap-1 text-[9px]"><span className="min-w-0 truncate">{item.replace(/-/g, " ")} <b className="text-amber-200">×{count}</b></span><span className="flex shrink-0 gap-1"><button onClick={() => scene.current?.deposit(i,item,1)} className="rounded border border-emerald-300/30 px-1.5 py-1 text-[8px] text-emerald-200">STORE 1</button><button onClick={() => scene.current?.deposit(i,item,count)} className="rounded border border-emerald-300/30 px-1.5 py-1 text-[8px] text-emerald-200">ALL</button></span></div>)}
-            </div>
-            <div className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-2">
-              <b className="mb-1 block text-[8px] tracking-widest text-emerald-200">CHEST CONTENTS</b>
-              {Object.entries(hud.storage).length === 0 ? <p className="text-[9px] text-stone-500">Nothing stored yet. Crafted items appear here automatically.</p> : Object.entries(hud.storage).map(([item, count]) => <div key={item} className="mb-1 flex items-center justify-between gap-1 text-[9px]"><span className="min-w-0 truncate">{item.replace(/-/g, " ")} <b className="text-emerald-200">×{count}</b></span><span className="flex shrink-0 gap-1"><button onClick={() => scene.current?.withdraw(i,item,1)} className="rounded border border-amber-300/30 px-1.5 py-1 text-[8px] text-amber-200">TAKE 1</button><button onClick={() => scene.current?.withdraw(i,item,count)} className="rounded border border-amber-300/30 px-1.5 py-1 text-[8px] text-amber-200">ALL</button></span></div>)}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded border-2 border-[#555] bg-[#1b1b1b] p-2">
+                <div className="mb-2 flex items-center justify-between"><b className="text-[10px] tracking-widest text-amber-200">PLAYER INVENTORY</b><span className="text-[9px] text-stone-400">{player.inventorySlots}/3 TYPES</span></div>
+                <div className="grid grid-cols-5 gap-1">
+                  {Array.from({length:15},(_,slot)=>{const entry=Object.entries(player.inv)[slot];return <button key={slot} disabled={!entry} onClick={()=>entry&&scene.current?.deposit(i,entry[0],entry[1])} title={entry?"Store all "+entry[0]:"Empty slot"} className={cn("relative grid aspect-square min-w-0 place-items-center border-2 border-[#555] bg-[#333] p-1",entry?"hover:border-emerald-300 hover:bg-[#3b493b]":"opacity-70")}>
+                    {entry?<><PixelItem item={entry[0]} size={34}/><span className="absolute bottom-0 right-0 bg-black/80 px-1 text-[10px] font-black">{entry[1]}</span></>:<span className="text-lg text-[#555]">·</span>}
+                  </button>})}
+                </div>
+                <p className="mt-2 text-[8px] text-stone-500">Tap an occupied slot to store its entire stack.</p>
+              </div>
+              <div className="rounded border-2 border-[#777] bg-[#1b1b1b] p-2">
+                <div className="mb-2 flex items-center justify-between"><b className="text-[10px] tracking-widest text-emerald-200">CHEST CONTENTS</b><span className="text-[9px] text-stone-400">{Object.keys(hud.storage).length} STACKS</span></div>
+                <div className="grid grid-cols-5 gap-1">
+                  {Array.from({length:25},(_,slot)=>{const entry=Object.entries(hud.storage)[slot];return <button key={slot} disabled={!entry||(player.inventorySlots>=3&&!player.inv[entry?.[0]??""])} onClick={()=>entry&&scene.current?.withdraw(i,entry[0],entry[1])} title={entry?"Take all "+entry[0]:"Empty slot"} className={cn("relative grid aspect-square min-w-0 place-items-center border-2 border-[#555] bg-[#333] p-1",entry?"hover:border-amber-300 hover:bg-[#49402f]":"opacity-70")}>
+                    {entry?<><PixelItem item={entry[0]} size={34}/><span className="absolute bottom-0 right-0 bg-black/80 px-1 text-[10px] font-black">{entry[1]}</span></>:<span className="text-lg text-[#555]">·</span>}
+                  </button>})}
+                </div>
+                <p className="mt-2 text-[8px] text-stone-500">Tap a stack to take all. Matching items merge automatically.</p>
+              </div>
             </div>
           </section>
         ))}
         {hud.players.map((player, i) => player.nearBench && (
-          <section key={`craft-${player.id}`} className={cn(
-            "pointer-events-auto absolute z-[100002] w-[min(54vw,270px)] max-h-[52%] overflow-y-auto rounded-lg border border-amber-300/60 bg-stone-950/95 p-2.5 text-amber-50 shadow-xl backdrop-blur",
-            ["left-2 top-20","right-2 top-20","left-2 bottom-20","right-2 bottom-20"][i]
-          )}>
-            <div className="mb-2 flex items-center justify-between border-b border-amber-200/20 pb-1">
-              <b className="text-[10px] tracking-wider">P{i+1} · CRAFTING</b>
-              <span className="text-[8px] text-emerald-300">BENCH NEARBY</span>
+          <section key={"craft-" + player.id} className="pointer-events-auto absolute z-[100002] left-1/2 top-1/2 w-[min(94vw,520px)] max-h-[72%] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border-[3px] border-[#777] bg-[#242424] p-2.5 text-white shadow-[0_12px_36px_#000b] [image-rendering:pixelated]">
+            <div className="mb-2 flex items-center justify-between border-b-2 border-[#555] pb-2"><div className="flex items-center gap-2"><span className="text-xl">⚒</span><div><b className="block text-sm tracking-wide">CRAFTING</b><span className="text-[9px] text-emerald-300">P{i+1} · WORKBENCH NEARBY</span></div></div><span className="text-[9px] text-stone-400">{Object.keys(player.inv).length}/3 TYPES</span></div>
+            <div className="mb-2 grid grid-cols-5 gap-1">
+              {([{id:"materials",label:"MATERIALS",icon:"🪵"},{id:"tools",label:"TOOLS",icon:"⛏"},{id:"defense",label:"DEFENSE",icon:"🛡"},{id:"shelter",label:"SHELTER",icon:"🏠"},{id:"utility",label:"UTILITY",icon:"🧰"}] as const).map(tab=><button key={tab.id} onClick={() => setCraftTab(tab.id)} className={cn("flex min-w-0 flex-col items-center justify-center gap-0.5 rounded border-2 px-1 py-2 text-[8px] font-black",craftTab===tab.id?"border-cyan-300 bg-cyan-950/60 text-white shadow-[inset_0_0_12px_#22d3ee33]":"border-[#555] bg-[#303030] text-stone-400")}><span className="text-base">{tab.icon}</span>{tab.label}</button>)}
             </div>
-            <div className="mb-2 grid grid-cols-3 gap-1 sm:grid-cols-5">
-              {([{id:"materials",label:"MATERIALS"},{id:"tools",label:"TOOLS"},{id:"defense",label:"DEFENSE"},{id:"shelter",label:"SHELTER"},{id:"utility",label:"UTILITY"}] as const).map(tab => <button key={tab.id} onClick={() => setCraftTab(tab.id)} className={cn("rounded border px-1 py-1.5 text-[7px] font-black tracking-wide", craftTab===tab.id ? "border-amber-300/60 bg-amber-300/15 text-amber-100" : "border-white/10 bg-white/[0.03] text-stone-500")}>{tab.label}</button>)}
-            </div>
-            <div className="grid gap-1">
-              {CRAFT_RECIPES.filter(recipe => recipe.category === craftTab).map(recipe => {
-                const enough = Object.entries(recipe.cost).every(([item, amount]) => (player.inv[item] ?? 0) + (hud.storage[item] ?? 0) >= amount);
-                const cost = Object.entries(recipe.cost).map(([item, amount]) => item.replace(/-/g," ") + " " + amount).join(" · ");
-                return <button key={recipe.id} disabled={!enough} onClick={() => scene.current?.craft(i, recipe.id)}
-                  className={cn("flex flex-col gap-0.5 rounded border px-2 py-1.5 text-left text-[9px]",
-                    enough ? "border-amber-300/30 bg-amber-300/10 text-amber-100 active:bg-amber-300/25" : "border-white/5 bg-white/[0.02] text-stone-500")}>
-                  <span className="flex w-full items-center justify-between gap-1"><b>{recipe.name}</b><span className="shrink-0">{enough ? "CRAFT +" : "MISSING"}</span></span>
-                  <span className="text-[7px] text-stone-500">{cost}</span>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {CRAFT_RECIPES.filter(recipe=>recipe.category===craftTab).map(recipe=>{
+                const enough=Object.entries(recipe.cost).every(([item,amount])=>(player.inv[item]??0)+(hud.storage[item]??0)>=amount);
+                return <button key={recipe.id} disabled={!enough} onClick={()=>scene.current?.craft(i,recipe.id)} className={cn("flex min-w-0 flex-col gap-1 rounded border-2 p-2 text-left transition",enough?"border-[#777] bg-[#333] text-white hover:border-cyan-300 hover:bg-[#35434a]":"border-[#444] bg-[#292929] text-stone-500 opacity-80")}>
+                  <div className="flex items-center gap-2"><PixelItem item={recipe.result} size={38}/><span className="min-w-0 flex-1 text-[10px] font-bold leading-tight">{recipe.name}</span></div>
+                  <div className="flex flex-wrap items-center gap-1 border-t border-white/10 pt-1">{Object.entries(recipe.cost).map(([item,amount])=><span key={item} className="inline-flex items-center gap-0.5 rounded bg-black/35 px-1 py-0.5 text-[8px]"><PixelItem item={item} size={18}/><b>{amount}</b></span>)}</div>
+                  <span className={cn("mt-auto rounded px-2 py-1 text-center text-[8px] font-black tracking-widest",enough?"bg-emerald-700 text-white":"bg-[#414141] text-stone-400")}>{enough?"CRAFT":"MISSING MATERIALS"}</span>
                 </button>;
               })}
             </div>
-            <div className="mt-2 border-t border-white/10 pt-2">
-              <div className="mb-2 flex items-start justify-between gap-2">
-                <div><b className="block text-[8px] font-black tracking-widest text-emerald-200">BUILD MODE</b><span className="text-[7px] leading-3 text-stone-500">Select a structure, move to aim, then press ACTION. Green preview = valid placement.</span></div>
-                <button onClick={() => scene.current?.setSelectedItem(null)} className="shrink-0 rounded border border-red-300/25 px-2 py-1 text-[7px] font-black text-red-200">CANCEL</button>
-              </div>
-              <div className="mb-1 text-[8px] font-black tracking-widest text-stone-400">AVAILABLE BUILD PIECES</div>
-              <div className="flex flex-wrap gap-1">
-                {Object.entries(player.inv).filter(([item, count]) => count > 0 && ["fence", "gate-kit", "storage-kit", "stone-wall-kit", "tent-kit", "watchtower-kit", "well-kit", "banner-kit", "torch", "plank"].includes(item)).map(([item, count]) =>
-                  <button key={item} onClick={() => scene.current?.setSelectedItem(item)} className="rounded border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-[8px] text-emerald-100">
-                    {item.replace(/-/g, " ")} ×{count}
-                  </button>
-                )}
-              </div>
-            </div>
+            <div className="mt-2 border-t border-[#555] pt-2"><div className="mb-1 flex items-center justify-between"><b className="text-[9px] tracking-widest text-emerald-200">BUILD MODE</b><button onClick={()=>scene.current?.setSelectedItem(null)} className="rounded border border-red-300/30 px-2 py-1 text-[8px] font-black text-red-200">CANCEL</button></div><p className="mb-2 text-[8px] text-stone-400">Choose a structure, move to aim, then press ACTION. Green preview means valid placement.</p><div className="grid grid-cols-4 gap-1">{Object.entries(player.inv).filter(([item,count])=>count>0&&["fence","gate-kit","storage-kit","stone-wall-kit","tent-kit","watchtower-kit","well-kit","banner-kit","torch","plank"].includes(item)).map(([item,count])=><button key={item} onClick={()=>scene.current?.setSelectedItem(item)} className="flex min-w-0 flex-col items-center rounded border border-emerald-300/30 bg-emerald-950/30 p-1 text-[8px] text-emerald-100"><PixelItem item={item} count={count} size={30}/><span className="w-full truncate text-center">{items[item]?.name??item}</span></button>)}</div></div>
           </section>
         ))}
-
-
 
         {isTouchDevice && (
           <div className={cn("pointer-events-none absolute inset-0 z-[100000] select-none transition-opacity duration-700", touchControlsVisible ? "opacity-100" : "opacity-0")}>

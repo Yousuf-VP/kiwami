@@ -52,7 +52,7 @@ function PixelItem({ item, count, size = 34 }: { item: string; count?: number; s
             height: fallbackFrame.h * scale,
             backgroundImage: `url("${fallbackSrc}")`,
             backgroundRepeat: "no-repeat",
-            backgroundSize: `${fallbackFrame.w === 32 ? 512 * scale : 512 * scale}px ${fallbackFrame.w === 32 ? 138 * scale : 512 * scale}px`,
+            backgroundSize: `${(itemFrame ? itemsAtlasJson.meta.size.w : structuresAtlasJson.meta.size.w) * scale}px ${(itemFrame ? itemsAtlasJson.meta.size.h : structuresAtlasJson.meta.size.h) * scale}px`,
             backgroundPosition: `-${fallbackFrame.x * scale}px -${fallbackFrame.y * scale}px`,
             imageRendering: "pixelated",
           }} />

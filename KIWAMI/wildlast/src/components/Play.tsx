@@ -1,23 +1,62 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
 import { BiomeId, characters, items, loadImages, url } from "../game/pack";
+import itemsAtlasJson from "../../assets/spritesheets/items-atlas.json";
+import structuresAtlasJson from "../../assets/spritesheets/structures-atlas.json";
+import itemsAtlasUrl from "../../assets/spritesheets/items-atlas.png?url";
+import structuresAtlasUrl from "../../assets/spritesheets/structures-atlas.png?url";
 import { CRAFT_RECIPES, Hud, WorldScene } from "../game/WorldScene";
 import { kiwamiSupabase, readKiwamiPlayerProfile, type KiwamiPlayerProfile } from "../game/kiwami-profile";
 import { cn } from "../utils/cn";
 
 const HEROES = Object.keys(characters);
 
+const STRUCTURE_ICON_FRAMES: Record<string, string> = {
+  fence: "fence-h",
+  "gate-kit": "gate-closed",
+  "storage-kit": "chest-closed",
+  "stone-wall-kit": "wall-stone-h",
+  "tent-kit": "outpost-tent",
+  "watchtower-kit": "outpost-watchtower",
+  "well-kit": "outpost-well",
+  "banner-kit": "outpost-banner",
+};
+
 function PixelItem({ item, count, size = 34 }: { item: string; count?: number; size?: number }) {
   const definition = items[item];
-  const src = definition?.file ? url(definition.file) : undefined;
+  const directSrc = definition?.file ? url(definition.file) : undefined;
+  const structureFrameName = STRUCTURE_ICON_FRAMES[item];
+  const itemFrame = (itemsAtlasJson.frames as Record<string, { frame: { x: number; y: number; w: number; h: number } }>)[item]?.frame;
+  const structureFrame = structureFrameName
+    ? (structuresAtlasJson.frames as Record<string, { frame: { x: number; y: number; w: number; h: number } }>)[structureFrameName]?.frame
+    : undefined;
+  const fallbackFrame = itemFrame ?? structureFrame;
+  const fallbackSrc = itemFrame ? itemsAtlasUrl : structureFrame ? structuresAtlasUrl : undefined;
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => setImageFailed(false), [item, directSrc]);
+  const label = definition?.name ?? item.replace(/-/g, " ");
+  const scale = fallbackFrame ? size / Math.max(fallbackFrame.w, fallbackFrame.h) : 1;
+
   return <span
     role="img"
-    aria-label={definition?.name ?? item.replace(/-/g, " ")}
-    title={definition?.name ?? item.replace(/-/g, " ")}
+    aria-label={label}
+    title={label}
     className="relative inline-grid shrink-0 place-items-center"
     style={{ width: size, height: size, imageRendering: "pixelated" }}
   >
-    {src ? <img src={src} alt="" draggable={false} className="h-full w-full select-none object-contain [image-rendering:pixelated]" /> : <span className="text-[8px] text-red-300">?</span>}
+    {!imageFailed && directSrc
+      ? <img src={directSrc} alt="" draggable={false} onError={() => setImageFailed(true)} className="h-full w-full select-none object-contain [image-rendering:pixelated]" />
+      : fallbackSrc && fallbackFrame
+        ? <span aria-hidden="true" className="block shrink-0" style={{
+            width: fallbackFrame.w * scale,
+            height: fallbackFrame.h * scale,
+            backgroundImage: `url("${fallbackSrc}")`,
+            backgroundRepeat: "no-repeat",
+            backgroundSize: `${(itemFrame ? itemsAtlasJson.meta.size.w : structuresAtlasJson.meta.size.w) * scale}px ${(itemFrame ? itemsAtlasJson.meta.size.h : structuresAtlasJson.meta.size.h) * scale}px`,
+            backgroundPosition: `-${fallbackFrame.x * scale}px -${fallbackFrame.y * scale}px`,
+            imageRendering: "pixelated",
+          }} />
+        : <span className="text-[8px] text-red-300">?</span>}
     {count !== undefined && <b className="absolute -bottom-0.5 -right-1 rounded-sm bg-[#171717] px-1 text-[10px] leading-4 text-white shadow">{count}</b>}
   </span>;
 }

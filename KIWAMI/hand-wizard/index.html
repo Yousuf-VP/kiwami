@@ -21,6 +21,8 @@
 button{border:0;border-radius:9px;padding:13px 18px;background:linear-gradient(110deg,#b69aff,#91e4ff);color:#100e1a;font:700 10px Orbitron,sans-serif;letter-spacing:.08em;white-space:nowrap;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 #cameraVideo{display:none}
+
+.rig-picker{position:fixed;z-index:6;top:76px;right:24px;display:grid;gap:6px;width:210px;padding:11px 12px;border:1px solid #8be9ff38;border-radius:12px;background:rgba(13,12,27,.84);backdrop-filter:blur(16px);box-shadow:0 12px 38px #0007}.rig-picker label{font:9px Orbitron,sans-serif;letter-spacing:.13em;color:#9d94b5}.rig-picker select{width:100%;padding:9px 10px;border:1px solid #a78bfa55;border-radius:7px;background:#171528;color:#f6f2ff;font:600 12px Rajdhani,Arial,sans-serif}.rig-picker select:disabled{opacity:.55}@media(max-width:650px){.rig-picker{top:70px;right:12px;width:156px;padding:8px}.rig-picker select{font-size:11px;padding:7px}}
 @media(max-width:650px){.topbar{padding:0 14px}.brand{font-size:9px;letter-spacing:.1em}.status{font-size:8px}.hud{left:14px;top:72px}.pip{right:12px;bottom:105px;width:34vw;min-width:120px}.control-panel{bottom:12px;align-items:stretch;flex-direction:column;gap:9px}.control-panel button{width:100%}.copy span{font-size:12px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -36,6 +38,8 @@ button:disabled{opacity:.6;cursor:wait}
 <div class="status" id="topStatus">DEMO MODE</div>
 </header>
 <div class="hud"><small>TRACKING SYSTEM</small><strong id="trackingMode">SKELETON PREVIEW</strong><small id="jointReadout">42 JOINTS · 2 HANDS</small></div>
+<div class="rig-picker"><label for="characterSelect">CHARACTER RIG · 8 MODELS</label><select id="characterSelect" disabled><option value="01_soldier_woodland">Woodland Soldier</option><option value="02_soldier_desert">Desert Soldier</option><option value="03_swat_operator">SWAT Operator</option><option value="04_swat_breacher">SWAT Breacher</option><option value="05_quest_grey_avatar">Quest Grey Avatar</option><option value="06_quest_grey_tracking">Quest Tracking Rig</option><option value="07_casual_tshirt">Casual T-Shirt</option><option value="08_casual_sweater">Casual Sweater</option></select></div>
+
 <div class="pip"><div class="pip-label">MIRRORED CAMERA</div><video id="preview" autoplay playsinline muted></video><canvas id="debug"></canvas></div>
 <div class="control-panel">
 <div class="copy"><b>FIRST-PERSON HAND TRACKING</b><span id="message">Press Start Camera to track your hands. The skeleton preview is already active.</span></div>
@@ -44,6 +48,7 @@ button:disabled{opacity:.6;cursor:wait}
 <video id="cameraVideo" autoplay playsinline muted></video>
 <script type="module">
 import * as THREE from "three";
+import { unzipSync } from "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js";
 import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js";
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
@@ -122,6 +127,87 @@ function makeHand(sign){
 }
 const hands=[makeHand(-1),makeHand(1)];
 const handLoader=new GLTFLoader();
+
+// Load the uploaded KIWAMI character pack directly from its repository ZIP.
+// The archive stays a single asset; fflate extracts only the selected GLB in-browser.
+const characterSelect=$("#characterSelect");
+const avatarRoot=new THREE.Group();scene.add(avatarRoot);
+let rigArchive=null,avatarBones={},activeAvatar=null;
+const avatarChains=[
+ ["thumb",[1,2,3,4]],["index",[5,6,7,8]],["middle",[9,10,11,12]],
+ ["ring",[13,14,15,16]],["pinky",[17,18,19,20]]
+];
+function clearAvatar(){
+ while(avatarRoot.children.length){const child=avatarRoot.children.pop();avatarRoot.remove(child);}
+ avatarBones={};activeAvatar=null;
+}
+function driveAvatarHand(landmarks,side){
+ if(!landmarks||!avatarBones)return;
+ avatarChains.forEach(([name,ids])=>{
+  for(let j=0;j<3;j++){
+   const a=landmarks[ids[j]],b=landmarks[ids[j+1]],p=landmarks[ids[Math.max(0,j-1)]];
+   const va=new THREE.Vector3(a.x-p.x,a.y-p.y,a.z-p.z).normalize();
+   const vb=new THREE.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).normalize();
+   const bend=Math.acos(THREE.MathUtils.clamp(va.dot(vb),-1,1));
+   const bone=avatarBones[name+"_"+String(j+1)+"_"+side];
+   if(bone)bone.rotation.z=(side==="l"?-1:1)*THREE.MathUtils.clamp(bend,0,1.55);
+  }
+ });
+}
+function driveAvatarHands(list){
+ if(!activeAvatar||!list?.length)return;
+ // The avatar faces the camera, so screen-left maps to its anatomical right.
+ const sorted=[...list].sort((a,b)=>a[0].x-b[0].x);
+ if(sorted[0])driveAvatarHand(sorted[0],"r");
+ if(sorted.length>1)driveAvatarHand(sorted[sorted.length-1],"l");
+}
+function loadCharacter(id){
+ if(!rigArchive)return;
+ const key="models/"+id+".glb",bytes=rigArchive[key];
+ if(!bytes){console.warn("Character model missing from rig pack:",key);return;}
+ const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+ handLoader.parse(buffer,"",gltf=>{
+  clearAvatar();
+  activeAvatar=gltf.scene;
+  activeAvatar.traverse(o=>{
+   if(o.isBone)avatarBones[o.name]=o;
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}
+  });
+  const bounds=new THREE.Box3().setFromObject(activeAvatar),size=bounds.getSize(new THREE.Vector3());
+  const scale=1.72/Math.max(size.y,.001);
+  activeAvatar.scale.setScalar(scale);
+  activeAvatar.position.set(0,-bounds.min.y*scale,0);
+  avatarRoot.add(activeAvatar);
+  avatarRoot.position.set(0,0,-3.65);
+  avatarRoot.rotation.y=Math.PI;
+  const clips=gltf.animations||[];
+  if(clips.length){
+   const mixer=new THREE.AnimationMixer(activeAvatar);
+   const idle=clips.find(c=>/idle|stand|breath/i.test(c.name))||clips[0];
+   mixer.clipAction(idle).play();
+   activeAvatar.userData.mixer=mixer;
+  }
+  message.textContent="Loaded "+characterSelect.options[characterSelect.selectedIndex].text+" — live hand landmarks drive its finger rig.";
+  console.info("[Hand Wizard] Character rig loaded:",id,"bones:",Object.keys(avatarBones).length,"animations:",clips.length);
+ },err=>{console.error("[Hand Wizard] Character GLB parse failed:",id,err);message.textContent="Could not load selected character rig.";});
+}
+async function loadCharacterPack(){
+ try{
+  message.textContent="Loading the 8-model character rig pack…";
+  const response=await fetch("../assets/photorealistic-human-rig-pack-combined.zip");
+  if(!response.ok)throw new Error("Rig pack request failed: "+response.status);
+  const {unzipSync}=await import("https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js");
+  rigArchive=unzipSync(new Uint8Array(await response.arrayBuffer()));
+  characterSelect.disabled=false;
+  loadCharacter(characterSelect.value);
+  console.info("[Hand Wizard] Rig pack ready:",Object.keys(rigArchive).filter(k=>k.endsWith(".glb")).length,"GLB characters.");
+ }catch(err){
+  console.error("[Hand Wizard] Character pack unavailable; existing hand preview remains active.",err);
+  message.textContent="Character pack unavailable. Existing hand tracking is still available.";
+ }
+}
+characterSelect.addEventListener("change",()=>loadCharacter(characterSelect.value));
+
 const HAND_ASSET_URL="https://www.innerscene.com/api/library/posable-anatomical-right-hand-f6098b4f/download";
 function mapRigBones(root){
  const bones={};root.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -270,10 +356,12 @@ function animate(){
  requestAnimationFrame(animate);
  const t=performance.now()*.001;
  targets.forEach((cube,i)=>{cube.rotation.x+=.002;cube.rotation.y+=.004;cube.position.y+=Math.sin(t*1.2+i)*.0008;});
+ if(activeAvatar?.userData?.mixer)activeAvatar.userData.mixer.update(1/60);
  if(landmarker&&video.readyState>=2&&video.currentTime!==lastVideoTime){
   lastVideoTime=video.currentTime;
   const result=landmarker.detectForVideo(video,performance.now());
   const list=result.landmarks||[];
+  driveAvatarHands(list);
   drawDebug(list);
   // Assign rigs by the wrist's actual first-person screen position.
   // Handedness labels can flip with camera mirroring and were swapping the rigs.
@@ -304,7 +392,7 @@ function resize(){
  if(preview.videoWidth){debug.width=preview.videoWidth;debug.height=preview.videoHeight;}
 }
 addEventListener("resize",resize);
-resize();animate();
+resize();loadCharacterPack();animate();
 window.addEventListener("beforeunload",()=>stopCamera(false));
 </script>
 </body>

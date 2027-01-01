@@ -125,9 +125,9 @@ class Engine {
     this.camera.position.set(0, RING.platY + 1.65, 1.8);
     this.dcam.position.copy(this.camera.position);
 
-    // Start phones at balanced quality instead of forcing the visibly rough Low tier.
-    // Auto mode can still step down if measured frame rate requires it.
-    this.tier = "medium";
+    // Start phones on the efficient tier; Auto mode raises quality only after
+    // sustained headroom is measured. Desktop retains the balanced Medium start.
+    this.tier = mobile ? "low" : "medium";
     this.applyQuality();
     settingsStore.subscribe(() => this.applyQuality());
     this.resize();
@@ -157,7 +157,7 @@ class Engine {
     const mobile = isMobile();
     // Cap supersampling on phones to avoid a large GPU cost while retaining
     // more than native CSS resolution in Medium/High when the device permits.
-    const deviceCap = mobile ? 1.25 : 1.5;
+    const deviceCap = mobile ? 1.0 : 1.5;
     const dpr = Math.min(window.devicePixelRatio || 1, c.pr, deviceCap);
     const nextPixelRatio = Math.max(1, dpr);
     if (Math.abs(nextPixelRatio - this.lastPixelRatio) > 0.001) {

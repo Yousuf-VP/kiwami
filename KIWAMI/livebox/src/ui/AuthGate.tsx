@@ -28,6 +28,7 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       if (!active) return;
+      window.clearTimeout(connectionTimeout);
       if (data.session?.user) {
         onAuthenticated();
         return;

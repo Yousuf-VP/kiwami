@@ -74,26 +74,57 @@ class Engine {
   private cinematicShade: HTMLDivElement | null = null;
   private cinematicShadeVisible = false;
   private arenaGameplayMode = false;
+  private selectorModelRequested = "";
 
   mount(container: HTMLElement) {
-    if (this.container === container) return;
-    this.container = container;
+    if (this.container === container && this.renderer) return;
+    const mobile = isMobile();
     try {
-      const mobile = isMobile();
-      // Antialiasing is enabled on mobile too; disabling it made edges visibly
-      // jagged and contributed to the soft, low-quality appearance.
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false });
+      // Keep one conservative WebGL context on phones. Startup is GPU-free.
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: !mobile,
+        powerPreference: "default",
+        alpha: true,
+        failIfMajorPerformanceCaveat: false,
+      });
     } catch (e) {
-      appStore.set({ gpuWarn: "WebGL could not be started on this device. Try a different browser or enable hardware acceleration." });
-      console.error(e);
+      this.container = null;
+      const reason = e instanceof Error ? e.message : String(e);
+      appStore.set({ gpuWarn: "LIVEBOX could not create its 3D graphics context. Close other graphics-heavy tabs and reload. Details: " + reason });
+      console.error("[LIVEBOX] WebGL renderer creation failed:", e);
       return;
     }
+    this.container = container;
     const r = this.renderer;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 0.92;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none";
     container.appendChild(r.domElement);
+    let contextLost = false;
+    const runFrame = () => {
+      if (contextLost) return;
+      try {
+        this.frame();
+      } catch (error) {
+        r.setAnimationLoop(null);
+        appStore.set({ gpuWarn: "LIVEBOX stopped after a 3D rendering error. Reload the page to rebuild the scene." });
+        console.error("[LIVEBOX] Unhandled 3D frame error:", error);
+      }
+    };
+    r.domElement.addEventListener("webglcontextlost", (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      r.setAnimationLoop(null);
+      appStore.set({ gpuWarn: "LIVEBOX 3D graphics were paused because the browser reset the GPU context. Wait for recovery or reload the page." });
+      console.error("[LIVEBOX] WebGL context lost.");
+    });
+    r.domElement.addEventListener("webglcontextrestored", () => {
+      contextLost = false;
+      appStore.set({ gpuWarn: "" });
+      r.setAnimationLoop(runFrame);
+      console.info("[LIVEBOX] WebGL context restored; rendering resumed.");
+    });
     const cinematic = document.createElement("div");
     cinematic.setAttribute("aria-hidden", "true");
     cinematic.className = "livebox-cinematic-shade";
@@ -127,7 +158,7 @@ class Engine {
 
     // Start phones at balanced quality instead of forcing the visibly rough Low tier.
     // Auto mode can still step down if measured frame rate requires it.
-    this.tier = "medium";
+    this.tier = mobile ? "low" : "medium";
     this.applyQuality();
     settingsStore.subscribe(() => this.applyQuality());
     this.resize();
@@ -135,7 +166,7 @@ class Engine {
     session.on = (e) => this.onEvent(e);
     this.ok = true;
     this.clock.connect(document);
-    r.setAnimationLoop(() => this.frame());
+    r.setAnimationLoop(runFrame);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) this.clock.update();
     });
@@ -379,6 +410,17 @@ class Engine {
     const app = appStore.get();
     const screen = app.screen;
     const selectorStageOnly = screen === "select" && app.category === "play";
+    if (selectorStageOnly) {
+      const difficulty = settingsStore.get().difficulty;
+      const experimental = settingsStore.get().experimentalOpponent;
+      const selectedModel = experimental === "auto" ? undefined : experimental === "classic" ? "boxer-red.glb" : experimental + ".glb";
+      const requestKey = difficulty + ":" + (selectedModel || "auto");
+      if (requestKey !== this.selectorModelRequested) {
+        this.selectorModelRequested = requestKey;
+        void this.realistic.load(this.scene, RING.platY, -0.4, difficulty, selectedModel)
+          .catch((error) => console.error("[LIVEBOX] Fighter selector model failed to load:", error));
+      }
+    }
     const showCinematicShade = screen === "menu" || selectorStageOnly;
     // Reassert the same vignette every frame while on menu/showcase screens.
     // Character GLB swaps must not change the backdrop shading or its opacity.

@@ -189,14 +189,16 @@ export class Arena {
     // arena screens
     const screenMat = new THREE.MeshBasicMaterial({ map: this.painter.tex, toneMapped: false });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x0a0f1a, metalness: 0.8, roughness: 0.4 });
+    const screenGeo = new THREE.PlaneGeometry(7.2, 4.05);
+    const screenFrameGeo = new THREE.BoxGeometry(7.5, 4.35, 0.1);
     for (let k = 0; k < 6; k++) {
       const a = (k * Math.PI) / 3 + Math.PI;
       const r = 14.5;
       const pos = new THREE.Vector3(Math.sin(a) * r, 8.2, Math.cos(a) * r);
       const grp = new THREE.Group();
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.05), screenMat);
+      const scr = new THREE.Mesh(screenGeo, screenMat);
       scr.position.z = 0.06;
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.35, 0.1), frameMat);
+      const fr = new THREE.Mesh(screenFrameGeo, frameMat);
       grp.add(fr, scr);
       grp.position.copy(pos);
       grp.rotation.y = Math.atan2(-pos.x, -pos.z);
@@ -218,10 +220,12 @@ export class Arena {
     // banners
     const defs: [string, string, string][] = [["LIVE", "BOX", "#22d3ee"], ["WORLD", "SERIES", "#ef4444"], ["FIGHT", "NIGHT", "#fb923c"], ["FIT", "ARENA", "#22d3ee"]];
     const btex = defs.map((d) => bannerTexture(d[0], d[1], d[2]));
+    const bannerGeo = new THREE.PlaneGeometry(1.8, 3.6);
+    const bannerMaterials = btex.map((map) => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, fog: true }));
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * Math.PI * 2 + 0.3;
       const r = 12.4;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 3.6), new THREE.MeshBasicMaterial({ map: btex[k % btex.length], side: THREE.DoubleSide, fog: true }));
+      const m = new THREE.Mesh(bannerGeo, bannerMaterials[k % bannerMaterials.length]);
       m.position.set(Math.sin(a) * r, 12.2, Math.cos(a) * r);
       m.rotation.y = Math.atan2(-m.position.x, -m.position.z);
       scene.add(m);
@@ -348,6 +352,9 @@ export class Arena {
       this.key.shadow.map?.dispose();
       this.key.shadow.map = null;
     }
+    // The low mobile tier keeps the main key and rim lights but removes three
+    // extra real-time spotlights; this reduces per-object lighting work.
+    this.ringSpots.forEach((light) => (light.visible = q.sweeps));
     this.sweeps.forEach((s) => (s.visible = q.sweeps && !this.gameplayMode));
     this.dust.visible = q.dust && !this.gameplayMode;
   }

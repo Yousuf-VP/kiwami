@@ -17,11 +17,9 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     let studioFinished = false;
     let studioTimer = 0;
     let completionStarted = false;
-    let watchdogTimer = 0;
     const introStartedAt = performance.now();
     const completeWithFade = () => {
       if (cancelled || completionStarted) return;
-      window.clearTimeout(watchdogTimer);
       completionStarted = true;
       mount.parentElement?.classList.add("is-exiting");
       window.setTimeout(() => { if (!cancelled) onComplete(); }, 850);
@@ -30,11 +28,6 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       const remaining = Math.max(0, 3000 - (performance.now() - introStartedAt));
       window.setTimeout(completeWithFade, remaining);
     };
-    // Never let a stalled model download keep the startup overlay mounted forever.
-    watchdogTimer = window.setTimeout(() => {
-      console.warn("[LIVEBOX] Startup model loading timed out; continuing with the game UI.");
-      finishIntro();
-    }, 12000);
 
     let frame = 0;
     let cycleTimer = 0;
@@ -54,15 +47,6 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     const rim = new THREE.DirectionalLight(0xb8c8ff, 1.8);
     rim.position.set(3, 3, -3);
     scene.add(rim);
-
-    // Mobile browsers have tight WebGL context budgets. The startup roster renderer
-    // is only decorative; skip this second context on phones so the main game
-    // renderer can initialize cleanly after the intro.
-    if (matchMedia("(pointer: coarse)").matches || innerWidth < 720) {
-      console.info("[LIVEBOX] Mobile startup: skipped decorative WebGL showcase; reserving the GPU context for gameplay.");
-      finishIntro();
-      return;
-    }
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -185,7 +169,6 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       window.clearTimeout(cycleTimer);
       window.clearTimeout(fadeTimer);
       window.clearTimeout(studioTimer);
-      window.clearTimeout(watchdogTimer);
       window.removeEventListener("resize", resize);
       for (const fighter of fighters) fighter.dispose();
       renderer.dispose();

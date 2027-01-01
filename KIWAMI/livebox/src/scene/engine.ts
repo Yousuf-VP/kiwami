@@ -46,6 +46,7 @@ class Engine {
   private fpBlend = 0;
   private tier: "low" | "medium" | "high" = "medium";
   private scale = 1;
+  private adaptiveScaleT = 0;
   private fpsAcc = 0;
   private fpsN = 0;
   private fpsT = 0;
@@ -190,13 +191,13 @@ class Engine {
     // more than native CSS resolution in Medium/High when the device permits.
     const deviceCap = mobile ? 1.25 : 1.5;
     const dpr = Math.min(window.devicePixelRatio || 1, c.pr, deviceCap);
-    const nextPixelRatio = Math.max(1, dpr);
+    const nextPixelRatio = Math.max(0.7, dpr * (settingsStore.get().adaptiveResolution ? this.scale : 1));
     if (Math.abs(nextPixelRatio - this.lastPixelRatio) > 0.001) {
       this.lastPixelRatio = nextPixelRatio;
       this.renderer.setPixelRatio(nextPixelRatio);
     }
     this.resize();
-    appStore.set({ perf: { ...appStore.get().perf, quality: g === "auto" ? `AUTO·${this.tier.toUpperCase()}` : g.toUpperCase(), scale: Math.round(dpr * 100) / 100 } });
+    appStore.set({ perf: { ...appStore.get().perf, quality: g === "auto" ? `AUTO·${this.tier.toUpperCase()}` : g.toUpperCase(), scale: Math.round(nextPixelRatio * 100) / 100 } });
   }
   private adapt(dt: number) {
     const s = settingsStore.get();
@@ -208,19 +209,34 @@ class Engine {
     this.fpsShown = fps;
     this.fpsAcc = this.fpsN = 0;
     this.fpsT = 0;
+    if (s.adaptiveResolution) {
+      if (fps < 44) {
+        this.goodT = 0;
+        this.adaptiveScaleT = 0;
+        const next = Math.max(0.72, this.scale - 0.08);
+        if (next !== this.scale) { this.scale = next; this.applyQuality(); }
+      } else if (fps > 56) {
+        this.goodT += 1.5;
+        this.adaptiveScaleT += 1.5;
+        if (this.adaptiveScaleT >= 6 && this.scale < 1) {
+          this.scale = Math.min(1, this.scale + 0.04);
+          this.adaptiveScaleT = 0;
+          this.applyQuality();
+        }
+      } else {
+        this.goodT = 0;
+        this.adaptiveScaleT = 0;
+      }
+    }
     if (s.graphics !== "auto") return;
     if (fps < 46) {
       this.goodT = 0;
-      // Protect the 48 FPS floor by reducing costly arena effects first.
-      // Render resolution stays at native CSS resolution or above: no blur.
       if (this.tier !== "low") {
         this.tier = TIER_ORDER[TIER_ORDER.indexOf(this.tier) - 1];
-        this.scale = 1;
         this.applyQuality();
       }
     } else if (fps > 56) {
       this.goodT += 1.5;
-      // Hysteresis prevents quality from oscillating around the target FPS.
       if (this.goodT > 9) {
         this.goodT = 0;
         if (this.tier !== "high") {

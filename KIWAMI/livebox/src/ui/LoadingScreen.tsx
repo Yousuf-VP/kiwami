@@ -17,9 +17,11 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     let studioFinished = false;
     let studioTimer = 0;
     let completionStarted = false;
+    let watchdogTimer = 0;
     const introStartedAt = performance.now();
     const completeWithFade = () => {
       if (cancelled || completionStarted) return;
+      window.clearTimeout(watchdogTimer);
       completionStarted = true;
       mount.parentElement?.classList.add("is-exiting");
       window.setTimeout(() => { if (!cancelled) onComplete(); }, 850);
@@ -28,6 +30,11 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       const remaining = Math.max(0, 3000 - (performance.now() - introStartedAt));
       window.setTimeout(completeWithFade, remaining);
     };
+    // Never let a stalled model download keep the startup overlay mounted forever.
+    watchdogTimer = window.setTimeout(() => {
+      console.warn("[LIVEBOX] Startup model loading timed out; continuing with the game UI.");
+      finishIntro();
+    }, 12000);
 
     let frame = 0;
     let cycleTimer = 0;
@@ -169,6 +176,7 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
       window.clearTimeout(cycleTimer);
       window.clearTimeout(fadeTimer);
       window.clearTimeout(studioTimer);
+      window.clearTimeout(watchdogTimer);
       window.removeEventListener("resize", resize);
       for (const fighter of fighters) fighter.dispose();
       renderer.dispose();

@@ -410,6 +410,7 @@ class Engine {
     const app = appStore.get();
     const screen = app.screen;
     const selectorStageOnly = screen === "select" && app.category === "play";
+    if (!selectorStageOnly) this.selectorModelRequested = "";
     if (selectorStageOnly) {
       const difficulty = settingsStore.get().difficulty;
       const experimental = settingsStore.get().experimentalOpponent;

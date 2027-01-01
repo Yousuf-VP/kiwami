@@ -18,7 +18,6 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
         <img className="livebox-intro-mark" src="/assets/kiwami-logo.png" alt="KIWAMI Studios" />
         <span className="livebox-intro-label">A KIWAMI STUDIOS PRODUCTION</span>
       </div>
-      <div style={{ position: "absolute", top: "7%", left: 0, right: 0, textAlign: "center", fontFamily: "Impact, Arial Narrow, sans-serif", fontSize: "clamp(3.4rem, 9vw, 7.5rem)", fontWeight: 900, letterSpacing: ".16em", lineHeight: 1, color: "#fff", pointerEvents: "none" }}>LIVEBOX</div>
     </div>
   );
 }

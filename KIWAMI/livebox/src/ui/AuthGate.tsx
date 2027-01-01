@@ -16,12 +16,19 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
   useEffect(() => {
     let active = true;
     let subscription: { unsubscribe: () => void } | undefined;
+    const connectionTimeout = window.setTimeout(() => {
+      if (!active) return;
+      setMessage("KIWAMI account connection is taking longer than expected. You can continue offline; sign-in can be retried later.");
+      setReady(true);
+      console.warn("[LIVEBOX] Account connection timed out; offline continuation remains available.");
+    }, 7000);
     getKiwamiSupabase().then(async (client) => {
       if (!active) return;
       setSupabase(client);
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       if (!active) return;
+      window.clearTimeout(connectionTimeout);
       if (data.session?.user) {
         onAuthenticated();
         return;
@@ -33,12 +40,14 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
       subscription = listener.subscription;
     }).catch((error) => {
       if (active) {
+        window.clearTimeout(connectionTimeout);
         setMessage(error?.message || "KIWAMI account services are unavailable. You can still continue offline.");
         setReady(true);
       }
     });
     return () => {
       active = false;
+      window.clearTimeout(connectionTimeout);
       subscription?.unsubscribe();
     };
   }, [onAuthenticated]);

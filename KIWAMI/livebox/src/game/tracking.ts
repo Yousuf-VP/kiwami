@@ -57,6 +57,8 @@ export interface TrackStatus {
   deviceLabel: string;
 }
 
+const isMobileTrackingDevice = () => matchMedia("(pointer: coarse)").matches || innerWidth < 720;
+
 const EMPTY_HAND = (): HandFeat => ({ present: false, source: "none", rx: 0, ry: 1.5, ext: 1, fist: 0, open: true, up: false, speed: 0, wristRoll: 0, lostMs: 9999 });
 
 class OneEuro {
@@ -203,7 +205,7 @@ class Tracker {
   private depthPolarityVotes = 0;
   private labelFlip = false;
   private labelFlipScore = 0;
-  private poseEvery = 2;
+  private poseEvery = isMobileTrackingDevice() ? 3 : 2;
   private handsEvery = 1;
   private inferenceCostEma = 8;
   private neutralLast: { headX: number; headY: number; midX: number; midY: number; at: number } | null = null;
@@ -231,9 +233,9 @@ class Tracker {
       const constraints: MediaStreamConstraints = {
         audio: false,
         video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
-          frameRate: { ideal: 60, max: 60 },
+          width: { ideal: isMobileTrackingDevice() ? 480 : 640 },
+          height: { ideal: isMobileTrackingDevice() ? 360 : 480 },
+          frameRate: { ideal: isMobileTrackingDevice() ? 30 : 60, max: isMobileTrackingDevice() ? 30 : 60 },
           ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" }),
         },
       };
@@ -262,7 +264,10 @@ class Tracker {
     trackStore.set({ camera: "live", w: st.width || 640, h: st.height || 480, deviceLabel: track?.label || "Camera" });
     this.lastVideoTime = -1;
     this.running = true;
-    this.initDepthModel();
+    // Depth Anything V2 is a large secondary inference workload. Keep it off on
+    // phones; MediaPipe hand landmarks and apparent hand expansion remain the
+    // primary punch signals, so mobile punch recognition stays available.
+    if (!isMobileTrackingDevice()) this.initDepthModel();
     void this.ensureModels();
     this.schedule();
     return true;
@@ -402,7 +407,7 @@ class Tracker {
       if (this.inferenceCostEma > 45) { this.poseEvery = 4; this.handsEvery = 2; }
       else if (this.inferenceCostEma > 30) { this.poseEvery = 4; this.handsEvery = 1; }
       else if (this.inferenceCostEma > 20) { this.poseEvery = 3; this.handsEvery = 1; }
-      else if (this.inferenceCostEma < 14) { this.poseEvery = 2; this.handsEvery = 1; }
+      else if (this.inferenceCostEma < 14) { this.poseEvery = isMobileTrackingDevice() ? 3 : 2; this.handsEvery = 1; }
     }
     this.lat = this.lat * 0.8 + (performance.now() - t0) * 0.2;
     this.fpsCount++;

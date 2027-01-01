@@ -159,7 +159,7 @@ class Engine {
 
     // Start phones at balanced quality instead of forcing the visibly rough Low tier.
     // Auto mode can still step down if measured frame rate requires it.
-    this.tier = mobile ? "low" : "medium";
+    this.tier = "medium";
     this.applyQuality();
     settingsStore.subscribe(() => this.applyQuality());
     this.resize();

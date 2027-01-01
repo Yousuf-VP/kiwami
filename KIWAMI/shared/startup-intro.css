@@ -12,3 +12,6 @@
 @keyframes kwmStartupSweep{0%{transform:translateX(-65%);opacity:0}30%{opacity:1}100%{transform:translateX(65%);opacity:0}}
 @keyframes kwmStartupHalo{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.kiwami-startup:before,.kiwami-startup:after,.kiwami-startup__logo,.kiwami-startup__production,.kiwami-startup__rule,.kiwami-startup__game{animation:none;opacity:1;transform:none}.kiwami-startup{transition:opacity .25s ease,visibility .25s}}
+
+/* Keep game-specific names out of every shared KIWAMI startup ident. */
+.kiwami-startup__game{display:none!important}

@@ -44,6 +44,8 @@ export class PlayerArms {
   constructor() {
     this.group.name = "LIVEBOX_Player_Realistic_Arms";
     this.group.add(this.system.group);
+    // Recenter the complete tracked glove rig in camera space; tracking and punch coordinates stay unchanged.
+    this.system.group.position.set(0.16, 0, 0);
   }
 
   async load() {

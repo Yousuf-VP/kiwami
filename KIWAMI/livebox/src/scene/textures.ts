@@ -8,7 +8,8 @@ export function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext
   draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   if (opts.srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = opts.aniso ?? 4;
+  const mobile = matchMedia("(pointer: coarse)").matches || innerWidth < 720;
+  t.anisotropy = Math.min(opts.aniso ?? 4, mobile ? 2 : 8);
   if (opts.repeat) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(...opts.repeat);

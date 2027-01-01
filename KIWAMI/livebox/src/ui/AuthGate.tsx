@@ -16,13 +16,6 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
   useEffect(() => {
     let active = true;
     let subscription: { unsubscribe: () => void } | undefined;
-    // Account services must never block the game. Mobile networks and browser
-    // privacy settings can leave the Supabase handshake pending indefinitely.
-    const fallbackTimer = window.setTimeout(() => {
-      if (!active) return;
-      setMessage("KIWAMI account services are taking too long. Continue offline to enter LIVEBOX.");
-      setReady(true);
-    }, 6500);
     getKiwamiSupabase().then(async (client) => {
       if (!active) return;
       setSupabase(client);
@@ -30,11 +23,9 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
       if (error) throw error;
       if (!active) return;
       if (data.session?.user) {
-        window.clearTimeout(fallbackTimer);
         onAuthenticated();
         return;
       }
-      window.clearTimeout(fallbackTimer);
       setReady(true);
       const { data: listener } = client.auth.onAuthStateChange((_event: string, session: any) => {
         if (active && session?.user) onAuthenticated();
@@ -42,14 +33,12 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
       subscription = listener.subscription;
     }).catch((error) => {
       if (active) {
-        window.clearTimeout(fallbackTimer);
         setMessage(error?.message || "KIWAMI account services are unavailable. You can still continue offline.");
         setReady(true);
       }
     });
     return () => {
       active = false;
-      window.clearTimeout(fallbackTimer);
       subscription?.unsubscribe();
     };
   }, [onAuthenticated]);
@@ -99,21 +88,7 @@ export default function AuthGate({ onContinueOffline, onAuthenticated }: Props) 
   }
 
   if (!ready) {
-    return (
-      <main className="livebox-auth-gate">
-        <div className="livebox-auth-backdrop" />
-        <div className="livebox-auth-shade" />
-        <section className="livebox-auth-content">
-          <section className="livebox-auth-card" role="status">
-            <span className="livebox-auth-loader" />
-            <p className="livebox-auth-kicker">KIWAMI ID</p>
-            <h2>CONNECTING TO KIWAMI</h2>
-            <p className="livebox-auth-message">Account services are loading. You can enter offline if the connection is unavailable.</p>
-            <button type="button" className="livebox-auth-offline" onClick={onContinueOffline}>CONTINUE OFFLINE <span>→</span></button>
-          </section>
-        </section>
-      </main>
-    );
+    return <div className="livebox-auth-gate" role="status"><span className="livebox-auth-loader" />CONNECTING TO KIWAMI</div>;
   }
 
   return (

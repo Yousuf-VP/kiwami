@@ -120,7 +120,7 @@ export default function App() {
       {showLoading && <LoadingScreen onComplete={finishLoading} />}
       {showAuthGate && <AuthGate onAuthenticated={finishAuth} onContinueOffline={finishAuth} />}
       <div className="livebox-ui-theme">
-        {gpuWarn && screen !== "menu" && <div className="absolute inset-x-0 top-0 bg-red-900 p-2 text-center text-sm">{gpuWarn}</div>}
+        {gpuWarn && <div role="alert" className="absolute left-1/2 top-3 z-[100000] w-[min(92vw,560px)] -translate-x-1/2 border border-white/30 bg-black/95 px-4 py-3 text-center text-xs leading-relaxed text-white shadow-2xl">{gpuWarn}<button type="button" className="ml-3 border border-white/50 px-3 py-1 font-bold tracking-widest" onClick={() => window.location.reload()}>RELOAD</button></div>}
         {screen === "menu" && <Menu />}
         {screen === "select" && <SelectPanel />}
         {screen === "calibration" && <Calibration />}

@@ -55,6 +55,15 @@ export default function LoadingScreen({ onComplete }: { onComplete: () => void }
     rim.position.set(3, 3, -3);
     scene.add(rim);
 
+    // Mobile browsers have tight WebGL context budgets. The startup roster renderer
+    // is only decorative; skip this second context on phones so the main game
+    // renderer can initialize cleanly after the intro.
+    if (matchMedia("(pointer: coarse)").matches || innerWidth < 720) {
+      console.info("[LIVEBOX] Mobile startup: skipped decorative WebGL showcase; reserving the GPU context for gameplay.");
+      finishIntro();
+      return;
+    }
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: !matchMedia("(pointer: coarse)").matches, alpha: false });

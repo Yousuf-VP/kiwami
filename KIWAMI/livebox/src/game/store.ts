@@ -30,6 +30,7 @@ export type Screen = "menu" | "select" | "calibration" | "playing" | "paused" | 
 
 export interface Settings {
   graphics: Graphics;
+  adaptiveResolution: boolean;
   cameraId: string;
   mirror: boolean;
   showPiP: boolean;
@@ -55,6 +56,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   graphics: "auto",
+  adaptiveResolution: true,
   cameraId: "",
   mirror: true,
   showPiP: true,

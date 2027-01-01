@@ -68,7 +68,8 @@ export default function Settings() {
             <>
               <Label>Quality preset</Label>
               <Seg value={s.graphics} options={gfx.map((g) => ({ v: g.v, l: g.l, sub: g.sub }))} onChange={(v) => up({ graphics: v })} label="Graphics quality" />
-              <p className="text-xs text-slate-400">Currently rendering: <b className="text-white">{perf.quality}</b> at resolution scale ×{perf.scale} · {perf.fps} FPS. Automatic mode lowers resolution and crowd density when the frame rate drops, and raises them again when there is headroom. On phones it starts at Low.</p>
+              <Toggle value={s.adaptiveResolution} onChange={(v) => up({ adaptiveResolution: v })} label="Adaptive resolution" desc="Dynamically lowers render resolution during slow frames and restores it gradually when the phone has spare GPU headroom." />
+              <p className="text-xs text-slate-400">Currently rendering: <b className="text-white">{perf.quality}</b> at resolution scale ×{perf.scale} · {perf.fps} FPS. Adaptive resolution adjusts the GPU render scale between 0.72× and 1.0×; Automatic also adjusts arena effects and crowd quality. Phone rendering starts in Low mode.</p>
             </>
           )}
           {tab === "Camera" && (

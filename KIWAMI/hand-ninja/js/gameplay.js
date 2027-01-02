@@ -4,7 +4,7 @@ import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 export function createGameplay({THREE,scene,camera,renderer}){
  const now=()=>performance.now(),particleGeo=new THREE.SphereGeometry(.04,8,6);
  const fruits=[],parts=[],particles=[],trail=[],waveHits=new Map(),animatedSlices=[],effectInstances=[];
- const gltfLoader=new GLTFLoader(),modelTemplates=new Map(),modelClips=new Map();
+ const gltfLoader=new GLTFLoader(),modelTemplates=new Map(),modelClips=new Map();let modelPackReady=false;
  const fruitModelFiles=["apple","green_apple","orange","watermelon","mango","banana","strawberry","pineapple"];
  const modelZipUrl=new URL("../../assets/photorealistic-fruit-asset-pack.zip",import.meta.url);
  const modelAssetsReady=(async()=>{
@@ -161,7 +161,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function createFruit(x,waveId,golden=false){
   const type=golden?{name:"GOLDEN FRUIT",color:0xffd34e,leaf:0x8b9b42,radius:.5,points:100}:fruitTypes[Math.floor(Math.random()*fruitTypes.length)],r=type.radius*(.91+Math.random()*.18);
   let mesh,modelName=null;
-  if(!golden&&modelTemplates.size){
+  if(!golden&&modelPackReady){
    const names={APPLE:"apple",ORANGE:"orange",KIWI:"mango",PLUM:"green_apple",WATERMELON:"watermelon",STRAWBERRY:"strawberry"};
    modelName=names[type.name]||"apple";
    if(type.name==="APPLE"&&Math.random()<.42)modelName="green_apple";
@@ -185,7 +185,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   fruits.push({mesh,type:golden?"golden":"fruit",modelName,mixer,radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*3.1,14.4+Math.random()*3.2+Math.min(7.5,elapsed*.038),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
  }
  function createBomb(x,waveId){
-  if(modelTemplates.has("bomb")){
+  if(modelPackReady&&modelTemplates.has("bomb")){
    const group=modelTemplates.get("bomb").clone(true),bounds=new THREE.Box3().setFromObject(group),size=bounds.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
    group.scale.setScalar(1.1/max);
    group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);

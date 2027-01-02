@@ -323,7 +323,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
    const vel=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.9,(Math.random()-.5)*2.4);
    const life=.58+Math.random()*.38,stretch=[.82+Math.random()*.45,1.15+Math.random()*1.15,.82+Math.random()*.45];
    mesh.scale.set(...stretch);scene.add(mesh);
-   particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:8.2});
+   particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:8.2,sharedMaterial:true});
   }
   // Heavier elongated beads visibly pour down from the cut.
   for(let i=0;i<5;i++){
@@ -331,7 +331,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
    const vel=new THREE.Vector3((Math.random()-.5)*1.8,.45+Math.random()*1.3,(Math.random()-.5)*1.1);
    const duration=.9+Math.random()*.42,stretch=[.72,2.0+Math.random()*1.3,.72];
    mesh.scale.set(...stretch);scene.add(mesh);
-   particles.push({mesh,velocity:vel,life:duration,max:duration,stretch,gravity:9.4});
+   particles.push({mesh,velocity:vel,life:duration,max:duration,stretch,gravity:9.4,sharedMaterial:true});
   }
  }
  function slurp(){const t=now();if(t-lastSound<85)return;lastSound=t;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();const c=audio,s=c.currentTime+.005,master=c.createGain();master.gain.setValueAtTime(.0001,s);master.gain.exponentialRampToValueAtTime(.12,s+.025);master.gain.exponentialRampToValueAtTime(.0001,s+.34);master.connect(c.destination);
@@ -425,7 +425,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
    updateBlade();cutWithRemainingTrail();updateHud();
   }
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.velocity.y-=8.2*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*p.spin;p.mesh.rotation.z+=dt*p.spin*.6;p.mesh.scale.setScalar(p.expand?1+(1-p.life/p.max)*8:Math.max(.01,p.life/p.max));if(p.life<=0){scene.remove(p.mesh);parts.splice(i,1)}}
-  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=(p.gravity||5.5)*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);if(p.disposeMaterial){p.mesh.geometry.dispose();p.mesh.material.dispose()}particles.splice(i,1)}else if(p.stretch){const fade=Math.max(.08,p.life/p.max);p.mesh.scale.set(p.stretch[0]*fade,p.stretch[1]*fade,p.stretch[2]*fade)}}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=(p.gravity||5.5)*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material&&!p.sharedMaterial)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);if(p.disposeMaterial){p.mesh.geometry.dispose();p.mesh.material.dispose()}particles.splice(i,1)}else if(p.stretch){const fade=Math.max(.08,p.life/p.max);p.mesh.scale.set(p.stretch[0]*fade,p.stretch[1]*fade,p.stretch[2]*fade)}}
  }
  makeUI();updateHud(true);
  return {start,pause,resume,returnToMenu,update,setPointer,isPlaying:()=>state==="playing",isSessionActive:()=>["playing","paused","gameover"].includes(state),get state(){return state},get score(){return score}};

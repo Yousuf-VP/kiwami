@@ -1613,3 +1613,14 @@ h1 sup{font-family:"DM Sans",sans-serif;color:#ffe3b9}
   .status-strip{gap:12px 20px}
   .fullscreen-button{right:12px;bottom:12px}
 }
+
+
+/* Fast, compositor-friendly menu motion */
+@media(prefers-reduced-motion:no-preference){
+ body:not(.is-playing) .hero-copy{animation:ffMenuSnap .38s cubic-bezier(.2,.8,.2,1) both}
+ body:not(.is-playing) .menu-panel{animation:ffMenuSnap .4s .035s cubic-bezier(.2,.8,.2,1) both}
+ body:not(.is-playing) .menu-action{animation:ffMenuSnap .3s both;animation-delay:calc(var(--menu-order,0)*.035s)}
+}
+@keyframes ffMenuSnap{from{opacity:0;transform:translate3d(0,10px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+.studio-intro{transition:opacity .38s ease,visibility .38s ease}
+.menu-action{transition:background .12s ease,border-color .12s ease,transform .12s ease,box-shadow .12s ease}

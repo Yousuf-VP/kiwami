@@ -408,9 +408,9 @@ export function createGameplay({THREE,scene,camera,renderer}){
     }
    }
    for(let i=fruits.length-1;i>=0;i--){
-    const f=fruits[i];f.velocity.y-=10.6*dt;f.mesh.position.addScaledVector(f.velocity,dt);
+    const f=fruits[i];if(f.mixer)f.mixer.update(dt);f.velocity.y-=10.6*dt;f.mesh.position.addScaledVector(f.velocity,dt);
     if(f.angularVelocity){f.mesh.rotation.x+=dt*f.angularVelocity.x;f.mesh.rotation.y+=dt*f.angularVelocity.y;f.mesh.rotation.z+=dt*f.angularVelocity.z}
-    if(f.type==="bomb"){
+    if(f.type==="bomb"&&f.fuseFlame){
      f.fuseClock=(f.fuseClock||0)+dt;
      f.fuseFlame.material.opacity=.72+Math.random()*.28;
      f.fuseFlame.scale.set(.68+Math.random()*.3,1.15+Math.random()*.8,.68+Math.random()*.3);

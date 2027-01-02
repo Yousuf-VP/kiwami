@@ -45,7 +45,8 @@ export class PlayerArms {
     this.group.name = "LIVEBOX_Player_Realistic_Arms";
     this.group.add(this.system.group);
     // Recenter the complete tracked glove rig in camera space; tracking and punch coordinates stay unchanged.
-    this.system.group.position.set(0.16, 0, 0);
+    this.system.group.position.set(0.02, -0.035, 0.035);
+    this.system.group.scale.setScalar(1.18);
   }
 
   async load() {
@@ -59,9 +60,13 @@ export class PlayerArms {
     this.trails.visible = visible;
   }
 
-  triggerPunch(_hand: "L" | "R", _power: number) {
-    // The old tracked arm controller starts the movement on the attack event.
-    // Hit confirmation must not restart the same animation a second time.
+  triggerPunch(hand: "L" | "R", power: number) {
+    // A confirmed player punch drives the matching tracked glove forward.
+    // This is called from the session hit event, not from opponent attack cues.
+    const side = hand === "L" ? "left" : "right";
+    this.system.punch(side, hand === "L" ? "jab" : "cross", {
+      power: THREE.MathUtils.clamp(power, 0.55, 1.2),
+    });
   }
 
   triggerMove(hand: "L" | "R", style: MoveStyle) {

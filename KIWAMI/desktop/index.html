@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071323"><title>KIWAMI Desktop</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="desktop.css"></head>
+<body><div class="wallpaper"></div><div class="grain"></div>
+<div id="boot"><div class="boot-inner"><img class="boot-logo" src="../assets/kiwami-logo.png" alt="KIWAMI"><div class="boot-name">KIWAMI DESKTOP</div><div class="boot-status">INITIALIZING WORKSPACE</div><div class="boot-track"><i></i></div></div></div>
+<main class="desktop" aria-label="KIWAMI Desktop workspace">
+<header class="topbar"><div class="brand"><img src="../assets/kiwami-logo.png" alt=""> KIWAMI DESKTOP</div><div class="top-actions"><button class="round" id="quickSettings" aria-label="Quick settings">☷</button><button class="round" id="backHome" aria-label="Return to KIWAMI website">⌂</button></div></header>
+<section class="workspace"><div class="welcome">WELCOME BACK TO YOUR WORKSPACE</div><div class="clock" id="clock">--:--</div><div class="date" id="date">Loading date</div><div class="headline">YOUR SPACE. YOUR WORLD.</div><div class="subhead">Everything KIWAMI, in one place.</div>
+<div class="app-grid">
+<button class="app" data-app="games"><span class="app-icon">◈</span><span class="app-label">Game Library</span></button>
+<button class="app" data-app="files"><span class="app-icon">▣</span><span class="app-label">Files</span></button>
+<button class="app" data-app="browser"><span class="app-icon">◎</span><span class="app-label">Browser</span></button>
+<button class="app" data-app="studio" data-tone="violet"><span class="app-icon">✧</span><span class="app-label">Studio</span></button>
+<button class="app" data-app="account" data-tone="green"><span class="app-icon">◉</span><span class="app-label">KIWAMI ID</span></button>
+<button class="app" data-app="settings" data-tone="orange"><span class="app-icon">⚙</span><span class="app-label">Settings</span></button>
+</div><div class="status-card"><div><strong>KIWAMI NETWORK</strong><span>Workspace ready · Mobile edition</span></div><i class="status-dot"></i></div></section>
+<footer><div class="dock-wrap"><nav class="dock" aria-label="Quick launch"><button class="app" data-app="games"><span class="app-icon">◈</span><span class="app-label">Games</span></button><button class="app" data-app="files"><span class="app-icon">▣</span><span class="app-label">Files</span></button><button class="app" data-app="browser"><span class="app-icon">◎</span><span class="app-label">Web</span></button><button class="app" id="startButton"><span class="app-icon">⌘</span><span class="app-label">Start</span></button></nav></div><div class="home-indicator"></div></footer>
+</main>
+<section class="panel" id="panel" aria-hidden="true"><div class="panel-head"><strong id="panelTitle">KIWAMI</strong><button class="panel-close" id="panelClose" aria-label="Close panel">×</button></div><div class="panel-body" id="panelBody"></div></section><div class="toast" id="toast"></div>
+<script src="desktop.js"></script></body></html>

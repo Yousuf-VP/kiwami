@@ -214,16 +214,27 @@ async function initScene(){
    throw new Error("Three.js could not load from either configured CDN. "+(secondError?.message||firstError?.message||"Unknown module error"));
   }
  }
- const gameplayModule=await import("./gameplay.js");
- const createGameplay=gameplayModule.createGameplay;
- if(typeof createGameplay!=="function") throw new Error("The gameplay module did not export createGameplay().");
- const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0xe6b77f);scene.fog=new THREE.FogExp2(0xb9825d,.012);
+ const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x211b20);scene.fog=new THREE.FogExp2(0x211b20,.018);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
  renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});
  renderer.shadowMap.enabled=gameSettings.quality!=="low";renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.physicallyCorrectLights=true;host.appendChild(renderer.domElement);
+ // Start a guaranteed visible 3D scene before loading optional environment/game modules.
+ // This prevents a late asset or gameplay exception from leaving a flat background.
+ const fallbackFloor=new THREE.Mesh(new THREE.CylinderGeometry(8.5,9.2,.42,64),new THREE.MeshStandardMaterial({color:0x29262a,roughness:.72,metalness:.18}));
+ fallbackFloor.position.set(0,-2.55,-1.4);fallbackFloor.receiveShadow=true;scene.add(fallbackFloor);
+ const fallbackRing=new THREE.Mesh(new THREE.TorusGeometry(5.2,.055,12,100),new THREE.MeshStandardMaterial({color:0xc87943,metalness:.72,roughness:.3,emissive:0x391609,emissiveIntensity:.45}));
+ fallbackRing.rotation.x=Math.PI/2;fallbackRing.position.set(0,-2.31,-1.4);scene.add(fallbackRing);
+ const fallbackFruitSpecs=[{c:0xe94335,x:-3.5,y:.1,z:-1.1,s:.78},{c:0xffa52d,x:-1.8,y:1.35,z:-2.3,s:.62},{c:0x78b849,x:0,y:.25,z:-.6,s:.82},{c:0x8a52c4,x:1.9,y:1.25,z:-2.1,s:.7},{c:0xff7754,x:3.6,y:.15,z:-1.1,s:.76}];
+ for(const f of fallbackFruitSpecs){
+  const fruit=new THREE.Mesh(new THREE.SphereGeometry(f.s,36,28),new THREE.MeshPhysicalMaterial({color:f.c,roughness:.3,clearcoat:.8,clearcoatRoughness:.18}));
+  fruit.position.set(f.x,f.y,f.z);fruit.castShadow=true;fruit.userData.fallbackSpin=(f.x<0?-1:1)*.18;scene.add(fruit);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.18,10),new THREE.MeshStandardMaterial({color:0x68422b,roughness:.8}));
+  stem.position.set(f.x,f.y+f.s*.94,f.z);stem.rotation.z=-.2;scene.add(stem);
+ }
+ clock=new THREE.Clock();addEventListener("resize",resizeScene);animateScene();
  // Warm studio key, neutral sky fill, and a cool edge light give the existing
  // toon-shaded dojo and fruit stronger shape without changing any geometry.
  scene.add(new THREE.HemisphereLight(0xffe8cc,0x493044,1.35));
@@ -298,10 +309,11 @@ dojoEnvironment=createDojoEnvironment();
  });
  const count=240,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*24;positions[i*3+1]=(Math.random()-.5)*13;positions[i*3+2]=-Math.random()*18-2}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));scene.add(new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffb27b,size:.025,transparent:true,opacity:.62})));
- clock=new THREE.Clock();
+ const gameplayModule=await import("./gameplay.js");
+ const createGameplay=gameplayModule.createGameplay;
+ if(typeof createGameplay!=="function") throw new Error("The gameplay module did not export createGameplay().");
  gameplay=createGameplay({THREE,scene,camera,renderer});
  window.fruitFrenzyGame=gameplay;
- addEventListener("resize",resizeScene);animateScene();
 }
 function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){const a=petals.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i)+delta*(.12+(i%7)*.015),y=a.getY(i)-delta*(.1+(i%5)*.018);if(x>13)x=-13;if(y< -3)y=8;a.setXY(i,x,y)}a.needsUpdate=true}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
 

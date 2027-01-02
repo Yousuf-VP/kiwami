@@ -261,9 +261,9 @@ dojoEnvironment=createDojoEnvironment();
  const specs=[
  {type:"apple",color:0xe84343,scale:[.78,.82,.78],pos:[3.6,1.45,-1.8],leaf:0x5dba63},
  {type:"orange",color:0xffa927,scale:[.65,.72,.65],pos:[5.2,-.8,-3.4],leaf:0x4d9d4f},
- {type:"pear",color:0x91bd48,scale:[.72,.94,.72],pos:[-3.2,1.2,-2.5],leaf:0x398c45},
- {type:"peach",color:0xff8051,scale:[.72,.72,.72],pos:[-4.4,-.6,-1.8],leaf:0x4ca34b},
- {type:"grapes",color:0x8144b9,scale:[.58,.8,.58],pos:[.5,2.5,-4.8],leaf:0x56a65c}
+ {type:"mango",color:0xffb34d,scale:[.72,.94,.72],pos:[-3.2,1.2,-2.5],leaf:0x398c45},
+ {type:"banana",color:0xffdc57,scale:[.72,.72,.72],pos:[-4.4,-.6,-1.8],leaf:0x4ca34b},
+ {type:"watermelon",color:0x23854b,scale:[.72,.8,.72],pos:[.5,2.5,-4.8],leaf:0x56a65c}
  ];
  function makeLobbyFruit(spec){
   const group=new THREE.Group(),standard=(color,rough=.34)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.015}),maps=makeLobbyFruitMaps(spec);
@@ -305,7 +305,7 @@ dojoEnvironment=createDojoEnvironment();
   ]);
   if(manifestResponse.ok){
    const files=await manifestResponse.json(),loader=new GLTFLoader();
-   const aliases={apple:["apple"],orange:["orange"],pear:["pear"],peach:["peach"],grapes:["grape"]};
+   const aliases={apple:["apple.glb"],orange:["orange.glb"],mango:["mango.glb"],banana:["banana.glb"],watermelon:["watermelon.glb"]};
    const lobbyFallbacks=specs.map((_,i)=>floatingObjects[i]);
    for(let i=0;i<specs.length;i++){
     const spec=specs[i],terms=aliases[spec.type]||[spec.type];

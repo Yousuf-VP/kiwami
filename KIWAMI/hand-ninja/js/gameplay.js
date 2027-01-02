@@ -21,7 +21,8 @@ export function createGameplay({THREE,scene,camera,renderer}){
     modelTemplates.set(name,gltf.scene);
     modelClips.set(name,gltf.animations||[]);
    }));
-   modelPackReady=true;\n   console.info("[HAND NINJA] Photorealistic GLB pack loaded:",files.length,"models");
+   modelPackReady=true;
+   console.info("[HAND NINJA] Photorealistic GLB pack loaded:",files.length,"models");
    return true;
   }catch(error){console.warn("[HAND NINJA] GLB pack unavailable; using procedural fallback.",error);return false}
  })();

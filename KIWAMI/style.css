@@ -3430,3 +3430,15 @@ body::after {
 .wildlast-pines{position:absolute;bottom:16%;left:4%;right:4%;color:#08130f;font-size:clamp(26px,4vw,46px);letter-spacing:.02em;text-shadow:18px 8px 0 #0a1712,38px -3px 0 #0b1914,62px 7px 0 #0a1712,88px -5px 0 #0a1712;opacity:.92;white-space:nowrap}
 .wildlast-art-title{position:absolute;left:7%;bottom:22%;font-family:var(--font-display);font-size:clamp(25px,4vw,42px);font-weight:900;letter-spacing:.16em;color:#f0e6c9;text-shadow:0 3px 18px #000}
 .wildlast-art-subtitle{position:absolute;left:8%;bottom:13%;font-family:var(--font-display);font-size:9px;letter-spacing:.35em;color:#c5d1b5}
+
+/* KIWAMI Desktop homepage feature */
+.desktop-feature-panel{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(220px,.9fr);align-items:center;gap:clamp(24px,5vw,64px);overflow:hidden;padding:clamp(24px,5vw,54px);border:1px solid rgba(0,240,255,.2);border-radius:26px;background:radial-gradient(circle at 88% 18%,rgba(0,220,255,.12),transparent 35%),linear-gradient(135deg,rgba(10,19,42,.88),rgba(7,10,24,.82));box-shadow:0 24px 70px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.08)}
+.desktop-feature-copy h2{font-family:var(--font-display);font-size:clamp(1.7rem,4vw,3rem);line-height:1.15;margin:14px 0}
+.desktop-feature-copy p{max-width:540px;color:var(--muted);line-height:1.75;margin:0 0 24px}
+.desktop-feature-preview{min-height:220px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;border:1px solid rgba(0,240,255,.22);border-radius:20px;background:radial-gradient(circle at 20% 20%,rgba(0,240,255,.2),transparent 38%),radial-gradient(circle at 80% 80%,rgba(80,80,255,.25),transparent 42%),linear-gradient(145deg,#08182a,#10102b);box-shadow:0 18px 45px rgba(0,0,0,.3),inset 0 0 45px rgba(0,220,255,.05)}
+.desktop-preview-top{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;color:#8daec5;font:600 9px var(--font-display);letter-spacing:.15em}
+.desktop-preview-clock{font:500 clamp(2.5rem,7vw,4.4rem) var(--font-display);letter-spacing:-.08em;text-shadow:0 0 28px rgba(0,240,255,.35)}
+.desktop-preview-label{font:600 8px var(--font-display);letter-spacing:.22em;color:#a8c8df;margin-top:8px}
+.desktop-preview-dock{display:flex;gap:9px;margin-top:27px;padding:8px 12px;border:1px solid rgba(180,225,255,.2);border-radius:14px;background:rgba(4,12,27,.5);backdrop-filter:blur(12px)}
+.desktop-preview-dock i{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(145deg,#23546d,#171c3e);font-style:normal;color:#dffaff}
+@media(max-width:760px){.desktop-feature-panel{grid-template-columns:1fr;gap:26px;padding:24px}.desktop-feature-preview{min-height:190px}.desktop-feature-copy p{font-size:.92rem}}

@@ -254,18 +254,20 @@ dojoEnvironment=createDojoEnvironment();
   if(object.isMesh){object.castShadow=true;object.receiveShadow=true}
  });
 
+ // Keep the first interactive frame responsive on mobile; detailed lobby textures are generated after the scene has rendered once.
+ await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
  function makeLobbyFruitMaps(spec){
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;const ctx=canvas.getContext("2d");
   ctx.fillStyle="#"+spec.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,512,256);
   const shade=ctx.createLinearGradient(0,0,0,256);shade.addColorStop(0,"rgba(255,255,255,.2)");shade.addColorStop(.5,"rgba(255,255,255,.025)");shade.addColorStop(1,"rgba(25,16,10,.2)");ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
-  for(let i=0;i<8500;i++){const x=Math.random()*512,y=Math.random()*256,z=.25+Math.random()*1.1;ctx.fillStyle=i%3===0?"rgba(255,245,214,.13)":"rgba(30,20,12,.075)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}
-  if(spec.type==="orange"){for(let i=0;i<6200;i++){const x=Math.random()*512,y=Math.random()*256,z=.35+Math.random()*1.1;ctx.fillStyle=i%2?"rgba(255,224,151,.28)":"rgba(110,49,8,.16)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}}
+  for(let i=0;i<1200;i++){const x=Math.random()*512,y=Math.random()*256,z=.25+Math.random()*1.1;ctx.fillStyle=i%3===0?"rgba(255,245,214,.13)":"rgba(30,20,12,.075)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}
+  if(spec.type==="orange"){for(let i=0;i<900;i++){const x=Math.random()*512,y=Math.random()*256,z=.35+Math.random()*1.1;ctx.fillStyle=i%2?"rgba(255,224,151,.28)":"rgba(110,49,8,.16)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}}
   if(spec.type==="apple"){for(let i=0;i<180;i++){const x=Math.random()*512,y=Math.random()*256;ctx.strokeStyle="rgba(255,224,178,.13)";ctx.lineWidth=1+Math.random()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-8,y+60,x+12,y+150,x+2,y+256);ctx.stroke()}}
   if(spec.type==="peach"){const blush=ctx.createRadialGradient(345,110,8,345,110,150);blush.addColorStop(0,"rgba(255,194,125,.42)");blush.addColorStop(1,"rgba(255,194,125,0)");ctx.fillStyle=blush;ctx.fillRect(0,0,512,256)}
   if(spec.type==="pear"){for(let i=0;i<950;i++){const x=Math.random()*512,y=Math.random()*256;ctx.fillStyle="rgba(218,198,116,.35)";ctx.fillRect(x,y,.8,1.4)}}
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
   const bumpCanvas=document.createElement("canvas");bumpCanvas.width=512;bumpCanvas.height=256;const bc=bumpCanvas.getContext("2d");bc.fillStyle=spec.type==="orange"?"#999":"#858585";bc.fillRect(0,0,512,256);
-  for(let i=0;i<14000;i++){const x=Math.random()*512,y=Math.random()*256,v=90+Math.random()*90;bc.fillStyle="rgb("+v+","+v+","+v+")";bc.fillRect(x,y,.7,.7)}
+  for(let i=0;i<1800;i++){const x=Math.random()*512,y=Math.random()*256,v=90+Math.random()*90;bc.fillStyle="rgb("+v+","+v+","+v+")";bc.fillRect(x,y,.7,.7)}
   const bumpMap=new THREE.CanvasTexture(bumpCanvas);bumpMap.colorSpace=THREE.NoColorSpace;bumpMap.anisotropy=8;return {map,bumpMap};
  }
  const specs=[

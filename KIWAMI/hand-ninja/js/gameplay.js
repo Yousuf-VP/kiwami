@@ -32,6 +32,25 @@ export function createGameplay({THREE,scene,camera,renderer}){
   ["PLUM",0x682b9c,0x397343,.46,15],["WATERMELON",0x087c48,0x165c35,.58,20],["STRAWBERRY",0xc91d3b,0x286e3d,.4,15]
  ].map(([name,color,leaf,radius,points])=>({name,color,leaf,radius,points}));
 
+ const fruitModelCache=new Map();
+ (async()=>{
+  try{
+   const [{GLTFLoader},response]=await Promise.all([
+    import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js"),
+    fetch("./models/manifest.json",{cache:"no-cache"})
+   ]);
+   if(!response.ok)return;
+   const files=await response.json(),loader=new GLTFLoader();
+   const aliases={APPLE:["apple"],ORANGE:["orange"],KIWI:["kiwi"],PLUM:["plum"],WATERMELON:["watermelon","melon"],STRAWBERRY:["strawberry"]};
+   for(const type of fruitTypes){
+    const terms=aliases[type.name]||[type.name.toLowerCase()];
+    const file=files.find(name=>terms.some(term=>name.toLowerCase().includes(term)));
+    if(!file)continue;
+    const gltf=await loader.loadAsync("./models/"+encodeURIComponent(file));
+    fruitModelCache.set(type.name,gltf.scene);
+   }
+  }catch(error){console.warn("HAND NINJA fruit GLBs unavailable; procedural fruit fallback remains active.",error);}
+ })();
 
  const toonGradient=(()=>{const data=new Uint8Array([34,25,28,255,126,91,72,255,255,255,255,255]);const tex=new THREE.DataTexture(data,1,3,THREE.RGBAFormat);tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;return tex})();
  const fruitGeometryCache=new Map(),fruitTextureCache=new Map(),fruitSurfaceCache=new Map();
@@ -136,11 +155,21 @@ export function createGameplay({THREE,scene,camera,renderer}){
  }
  function createFruit(x,waveId,golden=false){
   const type=golden?{name:"GOLDEN FRUIT",color:0xffd34e,leaf:0x8b9b42,radius:.5,points:100}:fruitTypes[Math.floor(Math.random()*fruitTypes.length)],r=type.radius*(.91+Math.random()*.18);
-  const surface=golden?{}:getFruitSurface(type);const mat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:golden?null:getFruitTexture(type),...surface,roughness:type.name==="PLUM"?.42:type.name==="KIWI"?.78:type.name==="ORANGE"?.58:type.name==="WATERMELON"?.46:.3,metalness:0,clearcoat:type.name==="KIWI"?.04:type.name==="PLUM"?.16:.34,clearcoatRoughness:.3,emissive:golden?0x9a6500:0,emissiveIntensity:golden?.3:0});
-  const mesh=new THREE.Mesh(getFruitGeometry(type,r),mat);mesh.userData.fruitName=type.name;mesh.position.set(x,-5.35,.25);mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
-  // Realistic fruit skin without the former heavy cartoon silhouette.
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.022,.034,.16,12),new THREE.MeshStandardMaterial({color:0x60402b,roughness:.88}));stem.position.y=r*.9;mesh.add(stem);
-  const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,20,14),new THREE.MeshStandardMaterial({color:type.leaf,roughness:.82,side:THREE.DoubleSide}));leaf.scale.set(1.4,.22,.7);leaf.position.set(.12,r*.94,0);leaf.rotation.z=-.45;mesh.add(leaf);
+  let mesh;
+  const sourceModel=golden?null:fruitModelCache.get(type.name);
+  if(sourceModel){
+   mesh=sourceModel.clone(true);mesh.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(mesh),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   const factor=(r*2)/Math.max(size.x,size.y,size.z,0.001);
+   mesh.scale.setScalar(factor);mesh.position.set(-center.x*factor,-center.y*factor,-center.z*factor);
+   mesh.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true}});
+  }else{
+   const surface=golden?{}:getFruitSurface(type);const mat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:golden?null:getFruitTexture(type),...surface,roughness:type.name==="PLUM"?.42:type.name==="KIWI"?.78:type.name==="ORANGE"?.58:type.name==="WATERMELON"?.46:.3,metalness:0,clearcoat:type.name==="KIWI"?.04:type.name==="PLUM"?.16:.34,clearcoatRoughness:.3,emissive:golden?0x9a6500:0,emissiveIntensity:golden?.3:0});
+   mesh=new THREE.Mesh(getFruitGeometry(type,r),mat);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.022,.034,.16,12),new THREE.MeshStandardMaterial({color:0x60402b,roughness:.88}));stem.position.y=r*.9;mesh.add(stem);
+   const leaf=new THREE.Mesh(new THREE.SphereGeometry(.12,20,14),new THREE.MeshStandardMaterial({color:type.leaf,roughness:.82,side:THREE.DoubleSide}));leaf.scale.set(1.4,.22,.7);leaf.position.set(.12,r*.94,0);leaf.rotation.z=-.45;mesh.add(leaf);
+  }
+  mesh.userData.fruitName=type.name;mesh.position.add(new THREE.Vector3(x,-5.35,.25));mesh.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
   if(golden){const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.18,.025,8,36),new THREE.MeshBasicMaterial({color:0xffd34e,transparent:true,opacity:.8,blending:THREE.AdditiveBlending}));ring.rotation.x=Math.PI/2;mesh.add(ring)}
   scene.add(mesh);fruits.push({mesh,type:golden?"golden":"fruit",radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*3.1,14.4+Math.random()*3.2+Math.min(7.5,elapsed*.038),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
  }

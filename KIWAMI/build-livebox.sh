@@ -87,8 +87,20 @@ mkdir -p "$KIWAMI_ROOT/livebox/shoot-streak"
 cp "$KIWAMI_ROOT/shoot-streak/supabase-config.js" "$KIWAMI_ROOT/livebox/shoot-streak/supabase-config.js"
 cp -R "$KIWAMI_ROOT/hand-ninja/." "$KIWAMI_ROOT/livebox/hand-ninja/"
 cp -R "$KIWAMI_ROOT/shared/." "$KIWAMI_ROOT/livebox/shared/"
+
+# Publish the user's photorealistic fruit GLB pack with a runtime manifest.
+FRUIT_MODEL_DIR="$KIWAMI_ROOT/livebox/hand-ninja/models"
+FRUIT_PACK_TMP="/tmp/kiwami-hand-ninja-fruit-pack"
+rm -rf "$FRUIT_PACK_TMP" "$FRUIT_MODEL_DIR"
+mkdir -p "$FRUIT_PACK_TMP" "$FRUIT_MODEL_DIR"
+unzip -q "$KIWAMI_ROOT/assets/photorealistic-fruit-asset-pack.zip" -d "$FRUIT_PACK_TMP"
+find "$FRUIT_PACK_TMP" -type f -iname '*.glb' -print0 | while IFS= read -r -d '' model; do
+  cp "$model" "$FRUIT_MODEL_DIR/$(basename "$model")"
+done
+node -e 'const fs=require("fs"),p=process.argv[1],files=fs.readdirSync(p).filter(f=>f.toLowerCase().endsWith(".glb")).sort();if(!files.length)throw new Error("No GLB files found in photorealistic fruit archive");fs.writeFileSync(p+"/manifest.json",JSON.stringify(files));console.log("[HAND NINJA] Published "+files.length+" GLB assets:",files.join(", "));' "$FRUIT_MODEL_DIR"
+
 test -f "$KIWAMI_ROOT/assets/kiwami-logo.png"
 test -f "$KIWAMI_ROOT/assets/handninja.mp3"
 cp "$KIWAMI_ROOT/assets/kiwami-logo.png" "$KIWAMI_ROOT/livebox/assets/kiwami-logo.png"
 cp "$KIWAMI_ROOT/assets/handninja.mp3" "$KIWAMI_ROOT/livebox/assets/handninja.mp3"
-echo "[HAND NINJA] Stable baseline published at /hand-ninja/; optional GLB loading remains disabled."
+echo "[HAND NINJA] Original dojo and supplied fruit GLBs published at /hand-ninja/."

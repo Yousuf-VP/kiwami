@@ -61,22 +61,10 @@ if [ -d dist/Models ]; then mkdir -p Models && cp -R dist/Models/. Models/; fi
 if [ -d dist/Gloves ]; then mkdir -p Gloves && cp -R dist/Gloves/. Gloves/; fi
 if [ -d dist/GloveThumbnails ]; then mkdir -p GloveThumbnails && cp -R dist/GloveThumbnails/. GloveThumbnails/; fi
 
-# Build the WILDLAST game from its actual source project and publish it inside KIWAMI.
-# The source app and supplied asset pack live together on the wildlast branch.
-curl -fL --retry 3 "https://codeload.github.com/Yousuf-VP/kiwami/zip/refs/heads/wildlast" -o /tmp/kiwami-wildlast.zip
-rm -rf /tmp/kiwami-wildlast
-mkdir -p /tmp/kiwami-wildlast
-unzip -q /tmp/kiwami-wildlast.zip -d /tmp/kiwami-wildlast
-WILDLAST_SOURCE="/tmp/kiwami-wildlast/kiwami-wildlast/KIWAMI/wildlast"
-test -f "$WILDLAST_SOURCE/package.json"
-cd "$WILDLAST_SOURCE"
-npm install --no-audit --no-fund
-npm run build -- --base=./
-rm -rf "$KIWAMI_ROOT/wildlast"
-mkdir -p "$KIWAMI_ROOT/wildlast"
-cp -R dist/. "$KIWAMI_ROOT/wildlast/"
-echo "[WILDLAST] Actual game source built with Vite."
-echo "[WILDLAST] Published as a first-party KIWAMI game at /wildlast/."
+# WILDLAST is maintained by its own deployment pipeline. This Render service
+# publishes ./livebox, so rebuilding a separate WILDLAST source tree here only
+# adds network time and can block HAND NINJA releases on unrelated HTML errors.
+echo "[WILDLAST] Separate deployment; skipped in the HAND NINJA/LIVEBOX build."
 
 # Publish the restored, known-stable HAND NINJA baseline alongside LIVEBOX.
 # Keep the optional GLB archive out of the served build until each model is

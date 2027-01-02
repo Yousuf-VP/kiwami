@@ -34,7 +34,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
   ["STRAWBERRY",0xc91d3b,0x286e3d,.4,15],["WATERMELON",0x087c48,0x165c35,.58,20]
  ].map(([name,color,leaf,radius,points])=>({name,color,leaf,radius,points}));
 
- const fruitModelCache=new Map();
+ const fruitModelCache=new Map(),bombModelCache={scene:null};
  (async()=>{
   try{
    const [{GLTFLoader},response]=await Promise.all([
@@ -44,6 +44,8 @@ export function createGameplay({THREE,scene,camera,renderer}){
    if(!response.ok)return;
    const files=await response.json(),loader=new GLTFLoader();
    const aliases={"APPLE":["apple.glb"],"GREEN APPLE":["green_apple.glb"],BANANA:["banana.glb"],MANGO:["mango.glb"],ORANGE:["orange.glb"],PINEAPPLE:["pineapple.glb"],STRAWBERRY:["strawberry.glb"],WATERMELON:["watermelon.glb"]};
+   const bombFile=files.find(name=>/bomb.*\.glb$/i.test(name)||/^bomb\.glb$/i.test(name));
+   if(bombFile){const bombGltf=await loader.loadAsync("./models/"+encodeURIComponent(bombFile));bombModelCache.scene=bombGltf.scene;}
    for(const type of fruitTypes){
     const terms=aliases[type.name]||[type.name.toLowerCase()];
     const file=files.find(name=>terms.some(term=>name.toLowerCase().includes(term)));
@@ -204,6 +206,13 @@ export function createGameplay({THREE,scene,camera,renderer}){
   fuseFlame.position.set(.11,.76,0);fuseFlame.scale.set(.72,1.55,.72);group.add(fuseFlame);
   const fuseHalo=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),new THREE.MeshBasicMaterial({color:0xff7a25,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false}));
   fuseHalo.position.copy(fuseFlame.position);group.add(fuseHalo);
+  if(bombModelCache.scene){
+   const model=bombModelCache.scene.clone(true);model.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   const factor=1.08/Math.max(size.x,size.y,size.z,.001);model.scale.setScalar(factor);model.position.set(-center.x*factor,-center.y*factor,-center.z*factor);
+   model.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true}});
+   group.clear();group.add(model);fuseFlame.position.set(.11,.64,0);fuseHalo.position.copy(fuseFlame.position);group.add(fuseFlame,fuseHalo);
+  }
   group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);fruits.push({mesh:group,type:"bomb",radius:.55,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.8,14.2+Math.random()*3+Math.min(7,elapsed*.034),0),angularVelocity:new THREE.Vector3((Math.random()-.5)*3.8,(Math.random()-.5)*3.8,(Math.random()-.5)*3.8),fuseClock:0,fuseFlame,fuseHalo});
  }
  function screenToWorld(x,y){ndc.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(plane,hitPoint)?hitPoint.clone():null}

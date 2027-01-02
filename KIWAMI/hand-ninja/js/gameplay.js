@@ -185,6 +185,15 @@ export function createGameplay({THREE,scene,camera,renderer}){
   fruits.push({mesh,type:golden?"golden":"fruit",modelName,mixer,radius:r,points:type.points,waveId,velocity:new THREE.Vector3((Math.random()-.5)*3.1,14.4+Math.random()*3.2+Math.min(7.5,elapsed*.038),(Math.random()-.5)*.2),angularVelocity:new THREE.Vector3((Math.random()-.5)*5,(Math.random()-.5)*5,(Math.random()-.5)*5)});
  }
  function createBomb(x,waveId){
+  if(modelTemplates.has("bomb")){
+   const group=modelTemplates.get("bomb").clone(true),bounds=new THREE.Box3().setFromObject(group),size=bounds.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
+   group.scale.setScalar(1.1/max);
+   group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);
+   const clips=modelClips.get("bomb")||[],idle=clips.find(c=>c.name==="BOMB_IDLE")||clips.find(c=>c.name==="BOMB_SPIN");
+   const mixer=new THREE.AnimationMixer(group);if(idle)mixer.clipAction(idle).play();
+   fruits.push({mesh:group,type:"bomb",radius:.55,waveId,mixer,velocity:new THREE.Vector3((Math.random()-.5)*2.8,14.2+Math.random()*3+Math.min(7,elapsed*.034),0),angularVelocity:new THREE.Vector3((Math.random()-.5)*3.8,(Math.random()-.5)*3.8,(Math.random()-.5)*3.8)});
+   return;
+  }
   // A fictional, non-functional arcade hazard with worn cast-metal styling.
   const group=new THREE.Group(),bodyGeo=new THREE.SphereGeometry(.48,64,48);
   const shellCanvas=document.createElement("canvas");shellCanvas.width=512;shellCanvas.height=256;

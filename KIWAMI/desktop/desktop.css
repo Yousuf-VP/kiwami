@@ -11,3 +11,33 @@
 @media(max-width:560px){.menubar{height:29px;padding:0 10px}.menu-left,.menu-right{gap:9px}.menu-item{font-size:10px}.menu-left strong{font-size:11px}.menu-left #menuView,.menu-left #menuWindow,.menu-right .menu-status:first-child{display:none}.menu-right{font-size:10px}.desktop{padding-top:38px}.desktop-icons{top:48px;right:9px;grid-template-columns:repeat(2,66px);gap:12px 5px}.finder-icon{width:40px;height:40px;font-size:22px}.desktop-icon{font-size:9px}.welcome-widget{top:clamp(65px,13vh,115px);left:18px}.widget-time{font-size:58px}.widget-date{font-size:12px}.widget-rule{margin:15px 0 11px}.widget-greeting{font-size:14px}.window{top:57%;max-height:calc(100dvh - 180px)}.window-content{padding:17px 15px 20px}.launch-grid{grid-template-columns:repeat(2,1fr);gap:8px;margin-top:16px}.launch-grid button{padding:9px 4px;display:grid;grid-template-columns:30px 1fr;text-align:left;justify-items:start;column-gap:8px}.launch-grid button>span{grid-row:span 2}.launch-grid b,.launch-grid small{font-size:9px}.dock{gap:5px;padding:6px 7px;border-radius:15px}.dock-app{width:40px;height:43px;border-radius:11px}.dock-app>span{font-size:21px}.dock-divider{height:30px}.app-window{top:52%}}
 @media(max-height:620px){.welcome-widget{top:45px}.widget-time{font-size:48px}.widget-rule{margin:10px 0}.window{top:57%;max-height:calc(100dvh - 125px)}.window-content{padding:12px}.launch-grid{margin-top:12px}.dock{bottom:5px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Landscape computer mode: the phone is the hardware; the interface remains a desktop. */
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wallpaper{inset:0;filter:none!important;background:radial-gradient(ellipse at 18% 85%,#b34d70 0,transparent 43%),radial-gradient(ellipse at 78% 18%,#b36d48 0,transparent 48%),linear-gradient(125deg,#102b4c,#42436f 58%,#151d36)}
+.wallpaper:before,.wallpaper:after{display:none}
+.menubar,.dock,.window,.app-window,.control-center{backdrop-filter:none;-webkit-backdrop-filter:none}
+.menubar{background:rgba(18,22,31,.78)}
+.dock{background:rgba(230,235,245,.82)}
+.window,.app-window{background:rgba(246,247,250,.96)}
+.control-center{background:rgba(35,39,51,.97)}
+#boot{transition:opacity .18s,visibility .18s}.boot-logo{animation:none}
+.desktop{padding:42px 20px 78px}.welcome-widget{left:5vw;top:18vh}
+.window{left:57%;top:53%;width:min(590px,58vw)}.desktop-icons{right:22px;top:54px}.dock{bottom:8px}
+.orientation-hint{display:none}
+@media (orientation:portrait) and (max-width:900px){
+.orientation-hint{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:linear-gradient(145deg,#101b31,#303b62);color:white}
+.rotate-symbol{font-size:54px;transform:rotate(90deg);line-height:1}.orientation-hint b{font-size:20px}.orientation-hint span{font-size:12px;color:#c5cee0}
+.orientation-hint button{margin-top:10px;border:1px solid #ffffff55;border-radius:20px;padding:10px 15px;background:#ffffff20;color:white}}
+@media (orientation:landscape) and (max-width:900px){
+.menubar{height:27px;padding:0 10px}.menu-left,.menu-right{gap:9px}.menu-left #menuView,.menu-left #menuWindow,.menu-right .menu-status{display:none}
+.desktop{padding:34px 12px 62px}.welcome-widget{left:4vw;top:13vh}.widget-time{font-size:clamp(40px,9vh,66px);margin:2px 0}
+.widget-date{font-size:11px}.widget-rule{margin:10px 0}.widget-greeting{font-size:13px}.widget-caption{font-size:10px}
+.window{left:59%;top:51%;width:min(54vw,520px);max-height:calc(100dvh - 88px)}.window-titlebar{height:34px}
+.window-content{padding:12px 18px 14px}.welcome-mark img{width:30px;height:30px}.window-kicker{margin-top:4px;font-size:8px}
+.window-content h1{font-size:24px;margin:4px 0}.window-content p{font-size:10px}.launch-grid{margin-top:12px;gap:7px}
+.launch-grid button{padding:8px 3px;gap:4px}.launch-grid button>span{font-size:18px}.launch-grid b{font-size:9px}.launch-grid small{font-size:8px}
+.desktop-icons{right:10px;top:38px;grid-template-columns:repeat(2,56px);gap:8px 4px}.finder-icon{width:32px;height:32px;font-size:18px}.desktop-icon{font-size:8px}
+.dock{bottom:4px;gap:5px;padding:4px 7px;border-radius:12px}.dock-app{width:34px;height:36px;border-radius:9px}.dock-app>span{font-size:19px}.dock-app small{display:none}.dock-divider{height:25px}
+.app-window{left:50%;top:49%;width:min(65vw,560px);max-height:calc(100dvh - 70px)}.app-window-body{padding:13px;max-height:calc(100dvh - 120px)}}
+@media (max-height:430px) and (orientation:landscape){.welcome-widget{top:10vh}.widget-time{font-size:42px}.window{top:49%;max-height:calc(100dvh - 72px)}.window-content{padding:8px 14px}.launch-grid{margin-top:8px}}

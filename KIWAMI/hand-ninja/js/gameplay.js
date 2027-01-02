@@ -1,4 +1,3 @@
-import { submitGameScore } from "../../shared/supabase.js";
 export function createGameplay({THREE,scene,camera,renderer}){
  const now=()=>performance.now(),particleGeo=new THREE.SphereGeometry(.04,8,6);
  const fruits=[],parts=[],particles=[],trail=[],waveHits=new Map();
@@ -117,7 +116,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function resume(){if(state!=="paused")return;playBackgroundMusic();state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
  function returnToMenu(){playBackgroundMusic();state="menu";document.body.classList.remove("is-playing","game-overlay-active");document.body.dataset.playMode="false";hideOverlay();clearAll();updateHud(true)}
  function endGame(reason){if(state!=="playing")return;stopBackgroundMusic();waveQueue.length=0;waveActive=false;cinematicImpact(1.35);state="gameover";hud.classList.remove("bomb-finale");hud.classList.add("game-over-reveal");document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();if(score>best){best=score;try{localStorage.setItem("ff-classic-best",String(best))}catch(_){}}
-  updateHud(true);submitGameScore("hand-ninja",score,{best_combo:bestCombo,fruits_sliced:sliced,survival_ms:Math.round(elapsed*1000)}).catch(()=>{});overlay("RUN COMPLETE · "+timeText(),"GAME OVER",reason+" Final score: "+score+" · Fruits sliced: "+sliced+" · Best combo: "+bestCombo+".",false)}
+  updateHud(true);import("../../shared/supabase.js").then(({submitGameScore})=>submitGameScore("hand-ninja",score,{best_combo:bestCombo,fruits_sliced:sliced,survival_ms:Math.round(elapsed*1000)})).catch(error=>console.warn("[HAND NINJA] Score sync unavailable; local play continues.",error));overlay("RUN COMPLETE · "+timeText(),"GAME OVER",reason+" Final score: "+score+" · Fruits sliced: "+sliced+" · Best combo: "+bestCombo+".",false)}
  function spawnWave(){
   if(state!=="playing"||waveActive)return;
   const waveId=++wave,diff=Math.min(1,elapsed/65);

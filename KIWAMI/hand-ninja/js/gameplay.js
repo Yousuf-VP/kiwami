@@ -3,7 +3,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/
 import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 export function createGameplay({THREE,scene,camera,renderer}){
  const now=()=>performance.now(),particleGeo=new THREE.SphereGeometry(.04,8,6);
- const fruits=[],parts=[],particles=[],trail=[],waveHits=new Map(),animatedSlices=[];
+ const fruits=[],parts=[],particles=[],trail=[],waveHits=new Map(),animatedSlices=[],effectInstances=[];
  const gltfLoader=new GLTFLoader(),modelTemplates=new Map(),modelClips=new Map();
  const fruitModelFiles=["apple","green_apple","orange","watermelon","mango","banana","strawberry","pineapple"];
  const modelZipUrl=new URL("../../assets/photorealistic-fruit-asset-pack.zip",import.meta.url);
@@ -134,7 +134,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function overlay(kicker,title,text,resume){hud.querySelector("#ffDialogKicker").textContent=kicker;hud.querySelector("#ffDialogTitle").textContent=title;hud.querySelector("#ffDialogText").textContent=text;hud.querySelector("#ffResume").hidden=!resume;hud.querySelector("#ffOverlay").hidden=false}
  function hideOverlay(){hud.querySelector("#ffOverlay").hidden=true}
  function clearTrail(){trail.length=0;lastPointer=null;lastPointerAt=0;bladeGeometryDirty=true;blade.visible=false;blade.geometry.dispose();blade.geometry=new THREE.BufferGeometry()}
- function clearAll(){hud.classList.remove("bomb-finale","game-over-reveal","anime-impact","anime-whiteout","anime-aftermath");fruits.forEach(f=>scene.remove(f.mesh));animatedSlices.forEach(a=>scene.remove(a.mesh));animatedSlices.length=0;parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
+ function clearAll(){hud.classList.remove("bomb-finale","game-over-reveal","anime-impact","anime-whiteout","anime-aftermath");fruits.forEach(f=>scene.remove(f.mesh));animatedSlices.forEach(a=>scene.remove(a.mesh));animatedSlices.length=0;effectInstances.forEach(e=>scene.remove(e.root));effectInstances.length=0;parts.forEach(p=>scene.remove(p.mesh));particles.forEach(p=>scene.remove(p.mesh));fruits.length=0;parts.length=0;particles.length=0;waveHits.clear();waveQueue.length=0;waveSpawnClock=0;waveActive=false;waveIntermission=0;clearTrail()}
  function start(){playBackgroundMusic();clearAll();score=0;combo=0;bestCombo=0;sliced=0;elapsed=0;lastSlice=0;wave=0;waveIntermission=0;state="playing";document.body.classList.add("is-playing");document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";hideOverlay();updateHud(true);spawnWave();message("SLICE FRUIT · AVOID THE BOMBS",1600)}
  function pause(){if(state!=="playing")return;stopBackgroundMusic();state="paused";document.body.classList.add("game-overlay-active");document.body.dataset.playMode="false";clearTrail();overlay("CLASSIC MODE · DOJO","PAUSED","Your run is on hold. Resume when you're ready.",true)}
  function resume(){if(state!=="paused")return;playBackgroundMusic();state="playing";document.body.classList.remove("game-overlay-active");document.body.dataset.playMode="true";clearTrail();hideOverlay()}
@@ -224,6 +224,15 @@ export function createGameplay({THREE,scene,camera,renderer}){
   fuseHalo.position.copy(fuseFlame.position);group.add(fuseHalo);
   group.position.set(x,-5.35,.3);group.rotation.set(Math.random(),Math.random(),Math.random());scene.add(group);fruits.push({mesh:group,type:"bomb",radius:.55,waveId,velocity:new THREE.Vector3((Math.random()-.5)*2.8,14.2+Math.random()*3+Math.min(7,elapsed*.034),0),angularVelocity:new THREE.Vector3((Math.random()-.5)*3.8,(Math.random()-.5)*3.8,(Math.random()-.5)*3.8),fuseClock:0,fuseFlame,fuseHalo});
  }
+ function spawnModelEffect(name,position,clipName,scale=1.1){
+  const template=modelTemplates.get(name);if(!template)return;
+  const root=template.clone(true),bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
+  root.scale.setScalar(scale/max);root.position.copy(position);scene.add(root);
+  const clips=modelClips.get(name)||[],clip=clips.find(c=>c.name===clipName)||clips[0];
+  const mixer=new THREE.AnimationMixer(root);let life=1;
+  if(clip){const action=mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.play();life=Math.max(.25,clip.duration)}
+  effectInstances.push({root,mixer,life});
+ }
  function screenToWorld(x,y){ndc.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(plane,hitPoint)?hitPoint.clone():null}
  function setPointer(x,y,t=now()){if(state!=="playing")return;const p=screenToWorld(x,y);if(!p)return;
   if(!lastPointer){lastPointer=p.clone();lastPointerAt=t;return}
@@ -247,7 +256,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l)):0;return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
  function sliceFruit(i){
   const f=fruits.splice(i,1)[0],p=f.mesh.position.clone();
-  if(f.type==="bomb"){scene.remove(f.mesh);endGame("BOMB HIT · THE RUN ENDS.");return}
+  if(f.type==="bomb"){spawnModelEffect("blast-effects",p,"BLAST_FLASH",1.9);scene.remove(f.mesh);endGame("BOMB HIT · THE RUN ENDS.");return}
   // Play the authored GLB slice animation so the supplied separated halves are used.
   const fruitData=fruitTypes.find(t=>t.name===f.mesh.userData.fruitName);
   const color=f.type==="golden"?0xffd34e:(fruitData?.color??0xff9a42);
@@ -256,7 +265,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
    if(slice){f.mixer.stopAllAction();const action=f.mixer.clipAction(slice);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.play();animatedSlices.push({mesh:f.mesh,mixer:f.mixer,life:Math.max(.7,slice.duration+.12)});}
    else scene.remove(f.mesh);
   }else{scene.remove(f.mesh);if(f.type!=="golden")splitFruit(f,p)}
-  scoreFruit(f);burst(p,color,f.type==="golden"?42:28);juiceSplash(p,color);cinematicImpact(f.type==="golden"?1.25:.7);slurp();
+  if(f.type!=="golden")spawnModelEffect("spark-effects",p,"SPARK_BURST",.9);\n  scoreFruit(f);burst(p,color,f.type==="golden"?42:28);juiceSplash(p,color);cinematicImpact(f.type==="golden"?1.25:.7);slurp();
  }
  function cutAlong(a,b){if(state!=="playing")return;for(let i=fruits.length-1;i>=0;i--){if(segDist(fruits[i].mesh.position.x,fruits[i].mesh.position.y,a.x,a.y,b.x,b.y)<=fruits[i].radius*.92)sliceFruit(i);if(state!=="playing")return}}
  function cutWithRemainingTrail(){
@@ -435,7 +444,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
    }
    updateBlade();cutWithRemainingTrail();updateHud();
   }
-  for(let i=animatedSlices.length-1;i>=0;i--){const a=animatedSlices[i];a.mixer.update(dt);a.life-=dt;if(a.life<=0){scene.remove(a.mesh);animatedSlices.splice(i,1)}}
+  for(let i=effectInstances.length-1;i>=0;i--){const e=effectInstances[i];e.mixer.update(dt);e.life-=dt;if(e.life<=0){scene.remove(e.root);effectInstances.splice(i,1)}}\n  for(let i=animatedSlices.length-1;i>=0;i--){const a=animatedSlices[i];a.mixer.update(dt);a.life-=dt;if(a.life<=0){scene.remove(a.mesh);animatedSlices.splice(i,1)}}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.velocity.y-=8.2*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*p.spin;p.mesh.rotation.z+=dt*p.spin*.6;p.mesh.scale.setScalar(p.expand?1+(1-p.life/p.max)*8:Math.max(.01,p.life/p.max));if(p.life<=0){scene.remove(p.mesh);parts.splice(i,1)}}
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.velocity.y-=(p.gravity||5.5)*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.scale.setScalar(Math.max(.01,p.life));if(p.mesh.material)p.mesh.material.opacity=Math.max(0,p.life/(p.max||1));if(p.life<=0){scene.remove(p.mesh);if(p.disposeMaterial){p.mesh.geometry.dispose();p.mesh.material.dispose()}particles.splice(i,1)}else if(p.stretch){const fade=Math.max(.08,p.life/p.max);p.mesh.scale.set(p.stretch[0]*fade,p.stretch[1]*fade,p.stretch[2]*fade)}}
  }

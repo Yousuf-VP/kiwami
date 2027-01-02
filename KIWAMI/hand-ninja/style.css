@@ -1520,3 +1520,96 @@ body.is-fullscreen .fullscreen-label:after{content:"EXIT";font-size:8px}
   .hero-copy h1 { font-size:46px; }
   .menu-action { min-height:55px; }
 }
+
+
+/* HAND NINJA — dojo menu refresh (navigation-free layout) */
+.game-shell{
+  min-height:100svh;
+  padding:clamp(30px,6vh,76px) clamp(18px,5vw,76px) 28px;
+  grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);
+  column-gap:clamp(28px,5vw,84px);
+}
+.scene-vignette{
+  background:linear-gradient(90deg,rgba(25,13,10,.52),rgba(25,13,10,.12) 56%,rgba(20,10,8,.34)),
+    radial-gradient(ellipse at 55% 45%,transparent 8%,rgba(18,9,7,.3) 100%);
+}
+.hero-copy{max-width:680px;padding:0 0 5vh}
+.eyebrow{color:#ffe2b7;font-size:clamp(9px,.85vw,12px);letter-spacing:.19em}
+.eyebrow>span{width:9px;height:9px;border-radius:50%;background:#ffc65d;box-shadow:0 0 14px #ffc65d}
+h1{
+  margin:20px 0 15px;
+  font-family:"Fredoka","Baloo 2",sans-serif;
+  font-size:clamp(68px,8.5vw,124px);
+  line-height:.78;letter-spacing:-.065em;
+  color:#fff6df;
+  text-shadow:0 5px 0 #633a31,0 10px 0 #2b1718,0 18px 42px #160b0bb0;
+}
+h1 em{color:#ffad42;text-shadow:0 5px 0 #7e3528,0 10px 0 #3a1c1b,0 0 32px #ff9d3b55}
+h1 sup{font-family:"DM Sans",sans-serif;color:#ffe3b9}
+.hero-description{color:#fff1d9;font-size:clamp(16px,1.6vw,23px);font-weight:700;text-shadow:0 2px 12px #24100d}
+.hero-meta{color:#ffe0b3;font-size:clamp(8px,.75vw,10px);text-shadow:0 2px 8px #24100d}
+.hero-meta b{width:7px;height:7px;background:#ffc34f}
+.menu-panel{
+  align-self:center;padding:clamp(20px,2.3vw,34px);
+  border:2px solid #4a2925;border-radius:30px;
+  background:linear-gradient(150deg,rgba(255,246,221,.97),rgba(255,222,173,.96));
+  box-shadow:0 10px 0 #6c3d32,0 28px 70px #1b0d0c88,inset 0 2px 0 #fff9e8;
+  backdrop-filter:blur(16px);
+}
+.panel-kicker{color:#8b5547;margin-bottom:18px}
+.panel-kicker span{color:#bd8a65}
+.menu-action{
+  min-height:clamp(66px,8.5vh,86px);margin-bottom:12px;padding:0 16px;
+  border:2px solid #51302a;border-radius:20px;
+  background:linear-gradient(145deg,#fffdf4,#ffebce);
+  color:#56302d;box-shadow:0 5px 0 #c88f68;
+}
+.menu-action:hover,.menu-action.hand-hover{
+  border-color:#a64c3d;background:linear-gradient(145deg,#fff8e7,#ffdab0);
+  transform:translateY(-2px);box-shadow:0 7px 0 #b8795b,0 12px 24px #8a422522;
+}
+.primary-action{border-color:#743b36;background:linear-gradient(110deg,#ffbd63,#ff9162);color:#482523}
+.action-icon{width:44px;height:44px;border:2px solid #d9a16f;border-radius:14px;color:#b75a42;background:#fff5dc;font-size:19px}
+.menu-action strong{font-family:"Fredoka","DM Sans",sans-serif;font-size:clamp(14px,1.2vw,18px);letter-spacing:.055em}
+.menu-action small{color:#9a6c58;font-weight:700;font-size:10px}
+.action-arrow{color:#a84f3f;font-size:23px}
+.panel-divider{background:#d5aa7f;margin:22px 0}
+.camera-label{color:#966a52}
+.camera-copy strong{color:#59352f}
+.camera-copy small{color:#986f5b}
+.camera-button{
+  padding:14px 16px;border:2px solid #4c2b29;border-radius:15px;
+  background:linear-gradient(135deg,#7b3d45,#4c2731);color:#fff0d2;
+  box-shadow:0 4px 0 #2d171d;font-size:9px;white-space:normal;line-height:1.45;
+}
+.camera-button:hover,.camera-button:focus-visible{background:linear-gradient(135deg,#9b4c4e,#63313b)}
+.panel-foot{color:#9b765f}
+.status-strip{
+  min-height:58px;padding:13px 18px 0;border-top:1px solid #fff4d855;
+  background:linear-gradient(90deg,#241a19aa,transparent);border-radius:8px 8px 0 0;
+}
+.status-label{color:#e4c5a5}
+.status-strip strong{color:#fff4df}
+.phase-note{color:#e4c5a5}
+.fullscreen-button{
+  z-index:25;right:18px;bottom:18px;
+  border:1px solid #ffe0b4;border-radius:13px;
+  background:#241819dd;color:#fff0d6;backdrop-filter:blur(12px);
+}
+@media(max-width:900px){
+  .game-shell{min-height:100svh;padding:28px 18px 22px;gap:22px}
+  .hero-copy{padding:0}
+  .menu-panel{width:min(540px,100%);justify-self:center}
+  .status-strip{margin-top:0}
+}
+@media(max-width:560px){
+  .game-shell{padding:24px 14px 18px;gap:18px}
+  h1{font-size:clamp(66px,17vw,90px)}
+  .menu-panel{padding:17px;border-radius:23px}
+  .menu-action{min-height:66px;border-radius:16px}
+  .camera-connect{align-items:center;flex-direction:row}
+  .camera-button{width:auto;max-width:48%;font-size:8px}
+  .panel-foot{font-size:6px}
+  .status-strip{gap:12px 20px}
+  .fullscreen-button{right:12px;bottom:12px}
+}

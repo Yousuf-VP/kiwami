@@ -1,4 +1,3 @@
-import { createGameplay } from "./gameplay.js";
 
 const $ = (id) => document.getElementById(id);
 const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cursorProgress"), toast = $("toast");
@@ -205,7 +204,19 @@ function createDojoEnvironment(){
  group.visible=false;scene.add(group);return group;
 }
 async function initScene(){
- THREE=await import("three");
+ // Load scene modules after the menu controls have been bound.
+ let threeLoadError;
+ try { THREE=await import("three"); }
+ catch(firstError) {
+  threeLoadError=firstError;
+  try { THREE=await import("https://unpkg.com/three@0.170.0/build/three.module.js"); }
+  catch(secondError) {
+   throw new Error("Three.js could not load from either configured CDN. "+(secondError?.message||firstError?.message||"Unknown module error"));
+  }
+ }
+ const gameplayModule=await import("./gameplay.js");
+ const createGameplay=gameplayModule.createGameplay;
+ if(typeof createGameplay!=="function") throw new Error("The gameplay module did not export createGameplay().");
  const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0xe6b77f);scene.fog=new THREE.FogExp2(0xb9825d,.012);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
  renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});

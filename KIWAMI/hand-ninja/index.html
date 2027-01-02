@@ -1,6 +1,30 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09090d">
+<style>
+/* Critical visual fallback: external stylesheets may be unavailable on restricted networks. */
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#09090d;color:#f7f5f2}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#09090d;color:#f7f5f2}
+body{min-height:100svh;overflow-x:hidden}
+.scene-host,.scene-vignette,.grain{position:fixed;inset:0;pointer-events:none}
+.scene-host{z-index:0}.scene-host canvas{display:block;width:100%;height:100%}
+.scene-vignette{z-index:1;background:radial-gradient(ellipse at 65% 40%,transparent 5%,#09090d99 70%,#09090d 100%)}
+.grain{z-index:2;opacity:.05}
+.game-shell{position:relative;z-index:3;min-height:100svh;width:min(1280px,100%);margin:auto;padding:clamp(24px,5vw,72px);display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.8fr);align-content:center;align-items:center;gap:32px}
+.hero-copy{grid-column:1;grid-row:1}.hero-copy h1{margin:12px 0;font-size:clamp(64px,10vw,124px);line-height:.82;font-weight:900;letter-spacing:-.07em}.hero-copy h1 em{color:#ff854b;font-style:normal}.hero-description{color:#c7c1bd;font-size:clamp(14px,1.5vw,18px)}
+.eyebrow,.panel-kicker,.camera-label,.status-label{font-size:10px;font-weight:800;letter-spacing:.18em;color:#ffad78}
+.menu-panel{grid-column:2;grid-row:1;padding:24px;border:1px solid #ffffff24;border-radius:24px;background:linear-gradient(145deg,#211a1aee,#0d0d12f2);box-shadow:0 24px 80px #0009;backdrop-filter:blur(18px)}
+.menu-action{width:100%;min-height:68px;margin:8px 0;padding:12px 16px;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0b;color:#fff;cursor:pointer}
+.menu-action strong,.menu-action small{display:block}.menu-action strong{font-size:16px}.menu-action small{margin-top:4px;color:#b8a69b;font-size:10px}.action-arrow{margin-left:auto;color:#ffad78}
+.primary-action{border-color:#ff854b88;background:linear-gradient(110deg,#8d3c27aa,#ffffff0b)}
+.camera-connect{display:flex;justify-content:space-between;align-items:center;gap:12px}.camera-copy strong,.camera-copy small{display:block;margin-top:5px}.camera-copy small{color:#aaa;font-size:11px}.camera-button{padding:12px;border:1px solid #ffad78;border-radius:12px;background:#793b2c;color:white;font-size:10px;font-weight:800}
+.panel-divider{height:1px;margin:20px 0;background:#ffffff22}.panel-foot,.hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;color:#aaa;font-size:9px;letter-spacing:.1em}
+.status-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:24px;padding:16px;border-top:1px solid #ffffff25;background:#ffffff08}.status-strip strong{display:block;margin-top:5px}
+.fullscreen-button{position:fixed;z-index:25;right:18px;bottom:18px;padding:10px 14px;border:1px solid #ffffff35;border-radius:12px;background:#17141be8;color:#fff}
+.mobile-required[hidden],.camera-preview[hidden],.modal-backdrop[hidden]{display:none!important}
+@media(max-width:760px){.game-shell{grid-template-columns:1fr;gap:18px;padding:24px 16px 72px}.hero-copy,.menu-panel,.status-strip{grid-column:1;grid-row:auto}.hero-copy h1{font-size:clamp(62px,18vw,92px)}.menu-panel{padding:18px}.status-strip{gap:14px 24px}.camera-connect{align-items:flex-start;flex-direction:column}.camera-button{width:100%}}
+</style>
 <meta name="description" content="HAND NINJA — a 3D fruit-slicing ninja arcade game with optional webcam hand tracking.">
 <title>HAND NINJA — KIWAMI STUDIOS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

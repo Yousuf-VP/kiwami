@@ -78,11 +78,15 @@ cp -R dist/. "$KIWAMI_ROOT/wildlast/"
 echo "[WILDLAST] Actual game source built with Vite."
 echo "[WILDLAST] Published as a first-party KIWAMI game at /wildlast/."
 
-# Publish HAND NINJA alongside LIVEBOX from the same Render static-site deployment.
-# Its HTML expects shared startup files and the fruit-model archive at /shared and /assets.
+# Publish the restored, known-stable HAND NINJA baseline alongside LIVEBOX.
+# Keep the optional GLB archive out of the served build until each model is
+# integrated and verified independently. Copy every runtime dependency used
+# by the baseline page into the published site's root-level asset paths.
 mkdir -p "$KIWAMI_ROOT/livebox/hand-ninja" "$KIWAMI_ROOT/livebox/shared" "$KIWAMI_ROOT/livebox/assets"
 cp -R "$KIWAMI_ROOT/hand-ninja/." "$KIWAMI_ROOT/livebox/hand-ninja/"
 cp -R "$KIWAMI_ROOT/shared/." "$KIWAMI_ROOT/livebox/shared/"
-cp "$KIWAMI_ROOT/assets/photorealistic-fruit-asset-pack.zip" "$KIWAMI_ROOT/livebox/assets/"
-cp "$KIWAMI_ROOT/assets/kiwami-logo.png" "$KIWAMI_ROOT/livebox/assets/"
-echo "[HAND NINJA] Published at /hand-ninja/ with shared startup assets and fruit GLB pack."
+test -f "$KIWAMI_ROOT/assets/kiwami-logo.png"
+test -f "$KIWAMI_ROOT/assets/handninja.mp3"
+cp "$KIWAMI_ROOT/assets/kiwami-logo.png" "$KIWAMI_ROOT/livebox/assets/kiwami-logo.png"
+cp "$KIWAMI_ROOT/assets/handninja.mp3" "$KIWAMI_ROOT/livebox/assets/handninja.mp3"
+echo "[HAND NINJA] Stable baseline published at /hand-ninja/; optional GLB loading remains disabled."

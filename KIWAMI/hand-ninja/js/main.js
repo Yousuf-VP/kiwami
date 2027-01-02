@@ -38,7 +38,7 @@ function saveGameSettings(){try{localStorage.setItem("ff-settings",JSON.stringif
 function applyGameSettings(){
  if(renderer){
   const ratio=devicePixelRatio||1;
-  const cap=gameSettings.quality==="low"?.8:gameSettings.quality==="high"?1.25:.9;
+  const cap=gameSettings.quality==="low"?.65:gameSettings.quality==="high"?1.1:.75;
   renderer.setPixelRatio(Math.min(ratio,cap));
   renderer.shadowMap.enabled=gameSettings.quality==="high";
  }
@@ -214,9 +214,17 @@ async function initScene(){
    throw new Error("Three.js could not load from either configured CDN. "+(secondError?.message||firstError?.message||"Unknown module error"));
   }
  }
- const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x211b20);scene.fog=new THREE.FogExp2(0x211b20,.018);
+ const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x8eb9d5);scene.fog=null;
+ // Lightweight gradient sky dome: keeps the horizon visible without a heavy HDR environment.
+ const skyCanvas=document.createElement("canvas");skyCanvas.width=512;skyCanvas.height=256;
+ const skyCtx=skyCanvas.getContext("2d"),skyGradient=skyCtx.createLinearGradient(0,0,0,256);
+ skyGradient.addColorStop(0,"#3976a8");skyGradient.addColorStop(.48,"#8fc2dc");skyGradient.addColorStop(.82,"#d9d7c3");skyGradient.addColorStop(1,"#f0d5ad");
+ skyCtx.fillStyle=skyGradient;skyCtx.fillRect(0,0,512,256);
+ const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.colorSpace=THREE.SRGBColorSpace;
+ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(75,24,16),new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.BackSide,depthWrite:false,fog:false}));
+ skyDome.frustumCulled=false;skyDome.renderOrder=-1000;scene.add(skyDome);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
- renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});
+ renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality==="high",alpha:false,powerPreference:gameSettings.quality==="high"?"high-performance":"low-power"});
  renderer.shadowMap.enabled=gameSettings.quality==="high";renderer.shadowMap.type=THREE.PCFShadowMap;
  applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
@@ -334,7 +342,7 @@ dojoEnvironment=createDojoEnvironment();
  gameplay=createGameplay({THREE,scene,camera,renderer});
  window.fruitFrenzyGame=gameplay;
 }
-function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.1),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*1.15+o.userData.phase)*.25;o.rotation.y+=delta*(.42+i*.045);o.rotation.x=Math.sin(t*.58+o.userData.phase)*.08}});if(dojoEnvironment)dojoEnvironment.visible=true;if(sakuraDrift&&!gameSettings.reducedMotion)sakuraDrift.rotation.y+=delta*.045;if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.18)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
+function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.1),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.7+o.userData.phase)*.1;o.rotation.y+=delta*(.12+i*.012);o.rotation.x=Math.sin(t*.32+o.userData.phase)*.04}});if(dojoEnvironment)dojoEnvironment.visible=true;if(sakuraDrift&&!gameSettings.reducedMotion)sakuraDrift.rotation.y+=delta*.045;if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.1)*.08;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
 
 async function enableCamera(){
  const button=$("cameraButton");

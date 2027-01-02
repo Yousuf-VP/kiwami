@@ -28,8 +28,10 @@ export function createGameplay({THREE,scene,camera,renderer}){
  const touchLayout=window.matchMedia("(max-width: 700px)").matches||navigator.maxTouchPoints>0;
  const plane=new THREE.Plane(new THREE.Vector3(0,0,1),-.25),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),hitPoint=new THREE.Vector3();
  const fruitTypes=[
-  ["APPLE",0xc51f35,0x347a35,.52,10],["ORANGE",0xe96b16,0x397f35,.48,10],["KIWI",0x668f24,0x286d39,.5,15],
-  ["PLUM",0x682b9c,0x397343,.46,15],["WATERMELON",0x087c48,0x165c35,.58,20],["STRAWBERRY",0xc91d3b,0x286e3d,.4,15]
+  ["APPLE",0xc51f35,0x347a35,.52,10],["GREEN APPLE",0x77a832,0x347a35,.52,10],
+  ["BANANA",0xffd34f,0x397f35,.48,10],["MANGO",0xff9d35,0x397f35,.5,15],
+  ["ORANGE",0xe96b16,0x397f35,.48,10],["PINEAPPLE",0xc99b2c,0x397f35,.52,15],
+  ["STRAWBERRY",0xc91d3b,0x286e3d,.4,15],["WATERMELON",0x087c48,0x165c35,.58,20]
  ].map(([name,color,leaf,radius,points])=>({name,color,leaf,radius,points}));
 
  const fruitModelCache=new Map();
@@ -41,7 +43,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
    ]);
    if(!response.ok)return;
    const files=await response.json(),loader=new GLTFLoader();
-   const aliases={APPLE:["apple"],ORANGE:["orange"],KIWI:["kiwi"],PLUM:["plum"],WATERMELON:["watermelon","melon"],STRAWBERRY:["strawberry"]};
+   const aliases={"APPLE":["apple.glb"],"GREEN APPLE":["green_apple.glb"],BANANA:["banana.glb"],MANGO:["mango.glb"],ORANGE:["orange.glb"],PINEAPPLE:["pineapple.glb"],STRAWBERRY:["strawberry.glb"],WATERMELON:["watermelon.glb"]};
    for(const type of fruitTypes){
     const terms=aliases[type.name]||[type.name.toLowerCase()];
     const file=files.find(name=>terms.some(term=>name.toLowerCase().includes(term)));
@@ -55,7 +57,7 @@ export function createGameplay({THREE,scene,camera,renderer}){
  const toonGradient=(()=>{const data=new Uint8Array([34,25,28,255,126,91,72,255,255,255,255,255]);const tex=new THREE.DataTexture(data,1,3,THREE.RGBAFormat);tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true;return tex})();
  const fruitGeometryCache=new Map(),fruitTextureCache=new Map(),fruitSurfaceCache=new Map();
  function fruitProfile(name){
-  if(name==="APPLE")return [[.025,-1],[.16,-.94],[.32,-.78],[.46,-.48],[.51,-.12],[.48,.22],[.35,.52],[.16,.78],[.035,.82],[.09,.9],[.12,.96],[.02,1]];
+  if(name==="APPLE"||name==="GREEN APPLE")return [[.025,-1],[.16,-.94],[.32,-.78],[.46,-.48],[.51,-.12],[.48,.22],[.35,.52],[.16,.78],[.035,.82],[.09,.9],[.12,.96],[.02,1]];
   if(name==="ORANGE")return [[.02,-1],[.22,-.96],[.4,-.82],[.49,-.55],[.52,-.18],[.5,.2],[.43,.58],[.27,.88],[.06,.96],[.02,1]];
   if(name==="STRAWBERRY")return [[.015,-1],[.12,-.86],[.27,-.58],[.39,-.25],[.43,.02],[.38,.3],[.25,.55],[.13,.78],[.04,.9],[.015,.94]];
   if(name==="WATERMELON")return [[.02,-1],[.22,-.95],[.4,-.72],[.48,-.35],[.49,.12],[.4,.55],[.22,.88],[.02,1]];

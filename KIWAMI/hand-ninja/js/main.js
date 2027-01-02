@@ -204,79 +204,132 @@ function createDojoEnvironment(){
  group.visible=false;scene.add(group);return group;
 }
 async function initScene(){
- // Keep the first scene deliberately lightweight. The previous dojo and lobby
- // setup generated many large procedural canvas textures before gameplay loaded,
- // which could exhaust or stall mobile browsers.
+ // Load scene modules after the menu controls have been bound.
+ let threeLoadError;
  try { THREE=await import("three"); }
  catch(firstError) {
+  threeLoadError=firstError;
   try { THREE=await import("https://unpkg.com/three@0.170.0/build/three.module.js"); }
   catch(secondError) {
    throw new Error("Three.js could not load from either configured CDN. "+(secondError?.message||firstError?.message||"Unknown module error"));
   }
  }
- const host=$("sceneHost");
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x211b20);
- camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);
- camera.position.set(0,1.1,12.8);
- camera.lookAt(0,.2,0);
- // Request a conservative WebGL context for mobile GPUs.
- renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:"low-power",stencil:false,depth:true,preserveDrawingBuffer:false});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
- renderer.setSize(innerWidth,innerHeight);
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.08;
- renderer.shadowMap.enabled=false;
- host.replaceChildren(renderer.domElement);
- renderer.domElement.setAttribute("aria-hidden","true");
- scene.add(new THREE.HemisphereLight(0xffe8cc,0x493044,1.7));
- scene.add(new THREE.AmbientLight(0xffd9b0,.55));
- const key=new THREE.DirectionalLight(0xffd09a,2.1);
- key.position.set(-5,8,7);
- scene.add(key);
- const fill=new THREE.DirectionalLight(0x9fc9ff,.8);
- fill.position.set(6,3,5);
- scene.add(fill);
- // Lightweight dojo platform and ring; no generated canvas textures.
- const floor=new THREE.Mesh(new THREE.CylinderGeometry(8.5,9.2,.42,48),new THREE.MeshStandardMaterial({color:0x29262a,roughness:.78,metalness:.12}));
- floor.position.set(0,-2.55,-1.4);
- scene.add(floor);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(5.2,.055,8,72),new THREE.MeshStandardMaterial({color:0xc87943,metalness:.55,roughness:.38,emissive:0x291006,emissiveIntensity:.25}));
- ring.rotation.x=Math.PI/2;
- ring.position.set(0,-2.31,-1.4);
- scene.add(ring);
- const lobbySpecs=[
-  {c:0xe84343,x:3.6,y:1.45,z:-1.8,s:.78},
-  {c:0xffa927,x:5.2,y:-.8,z:-3.4,s:.65},
-  {c:0x91bd48,x:-3.2,y:1.2,z:-2.5,s:.72},
-  {c:0xff8051,x:-4.4,y:-.6,z:-1.8,s:.72},
-  {c:0x8144b9,x:.5,y:2.5,z:-4.8,s:.58}
- ];
- for(let i=0;i<lobbySpecs.length;i++){
-  const f=lobbySpecs[i],group=new THREE.Group();
-  const fruit=new THREE.Mesh(new THREE.SphereGeometry(f.s,24,18),new THREE.MeshPhysicalMaterial({color:f.c,roughness:.38,clearcoat:.35}));
-  group.add(fruit);
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.022,.035,.18,7),new THREE.MeshStandardMaterial({color:0x65402a,roughness:.85}));
-  stem.position.y=f.s*.94;
-  group.add(stem);
-  group.position.set(f.x,f.y,f.z);
-  group.userData.phase=i*1.7;
-  group.userData.baseY=f.y;
-  scene.add(group);
-  floatingObjects.push(group);
- }
- clock=new THREE.Clock();
- addEventListener("resize",resizeScene);
- animateScene();
- // Gameplay is loaded only after a working render loop is already running.
+ const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x211b20);scene.fog=new THREE.FogExp2(0x211b20,.018);
+ camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
+ renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});
+ renderer.shadowMap.enabled=gameSettings.quality!=="low";renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+ renderer.physicallyCorrectLights=true;host.appendChild(renderer.domElement);
+ // Start the render loop before restoring the authored dojo environment.
+ clock=new THREE.Clock();addEventListener("resize",resizeScene);animateScene();
+ // Warm studio key, neutral sky fill, and a cool edge light give the existing
+ // toon-shaded dojo and fruit stronger shape without changing any geometry.
+ scene.add(new THREE.HemisphereLight(0xffe8cc,0x493044,1.35));
+ const ambient=new THREE.AmbientLight(0xffd9b0,.42);scene.add(ambient);
+ const key=new THREE.DirectionalLight(0xffd09a,3.15);key.position.set(-5,8,7);
+ key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-15;key.shadow.camera.right=15;
+ key.shadow.camera.top=12;key.shadow.camera.bottom=-10;key.shadow.camera.near=.5;key.shadow.camera.far=35;
+ key.shadow.bias=-.00018;key.shadow.normalBias=.025;scene.add(key);
+ const fill=new THREE.DirectionalLight(0x9fc9ff,1.05);fill.position.set(6,3,5);scene.add(fill);
+ const rim=new THREE.DirectionalLight(0xff875f,2.1);rim.position.set(4,5,-7);scene.add(rim);
+ const lanternGlow=new THREE.PointLight(0xffa957,18,15,2);lanternGlow.position.set(-7.2,2.3,-5.2);scene.add(lanternGlow);
+ const lanternGlowRight=new THREE.PointLight(0xffa957,18,15,2);lanternGlowRight.position.set(7.2,2.3,-5.2);scene.add(lanternGlowRight);
+dojoEnvironment=createDojoEnvironment();
+ // Enable shadow reception/casting on existing scene meshes only; no models
+ // or gameplay objects are added or reshaped by this lighting pass.
+ scene.traverse(object=>{
+  if(object.isMesh){object.castShadow=true;object.receiveShadow=true}
+ });
+
+ // Keep the first interactive frame responsive on mobile; detailed lobby textures are generated after the scene has rendered once.
  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ function makeLobbyFruitMaps(spec){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#"+spec.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,512,256);
+  const shade=ctx.createLinearGradient(0,0,0,256);shade.addColorStop(0,"rgba(255,255,255,.2)");shade.addColorStop(.5,"rgba(255,255,255,.025)");shade.addColorStop(1,"rgba(25,16,10,.2)");ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
+  for(let i=0;i<1200;i++){const x=Math.random()*512,y=Math.random()*256,z=.25+Math.random()*1.1;ctx.fillStyle=i%3===0?"rgba(255,245,214,.13)":"rgba(30,20,12,.075)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}
+  if(spec.type==="orange"){for(let i=0;i<900;i++){const x=Math.random()*512,y=Math.random()*256,z=.35+Math.random()*1.1;ctx.fillStyle=i%2?"rgba(255,224,151,.28)":"rgba(110,49,8,.16)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}}
+  if(spec.type==="apple"){for(let i=0;i<180;i++){const x=Math.random()*512,y=Math.random()*256;ctx.strokeStyle="rgba(255,224,178,.13)";ctx.lineWidth=1+Math.random()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-8,y+60,x+12,y+150,x+2,y+256);ctx.stroke()}}
+  if(spec.type==="peach"){const blush=ctx.createRadialGradient(345,110,8,345,110,150);blush.addColorStop(0,"rgba(255,194,125,.42)");blush.addColorStop(1,"rgba(255,194,125,0)");ctx.fillStyle=blush;ctx.fillRect(0,0,512,256)}
+  if(spec.type==="pear"){for(let i=0;i<950;i++){const x=Math.random()*512,y=Math.random()*256;ctx.fillStyle="rgba(218,198,116,.35)";ctx.fillRect(x,y,.8,1.4)}}
+  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+  const bumpCanvas=document.createElement("canvas");bumpCanvas.width=512;bumpCanvas.height=256;const bc=bumpCanvas.getContext("2d");bc.fillStyle=spec.type==="orange"?"#999":"#858585";bc.fillRect(0,0,512,256);
+  for(let i=0;i<1800;i++){const x=Math.random()*512,y=Math.random()*256,v=90+Math.random()*90;bc.fillStyle="rgb("+v+","+v+","+v+")";bc.fillRect(x,y,.7,.7)}
+  const bumpMap=new THREE.CanvasTexture(bumpCanvas);bumpMap.colorSpace=THREE.NoColorSpace;bumpMap.anisotropy=8;return {map,bumpMap};
+ }
+ const specs=[
+ {type:"apple",color:0xe84343,scale:[.78,.82,.78],pos:[3.6,1.45,-1.8],leaf:0x5dba63},
+ {type:"orange",color:0xffa927,scale:[.65,.72,.65],pos:[5.2,-.8,-3.4],leaf:0x4d9d4f},
+ {type:"pear",color:0x91bd48,scale:[.72,.94,.72],pos:[-3.2,1.2,-2.5],leaf:0x398c45},
+ {type:"peach",color:0xff8051,scale:[.72,.72,.72],pos:[-4.4,-.6,-1.8],leaf:0x4ca34b},
+ {type:"grapes",color:0x8144b9,scale:[.58,.8,.58],pos:[.5,2.5,-4.8],leaf:0x56a65c}
+ ];
+ function makeLobbyFruit(spec){
+  const group=new THREE.Group(),standard=(color,rough=.34)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:.015}),maps=makeLobbyFruitMaps(spec);
+  const roughness=spec.type==="orange"?.72:spec.type==="grapes"?.28:spec.type==="peach"?.58:.38;
+  const skin=new THREE.MeshPhysicalMaterial({...maps,color:0xffffff,roughness,metalness:0,clearcoat:spec.type==="grapes"?.5:.22,clearcoatRoughness:.28,bumpScale:spec.type==="orange"?.055:.022});
+  if(spec.type==="apple"||spec.type==="pear"||spec.type==="peach"){
+   const geo=new THREE.SphereGeometry(1,48,36),p=geo.attributes.position;
+   for(let j=0;j<p.count;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j),rad=1+.055*Math.cos(Math.atan2(z,x)*5)*(Math.max(0,y)*.8)+.035*Math.sin(y*7);p.setXYZ(j,x*rad,y+(spec.type==="apple"?-.045*Math.exp(-Math.pow((y-.92)*13,2)):0),z*rad)}
+   geo.computeVertexNormals();
+   const mesh=new THREE.Mesh(geo,skin);mesh.scale.set(...spec.scale);group.add(mesh);
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.22,10),standard(0x65402a,.8));stem.position.y=spec.scale[1]*.96;stem.rotation.z=-.16;group.add(stem);
+   if(spec.type==="apple"){const dimple=new THREE.Mesh(new THREE.TorusGeometry(.075,.018,8,24),standard(0x8d3b2e,.8));dimple.position.y=spec.scale[1]*.96;dimple.rotation.x=Math.PI/2;group.add(dimple)}
+  }else if(spec.type==="orange"){
+   const geo=new THREE.SphereGeometry(1,48,36),mesh=new THREE.Mesh(geo,skin);mesh.scale.set(spec.scale[0],spec.scale[1]*.92,spec.scale[2]);group.add(mesh);
+   const cap=new THREE.Mesh(new THREE.CircleGeometry(.09,20),standard(0x6b8b3c,.8));cap.position.y=spec.scale[1]*.91;group.add(cap);
+  }else{
+   const grapeMat=new THREE.MeshPhysicalMaterial({...maps,color:0xffffff,roughness:.26,metalness:0,clearcoat:.62,clearcoatRoughness:.18,bumpScale:.018});
+   for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+    const radius=.19-(row*.012);const grape=new THREE.Mesh(new THREE.SphereGeometry(radius,28,20),grapeMat);
+    grape.position.set((col-1)*.22+(row%2)*.08,(1.5-row)*.2,((col+row)%2)*.1);group.add(grape);
+   }
+   const vine=new THREE.Mesh(new THREE.CylinderGeometry(.018,.026,.32,8),standard(0x65402a,.8));vine.position.y=.78;group.add(vine);
+  }
+  const leafMat=new THREE.MeshStandardMaterial({color:spec.leaf,roughness:.82,side:THREE.DoubleSide});
+  const leafGeo=new THREE.SphereGeometry(.2,24,16);
+  const leaf=new THREE.Mesh(leafGeo,leafMat);leaf.scale.set(1.55,.22,.68);leaf.position.set(.19,spec.scale[1]+.08,.02);leaf.rotation.z=-.42;group.add(leaf);
+  const vein=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.34,6),new THREE.MeshStandardMaterial({color:0xc3c77b,roughness:.8}));vein.position.set(.18,spec.scale[1]+.09,.04);vein.rotation.z=-.42;group.add(vein);
+  return group;
+ }
+ specs.forEach((s,i)=>{
+  const group=makeLobbyFruit(s);
+  group.position.set(...s.pos);group.rotation.set(i*.3,i*.7,i*.2);group.userData.phase=i*1.7;group.userData.baseY=s.pos[1];scene.add(group);floatingObjects.push(group);
+ });
+ // Upgrade menu fruit to the supplied photorealistic GLBs; keep the authored fruit as an offline fallback.
+ try {
+  const [{GLTFLoader},manifestResponse]=await Promise.all([
+   import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js"),
+   fetch("./models/manifest.json",{cache:"no-cache"})
+  ]);
+  if(manifestResponse.ok){
+   const files=await manifestResponse.json(),loader=new GLTFLoader();
+   const aliases={apple:["apple"],orange:["orange"],pear:["pear"],peach:["peach"],grapes:["grape"]};
+   for(let i=0;i<specs.length;i++){
+    const spec=specs[i],terms=aliases[spec.type]||[spec.type];
+    const file=files.find(name=>terms.some(term=>name.toLowerCase().includes(term)));
+    if(!file)continue;
+    const gltf=await loader.loadAsync("./models/"+encodeURIComponent(file));
+    const model=gltf.scene;model.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+    const factor=(Math.max(...spec.scale)*2)/Math.max(size.x,size.y,size.z,0.001);
+    model.scale.setScalar(factor);
+    model.position.set(spec.pos[0]-center.x*factor,spec.pos[1]-center.y*factor,spec.pos[2]-center.z*factor);
+    model.rotation.set(i*.3,i*.7,i*.2);model.userData.phase=i*1.7;model.userData.baseY=spec.pos[1];
+    model.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true}});
+    floatingObjects[i].visible=false;scene.add(model);floatingObjects.push(model);
+   }
+  }
+ } catch(modelError) { console.warn("HAND NINJA lobby GLBs unavailable; keeping authored fallback fruit.",modelError); }
+ const count=240,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*24;positions[i*3+1]=(Math.random()-.5)*13;positions[i*3+2]=-Math.random()*18-2}
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));scene.add(new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffb27b,size:.025,transparent:true,opacity:.62})));
  const gameplayModule=await import("./gameplay.js");
- if(typeof gameplayModule.createGameplay!=="function") throw new Error("The gameplay module did not export createGameplay().");
- gameplay=gameplayModule.createGameplay({THREE,scene,camera,renderer});
+ const createGameplay=gameplayModule.createGameplay;
+ if(typeof createGameplay!=="function") throw new Error("The gameplay module did not export createGameplay().");
+ gameplay=createGameplay({THREE,scene,camera,renderer});
  window.fruitFrenzyGame=gameplay;
 }
-
 function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){const a=petals.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i)+delta*(.12+(i%7)*.015),y=a.getY(i)-delta*(.1+(i%5)*.018);if(x>13)x=-13;if(y< -3)y=8;a.setXY(i,x,y)}a.needsUpdate=true}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
 
 async function enableCamera(){

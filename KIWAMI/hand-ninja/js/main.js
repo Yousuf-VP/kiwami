@@ -306,6 +306,7 @@ dojoEnvironment=createDojoEnvironment();
   if(manifestResponse.ok){
    const files=await manifestResponse.json(),loader=new GLTFLoader();
    const aliases={apple:["apple"],orange:["orange"],pear:["pear"],peach:["peach"],grapes:["grape"]};
+   const lobbyFallbacks=specs.map((_,i)=>floatingObjects[i]);
    for(let i=0;i<specs.length;i++){
     const spec=specs[i],terms=aliases[spec.type]||[spec.type];
     const file=files.find(name=>terms.some(term=>name.toLowerCase().includes(term)));
@@ -318,7 +319,9 @@ dojoEnvironment=createDojoEnvironment();
     model.position.set(spec.pos[0]-center.x*factor,spec.pos[1]-center.y*factor,spec.pos[2]-center.z*factor);
     model.rotation.set(i*.3,i*.7,i*.2);model.userData.phase=i*1.7;model.userData.baseY=spec.pos[1];
     model.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true}});
-    floatingObjects[i].visible=false;scene.add(model);floatingObjects.push(model);
+    const fallback=lobbyFallbacks[i];
+    if(fallback){scene.remove(fallback);const fallbackIndex=floatingObjects.indexOf(fallback);if(fallbackIndex>=0)floatingObjects.splice(fallbackIndex,1);}
+    scene.add(model);floatingObjects.push(model);
    }
   }
  } catch(modelError) { console.warn("HAND NINJA lobby GLBs unavailable; keeping authored fallback fruit.",modelError); }

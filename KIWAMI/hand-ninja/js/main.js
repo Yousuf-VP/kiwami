@@ -38,7 +38,7 @@ function saveGameSettings(){try{localStorage.setItem("ff-settings",JSON.stringif
 function applyGameSettings(){
  if(renderer){
   const ratio=devicePixelRatio||1;
-  const cap=gameSettings.quality==="low"?.85:gameSettings.quality==="high"?1.6:1.2;
+  const cap=gameSettings.quality==="low"?.7:gameSettings.quality==="high"?1.35:1.0;
   renderer.setPixelRatio(Math.min(ratio,cap));
   renderer.shadowMap.enabled=gameSettings.quality!=="low";
  }
@@ -217,7 +217,7 @@ async function initScene(){
  const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x211b20);scene.fog=new THREE.FogExp2(0x211b20,.018);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
  renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});
- renderer.shadowMap.enabled=gameSettings.quality!=="low";renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.shadowMap.enabled=gameSettings.quality!=="low";renderer.shadowMap.type=THREE.PCFShadowMap;
  applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.physicallyCorrectLights=true;host.appendChild(renderer.domElement);
@@ -228,7 +228,7 @@ async function initScene(){
  scene.add(new THREE.HemisphereLight(0xffe8cc,0x493044,1.35));
  const ambient=new THREE.AmbientLight(0xffd9b0,.42);scene.add(ambient);
  const key=new THREE.DirectionalLight(0xffd09a,3.15);key.position.set(-5,8,7);
- key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-15;key.shadow.camera.right=15;
+ key.castShadow=gameSettings.quality!=="low";key.shadow.mapSize.set(gameSettings.quality==="high"?1024:512,gameSettings.quality==="high"?1024:512);key.shadow.camera.left=-15;key.shadow.camera.right=15;
  key.shadow.camera.top=12;key.shadow.camera.bottom=-10;key.shadow.camera.near=.5;key.shadow.camera.far=35;
  key.shadow.bias=-.00018;key.shadow.normalBias=.025;scene.add(key);
  const fill=new THREE.DirectionalLight(0x9fc9ff,1.05);fill.position.set(6,3,5);scene.add(fill);
@@ -325,7 +325,7 @@ dojoEnvironment=createDojoEnvironment();
    }
   }
  } catch(modelError) { console.warn("HAND NINJA lobby GLBs unavailable; keeping authored fallback fruit.",modelError); }
- const count=240,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*24;positions[i*3+1]=(Math.random()-.5)*13;positions[i*3+2]=-Math.random()*18-2}
+ const count=120,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*24;positions[i*3+1]=(Math.random()-.5)*13;positions[i*3+2]=-Math.random()*18-2}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));scene.add(new THREE.Points(geometry,new THREE.PointsMaterial({color:0xffb27b,size:.025,transparent:true,opacity:.62})));
  const gameplayModule=await import("./gameplay.js");
  const createGameplay=gameplayModule.createGameplay;
@@ -333,7 +333,7 @@ dojoEnvironment=createDojoEnvironment();
  gameplay=createGameplay({THREE,scene,camera,renderer});
  window.fruitFrenzyGame=gameplay;
 }
-function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){const a=petals.geometry.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i)+delta*(.12+(i%7)*.015),y=a.getY(i)-delta*(.1+(i%5)*.018);if(x>13)x=-13;if(y< -3)y=8;a.setXY(i,x,y)}a.needsUpdate=true}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
+function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){petals.rotation.y+=delta*.012;}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
 
 async function enableCamera(){
  const button=$("cameraButton");

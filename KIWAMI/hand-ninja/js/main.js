@@ -1,7 +1,7 @@
 
 const $ = (id) => document.getElementById(id);
 const video = $("cameraVideo"), cursor = $("handCursor"), cursorProgress = $("cursorProgress"), toast = $("toast");
-let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null;
+let THREE, renderer, scene, camera, clock, handLandmarker = null, cameraStream = null, gameplay = null, dojoEnvironment = null, sakuraDrift = null;
 const menuMusic = new Audio(new URL("../../assets/handninja.mp3", import.meta.url).href);
 menuMusic.loop = true; menuMusic.preload = "auto"; menuMusic.volume = 0.34;
 let musicWanted = true;
@@ -38,9 +38,9 @@ function saveGameSettings(){try{localStorage.setItem("ff-settings",JSON.stringif
 function applyGameSettings(){
  if(renderer){
   const ratio=devicePixelRatio||1;
-  const cap=gameSettings.quality==="low"?.7:gameSettings.quality==="high"?1.35:1.0;
+  const cap=gameSettings.quality==="low"?.8:gameSettings.quality==="high"?1.25:.9;
   renderer.setPixelRatio(Math.min(ratio,cap));
-  renderer.shadowMap.enabled=gameSettings.quality!=="low";
+  renderer.shadowMap.enabled=gameSettings.quality==="high";
  }
  if(cameraStream)$("cameraPreview").hidden=!gameSettings.cameraPreview;
 }
@@ -217,7 +217,7 @@ async function initScene(){
  const host=$("sceneHost");scene=new THREE.Scene();scene.background=new THREE.Color(0x211b20);scene.fog=new THREE.FogExp2(0x211b20,.018);
  camera=new THREE.PerspectiveCamera(innerWidth/innerHeight<.78?52:43,innerWidth/innerHeight,.1,100);camera.position.set(0,1.1,12.8);camera.lookAt(0,.2,0);
  renderer=new THREE.WebGLRenderer({antialias:gameSettings.quality!=="low",alpha:false,powerPreference:gameSettings.quality==="low"?"low-power":"high-performance"});
- renderer.shadowMap.enabled=gameSettings.quality!=="low";renderer.shadowMap.type=THREE.PCFShadowMap;
+ renderer.shadowMap.enabled=gameSettings.quality==="high";renderer.shadowMap.type=THREE.PCFShadowMap;
  applyGameSettings();renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.physicallyCorrectLights=true;host.appendChild(renderer.domElement);
@@ -236,6 +236,7 @@ async function initScene(){
  const lanternGlow=new THREE.PointLight(0xffa957,18,15,2);lanternGlow.position.set(-7.2,2.3,-5.2);scene.add(lanternGlow);
  const lanternGlowRight=new THREE.PointLight(0xffa957,18,15,2);lanternGlowRight.position.set(7.2,2.3,-5.2);scene.add(lanternGlowRight);
 dojoEnvironment=createDojoEnvironment();
+ sakuraDrift=dojoEnvironment.getObjectByName("sakuraDrift");
  // Enable shadow reception/casting on existing scene meshes only; no models
  // or gameplay objects are added or reshaped by this lighting pass.
  scene.traverse(object=>{
@@ -333,7 +334,7 @@ dojoEnvironment=createDojoEnvironment();
  gameplay=createGameplay({THREE,scene,camera,renderer});
  window.fruitFrenzyGame=gameplay;
 }
-function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*.72+o.userData.phase)*.22;o.rotation.y+=.002+i*.00025;o.rotation.x=Math.sin(t*.35+o.userData.phase)*.08}});if(dojoEnvironment){dojoEnvironment.visible=true;const petals=dojoEnvironment.getObjectByName("sakuraDrift");if(petals&&!gameSettings.reducedMotion){petals.rotation.y+=delta*.012;}}if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.12)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
+function resizeScene(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth/innerHeight<.78?52:43;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyGameSettings()}function animateScene(){requestAnimationFrame(animateScene);const delta=Math.min(clock.getDelta(),.1),t=clock.elapsedTime,inGame=document.body.classList.contains("is-playing");floatingObjects.forEach((o,i)=>{o.visible=!inGame;if(o.visible&&!gameSettings.reducedMotion){o.position.y=o.userData.baseY+Math.sin(t*1.15+o.userData.phase)*.25;o.rotation.y+=delta*(.42+i*.045);o.rotation.x=Math.sin(t*.58+o.userData.phase)*.08}});if(dojoEnvironment)dojoEnvironment.visible=true;if(sakuraDrift&&!gameSettings.reducedMotion)sakuraDrift.rotation.y+=delta*.045;if(gameplay)gameplay.update(delta,t);camera.position.x=inGame?0:Math.sin(t*.18)*.16;camera.lookAt(0,.2,-.2);renderer.render(scene,camera)}
 
 async function enableCamera(){
  const button=$("cameraButton");

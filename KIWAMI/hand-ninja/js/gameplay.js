@@ -1,14 +1,18 @@
 import { submitGameScore } from "../../shared/supabase.js";
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
-import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
 export function createGameplay({THREE,scene,camera,renderer}){
  const now=()=>performance.now(),particleGeo=new THREE.SphereGeometry(.04,8,6);
  const fruits=[],parts=[],particles=[],trail=[],waveHits=new Map(),animatedSlices=[],effectInstances=[];
- const gltfLoader=new GLTFLoader(),modelTemplates=new Map(),modelClips=new Map();let modelPackReady=false;
+ const modelTemplates=new Map(),modelClips=new Map();let modelPackReady=false;
  const fruitModelFiles=["apple","green_apple","orange","watermelon","mango","banana","strawberry","pineapple"];
  const modelZipUrl=new URL("../../assets/photorealistic-fruit-asset-pack.zip",import.meta.url);
  const modelAssetsReady=(async()=>{
   try{
+   // Optional GLB tooling must never block the core game from starting.
+   const [{GLTFLoader},{default:JSZip}]=await Promise.all([
+    import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js"),
+    import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")
+   ]);
+   const gltfLoader=new GLTFLoader();
    const response=await fetch(modelZipUrl);
    if(!response.ok)throw new Error("Fruit asset archive unavailable: "+response.status);
    const zip=await JSZip.loadAsync(await response.arrayBuffer());

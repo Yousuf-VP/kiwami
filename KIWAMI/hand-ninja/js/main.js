@@ -80,13 +80,13 @@ function createDojoEnvironment(){
   bctx.putImageData(image,0,0);
   rctx.fillStyle="#"+Math.round(roughness*255).toString(16).padStart(2,"0").repeat(3);rctx.fillRect(0,0,512,512);
   if(kind==="wood"){
-   for(let i=0;i<1800;i++){const x=Math.random()*512,y=Math.random()*512,w=.3+Math.random()*2.4;ctx.strokeStyle=i%5===0?"rgba(255,220,172,.17)":"rgba(35,15,8,.13)";ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+(Math.random()-.5)*9,170,x+(Math.random()-.5)*12,340,x+(Math.random()-.5)*8,512);ctx.stroke()}
+   for(let i=0;i<600;i++){const x=Math.random()*512,y=Math.random()*512,w=.3+Math.random()*2.4;ctx.strokeStyle=i%5===0?"rgba(255,220,172,.17)":"rgba(35,15,8,.13)";ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+(Math.random()-.5)*9,170,x+(Math.random()-.5)*12,340,x+(Math.random()-.5)*8,512);ctx.stroke()}
    for(let i=0;i<24;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle="rgba(35,17,10,.19)";ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(x,y,2+Math.random()*5,8+Math.random()*22,Math.random(),0,Math.PI*2);ctx.stroke()}
   }else if(kind==="plaster"||kind==="stone"){
-   for(let i=0;i<14500;i++){const x=Math.random()*512,y=Math.random()*512,r=.25+Math.random()*(kind==="stone"?3.2:1.8),a=.025+Math.random()*.09;ctx.fillStyle=i%2?"rgba(255,245,220,"+a+")":"rgba(48,34,28,"+a+")";ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+   for(let i=0;i<3200;i++){const x=Math.random()*512,y=Math.random()*512,r=.25+Math.random()*(kind==="stone"?3.2:1.8),a=.025+Math.random()*.09;ctx.fillStyle=i%2?"rgba(255,245,220,"+a+")":"rgba(48,34,28,"+a+")";ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
    if(kind==="stone")for(let i=0;i<90;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle="rgba(54,43,36,.16)";ctx.lineWidth=.7+Math.random()*1.4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*28,y+(Math.random()-.5)*18);ctx.stroke()}
   }else{
-   for(let i=0;i<2400;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle=kind==="fabric"?"rgba(255,255,255,.09)":"rgba(255,255,255,.12)";ctx.lineWidth=kind==="fabric"?1.2:.55;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(kind==="fabric"?0:2),y+(kind==="fabric"?4:2));ctx.stroke()}
+   for(let i=0;i<900;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle=kind==="fabric"?"rgba(255,255,255,.09)":"rgba(255,255,255,.12)";ctx.lineWidth=kind==="fabric"?1.2:.55;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(kind==="fabric"?0:2),y+(kind==="fabric"?4:2));ctx.stroke()}
    if(kind==="fabric")for(let y=0;y<512;y+=5){ctx.strokeStyle="rgba(45,24,22,.075)";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke()}
   }
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=8;
@@ -141,7 +141,7 @@ function createDojoEnvironment(){
  sandBase.addColorStop(0,"#d8c092");sandBase.addColorStop(.24,"#c7a777");sandBase.addColorStop(.55,"#e0c99b");sandBase.addColorStop(.78,"#b99568");sandBase.addColorStop(1,"#d9bd8c");
  sandCtx.fillStyle=sandBase;sandCtx.fillRect(0,0,1024,1024);
  // Soft damp patches and pale dry-sand variation.
- for(let i=0;i<1700;i++){const x=Math.random()*1024,y=Math.random()*1024,rx=12+Math.random()*75,ry=4+Math.random()*19;sandCtx.fillStyle=i%4===0?"rgba(255,242,210,.13)":"rgba(102,77,49,.065)";sandCtx.beginPath();sandCtx.ellipse(x,y,rx,ry,Math.random()*.4,0,Math.PI*2);sandCtx.fill()}
+ for(let i=0;i<600;i++){const x=Math.random()*1024,y=Math.random()*1024,rx=12+Math.random()*75,ry=4+Math.random()*19;sandCtx.fillStyle=i%4===0?"rgba(255,242,210,.13)":"rgba(102,77,49,.065)";sandCtx.beginPath();sandCtx.ellipse(x,y,rx,ry,Math.random()*.4,0,Math.PI*2);sandCtx.fill()}
  // Broad, gently curving beach ripple bands, layered like receding water marks.
  for(let row=0;row<42;row++){
   const y=row*25-12,phase=Math.random()*Math.PI*2,amp=5+Math.random()*9,period=180+Math.random()*180;
@@ -153,13 +153,13 @@ function createDojoEnvironment(){
  }
  // Small-scale wind ripples and individual grains.
  for(let row=0;row<170;row++){const y=row*6+Math.random()*3,phase=Math.random()*6,period=55+Math.random()*65;sandCtx.beginPath();for(let x=0;x<=1024;x+=12){const yy=y+Math.sin(x/period*Math.PI*2+phase)*1.8;if(x===0)sandCtx.moveTo(x,yy);else sandCtx.lineTo(x,yy)}sandCtx.strokeStyle="rgba(126,96,61,.12)";sandCtx.lineWidth=.8;sandCtx.stroke()}
- for(let i=0;i<52000;i++){const x=Math.random()*1024,y=Math.random()*1024,r=.25+Math.random()*.9;sandCtx.fillStyle=i%5===0?"rgba(255,248,226,.7)":"rgba(92,67,43,.32)";sandCtx.beginPath();sandCtx.arc(x,y,r,0,Math.PI*2);sandCtx.fill()}
+ for(let i=0;i<9000;i++){const x=Math.random()*1024,y=Math.random()*1024,r=.25+Math.random()*.9;sandCtx.fillStyle=i%5===0?"rgba(255,248,226,.7)":"rgba(92,67,43,.32)";sandCtx.beginPath();sandCtx.arc(x,y,r,0,Math.PI*2);sandCtx.fill()}
  // A few tiny shell and mineral flecks, kept subtle so the sand remains natural.
  for(let i=0;i<240;i++){const x=Math.random()*1024,y=Math.random()*1024;sandCtx.save();sandCtx.translate(x,y);sandCtx.rotate(Math.random()*Math.PI);sandCtx.strokeStyle=i%3===0?"rgba(244,229,195,.62)":"rgba(139,116,83,.36)";sandCtx.lineWidth=.8;sandCtx.beginPath();sandCtx.arc(0,0,1.2+Math.random()*2.1,.15,Math.PI*.88);sandCtx.stroke();sandCtx.restore()}
  const sandBumpCanvas=document.createElement("canvas");sandBumpCanvas.width=512;sandBumpCanvas.height=512;const sandBumpCtx=sandBumpCanvas.getContext("2d");
  sandBumpCtx.fillStyle="#888";sandBumpCtx.fillRect(0,0,512,512);
  for(let row=0;row<78;row++){const y=row*6.6,phase=Math.random()*6,period=28+Math.random()*42;sandBumpCtx.beginPath();for(let x=0;x<=512;x+=6){const yy=y+Math.sin(x/period*Math.PI*2+phase)*1.1;if(x===0)sandBumpCtx.moveTo(x,yy);else sandBumpCtx.lineTo(x,yy)}sandBumpCtx.strokeStyle="rgba(38,38,38,.24)";sandBumpCtx.lineWidth=1.2;sandBumpCtx.stroke()}
- for(let i=0;i<22000;i++){const x=Math.random()*512,y=Math.random()*512,v=112+Math.random()*62;sandBumpCtx.fillStyle="rgb("+v+","+v+","+v+")";sandBumpCtx.beginPath();sandBumpCtx.arc(x,y,.25+Math.random()*.8,0,Math.PI*2);sandBumpCtx.fill()}
+ for(let i=0;i<6000;i++){const x=Math.random()*512,y=Math.random()*512,v=112+Math.random()*62;sandBumpCtx.fillStyle="rgb("+v+","+v+","+v+")";sandBumpCtx.beginPath();sandBumpCtx.arc(x,y,.25+Math.random()*.8,0,Math.PI*2);sandBumpCtx.fill()}
  const sandMap=new THREE.CanvasTexture(sandCanvas);sandMap.colorSpace=THREE.SRGBColorSpace;sandMap.anisotropy=8;
  const sandBump=new THREE.CanvasTexture(sandBumpCanvas);sandBump.colorSpace=THREE.NoColorSpace;sandBump.anisotropy=8;
  const sandMaterial=new THREE.MeshStandardMaterial({map:sandMap,bumpMap:sandBump,bumpScale:.085,roughness:1,metalness:0});
@@ -168,11 +168,11 @@ function createDojoEnvironment(){
  const grassCanvas=document.createElement("canvas");grassCanvas.width=1024;grassCanvas.height=1024;
  const gc=grassCanvas.getContext("2d"),base=gc.createLinearGradient(0,0,1024,1024);
  base.addColorStop(0,"#405d32");base.addColorStop(.28,"#526f39");base.addColorStop(.58,"#354f2b");base.addColorStop(1,"#647846");gc.fillStyle=base;gc.fillRect(0,0,1024,1024);
- for(let i=0;i<2400;i++){const x=Math.random()*1024,y=Math.random()*1024,r=10+Math.random()*65;gc.fillStyle=i%3===0?"rgba(151,164,86,.14)":"rgba(20,42,19,.13)";gc.beginPath();gc.ellipse(x,y,r,r*(.35+Math.random()*.7),Math.random()*Math.PI,0,Math.PI*2);gc.fill()}
- for(let i=0;i<36000;i++){const x=Math.random()*1024,y=Math.random()*1024,len=3+Math.random()*15,lean=(Math.random()-.5)*9;gc.strokeStyle=i%7===0?"rgba(178,184,105,.5)":i%3===0?"rgba(28,67,27,.72)":"rgba(91,128,54,.72)";gc.lineWidth=.45+Math.random()*1.35;gc.beginPath();gc.moveTo(x,y);gc.quadraticCurveTo(x+lean*.45,y-len*.55,x+lean,y-len);gc.stroke()}
+ for(let i=0;i<900;i++){const x=Math.random()*1024,y=Math.random()*1024,r=10+Math.random()*65;gc.fillStyle=i%3===0?"rgba(151,164,86,.14)":"rgba(20,42,19,.13)";gc.beginPath();gc.ellipse(x,y,r,r*(.35+Math.random()*.7),Math.random()*Math.PI,0,Math.PI*2);gc.fill()}
+ for(let i=0;i<10000;i++){const x=Math.random()*1024,y=Math.random()*1024,len=3+Math.random()*15,lean=(Math.random()-.5)*9;gc.strokeStyle=i%7===0?"rgba(178,184,105,.5)":i%3===0?"rgba(28,67,27,.72)":"rgba(91,128,54,.72)";gc.lineWidth=.45+Math.random()*1.35;gc.beginPath();gc.moveTo(x,y);gc.quadraticCurveTo(x+lean*.45,y-len*.55,x+lean,y-len);gc.stroke()}
  for(let i=0;i<2200;i++){const x=Math.random()*1024,y=Math.random()*1024,z=1.2+Math.random()*3.8;gc.fillStyle=i%4===0?"rgba(183,174,103,.42)":"rgba(20,53,24,.5)";gc.beginPath();gc.ellipse(x,y,z*1.8,z*.55,Math.random()*Math.PI,0,Math.PI*2);gc.fill()}
  const bumpCanvas=document.createElement("canvas");bumpCanvas.width=512;bumpCanvas.height=512;const bc=bumpCanvas.getContext("2d");bc.fillStyle="#777";bc.fillRect(0,0,512,512);
- for(let i=0;i<24000;i++){const x=Math.random()*512,y=Math.random()*512,v=90+Math.random()*100;bc.strokeStyle="rgb("+v+","+v+","+v+")";bc.lineWidth=.4+Math.random()*1.1;bc.beginPath();bc.moveTo(x,y);bc.lineTo(x+(Math.random()-.5)*2,y-2-Math.random()*7);bc.stroke()}
+ for(let i=0;i<6500;i++){const x=Math.random()*512,y=Math.random()*512,v=90+Math.random()*100;bc.strokeStyle="rgb("+v+","+v+","+v+")";bc.lineWidth=.4+Math.random()*1.1;bc.beginPath();bc.moveTo(x,y);bc.lineTo(x+(Math.random()-.5)*2,y-2-Math.random()*7);bc.stroke()}
  const grassMap=new THREE.CanvasTexture(grassCanvas);grassMap.colorSpace=THREE.SRGBColorSpace;grassMap.anisotropy=8;
  const grassBump=new THREE.CanvasTexture(bumpCanvas);grassBump.colorSpace=THREE.NoColorSpace;grassBump.anisotropy=8;
  const grassMaterial=new THREE.MeshStandardMaterial({map:grassMap,bumpMap:grassBump,bumpScale:.075,roughness:.96,metalness:0});
@@ -248,14 +248,14 @@ dojoEnvironment=createDojoEnvironment();
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;const ctx=canvas.getContext("2d");
   ctx.fillStyle="#"+spec.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,512,256);
   const shade=ctx.createLinearGradient(0,0,0,256);shade.addColorStop(0,"rgba(255,255,255,.2)");shade.addColorStop(.5,"rgba(255,255,255,.025)");shade.addColorStop(1,"rgba(25,16,10,.2)");ctx.fillStyle=shade;ctx.fillRect(0,0,512,256);
-  for(let i=0;i<1200;i++){const x=Math.random()*512,y=Math.random()*256,z=.25+Math.random()*1.1;ctx.fillStyle=i%3===0?"rgba(255,245,214,.13)":"rgba(30,20,12,.075)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}
+  for(let i=0;i<450;i++){const x=Math.random()*512,y=Math.random()*256,z=.25+Math.random()*1.1;ctx.fillStyle=i%3===0?"rgba(255,245,214,.13)":"rgba(30,20,12,.075)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}
   if(spec.type==="orange"){for(let i=0;i<900;i++){const x=Math.random()*512,y=Math.random()*256,z=.35+Math.random()*1.1;ctx.fillStyle=i%2?"rgba(255,224,151,.28)":"rgba(110,49,8,.16)";ctx.beginPath();ctx.arc(x,y,z,0,Math.PI*2);ctx.fill()}}
   if(spec.type==="apple"){for(let i=0;i<180;i++){const x=Math.random()*512,y=Math.random()*256;ctx.strokeStyle="rgba(255,224,178,.13)";ctx.lineWidth=1+Math.random()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-8,y+60,x+12,y+150,x+2,y+256);ctx.stroke()}}
   if(spec.type==="peach"){const blush=ctx.createRadialGradient(345,110,8,345,110,150);blush.addColorStop(0,"rgba(255,194,125,.42)");blush.addColorStop(1,"rgba(255,194,125,0)");ctx.fillStyle=blush;ctx.fillRect(0,0,512,256)}
-  if(spec.type==="pear"){for(let i=0;i<950;i++){const x=Math.random()*512,y=Math.random()*256;ctx.fillStyle="rgba(218,198,116,.35)";ctx.fillRect(x,y,.8,1.4)}}
+  if(spec.type==="pear"){for(let i=0;i<400;i++){const x=Math.random()*512,y=Math.random()*256;ctx.fillStyle="rgba(218,198,116,.35)";ctx.fillRect(x,y,.8,1.4)}}
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
   const bumpCanvas=document.createElement("canvas");bumpCanvas.width=512;bumpCanvas.height=256;const bc=bumpCanvas.getContext("2d");bc.fillStyle=spec.type==="orange"?"#999":"#858585";bc.fillRect(0,0,512,256);
-  for(let i=0;i<1800;i++){const x=Math.random()*512,y=Math.random()*256,v=90+Math.random()*90;bc.fillStyle="rgb("+v+","+v+","+v+")";bc.fillRect(x,y,.7,.7)}
+  for(let i=0;i<600;i++){const x=Math.random()*512,y=Math.random()*256,v=90+Math.random()*90;bc.fillStyle="rgb("+v+","+v+","+v+")";bc.fillRect(x,y,.7,.7)}
   const bumpMap=new THREE.CanvasTexture(bumpCanvas);bumpMap.colorSpace=THREE.NoColorSpace;bumpMap.anisotropy=8;return {map,bumpMap};
  }
  const specs=[

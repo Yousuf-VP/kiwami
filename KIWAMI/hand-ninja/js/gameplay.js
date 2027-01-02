@@ -314,11 +314,11 @@ export function createGameplay({THREE,scene,camera,renderer}){
    color,roughness:.12,metalness:0,clearcoat:1,clearcoatRoughness:.06,
    transparent:true,opacity:.98,depthWrite:false
   });
-  const geo=new THREE.SphereGeometry(.052,14,10);
-  // Bright, glossy droplets use the real fruit colour and independent opacity.
-  // Independent materials prevent one droplet fading every other droplet.
-  for(let i=0;i<38;i++){
-   const mesh=new THREE.Mesh(geo,makeDropMaterial());mesh.position.copy(p);
+  const geo=new THREE.SphereGeometry(.052,10,8);
+  // One shared material per splash keeps particle updates inexpensive.
+  const dropMaterial=makeDropMaterial();
+  for(let i=0;i<14;i++){
+   const mesh=new THREE.Mesh(geo,dropMaterial);mesh.position.copy(p);
    const a=Math.random()*Math.PI*2,v=2.6+Math.random()*5.6;
    const vel=new THREE.Vector3(Math.cos(a)*v,Math.sin(a)*v+1.9,(Math.random()-.5)*2.4);
    const life=.58+Math.random()*.38,stretch=[.82+Math.random()*.45,1.15+Math.random()*1.15,.82+Math.random()*.45];
@@ -326,8 +326,8 @@ export function createGameplay({THREE,scene,camera,renderer}){
    particles.push({mesh,velocity:vel,life,max:life,stretch,gravity:8.2});
   }
   // Heavier elongated beads visibly pour down from the cut.
-  for(let i=0;i<14;i++){
-   const mesh=new THREE.Mesh(geo,makeDropMaterial());mesh.position.copy(p);
+  for(let i=0;i<5;i++){
+   const mesh=new THREE.Mesh(geo,dropMaterial);mesh.position.copy(p);
    const vel=new THREE.Vector3((Math.random()-.5)*1.8,.45+Math.random()*1.3,(Math.random()-.5)*1.1);
    const duration=.9+Math.random()*.42,stretch=[.72,2.0+Math.random()*1.3,.72];
    mesh.scale.set(...stretch);scene.add(mesh);

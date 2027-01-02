@@ -11,7 +11,7 @@
  <div class="desktop-icons">
   <button class="desktop-icon" data-open="games"><span class="finder-icon">🎮</span><span>Games</span></button>
   <button class="desktop-icon" data-open="files"><span class="finder-icon">📁</span><span>KIWAMI Files</span></button>
-  <button class="desktop-icon" data-open="browser"><span class="finder-icon">🌐</span><span>Browser</span></button>
+  <button class="desktop-icon" data-open="google"><span class="finder-icon">G</span><span>Google</span></button><button class="desktop-icon" data-open="browser"><span class="finder-icon">🌐</span><span>Browser</span></button>
   <button class="desktop-icon" data-open="account"><span class="finder-icon">👤</span><span>KIWAMI ID</span></button>
  </div>
  <section class="welcome-widget"><div class="widget-eyebrow">KIWAMI DESKTOP</div><div class="widget-time" id="heroClock">--:--</div><div class="widget-date" id="heroDate">Loading date</div><div class="widget-rule"></div><div class="widget-greeting">Your world. Your workspace.</div><div class="widget-caption">A little more room to play.</div></section>
@@ -36,5 +36,5 @@
 </main>
 <section class="app-window" id="appWindow" aria-hidden="true"><div class="window-titlebar"><div class="traffic"><button class="traffic-dot red" id="appClose" aria-label="Close"></button><button class="traffic-dot yellow" id="appMin" aria-label="Minimize"></button><button class="traffic-dot green" id="appMax" aria-label="Maximize"></button></div><div class="window-title" id="appTitle">KIWAMI</div><div class="window-spacer"></div></div><div class="app-window-body" id="appBody"></div></section>
 <div class="control-center" id="controlCenter"><div class="cc-heading">Control Center <button id="ccClose">×</button></div><div class="cc-tile"><span>◉</span><div><b>Wi-Fi</b><small>Connected</small></div></div><div class="cc-tile"><span>☾</span><div><b>Focus</b><small>Off</small></div></div><div class="cc-slider"><span>Display brightness</span><input id="brightness" type="range" min="65" max="120" value="100"></div><div class="cc-slider"><span>Wallpaper glow</span><input id="glow" type="range" min="0" max="100" value="65"></div><button class="cc-fullscreen" id="fullscreen">Enter Full Screen</button></div>
-<div class="orientation-hint" id="orientationHint"><div class="rotate-symbol">↻</div><b>Rotate to landscape</b><span>KIWAMI Desktop is designed for a wide screen.</span><button id="rotateFullscreen">Try landscape full screen</button></div><div class="toast" id="toast"></div>
+<div class="orientation-hint" id="orientationHint"><div class="rotate-symbol">↻</div><b>Rotate to landscape</b><span>KIWAMI Desktop is designed for a wide screen.</span><button id="rotateFullscreen">Try landscape full screen</button></div><div id="desktopCursor" class="desktop-cursor" aria-hidden="true"><svg viewBox="0 0 24 30"><path d="M2 1.5v23l5.7-6 3.8 8 3.2-1.5-3.8-8H20L2 1.5z" fill="#fff" stroke="#111827" stroke-width="1.6" stroke-linejoin="round"/></svg></div><div class="toast" id="toast"></div>
 <script src="desktop.js"></script></body></html>

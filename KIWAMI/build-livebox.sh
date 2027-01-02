@@ -83,6 +83,8 @@ echo "[WILDLAST] Published as a first-party KIWAMI game at /wildlast/."
 # integrated and verified independently. Copy every runtime dependency used
 # by the baseline page into the published site's root-level asset paths.
 mkdir -p "$KIWAMI_ROOT/livebox/hand-ninja" "$KIWAMI_ROOT/livebox/shared" "$KIWAMI_ROOT/livebox/assets"
+mkdir -p "$KIWAMI_ROOT/livebox/shoot-streak"
+cp "$KIWAMI_ROOT/shoot-streak/supabase-config.js" "$KIWAMI_ROOT/livebox/shoot-streak/supabase-config.js"
 cp -R "$KIWAMI_ROOT/hand-ninja/." "$KIWAMI_ROOT/livebox/hand-ninja/"
 cp -R "$KIWAMI_ROOT/shared/." "$KIWAMI_ROOT/livebox/shared/"
 test -f "$KIWAMI_ROOT/assets/kiwami-logo.png"
